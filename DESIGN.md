@@ -417,7 +417,7 @@ Concrete guardrails grounded in the shipped code.
 - **Don't** apply persistent drop shadows or glass blur to base cards — lift is feedback only. The `/card` badge is the one scoped glass surface, and its resting shadow is not a pattern for cards.
 - **Don't** put a 3D transform on the `/card` badge or any ancestor of it, or set `filter`, `opacity` below 1, `mask`, or `clip-path` between the field and the badge; each one cuts the badge's blur. Turn and lean in 2D.
 - **Don't** reuse display rotation, text-stroke, or testimonial tilt outside their signature components.
-- **Don't** invent testimonials, client names, stats, or pricing beyond `Testimonials`, `LogosCarousel`, and `PRODUCT.md` evidence. Proof cards on the homepage come only from the published case studies; an unapproved client stays a claim-free placeholder.
+- **Don't** invent testimonials, client names, stats, or pricing beyond `Testimonials`, `LogosCarousel`, and `PRODUCT.md` evidence. Proof cards on the homepage come only from the published case studies; an unapproved client does not appear: no placeholder and no anonymised stand-in.
 - **Don't** put section kickers, eyebrows, or numbered section labels above headings. The heading carries its own weight.
 - **Don't** set Besley on body copy, buttons, or microcopy, and don't use it outside the homepage, `/vsaas`, its case studies, `/about`, `/showcase`, and the name on `/card`.
 - **Don't** use Mint Signal (#25c2a0) as a ground under white text; use the drench steps.
