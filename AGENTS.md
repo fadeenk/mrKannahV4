@@ -20,4 +20,6 @@ Docusaurus portfolio site (React 19, TypeScript) for a technology consultant. Pr
 
 - `npm run typecheck`, then `npm run build && npm run check:build`. CI runs the same.
 - Check the browser console on the production build (`npm run serve`) as well as `npm start`: React #418 hydration errors surfaced only there.
+- Browser automation against `npm run serve` or `npm run build`: the production build sends gtag hits from any host, including `localhost`, to the real GA4 property. Route-block requests to `google-analytics`, `googletagmanager`, `analytics.google` and `doubleclick`. After an unblocked run, tell Fadee to exclude the `localhost` hostname in GA4.
+- Dark-mode screenshots: the colour mode lives in `localStorage["theme-2f2"]`, a key namespaced from the site URL (check the inline script of a built page). Seeding `"theme"` or emulating `prefers-color-scheme: dark` leaves the page light. Playwright: `ctx.addInitScript(t => localStorage.setItem("theme-2f2", t), "dark")`.
 - Full-page screenshots taller than about 16,000 device px wrap onto themselves. Capture per section or at DPR 1.
