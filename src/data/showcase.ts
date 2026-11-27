@@ -506,10 +506,11 @@ export const IFOLIO_RECORDING: ScreenRecording = {
  * and what it draws:
  *   - The support address under the setup picker and in the portal footer is
  *     removed, and so is the setup page's demo note.
- *   - The plans scene (0:45) and the closing card's note ("7-day free trial in
- *     the Ring Appstore.") are the trial wording, drawn in the dashboard's own
- *     styles with Geist, not captured from a page. The music under that
- *     narration line is a synthesized pad, because the original mix is gone.
+ *   - The plans scene (0:45) is drawn in the dashboard's styles with Geist, not
+ *     captured from a page, and the closing card's footnote ("7-day free trial
+ *     in the Ring Appstore.") is drawn over the end card. The 0:45 narration
+ *     line is a newer edge-tts line (en-US Andrew); the music under it is a
+ *     synthesized D major pad, because the original mix is gone.
  *   - The custody chain shows three of its five tags (verified source, never
  *     stored, timestamped log).
  *   - Rows are re-dated to the demo's day, 2026-09-18. The arriving Driveway
@@ -518,11 +519,12 @@ export const IFOLIO_RECORDING: ScreenRecording = {
  *   - Setup ends on the press of Connect: the demo can't finish a real
  *     storage connection.
  * The narration is the earlier 22.5-second video's voice (edge-tts, en-US
- * Andrew), and the music and effects are original, written for this cut in
- * A major. The soundtrack plays only on click. Re-encoded from the 60 s 1080p master
- * (12.6 MB) with ffmpeg: 1280x720, H.264 crf 24, AAC 128k, fast-start,
- * 2026-10-24 (3.4 MB). videoarchiver-poster.jpg is the frame at 5 s, the
- * events landing, also baked in as the video's first frame.
+ * Andrew) apart from the 0:45 line, and the music and effects are original,
+ * written for this cut in A major. The soundtrack plays only on click. The
+ * file is 1280x720, H.264, AAC 128k, fast-start (3.4 MB). The master and the
+ * original mix are gone, so an edit splices into this file.
+ * videoarchiver-poster.jpg is the frame at 5 s, the events landing, also baked
+ * in as the video's first frame.
  *
  * The timestamps in the description are positions in the video, checked
  * against frames of the site encode: setup from 0:06, the clip saved at 0:16,
@@ -599,7 +601,7 @@ export const VIDEOARCHIVER_TRANSCRIPT: readonly TranscriptPart[] = [
   {
     at: "0:45",
     screen:
-      "Simple, per-device pricing. Try it free for 7 days. Then $2.99 per device per month. Needs a Ring subscription.",
+      "Simple, per-device pricing. Try it free for 7 days. Then $2.99 per device per month. Needs a Ring subscription. Two cards: Free trial, 7 days of full Pro for $0, with unlimited events. Pro, $2.99 per device per month, with unlimited events.",
     voice:
       "Try it free for seven days. Then it’s $2.99 per device a month.",
   },

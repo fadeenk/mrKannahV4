@@ -61,7 +61,7 @@ const DOES: readonly CaseListItem[] = [
   {
     fact: "Priced per device.",
     detail:
-      "Each device archives on its own, and Pro costs $2.99 per device per month.",
+      "Each device archives on its own, and you pay only for the devices you choose.",
   },
   {
     fact: "Keep clips as long as you like.",
@@ -79,7 +79,7 @@ const PRACTICE: readonly CaseListItem[] = [
   {
     fact: "A demo of every page.",
     detail:
-      "The dashboard has a demo mode with made-up cameras and clips, and CI checks that every page has one. Apart from the pricing scene and the closing line, which I drew, the recording above was made in it.",
+      "The dashboard has a demo mode with made-up cameras and clips, and CI checks that every page has one. The dashboard screens in the recording above were made in it. The headlines, the pricing scene and the end card are drawn.",
   },
   {
     fact: `${VIDEOARCHIVER_BUILD.decisionRecords} written decision records.`,
@@ -157,10 +157,10 @@ export default function VideoArchiver(): JSX.Element {
         </p>
         <CaseList items={DOES} />
         <p>
-          Try it free for 7 days in the Ring Appstore. The trial needs a Ring
-          subscription. After the trial, Pro is $2.99 per device per month,
-          with unlimited events. Your storage costs are between you and your
-          cloud provider.
+          Try it free for 7 days in the Ring Appstore. After the trial, Pro is
+          $2.99 per device per month, with unlimited events. VideoArchiver
+          needs a Ring subscription. Your storage costs are between you and
+          your cloud provider.
         </p>
       </SpineSection>
 
