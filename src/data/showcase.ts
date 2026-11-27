@@ -511,7 +511,7 @@ export const IFOLIO_RECORDING: ScreenRecording = {
  *     in the Ring Appstore.") is drawn over the end card. The 0:45 narration
  *     line is an edge-tts line (en-US Andrew), and the music under it is a
  *     synthesized D major pad.
- *   - The Devices screen (0:38) shows Driveway on Pro like the other two
+ *   - The Devices screen (0:37) shows Driveway on Pro like the other two
  *     cameras: a Pro badge and no free-events count.
  *   - The custody chain shows three of its five tags (verified source, never
  *     stored, timestamped log).
