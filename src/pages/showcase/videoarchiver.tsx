@@ -30,9 +30,9 @@ import styles from "./showcase.module.css";
  * so the page shows the practice around it (tests, CI, decision records,
  * release records, the commit history) and a stack of tool names, and never
  * how the pieces fit together. The one call to action is the live site; the
- * page names no store, install button or launch date. The recording runs on
- * the dashboard's demo mode (see VIDEOARCHIVER_RECORDING), and its
- * transcript sits in a fold under it.
+ * page names the Ring Appstore only in the trial wording, and no install
+ * button or launch date. The recording runs on the dashboard's demo mode
+ * (see VIDEOARCHIVER_RECORDING), and its transcript sits in a fold under it.
  */
 
 const PROJECT = getProject("videoarchiver");
