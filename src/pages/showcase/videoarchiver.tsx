@@ -59,9 +59,9 @@ const DOES: readonly CaseListItem[] = [
       "Temporary failures retry automatically. Anything that still can’t be saved shows up under Needs attention in Events, with the reason and a Replay button.",
   },
   {
-    fact: "Every device on its own plan.",
+    fact: "Priced per device.",
     detail:
-      "Each device archives and counts independently: keep quiet ones on Free and move busy ones to Pro.",
+      "Each device archives on its own, and Pro costs $2.99 per device per month.",
   },
   {
     fact: "Keep clips as long as you like.",
@@ -84,7 +84,7 @@ const PRACTICE: readonly CaseListItem[] = [
   {
     fact: `${VIDEOARCHIVER_BUILD.decisionRecords} written decision records.`,
     detail:
-      "Choices that shape the product are written down with their reasons, from Ring trials staying on the Free plan to filing clips under the camera’s name.",
+      "Choices that shape the product are written down with their reasons, from how Ring trials are handled to filing clips under the camera’s name.",
   },
   {
     fact: "Written release records.",
@@ -157,10 +157,10 @@ export default function VideoArchiver(): JSX.Element {
         </p>
         <CaseList items={DOES} />
         <p>
-          The Free plan covers 50 events per device each calendar month (UTC),
-          with no credit card. Pro is $2.99 per device per month, with
-          unlimited events. Your storage costs are between you and your cloud
-          provider.
+          Try it free for 7 days in the Ring Appstore. It needs a Ring
+          subscription. After the trial, Pro is $2.99 per device per month,
+          with unlimited events. Your storage costs are between you and your
+          cloud provider.
         </p>
       </SpineSection>
 

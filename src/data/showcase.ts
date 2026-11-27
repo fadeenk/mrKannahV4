@@ -75,7 +75,8 @@ export const PROJECTS: readonly ShowcaseProject[] = [
       { label: "Length", value: "Since June 2026" },
       {
         label: "Plans",
-        value: "Free, and Pro at $2.99 per device per month",
+        value:
+          "7-day free trial in the Ring Appstore, then Pro at $2.99 per device per month. Needs a Ring subscription.",
       },
       {
         label: "Storage",
@@ -503,8 +504,11 @@ export const IFOLIO_RECORDING: ScreenRecording = {
  * footage, accounts or email addresses. That is why the caption says the
  * cameras and clips are made up. What the video changes in the real screens:
  *   - The support address under the setup picker and in the portal footer is
- *     removed, and so are the setup page's demo note, the pricing cards'
- *     buttons and Pro's store line. The page names no store.
+ *     removed, and so is the setup page's demo note.
+ *   - The plans scene (0:45) and the closing card's note ("7-day free trial in
+ *     the Ring Appstore.") are the trial wording, drawn in the dashboard's own
+ *     styles with Geist, not captured from a page. The music under that
+ *     narration line is a synthesized pad, because the original mix is gone.
  *   - The custody chain shows three of its five tags (verified source, never
  *     stored, timestamped log).
  *   - Rows are re-dated to the demo's day, 2026-09-18. The arriving Driveway
@@ -522,7 +526,8 @@ export const IFOLIO_RECORDING: ScreenRecording = {
  * The timestamps in the description are positions in the video, checked
  * against frames of the site encode: setup from 0:06, the clip saved at 0:16,
  * the clip passing through from 0:22, the retrying row at 0:29 and saved at
- * 0:32, Replay pressed at 0:35, Devices at 0:37 and the plans at 0:45.
+ * 0:32, Replay pressed at 0:35, Devices at 0:37 and the free trial and Pro
+ * price at 0:45.
  */
 export const VIDEOARCHIVER_RECORDING: ScreenRecording = {
   src: "/img/showcase/videoarchiver.mp4",
@@ -532,9 +537,9 @@ export const VIDEOARCHIVER_RECORDING: ScreenRecording = {
   caption:
     "A walkthrough of VideoArchiver with made-up cameras and clips from its demo mode.",
   description:
-    "Setup starts at 0:06, a front-door clip is saved at 0:16, and from 0:22 a clip passes through without being stored. In the Events log a failed save retries at 0:29 and is saved at 0:32, and a failed clip is replayed at 0:35. Devices and Storage follow at 0:37, then the plans at 0:45.",
+    "Setup starts at 0:06, a front-door clip is saved at 0:16, and from 0:22 a clip passes through without being stored. In the Events log a failed save retries at 0:29 and is saved at 0:32, and a failed clip is replayed at 0:35. Devices and Storage follow at 0:37, then the 7-day free trial and the Pro price at 0:45.",
   label:
-    "Recording of VideoArchiver with made-up cameras and clips: events landing, the three setup steps, one clip saved to Google Drive, the clip passing through without being stored, the Events log with a retry and a replay, the Devices and Storage pages, and the Free and Pro plans",
+    "Recording of VideoArchiver with made-up cameras and clips: events landing, the three setup steps, one clip saved to Google Drive, the clip passing through without being stored, the Events log with a retry and a replay, the Devices and Storage pages, and the 7-day free trial and the Pro price",
 };
 
 export type TranscriptPart = {
@@ -593,14 +598,14 @@ export const VIDEOARCHIVER_TRANSCRIPT: readonly TranscriptPart[] = [
   {
     at: "0:45",
     screen:
-      "Simple, per-device pricing. Free: 50 events per device each month, no credit card. Pro: $2.99 per device per month, unlimited.",
+      "Simple, per-device pricing. Try it free for 7 days. Then $2.99 per device per month. Needs a Ring subscription.",
     voice:
-      "Free covers fifty events per device a month. Pro removes the limit, for $2.99 per device.",
+      "Try it free for seven days. Then it’s $2.99 per device a month.",
   },
   {
     at: "0:52",
     screen:
-      "VideoArchiver. Your Ring clips, automatically in your own cloud. videoarchiver.mrkannah.com. Free plan, no credit card required. Ring is a trademark of Amazon.com, Inc. VideoArchiver is not affiliated with or endorsed by Ring or Amazon.",
+      "VideoArchiver. Your Ring clips, automatically in your own cloud. videoarchiver.mrkannah.com. 7-day free trial in the Ring Appstore. Ring is a trademark of Amazon.com, Inc. VideoArchiver is not affiliated with or endorsed by Ring or Amazon.",
     voice: "VideoArchiver. Your Ring clips, automatically in your own cloud.",
   },
 ];
