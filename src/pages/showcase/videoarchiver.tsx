@@ -84,7 +84,7 @@ const PRACTICE: readonly CaseListItem[] = [
   {
     fact: `${VIDEOARCHIVER_BUILD.decisionRecords} written decision records.`,
     detail:
-      "Choices that shape the product are written down with their reasons, from how Ring trials are handled to filing clips under the camera’s name.",
+      "Choices that shape the product are written down with their reasons, from giving Ring trials full Pro to filing clips under the camera’s name.",
   },
   {
     fact: "Written release records.",
@@ -118,12 +118,12 @@ export default function VideoArchiver(): JSX.Element {
     <CaseStudyLayout
       variant="work"
       title="VideoArchiver: your Ring clips in your own cloud"
-      description="VideoArchiver saves every Ring motion event and doorbell press to your own Google Drive, Dropbox or S3-compatible storage. Clips are streamed, never stored on our servers."
+      description="VideoArchiver saves every Ring motion event and doorbell press to your own Google Drive, Dropbox, OneDrive or S3-compatible storage. Clips are streamed, never stored on our servers."
       image="/img/og/videoarchiver.png"
     >
       <CaseHeader
         title="VideoArchiver: your Ring clips, automatically in your own cloud"
-        lede="VideoArchiver saves every Ring motion event and doorbell press to your own Google Drive, Dropbox or S3-compatible storage. Clips are streamed, never stored on our servers. It is my own product, a live product of Kannah Consulting."
+        lede="VideoArchiver saves every Ring motion event and doorbell press to your own Google Drive, Dropbox, OneDrive or S3-compatible storage. Clips are streamed, never stored on our servers. It is my own product, a live product of Kannah Consulting."
         facts={FACTS}
       />
 

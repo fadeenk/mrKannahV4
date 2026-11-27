@@ -65,7 +65,7 @@ export const PROJECTS: readonly ShowcaseProject[] = [
     rowTitle: "VideoArchiver",
     when: ["Since June 2026", "Live product"],
     summary:
-      "My own live product. VideoArchiver saves every Ring motion event and doorbell press to your own Google Drive, Dropbox or S3-compatible storage, automatically. Clips are streamed, never stored on our servers.",
+      "My own live product. VideoArchiver saves every Ring motion event and doorbell press to your own Google Drive, Dropbox, OneDrive or S3-compatible storage, automatically. Clips are streamed, never stored on our servers.",
     facts: [
       {
         label: "Live site",
@@ -80,7 +80,7 @@ export const PROJECTS: readonly ShowcaseProject[] = [
       },
       {
         label: "Storage",
-        value: "Google Drive, Dropbox and S3-compatible",
+        value: "Google Drive, Dropbox, OneDrive and S3-compatible",
       },
     ],
   },
@@ -601,7 +601,7 @@ export const VIDEOARCHIVER_TRANSCRIPT: readonly TranscriptPart[] = [
   {
     at: "0:45",
     screen:
-      "Simple, per-device pricing. Try it free for 7 days. Then $2.99 per device per month. Needs a Ring subscription. Two cards: Free trial, 7 days of full Pro for $0, with unlimited events. Pro, $2.99 per device per month, with unlimited events.",
+      "Simple, per-device pricing. Try it free for 7 days. Then $2.99 per device per month. Needs a Ring subscription. Two cards: Free trial, 7 days of full Pro for $0, with unlimited events. Pro, $2.99 per device per month, with unlimited events, billed by Ring with your Ring plan.",
     voice:
       "Try it free for seven days. Then it’s $2.99 per device a month.",
   },
