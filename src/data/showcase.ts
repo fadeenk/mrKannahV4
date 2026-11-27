@@ -509,8 +509,8 @@ export const IFOLIO_RECORDING: ScreenRecording = {
  *   - The plans scene (0:45) is drawn in the dashboard's styles with Geist, not
  *     captured from a page, and the closing card's footnote ("7-day free trial
  *     in the Ring Appstore.") is drawn over the end card. The 0:45 narration
- *     line is a newer edge-tts line (en-US Andrew); the music under it is a
- *     synthesized D major pad, because the original mix is gone.
+ *     line is an edge-tts line (en-US Andrew), and the music under it is a
+ *     synthesized D major pad.
  *   - The custody chain shows three of its five tags (verified source, never
  *     stored, timestamped log).
  *   - Rows are re-dated to the demo's day, 2026-09-18. The arriving Driveway
@@ -521,8 +521,8 @@ export const IFOLIO_RECORDING: ScreenRecording = {
  * The narration is the earlier 22.5-second video's voice (edge-tts, en-US
  * Andrew) apart from the 0:45 line, and the music and effects are original,
  * written for this cut in A major. The soundtrack plays only on click. The
- * file is 1280x720, H.264, AAC 128k, fast-start (3.4 MB). The master and the
- * original mix are gone, so an edit splices into this file.
+ * file is 1280x720, H.264, AAC 128k, fast-start (3.4 MB). There is no master
+ * or separate mix, so an edit splices into this file.
  * videoarchiver-poster.jpg is the frame at 5 s, the events landing, also baked
  * in as the video's first frame.
  *
@@ -601,7 +601,7 @@ export const VIDEOARCHIVER_TRANSCRIPT: readonly TranscriptPart[] = [
   {
     at: "0:45",
     screen:
-      "Simple, per-device pricing. Try it free for 7 days. Then $2.99 per device per month. Needs a Ring subscription. Two cards: Free trial, 7 days of full Pro for $0, with unlimited events. Pro, $2.99 per device per month, with unlimited events, billed by Ring with your Ring plan.",
+      "Simple, per-device pricing. Try it free for 7 days. Then $2.99 per device per month. Needs a Ring subscription. Two cards: Free trial, 7 days of full Pro in the Ring Appstore, $0 for 7 days, with unlimited events per device. It needs a Ring subscription. Pro, per device, you choose which devices to archive, $2.99 per device per month, with unlimited events per device, billed by Ring with your Ring plan.",
     voice:
       "Try it free for seven days. Then it’s $2.99 per device a month.",
   },
