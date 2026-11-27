@@ -76,7 +76,7 @@ export const PROJECTS: readonly ShowcaseProject[] = [
       {
         label: "Plans",
         value:
-          "7-day free trial in the Ring Appstore, then Pro at $2.99 per device per month. Needs a Ring subscription.",
+          "7-day free trial, then Pro at $2.99 per device per month. Needs a Ring subscription.",
       },
       {
         label: "Storage",
@@ -502,7 +502,8 @@ export const IFOLIO_RECORDING: ScreenRecording = {
  * docs/demo-mode.md): the cameras Front Door, Driveway and Backyard and every
  * clip, time and file path are the demo's made-up seed, so it shows no real
  * footage, accounts or email addresses. That is why the caption says the
- * cameras and clips are made up. What the video changes in the real screens:
+ * cameras and clips are made up. What the video changes in the real screens,
+ * and what it draws:
  *   - The support address under the setup picker and in the portal footer is
  *     removed, and so is the setup page's demo note.
  *   - The plans scene (0:45) and the closing card's note ("7-day free trial in

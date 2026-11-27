@@ -79,7 +79,7 @@ const PRACTICE: readonly CaseListItem[] = [
   {
     fact: "A demo of every page.",
     detail:
-      "The dashboard has a demo mode with made-up cameras and clips, and CI checks that every page has one. The recording above was made in it.",
+      "The dashboard has a demo mode with made-up cameras and clips, and CI checks that every page has one. Apart from the pricing scene and the closing line, which I drew, the recording above was made in it.",
   },
   {
     fact: `${VIDEOARCHIVER_BUILD.decisionRecords} written decision records.`,
@@ -157,7 +157,7 @@ export default function VideoArchiver(): JSX.Element {
         </p>
         <CaseList items={DOES} />
         <p>
-          Try it free for 7 days in the Ring Appstore. It needs a Ring
+          Try it free for 7 days in the Ring Appstore. The trial needs a Ring
           subscription. After the trial, Pro is $2.99 per device per month,
           with unlimited events. Your storage costs are between you and your
           cloud provider.
