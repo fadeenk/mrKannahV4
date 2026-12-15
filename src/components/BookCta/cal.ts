@@ -19,7 +19,8 @@ export type CtaVariant =
   | "about"
   | "vsaas"
   | "testimonials"
-  | "contact";
+  | "contact"
+  | "office";
 
 /** The utm_source / utm_medium / utm_campaign trio. */
 export type Campaign = {

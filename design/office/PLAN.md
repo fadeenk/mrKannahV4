@@ -74,21 +74,18 @@ The 3D scene should match the warm, tactile, architectural studio-diorama aesthe
 
 ---
 
-## Implementation Map & Future Visual Polish
+## Implementation Map (Blender 5.3 Cycles Baked `.glb` Pipeline)
 
-### Current Implementation Files
+The entire architectural studio is modeled and lit in **Blender 5.3 Cycles** (`design/office/build_studio.py` → `design/office/studio.blend`), path-traced with **AgX - Punchy** color management into matched Day & Night lightmaps (`static/models/office-baked-day.webp` + `static/models/office-baked-night.webp`), exported as a Draco-compressed `.glb` (`static/models/office-studio.glb`) with separate razor-sharp graphic-art meshes (`iMac_Screen`, 5 wall frames, calendar, lanyard, Betrayal cover) and interactive dynamic meshes (`SoccerBall`, live `Clock_*Hand`, `DragonBall_Orb`, `HauntDie`), and rendered in real-time Three.js with zero runtime bloom:
 
+- `design/office/gen_textures.py` & `design/office/build_studio.py` — reproducible Blender Cycles studio generator, preview renderer, and Draco GLB baker.
+- `static/models/office-studio.glb`, `office-baked-{day,night}.webp`, `office-monitor-{day,night}.webp` + `static/draco/` — baked 3D studio assets and local Three.js Draco decoder.
 - `src/data/office.ts` — zone definitions, dynamic track-record stats, engagements, About chapters, monitor apps, 5 wall frames, and Playground items.
-- `src/components/OfficeScene/textures.ts` — procedural PBR textures (oak planks + bump, plaster micro-grain + bump, cutaway wall studs, contact AO decals, mint glow halos, stitched soccer ball + bump, folders, engagement cards, quote cards, Betrayal box art).
-- `src/components/OfficeScene/scene-builder.ts` — architectural room shell, matte-grey desk, corner mint LED bar, `TubeGeometry` + instanced-leaf bonsai, folders + slotted oak stand, lanyard, monitor, 5 wall frames, live clock, calendar, 2-tier Playground credenza, and physics soccer ball.
-- `src/components/OfficeScene/index.tsx` — lazy client-only Three.js host (`RoomEnvironment` IBL, smooth camera gliding, parallax, raycasted picking, projected hotspots, WebGL fallback).
-- `src/components/OfficeOverlays/` — responsive HTML/React zone drawers, monitor desktop, `/card` lanyard badge, booking summary modal, and Playground cards.
-- `src/components/OfficePlainView/` — accessible 2D directory view.
+- `src/components/OfficeScene/index.tsx` & `styles.module.css` — Dual-pass WebGL + `CSS3DRenderer` Cycles-baked viewer with smooth Day ↔ Golden Hour ↔ Night crossfade shader, real 3D camera glides, pointer parallax, constrained drag-orbit, live analog wall clock hands, rolling/bouncing 3D soccer ball physics, Dragon Ball radial golden ki halo, tumbling Haunt Die, lifting 3D engagement cards & folder cover, raycasted picking, and Option A 3D-projected hotspots.
+- `src/components/OfficeDiegetic/index.tsx` & `styles.module.css` — true diegetic 3D in-world UI rendered directly onto physical 3D objects via React portals into `CSS3DObject`s (Computer OS flush inside the 3D iMac bezel, exact `/card` lanyard badge with real 3D Y-axis QR flip, lifted 3D folders/engagement cards/pinned quotes, Showcase wall museum plaques, interactive Wall Calendar page, and Playground prop callouts).
+- `src/components/OfficePlainView/` — accessible 2D directory view (automatic fallback for `prefers-reduced-motion` or non-WebGL devices).
 - `src/pages/office.tsx` & `src/pages/office.module.css` — chromeless `/office` page shell.
 
-### Optional Future Fidelity Upgrades (Closing the Last 10–15% to Concept Art)
+### Optional Future Roadmap
 
-1. **Blender `.glb` hero props (Draco-compressed):** Swap the procedural bonsai tree, studio headphones, and soccer ball for sculpted Blender assets with baked ambient occlusion maps while keeping the same Three.js scene anchors and click handlers.
-2. **Baked lightmaps / corner AO pass:** Pre-bake soft global illumination onto the plaster walls and oak floor (daylight + night mint-LED lightmap pair) for near-raytraced bounce lighting at zero runtime cost.
-3. **Selective post-processing bloom:** Add a lightweight half-res bloom pass on desktop fine-pointer devices in Night mode so the mint LED bar and monitor backlight have soft photographic halation.
-4. **Promotion to `/`:** Once `/office` passes visual and performance sign-off, remove `<NoIndex />`, remove `/office` from `sitemap.ignorePatterns`, and decide whether to link it in the navbar or promote it to `/`.
+1. **Promotion to `/`:** Once `/office` passes visual and performance sign-off, remove `<NoIndex />`, remove `/office` from `sitemap.ignorePatterns`, and decide whether to link it in the navbar or promote it to `/`.

@@ -1,0 +1,1240 @@
+/* ============================================================================
+   DIEGETIC 3D INTERFACES (rendered on real Three.js CSS3DObjects in 3D space)
+   1 Three.js meter = 1000 CSS pixels (CSS_SCALE = 1000)
+============================================================================ */
+
+/* Shared reset inside CSS3D portals */
+.surface {
+  box-sizing: border-box;
+  font-family: var(
+    --ifm-font-family-base,
+    system-ui,
+    -apple-system,
+    sans-serif
+  );
+  -webkit-font-smoothing: antialiased;
+  user-select: text;
+}
+
+.surface *,
+.surface *::before,
+.surface *::after {
+  box-sizing: border-box;
+}
+
+/* ============================================================================
+   1) COMPUTER OS — FLUSH INSIDE THE 3D iMAC BEZEL (920 x 510 px = 0.92m x 0.51m)
+============================================================================ */
+.osRoot {
+  width: 920px;
+  height: 510px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(155deg, #f3f6f4 0%, #e7efea 100%);
+  color: #1a211e;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.osRoot[data-night="true"] {
+  background: linear-gradient(155deg, #0d1419 0%, #111d20 100%);
+  color: #e6f2ee;
+  box-shadow: inset 0 0 0 1px rgba(37, 194, 160, 0.22);
+}
+
+.osMenuBar {
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.82);
+  border-bottom: 1px solid rgba(26, 33, 30, 0.08);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.osRoot[data-night="true"] .osMenuBar {
+  background: rgba(12, 18, 22, 0.88);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  color: #cfe6df;
+}
+
+.osMenuLeft,
+.osMenuRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.osBrandDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #2e8555;
+}
+
+.osRoot[data-night="true"] .osBrandDot {
+  background: #25c2a0;
+}
+
+.osExitBtn {
+  appearance: none;
+  border: 1px solid rgba(26, 33, 30, 0.16);
+  background: rgba(255, 255, 255, 0.9);
+  color: #1a211e;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.osExitBtn:hover {
+  background: #2e8555;
+  border-color: #2e8555;
+  color: #ffffff;
+}
+
+.osRoot[data-night="true"] .osExitBtn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e6f2ee;
+}
+
+.osRoot[data-night="true"] .osExitBtn:hover {
+  background: #25c2a0;
+  border-color: #25c2a0;
+  color: #081813;
+}
+
+/* Top 4-Stat Track Record Strip pinned on the desktop */
+.osStatsBar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 12px 6px;
+  flex-shrink: 0;
+}
+
+.osStatCard {
+  appearance: none;
+  text-align: left;
+  border: 1px solid rgba(26, 33, 30, 0.09);
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: 8px;
+  padding: 6px 9px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.osStatCard:hover {
+  transform: translateY(-1px);
+  border-color: #2e8555;
+}
+
+.osRoot[data-night="true"] .osStatCard {
+  background: rgba(21, 32, 36, 0.85);
+  border-color: rgba(37, 194, 160, 0.18);
+  color: #e6f2ee;
+}
+
+.osStatVal {
+  font-family: "Besley Variable", "Besley Fallback", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #2e8555;
+}
+
+.osRoot[data-night="true"] .osStatVal {
+  color: #25c2a0;
+}
+
+.osStatLabel {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #46504b;
+}
+
+.osRoot[data-night="true"] .osStatLabel {
+  color: #9cb6af;
+}
+
+/* Main Desktop Workspace: Left App Dock + Active OS Window */
+.osWorkspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 12px 10px;
+}
+
+.osDock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(26, 33, 30, 0.08);
+  overflow-y: auto;
+}
+
+.osRoot[data-night="true"] .osDock {
+  background: rgba(15, 24, 28, 0.78);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.osDockBtn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  padding: 7px 9px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2c3531;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.osDockBtn:hover {
+  background: rgba(46, 133, 85, 0.11);
+}
+
+.osDockBtnActive {
+  background: #2e8555;
+  color: #ffffff;
+}
+
+.osDockBtnActive:hover {
+  background: #277148;
+}
+
+.osRoot[data-night="true"] .osDockBtn {
+  color: #d0e4de;
+}
+
+.osRoot[data-night="true"] .osDockBtn:hover {
+  background: rgba(37, 194, 160, 0.14);
+}
+
+.osRoot[data-night="true"] .osDockBtnActive {
+  background: #25c2a0;
+  color: #081813;
+}
+
+.osAppDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  background: currentColor;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.osWindow {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(26, 33, 30, 0.12);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
+}
+
+.osRoot[data-night="true"] .osWindow {
+  background: #141e23;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+.osWinBar {
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: #f5f6f5;
+  border-bottom: 1px solid rgba(26, 33, 30, 0.08);
+}
+
+.osRoot[data-night="true"] .osWinBar {
+  background: #10181d;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.osTraffic {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.osDotRed,
+.osDotYellow,
+.osDotGreen {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+}
+
+.osDotRed {
+  background: #ff5f57;
+}
+
+.osDotYellow {
+  background: #febc2e;
+}
+
+.osDotGreen {
+  background: #28c840;
+}
+
+.osWinTitle {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #2f3834;
+}
+
+.osRoot[data-night="true"] .osWinTitle {
+  color: #dcebe6;
+}
+
+.osWinBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.osChapters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.osChapterCard {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #f7f9f8;
+  border: 1px solid rgba(26, 33, 30, 0.07);
+}
+
+.osRoot[data-night="true"] .osChapterCard {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.osChapterWhen {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #2e8555;
+  margin-bottom: 2px;
+}
+
+.osRoot[data-night="true"] .osChapterWhen {
+  color: #25c2a0;
+}
+
+.osChapterTitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin: 0 0 3px;
+}
+
+.osChapterText {
+  font-size: 11px;
+  line-height: 1.42;
+  color: #4b5550;
+  margin: 0;
+}
+
+.osRoot[data-night="true"] .osChapterText {
+  color: #adc2bc;
+}
+
+.osDemoSplit {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.osMediaFrame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d1316;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.osMediaEl {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.osAppDesc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #3a4440;
+  margin: 0 0 8px;
+}
+
+.osRoot[data-night="true"] .osAppDesc {
+  color: #c2d6d0;
+}
+
+.osStack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.osTag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(46, 133, 85, 0.11);
+  color: #21643f;
+}
+
+.osRoot[data-night="true"] .osTag {
+  background: rgba(37, 194, 160, 0.15);
+  color: #5eead4;
+}
+
+.osActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+.osLinkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  background: #2e8555;
+  color: #ffffff;
+}
+
+.osLinkBtn:hover {
+  background: #256e45;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.osRoot[data-night="true"] .osLinkBtn {
+  background: #25c2a0;
+  color: #081813;
+}
+
+.osLinkGhost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid rgba(46, 133, 85, 0.35);
+  color: #2e8555;
+  background: transparent;
+}
+
+.osLinkGhost:hover {
+  background: rgba(46, 133, 85, 0.08);
+  text-decoration: none;
+}
+
+.osRoot[data-night="true"] .osLinkGhost {
+  border-color: rgba(37, 194, 160, 0.4);
+  color: #5eead4;
+}
+
+.osCalWrap {
+  flex: 1;
+  min-height: 295px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.osCalFrame {
+  width: 100%;
+  flex: 1;
+  min-height: 265px;
+  border: 1px solid rgba(26, 33, 30, 0.12);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.osCalFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #5a6560;
+}
+
+.osRoot[data-night="true"] .osCalFoot {
+  color: #9cb6af;
+}
+
+/* ============================================================================
+   2) 3D HANGING LANYARD BADGE (EXACT /card LAYOUT, REAL 3D Y-AXIS FLIP)
+   360 x 540 px scaled to 0.165m x 0.247m directly on the 3D lanyard badge!
+============================================================================ */
+.lanyardScene {
+  width: 360px;
+  height: 550px;
+  perspective: 1200px;
+}
+
+.lanyardCard {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lanyardCardFlipped {
+  transform: rotateY(180deg);
+}
+
+.lanyardFace {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 22px;
+  padding: 20px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(244, 248, 245, 0.98) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  color: #1c1e21;
+}
+
+.lanyardBack {
+  transform: rotateY(180deg);
+  justify-content: center;
+  gap: 14px;
+}
+
+.lanyardSlot {
+  width: 48px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(28, 30, 33, 0.18);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+  margin-bottom: 12px;
+}
+
+.lanyardClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 30, 33, 0.14);
+  background: rgba(255, 255, 255, 0.92);
+  color: #1c1e21;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.lanyardClose:hover {
+  background: #1c1e21;
+  color: #ffffff;
+}
+
+.lanyardPhoto {
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 3px solid #ffffff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  margin-bottom: 10px;
+}
+
+.lanyardName {
+  font-family: "Besley Variable", "Besley Fallback", Georgia, serif;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0 0 3px;
+  text-align: center;
+}
+
+.lanyardRole {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #2c3531;
+  margin: 0 0 3px;
+  text-align: center;
+}
+
+.lanyardTagline {
+  font-size: 12.5px;
+  color: #58625e;
+  margin: 0 0 12px;
+  text-align: center;
+}
+
+.lanyardRows {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.lanyardRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(28, 30, 33, 0.08);
+  text-decoration: none;
+  color: #1c1e21;
+}
+
+.lanyardRow:hover {
+  border-color: #2e8555;
+  text-decoration: none;
+  color: #1c1e21;
+}
+
+.lanyardRowIcon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(46, 133, 85, 0.12);
+  color: #2e8555;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lanyardRowMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lanyardRowLabel {
+  font-size: 10.5px;
+  color: #64706b;
+  line-height: 1.2;
+}
+
+.lanyardRowValue {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1c1e21;
+  line-height: 1.25;
+}
+
+.lanyardBtnSolid,
+.lanyardBtnOutline {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  cursor: pointer;
+  margin-bottom: 7px;
+}
+
+.lanyardBtnSolid {
+  background: #2e8555;
+  border: 1.5px solid #2e8555;
+  color: #ffffff;
+}
+
+.lanyardBtnSolid:hover {
+  background: #256e45;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.lanyardBtnOutline {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid #2e8555;
+  color: #2e8555;
+}
+
+.lanyardBtnOutline:hover {
+  background: rgba(46, 133, 85, 0.08);
+  color: #256e45;
+  text-decoration: none;
+}
+
+.lanyardSplit {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.lanyardMiniBtn {
+  appearance: none;
+  min-height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(28, 30, 33, 0.12);
+  background: rgba(255, 255, 255, 0.9);
+  color: #1c1e21;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.lanyardMiniBtn:hover {
+  border-color: #2e8555;
+  color: #2e8555;
+}
+
+.lanyardSocialBar {
+  width: 100%;
+  padding-top: 9px;
+  border-top: 1px solid rgba(28, 30, 33, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lanyardSocialGroup {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.lanyardTile {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(28, 30, 33, 0.08);
+  color: #2e8555;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.lanyardTile:hover {
+  border-color: #2e8555;
+  transform: translateY(-1px);
+}
+
+.lanyardPersonal {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: #4f5954;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.lanyardPersonal:hover {
+  color: #1c1e21;
+}
+
+.lanyardFootLink {
+  margin-top: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2e8555;
+  text-decoration: none;
+}
+
+.lanyardFootLink:hover {
+  text-decoration: underline;
+}
+
+.lanyardQrBox {
+  padding: 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(28, 30, 33, 0.09);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.lanyardQrImg {
+  width: 210px;
+  height: 210px;
+  display: block;
+  border-radius: 8px;
+}
+
+.lanyardQrCaption {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3d4743;
+  text-align: center;
+  margin: 0;
+}
+
+/* ============================================================================
+   3) CLIENTS ZONE — TACTILE 3D CARDS, DOSSIERS & PINNED QUOTE CARDS IN SPACE
+============================================================================ */
+.tactileCard {
+  position: relative;
+  width: 390px;
+  border-radius: 14px;
+  padding: 18px 20px 16px;
+  background: #fcfbf8;
+  border: 1px solid rgba(28, 30, 33, 0.14);
+  box-shadow:
+    0 22px 44px rgba(0, 0, 0, 0.26),
+    0 2px 6px rgba(0, 0, 0, 0.08);
+  color: #1b211e;
+}
+
+.tactileDossier {
+  width: 470px;
+  max-height: 440px;
+  overflow-y: auto;
+  border-top: 8px solid #2e8555;
+}
+
+.tactileQuote {
+  width: 380px;
+  padding-top: 26px;
+  background: #fffdf7;
+  border: 1px solid rgba(28, 30, 33, 0.15);
+}
+
+.quotePin {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #4a5258 0%, #15181c 75%);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+}
+
+.cardTab {
+  position: absolute;
+  top: -22px;
+  left: 18px;
+  padding: 3px 11px;
+  border-radius: 8px 8px 0 0;
+  background: #2e8555;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.cardCloseBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 30, 33, 0.14);
+  background: rgba(255, 255, 255, 0.9);
+  color: #2f3834;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cardCloseBtn:hover {
+  background: #1b211e;
+  color: #ffffff;
+}
+
+.cardEyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #2e8555;
+  margin-bottom: 3px;
+}
+
+.cardTitle {
+  font-family: "Besley Variable", "Besley Fallback", Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 6px;
+  padding-right: 70px;
+}
+
+.cardMeta {
+  font-size: 12px;
+  font-weight: 600;
+  color: #54605b;
+  margin: 0 0 10px;
+}
+
+.cardCopy {
+  font-size: 13px;
+  line-height: 1.52;
+  color: #323c38;
+  margin: 0 0 10px;
+}
+
+.cardKv {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3f6f4;
+  border: 1px solid rgba(46, 133, 85, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.cardKv strong {
+  color: #1f4d35;
+}
+
+.cardNote {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #56625d;
+  border-top: 1px solid rgba(28, 30, 33, 0.09);
+  padding-top: 8px;
+  margin: 8px 0 0;
+}
+
+.dossierShots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.dossierShot {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid rgba(28, 30, 33, 0.12);
+}
+
+.quoteBlock {
+  font-family: "Besley Variable", "Besley Fallback", Georgia, serif;
+  font-size: 14px;
+  line-height: 1.58;
+  color: #1e2421;
+  margin: 0 0 12px;
+}
+
+.quoteAuthorRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(28, 30, 33, 0.1);
+}
+
+.quoteAuthorName {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1b211e;
+}
+
+.quoteAuthorRole {
+  font-size: 11.5px;
+  color: #5c6762;
+}
+
+.navArrowRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.navArrowBtn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 30, 33, 0.16);
+  background: #ffffff;
+  color: #1b211e;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.navArrowBtn:hover {
+  background: #2e8555;
+  border-color: #2e8555;
+  color: #ffffff;
+}
+
+/* ============================================================================
+   4) SHOWCASE MUSEUM PLAQUE (MOUNTED ON THE 3D PLASTER WALL BESIDE FRAMES)
+============================================================================ */
+.plaque {
+  width: 340px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(252, 251, 248, 0.96);
+  border: 1px solid rgba(28, 30, 33, 0.14);
+  border-left: 4px solid #2e8555;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  color: #1b211e;
+}
+
+.plaque[data-night="true"] {
+  background: rgba(18, 25, 30, 0.95);
+  border-color: rgba(255, 255, 255, 0.14);
+  border-left-color: #25c2a0;
+  color: #eaf3f0;
+}
+
+.plaqueTitle {
+  font-family: "Besley Variable", "Besley Fallback", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 2px 0 6px;
+  padding-right: 54px;
+}
+
+.plaqueText {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #46504b;
+  margin: 0 0 10px;
+}
+
+.plaque[data-night="true"] .plaqueText,
+.propCard[data-night="true"] .plaqueText {
+  color: #cbe0d9;
+}
+
+.propCard[data-night="true"] .cardEyebrow,
+.plaque[data-night="true"] .cardEyebrow {
+  color: #25c2a0;
+}
+
+/* ============================================================================
+   5) WALL CALENDAR PAGE (FLUSH ON THE 3D WALL CALENDAR: 456 x 476 px)
+============================================================================ */
+.wallCal {
+  width: 456px;
+  height: 476px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #fcfbf8;
+  border: 1px solid rgba(28, 30, 33, 0.16);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.25);
+  color: #1b211e;
+}
+
+.wallCalHeader {
+  padding: 16px 20px;
+  background: #2e8555;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wallCalTitle {
+  font-family: "Besley Variable", "Besley Fallback", Georgia, serif;
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.wallCalBody {
+  flex: 1;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.wallCalList {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #36413c;
+}
+
+.wallCalActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wallCalCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #2e8555;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.wallCalCta:hover {
+  background: #256e45;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+/* ============================================================================
+   6) PLAYGROUND DIEGETIC PROP CALLOUT (FLOATS ABOVE EACH 3D PROP IN SPACE)
+============================================================================ */
+.propCard {
+  position: relative;
+  width: 340px;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: rgba(252, 251, 248, 0.96);
+  border: 1px solid rgba(28, 30, 33, 0.14);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.26);
+  color: #1b211e;
+}
+
+.propCard[data-night="true"] {
+  background: rgba(16, 23, 28, 0.95);
+  border-color: rgba(37, 194, 160, 0.24);
+  color: #e9f4f0;
+}
+
+.propCard::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  border-right: 1px solid rgba(28, 30, 33, 0.14);
+  border-bottom: 1px solid rgba(28, 30, 33, 0.14);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.propCard[data-night="true"]::after {
+  border-right-color: rgba(37, 194, 160, 0.24);
+  border-bottom-color: rgba(37, 194, 160, 0.24);
+}
+
+.propVideo {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  background: #0d1316;
+  margin-bottom: 9px;
+  display: block;
+}
+
+.propActionBtn {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: #2e8555;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.propActionBtn:hover {
+  background: #256e45;
+}
+
+.propCard[data-night="true"] .propActionBtn {
+  background: #25c2a0;
+  color: #081813;
+}
+
+.propRollReadout {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2e8555;
+}
+
+.propCard[data-night="true"] .propRollReadout {
+  color: #5eead4;
+}
