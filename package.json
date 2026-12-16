@@ -26,6 +26,8 @@
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/react-fontawesome": "^3.5.0",
     "@mdx-js/react": "^3.1.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@tsparticles/engine": "^4.5.0",
     "@tsparticles/react": "^4.5.0",
     "@tsparticles/slim": "^4.5.0",
