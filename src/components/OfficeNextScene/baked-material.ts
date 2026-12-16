@@ -1,13 +1,14 @@
 import {
   Color,
   DataTexture,
+  FrontSide,
   MeshBasicMaterial,
   NoColorSpace,
   RGBAFormat,
   type Material,
   type Texture,
 } from "three";
-import { EMITTER_STRENGTH, MINT_HEX, MONITOR_TINT_HEX } from "@site/src/data/office-next";
+import { EMITTER_STRENGTH, MINT_HEX, MONITOR_TINT_LINEAR } from "@site/src/data/office-next";
 
 /**
  * The one blended Day/Night material for static meshes (design/office/v2/RUNTIME_CONTRACT.md):
@@ -27,23 +28,24 @@ export type BakedShared = {
   uLmMax: Uniform<number>;
 };
 
-export type AtlasTextures = { day: Texture; night: Texture; glow: Texture };
+export type LightmapKind = "day" | "night" | "glow";
 
 export type EmitterKind = "led" | "monitor";
 
 type BakedUniforms = {
   tNight: Uniform<Texture>;
   tGlow: Uniform<Texture>;
+  tEmissive: Uniform<Texture | null>;
   uHighlight: Uniform<number>;
   uEmissive: Uniform<Color>;
   uEmissiveLevel: Uniform<number>;
 };
 
 const MINT = new Color(MINT_HEX);
-const MONITOR_TINT = new Color(MONITOR_TINT_HEX);
+const MONITOR_TINT = new Color(...MONITOR_TINT_LINEAR);
 const ONE: Uniform<number> = { value: 1 };
 
-/** 1×1 black stand-in so USE_LIGHTMAP and the uv1 attribute are compiled in before the atlases load. */
+/** 1×1 black stand-in: it compiles USE_LIGHTMAP and the uv1 attribute in, and holds a slot until its atlas loads. */
 function blankLightmap(): Texture {
   const t = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, RGBAFormat);
   t.colorSpace = NoColorSpace;
@@ -75,6 +77,9 @@ uniform vec3 uMint;
 uniform vec3 uMonitorTint;
 uniform vec3 uEmissive;
 uniform float uEmissiveLevel;
+#ifdef BAKED_EMISSIVE_MAP
+uniform sampler2D tEmissive;
+#endif
 void main() {`;
 
 const LIGHTMAP_BLOCK = /* glsl */ `
@@ -88,6 +93,14 @@ const LIGHTMAP_BLOCK = /* glsl */ `
 
 const OUTGOING = "vec3 outgoingLight = reflectedLight.indirectDiffuse;";
 
+const EMISSION = /* glsl */ `${OUTGOING}
+	vec3 bakedEmissive = uEmissive * uEmissiveLevel;
+	#if defined( BAKED_EMISSIVE_MAP ) && defined( USE_MAP )
+		bakedEmissive *= texture2D( tEmissive, vMapUv ).rgb;
+	#endif
+	outgoingLight += bakedEmissive;
+	outgoingLight += uMint * 0.16 * uHighlight;`;
+
 /** Replaces three's MeshBasicMaterial light-map accumulation (#ifdef USE_LIGHTMAP … #endif). */
 const LIGHTMAP_PATTERN = /#ifdef USE_LIGHTMAP\s+vec4 lightMapTexel[\s\S]*?#endif/;
 
@@ -100,6 +113,7 @@ export function createBakedMaterial(
   const src = source as Material & {
     map?: Texture | null;
     alphaMap?: Texture | null;
+    emissiveMap?: Texture | null;
     color?: Color;
     emissive?: Color;
     emissiveIntensity?: number;
@@ -129,11 +143,16 @@ export function createBakedMaterial(
   } else if (emitter === "monitor") {
     emissive.copy(MONITOR_TINT).multiplyScalar(EMITTER_STRENGTH.monitor);
     level = shared.uMonitor;
+    // The backlight panel faces the wall behind the display; its back would show above the display as a slab.
+    mat.side = FrontSide;
   }
+  const emissiveMap = emitter ? null : (src.emissiveMap ?? null);
+  if (emissiveMap) mat.defines = { BAKED_EMISSIVE_MAP: "" };
 
   const uniforms: BakedUniforms = {
     tNight: { value: blank },
     tGlow: { value: blank },
+    tEmissive: { value: emissiveMap },
     uHighlight: highlight,
     uEmissive: { value: emissive },
     uEmissiveLevel: level,
@@ -149,33 +168,24 @@ export function createBakedMaterial(
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", FRAGMENT_PARS)
       .replace(LIGHTMAP_PATTERN, LIGHTMAP_BLOCK)
-      .replace(
-        OUTGOING,
-        `${OUTGOING}
-	outgoingLight += uEmissive * uEmissiveLevel;
-	outgoingLight += uMint * 0.16 * uHighlight;`,
-      );
+      .replace(OUTGOING, EMISSION);
   };
-  mat.customProgramCacheKey = () => "office-baked-v1";
+  mat.customProgramCacheKey = () => "office-baked-v2";
   return mat;
 }
 
-/** Points a baked material at one atlas's day, night and glow lightmaps. */
-export function setAtlas(mat: MeshBasicMaterial, atlas: AtlasTextures): void {
+/** Points one lightmap slot of a baked material at an atlas texture. */
+export function setLightmap(mat: MeshBasicMaterial, kind: LightmapKind, texture: Texture): void {
   const u = mat.userData.baked as BakedUniforms;
-  mat.lightMap = atlas.day;
-  u.tNight.value = atlas.night;
-  u.tGlow.value = atlas.glow;
+  if (kind === "day") mat.lightMap = texture;
+  else if (kind === "night") u.tNight.value = texture;
+  else u.tGlow.value = texture;
 }
 
-/** Lightmaps hold encoded linear data on UV1. */
+/** Lightmaps hold encoded linear data on UV1, in the glTF orientation (row 0 is v = 0). */
 export function prepareLightmap(t: Texture): Texture {
   t.colorSpace = NoColorSpace;
   t.channel = 1;
   t.flipY = false;
   return t;
-}
-
-export function isBakedMaterial(m: Material): m is MeshBasicMaterial {
-  return m instanceof MeshBasicMaterial && m.userData.baked !== undefined;
 }

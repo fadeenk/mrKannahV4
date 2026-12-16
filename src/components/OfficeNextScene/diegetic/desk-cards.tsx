@@ -16,7 +16,7 @@ import { BOOKING } from "@site/src/data/card-contact";
 import { OFFICE_ENGAGEMENTS, PINNED_TESTIMONIALS } from "@site/src/data/office";
 import type { ActionRegistry } from "./actions";
 import { useMover, type MoverName, type MoverPose } from "./movers";
-import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, setCursor, type TextBlock } from "./primitives";
+import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, paperGlow, setCursor, type TextBlock } from "./primitives";
 import { spring, stepSpring } from "./spring";
 
 /** rest: on the desk or wall; front/back: held up to the camera with that face showing. */
@@ -266,6 +266,7 @@ type CardProps = {
   onHover: (id: string | null) => void;
   onClick: (id: string) => void;
   onMissed: (id: string) => void;
+  nightMix: number;
 };
 
 /** Extent of a size vector along a unit axis of the mover's frame. */
@@ -284,6 +285,7 @@ function Card({
   onHover,
   onClick,
   onMissed,
+  nightMix,
 }: CardProps): JSX.Element {
   const pose: MoverPose = useMover(scene, card.mover);
   const gl = useThree((s) => s.gl);
@@ -338,7 +340,7 @@ function Card({
     const f = stepSpring(s.focus, mode === "rest" ? 0 : 1, delta, 110, 19, reduced);
     const fl = stepSpring(s.flip, mode === "back" ? 1 : 0, delta, 120, 15, reduced);
     // A held card turns away from the room lights; a soft self-light keeps its print readable.
-    if (paper.current) paper.current.emissiveIntensity = HELD_GLOW * MathUtils.clamp(f, 0, 1);
+    if (paper.current) paper.current.emissiveIntensity = Math.max(paperGlow(nightMix), HELD_GLOW * MathUtils.clamp(f, 0, 1));
 
     if (h === 0 && f === 0 && fl === 0) {
       g.position.copy(pose.position);
@@ -455,6 +457,7 @@ type DeskCardsProps = {
   onHover: (id: string | null) => void;
   onClick: (id: string) => void;
   onMissed: (id: string) => void;
+  nightMix: number;
 };
 
 /** The Clients zone props: engagement cards, case-study binders and pinned quotes. */

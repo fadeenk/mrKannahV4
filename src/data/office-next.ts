@@ -38,10 +38,6 @@ export function lightmapUrl(
   return `${LIGHTMAP_DIR}${atlas}_${kind}${tier === "low" ? "_lo" : ""}.ktx2`;
 }
 
-/** Stand-in model without lightmaps, rendered until MODEL_URL exists. Delete both with placeholder-model.tsx. */
-export const PLACEHOLDER_MODEL_URL = "/models/office-next.glb";
-export const PLACEHOLDER_DRACO_PATH = "/draco/";
-
 /** /office has no URL for its plain view: it opens in 3D with a "Plain view" toggle. */
 export const PLAIN_VIEW_HREF = "/office";
 export const CREDITS_HREF = "/office-next/credits";
@@ -55,14 +51,14 @@ export const NIGHT_MIX = {
   /** Scale on the glow lightmap's monitor (G) channel; the backlight is in the night rig only. */
   monitor: [0, 1],
   /** scene.environmentIntensity for the movers. */
-  env: [1, 0.75],
+  env: [1, 1],
 } as const satisfies Record<string, readonly [number, number]>;
 
 /** Emission strength of the `emitter` meshes at level 1 (LEDDiffuser night strength in render_lookdev.py). */
 export const EMITTER_STRENGTH = { led: 6, monitor: 2 } as const;
 export const MINT_HEX = "#25c2a0";
-/** Not fixed by the contract: lighting.py lights the monitor backlight mint and its spill pale mint. */
-export const MONITOR_TINT_HEX = "#25c2a0";
+/** Linear RGB from the contract: the power-weighted mix of Monitor_Backlight (mint) and Monitor_Spill. */
+export const MONITOR_TINT_LINEAR = [0.165, 0.621, 0.462] as const;
 
 /** Movers that rest on the floor, desk or credenza and get a contact shadow; wall-hung ones do not. */
 export const CONTACT_SHADOW_MOVER = /^DYN_(ball|die|dragonball|binder_|engcard_)/;

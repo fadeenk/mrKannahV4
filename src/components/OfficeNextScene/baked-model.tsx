@@ -1,9 +1,11 @@
 import React, {
+  Suspense,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type JSX,
   type ReactNode,
   type RefObject,
@@ -17,9 +19,10 @@ import {
   createBakedMaterial,
   createBakedShared,
   prepareLightmap,
-  setAtlas,
+  setLightmap,
   type BakedShared,
   type EmitterKind,
+  type LightmapKind,
 } from "./baked-material";
 import ModelFrame, { settle, zoneOf, type ModelFrameState, type PickZone } from "./model-frame";
 import MoverShadows, { MOVER_LAYER } from "./mover-shadows";
@@ -119,6 +122,44 @@ function prepare(scene: Object3D): Prepared {
   return result;
 }
 
+type LightmapSetProps = {
+  model: Prepared;
+  loader: KTX2Loader;
+  kinds: readonly LightmapKind[];
+  tier: "high" | "low";
+};
+
+/** Loads the given lightmap kinds for every atlas (suspends) and points the baked materials at them. */
+function useLightmapSet({ model, loader, kinds, tier }: LightmapSetProps): void {
+  const urls = useMemo(
+    () => model.atlases.flatMap((a) => kinds.map((k) => lightmapUrl(a, k, tier))),
+    [model, kinds, tier],
+  );
+  const maps = useLoader(loader, urls) as Texture[];
+  useLayoutEffect(() => {
+    model.atlases.forEach((atlas, i) => {
+      kinds.forEach((kind, k) => {
+        const texture = prepareLightmap(maps[i * kinds.length + k]);
+        for (const mat of model.byAtlas.get(atlas) ?? []) setLightmap(mat, kind, texture);
+      });
+    });
+  }, [model, kinds, maps]);
+}
+
+function LateLightmaps(props: LightmapSetProps & { onLoaded: () => void }): null {
+  useLightmapSet(props);
+  const { onLoaded } = props;
+  useEffect(() => onLoaded(), [onLoaded]);
+  return null;
+}
+
+const FIRST_DAY: readonly LightmapKind[] = ["day"];
+const LATE_DAY: readonly LightmapKind[] = ["night", "glow"];
+const FIRST_NIGHT: readonly LightmapKind[] = ["night", "glow"];
+const LATE_NIGHT: readonly LightmapKind[] = ["day"];
+/** Pause after the first frame before the other mode's lightmaps start loading. */
+const LATE_DELAY_MS = 400;
+
 export default function BakedModel({
   modelUrl,
   basisPath,
@@ -139,25 +180,29 @@ export default function BakedModel({
   // Deferred: while the other tier's lightmaps load, the current ones stay on screen instead of the Suspense fallback.
   const lmTier = useDeferredValue(tier);
 
-  const urls = useMemo(
-    () =>
-      model.atlases.flatMap((a) => [
-        lightmapUrl(a, "day", lmTier),
-        lightmapUrl(a, "night", lmTier),
-        lightmapUrl(a, "glow", lmTier),
-      ]),
-    [model, lmTier],
-  );
-  const maps = useLoader(loader, urls) as Texture[];
+  // The first view loads only its own mode's lightmaps; the other mode's follow once it shows.
+  // Until they arrive, the night mix holds at the first mode.
+  const [startNight] = useState(() => nightMix.current.target === 1);
+  const [lateReady, setLateReady] = useState(false);
+  const [lateLoaded, setLateLoaded] = useState(false);
+  useLightmapSet({ model, loader, kinds: startNight ? FIRST_NIGHT : FIRST_DAY, tier: lmTier });
 
   useLayoutEffect(() => {
-    model.atlases.forEach((atlas, i) => {
-      const [day, night, glow] = maps.slice(i * 3, i * 3 + 3).map(prepareLightmap);
-      for (const mat of model.byAtlas.get(atlas) ?? []) setAtlas(mat, { day, night, glow });
-    });
-  }, [model, maps]);
+    if (!lateLoaded) nightMix.current.lock = startNight ? 1 : 0;
+  }, [lateLoaded, nightMix, startNight]);
+  const handleLateLoaded = useMemo(
+    () => () => {
+      nightMix.current.lock = null;
+      setLateLoaded(true);
+    },
+    [nightMix],
+  );
 
-  useEffect(() => onReady(), [onReady]);
+  useEffect(() => {
+    onReady();
+    const id = window.setTimeout(() => setLateReady(true), LATE_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [onReady]);
 
   const exposure = useRef(gl.toneMappingExposure);
   useEffect(() => {
@@ -181,6 +226,17 @@ export default function BakedModel({
 
   return (
     <ModelFrame scene={scene} {...frame}>
+      {lateReady ? (
+        <Suspense fallback={null}>
+          <LateLightmaps
+            model={model}
+            loader={loader}
+            kinds={startNight ? LATE_NIGHT : LATE_DAY}
+            tier={lmTier}
+            onLoaded={handleLateLoaded}
+          />
+        </Suspense>
+      ) : null}
       {contactShadows && model.shadowMovers.length > 0 ? (
         <MoverShadows root={scene} movers={model.shadowMovers} />
       ) : null}

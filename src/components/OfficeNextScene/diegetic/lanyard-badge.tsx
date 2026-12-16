@@ -21,14 +21,14 @@ import {
   SRGBColorSpace,
   Vector2,
   Vector3,
-  type Group,
+  Group,
   type Object3D,
   type Texture,
 } from "three";
 import type { ActionRegistry } from "./actions";
 import { BACK, FRONT, PERSONAL_LINKS, WORK_LINKS, drawBadgeFaces, faceCenter } from "./badge-face";
 import { resolveHook, useMover } from "./movers";
-import { Button3D, FACE_GAP, HitArea, setCursor } from "./primitives";
+import { Button3D, FACE_GAP, HitArea, paperGlow, setCursor } from "./primitives";
 import { spring, stepSpring } from "./spring";
 
 /**
@@ -62,14 +62,12 @@ const SEGMENT = {
 /** Heavier rope segments keep the joints from stretching under the card (mass ratio near Vercel's). */
 const SEGMENT_DENSITY = 60;
 const CLIP = 0.012;
-/** The placeholder GLB keeps the clip apart from the card; the bake puts both in DYN_badge. */
+/** The placeholder GLB keeps the clip apart from the card; the bake puts it in DYN_badge. */
 const CLIP_NODE = "PROP_clip";
 /** layout.py badge card: 86 x 130 x 4 mm. */
 const CARD_SIZE = { w: 0.086, h: 0.13, d: 0.004 } as const;
 /** Interior face of the desk wall in the scene frame (layout.py: the wall plane X = 0). */
 const WALL_X = 0.002;
-/** Self-light on the printed faces at full night, so the text stays readable. */
-const NIGHT_GLOW = 0.35;
 const FACE_ROOM = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
 
 function bandTexture(): CanvasTexture {
@@ -109,7 +107,13 @@ export default function LanyardBadge({
   useMover(scene, "DYN_lanyard");
   const { gl, size } = useThree();
 
-  const clipNode = useMemo(() => scene.getObjectByName(CLIP_NODE) ?? null, [scene]);
+  /** The clip rides on the physics card: DYN_badge's own clip mesh, or the placeholder's PROP_clip. */
+  const clipParts = useMemo<Object3D[]>(() => {
+    if (badge.extras.length) return badge.extras;
+    const node = scene.getObjectByName(CLIP_NODE);
+    return node ? [node] : [];
+  }, [scene, badge]);
+  const clipNode = badge.extras.length ? null : (clipParts[0] ?? null);
 
   const rig = useMemo(() => {
     scene.updateWorldMatrix(true, true);
@@ -126,25 +130,32 @@ export default function LanyardBadge({
     // The band ties on at the top of the clip; the clip rides on the card.
     let anchor = h / 2 + CLIP;
     let clip: Object3D | null = null;
-    if (clipNode) {
+    if (clipParts.length) {
       const toParentFromWorld = badge.parent.matrixWorld.clone().invert();
-      const box = new Box3().setFromObject(clipNode).applyMatrix4(toParentFromWorld);
+      const box = new Box3();
+      for (const part of clipParts) box.expandByObject(part);
+      box.applyMatrix4(toParentFromWorld);
       anchor = box.max.y - centre.y;
-      const cardRest = badge.parent.matrixWorld
+      const fromCard = badge.parent.matrixWorld
         .clone()
-        .multiply(new Matrix4().compose(centre, quaternion, new Vector3(1, 1, 1)));
-      clip = clipNode.clone(true);
-      clip.visible = true;
-      clip.matrixAutoUpdate = false;
-      clip.matrix.copy(cardRest.invert().multiply(clipNode.matrixWorld));
-      clip.traverse((o) => {
-        o.raycast = () => undefined;
-      });
+        .multiply(new Matrix4().compose(centre, quaternion, new Vector3(1, 1, 1)))
+        .invert();
+      clip = new Group();
+      for (const part of clipParts) {
+        const copy = part.clone(true);
+        copy.visible = true;
+        copy.matrixAutoUpdate = false;
+        copy.matrix.copy(fromCard.clone().multiply(part.matrixWorld));
+        copy.traverse((o) => {
+          o.raycast = () => undefined;
+        });
+        clip.add(copy);
+      }
     }
     const segment = Math.max((hook.y - centre.y - anchor) / 3, 0.03);
     const hookScene = hook.clone().applyMatrix4(toParent.clone().invert());
     return { hook, quaternion, w, h, d, anchor, clip, segment, wallZ: WALL_X - hookScene.x };
-  }, [scene, badge, clipNode]);
+  }, [scene, badge, clipParts]);
 
   useLayoutEffect(() => {
     if (!clipNode) return;
@@ -370,11 +381,11 @@ export default function LanyardBadge({
             <>
               <mesh position={[0, 0, rig.d / 2 + FACE_GAP]} raycast={() => null}>
                 <planeGeometry args={[rig.w, rig.h]} />
-                <meshStandardMaterial map={faces.front} emissive="#ffffff" emissiveMap={faces.front} emissiveIntensity={NIGHT_GLOW * nightMix} roughness={0.4} alphaTest={0.5} transparent />
+                <meshStandardMaterial map={faces.front} emissive="#ffffff" emissiveMap={faces.front} emissiveIntensity={paperGlow(nightMix)} roughness={0.4} alphaTest={0.5} transparent />
               </mesh>
               <mesh position={[0, 0, -rig.d / 2 - FACE_GAP]} rotation={[0, Math.PI, 0]} raycast={() => null}>
                 <planeGeometry args={[rig.w, rig.h]} />
-                <meshStandardMaterial map={faces.back} emissive="#ffffff" emissiveMap={faces.back} emissiveIntensity={NIGHT_GLOW * nightMix} roughness={0.4} alphaTest={0.5} transparent />
+                <meshStandardMaterial map={faces.back} emissive="#ffffff" emissiveMap={faces.back} emissiveIntensity={paperGlow(nightMix)} roughness={0.4} alphaTest={0.5} transparent />
               </mesh>
             </>
           ) : null}

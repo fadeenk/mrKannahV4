@@ -20,6 +20,8 @@ import { COLOR, FONT } from "./primitives";
 
 export const BADGE_MM = { width: 86, height: 130, radius: 3 } as const;
 const PX_PER_MM = 16;
+/** Photo centre and radius (mm). The baked clip reaches about 15 mm down the card; the photo starts below it. */
+const PHOTO = { y: 29.6, r: 9.4 } as const;
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -181,13 +183,13 @@ export async function drawBadgeFaces(): Promise<{ front: CanvasTexture; back: Ca
   const c = f.ctx;
   c.fillStyle = "#ffffff";
   c.beginPath();
-  c.arc(BADGE_MM.width / 2, 27, 11, 0, Math.PI * 2);
+  c.arc(BADGE_MM.width / 2, PHOTO.y, PHOTO.r + 0.8, 0, Math.PI * 2);
   c.fill();
   c.save();
   c.beginPath();
-  c.arc(BADGE_MM.width / 2, 27, 10.2, 0, Math.PI * 2);
+  c.arc(BADGE_MM.width / 2, PHOTO.y, PHOTO.r, 0, Math.PI * 2);
   c.clip();
-  c.drawImage(photo, BADGE_MM.width / 2 - 10.2, 27 - 10.2, 20.4, 20.4);
+  c.drawImage(photo, BADGE_MM.width / 2 - PHOTO.r, PHOTO.y - PHOTO.r, PHOTO.r * 2, PHOTO.r * 2);
   c.restore();
   centred(c, CARD_NAME, 46, `700 7.2px ${SERIF}`, COLOR.ink);
   centred(c, CARD_ROLE, 52.2, `400 3.5px ${SANS}`, "#3c4042");

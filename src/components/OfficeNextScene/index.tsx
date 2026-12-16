@@ -17,7 +17,6 @@ import type { PickZone } from "./model-frame";
 import Poster from "./poster";
 import SceneBoundary from "./scene-boundary";
 import SceneContent, { type SceneAssets } from "./scene-content";
-import { useModelSource } from "./use-model-source";
 import { useWindowPointer } from "./use-window-pointer";
 import styles from "./styles.module.css";
 
@@ -84,7 +83,6 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
   const [announcement, setAnnouncement] = useState("");
   const reducedMotion = useReducedMotion();
   const pointer = useWindowPointer();
-  const source = useModelSource(assets.modelUrl);
   const zoneButtons = useRef(new Map<OfficeZoneId, HTMLButtonElement>());
   const backButton = useRef<HTMLButtonElement>(null);
   const { progress } = useProgress();
@@ -134,7 +132,7 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
         meaningful={posterOnly}
       />
 
-      {!posterOnly && source !== "probing" ? (
+      {!posterOnly ? (
         <div className={styles.canvas}>
           <SceneBoundary onError={handleFail}>
             <Canvas
@@ -144,7 +142,6 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
               onPointerMissed={() => setHovered(null)}
             >
               <SceneContent
-                source={source}
                 assets={assets}
                 tier={tier === "low" ? "low" : "high"}
                 mode={mode}

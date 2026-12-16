@@ -52,6 +52,26 @@ export default function OfficeDiegeticLayer({
     if (zone !== "contact") setBadgeFlipped(false);
   }, [zone]);
 
+  const cardHeld = Object.values(modes).some((m) => m !== "rest");
+
+  // Escape puts a held card or a turned badge back first. The capture listener on window runs
+  // before the runtime's bubble listener, so stopping it here keeps the camera in the zone.
+  useEffect(() => {
+    if (!cardHeld && !badgeFlipped) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setModes({});
+      setBadgeFlipped(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [cardHeld, badgeFlipped]);
+
+  useEffect(() => {
+    (window as unknown as Record<string, unknown>).__scene = scene;
+  }, [scene]);
+
   /** Picks a card up showing its detail face; a held card turns over. */
   const clickCard = useCallback((id: string) => {
     const card = DESK_CARDS.find((c) => c.id === id);
@@ -105,6 +125,7 @@ export default function OfficeDiegeticLayer({
           onHover={setHoveredCard}
           onClick={clickCard}
           onMissed={putBack}
+          nightMix={nightMix}
         />
       </Suspense>
 

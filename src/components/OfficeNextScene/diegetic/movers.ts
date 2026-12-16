@@ -9,8 +9,10 @@ import { Box3, Euler, Matrix4, Mesh, Quaternion, Vector3, type Object3D } from "
  * build_office.py gives the same prop. When neither exists, the pose comes from
  * design/office/v2/layout.py, converted from Blender (x, y, z) to three.js (x, z, -y).
  *
- * Every pose uses the build_office.py local frame: local +X is the printed face (the room side;
- * for binders the spine), local +Y is up, and the node origin sits on the prop.
+ * Every pose uses one local frame: local +X is the printed face (the room side; for binders the
+ * spine), local +Y is up (for binders the cover), and the scale is 1, so sizes are in metres.
+ * Baked movers have identity rotations, quantization scales and the origin at the bounds centre,
+ * so the frame of a tilted or crooked card is read from its printed mesh instead.
  */
 
 export type MoverName =
@@ -100,7 +102,12 @@ export type MoverPose = {
   size: Vector3;
   /** Original nodes, hidden while the layer draws the mover. */
   nodes: Object3D[];
+  /** Meshes of the mover besides its printed part (the badge clip, pin heads, the card tab). */
+  extras: Mesh[];
 };
+
+/** Movers whose extras stay in the room while the layer draws the printed part. */
+const KEEP_EXTRAS: readonly MoverName[] = ["DYN_pincard_luke", "DYN_pincard_anthony", "DYN_pincard_cathy"];
 
 function findByName(scene: Object3D, names: readonly string[]): Object3D[] {
   const found: Object3D[] = [];
@@ -131,11 +138,137 @@ function localBounds(node: Object3D): Box3 {
   return box;
 }
 
+function meshesOf(node: Object3D): Mesh[] {
+  const meshes: Mesh[] = [];
+  node.traverse((o) => {
+    if (o instanceof Mesh) meshes.push(o);
+  });
+  return meshes;
+}
+
+/** The printed part: the first mesh with an image on it. */
+function printedMesh(meshes: readonly Mesh[]): Mesh | undefined {
+  const textured = meshes.find((m) => {
+    const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+    return Boolean(mat && ("map" in mat && mat.map || "emissiveMap" in mat && mat.emissiveMap));
+  });
+  return textured ?? meshes[0];
+}
+
+/** Eigenvectors of a symmetric 3x3 matrix (Jacobi rotations), as columns sorted by eigenvalue, largest first. */
+function eigenvectors(a: number[][]): Vector3[] {
+  const v = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ];
+  const m = a.map((row) => [...row]);
+  for (let sweep = 0; sweep < 24; sweep++) {
+    for (const [p, q] of [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+    ] as const) {
+      if (Math.abs(m[p][q]) < 1e-14) continue;
+      const theta = (m[q][q] - m[p][p]) / (2 * m[p][q]);
+      const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+      const c = 1 / Math.sqrt(t * t + 1);
+      const s = t * c;
+      for (let k = 0; k < 3; k++) {
+        const mkp = m[k][p];
+        const mkq = m[k][q];
+        m[k][p] = c * mkp - s * mkq;
+        m[k][q] = s * mkp + c * mkq;
+      }
+      for (let k = 0; k < 3; k++) {
+        const mpk = m[p][k];
+        const mqk = m[q][k];
+        m[p][k] = c * mpk - s * mqk;
+        m[q][k] = s * mpk + c * mqk;
+      }
+      for (let k = 0; k < 3; k++) {
+        const vkp = v[k][p];
+        const vkq = v[k][q];
+        v[k][p] = c * vkp - s * vkq;
+        v[k][q] = s * vkp + c * vkq;
+      }
+    }
+  }
+  return [0, 1, 2]
+    .sort((i, j) => m[j][j] - m[i][i])
+    .map((i) => new Vector3(v[0][i], v[1][i], v[2][i]).normalize());
+}
+
+/** Vertices of `mesh` in `parent`'s frame. */
+function pointsIn(mesh: Mesh, parent: Object3D): Vector3[] {
+  const toParent = parent.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+  const pos = mesh.geometry.getAttribute("position");
+  const points: Vector3[] = [];
+  for (let i = 0; i < pos.count; i++) points.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(toParent));
+  return points;
+}
+
+/**
+ * Pose of a baked mover in its parent's frame, in the layer's local frame: the thinnest axis of
+ * the printed mesh becomes the face axis, the axis nearest the node's own second axis the other.
+ */
+function bakedPose(node: Object3D, printed: Mesh, thin: "x" | "y"): Omit<MoverPose, "parent" | "nodes" | "extras"> {
+  const parent = node.parent ?? node;
+  const points = pointsIn(printed, parent);
+  const mean = points.reduce((acc, p) => acc.add(p), new Vector3()).divideScalar(points.length);
+  const cov = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  for (const p of points) {
+    const d = [p.x - mean.x, p.y - mean.y, p.z - mean.z];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) cov[i][j] += d[i] * d[j];
+  }
+  const [major, middle, minor] = eigenvectors(cov);
+  const nodeX = new Vector3(1, 0, 0).applyQuaternion(node.quaternion);
+  const nodeY = new Vector3(0, 1, 0).applyQuaternion(node.quaternion);
+  const faceAxis = thin === "x" ? nodeX : nodeY;
+  const otherAxis = thin === "x" ? nodeY : nodeX;
+  const normal = minor.clone().multiplyScalar(Math.sign(minor.dot(faceAxis)) || 1);
+  const second = Math.abs(major.dot(otherAxis)) >= Math.abs(middle.dot(otherAxis)) ? major : middle;
+  const along = second.clone().multiplyScalar(Math.sign(second.dot(otherAxis)) || 1);
+  const ex = thin === "x" ? normal : along;
+  const ey = thin === "x" ? along : normal;
+  const ez = new Vector3().crossVectors(ex, ey);
+  const quaternion = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(ex, ey, ez));
+  const position = node.position.clone();
+  const inverse = quaternion.clone().invert();
+  const box = new Box3();
+  for (const p of points) box.expandByPoint(p.clone().sub(position).applyQuaternion(inverse));
+  return {
+    position,
+    quaternion,
+    scale: new Vector3(1, 1, 1),
+    center: box.getCenter(new Vector3()),
+    size: box.getSize(new Vector3()),
+  };
+}
+
 export function resolveMover(scene: Object3D, name: MoverName): MoverPose {
   scene.updateWorldMatrix(true, true);
   const nodes = findByName(scene, [name]);
   if (nodes.length === 0) nodes.push(...findByName(scene, LEGACY_NAMES[name]));
   const first = nodes[0];
+  if (first?.parent && first.name === name) {
+    const meshes = meshesOf(first);
+    const printed = printedMesh(meshes);
+    if (printed) {
+      const extras = meshes.filter((m) => m !== printed);
+      const thin = name.startsWith("DYN_binder_") ? "y" : "x";
+      return {
+        parent: first.parent,
+        ...bakedPose(first, printed, thin),
+        nodes: KEEP_EXTRAS.includes(name) ? [printed] : nodes,
+        extras,
+      };
+    }
+  }
   if (first?.parent) {
     const bounds = localBounds(first);
     return {
@@ -146,6 +279,7 @@ export function resolveMover(scene: Object3D, name: MoverName): MoverPose {
       center: bounds.getCenter(new Vector3()),
       size: bounds.getSize(new Vector3()),
       nodes,
+      extras: [],
     };
   }
   const fb = FALLBACKS[name];
@@ -173,6 +307,7 @@ export function resolveMover(scene: Object3D, name: MoverName): MoverPose {
     center: new Vector3(),
     size: new Vector3(...fb.size),
     nodes: [],
+    extras: [],
   };
 }
 

@@ -16,23 +16,30 @@ type Former = {
 };
 
 /*
- * Studio light for the movers, one Lightformer set per mode (no preset, no CDN).
+ * Light for the movers, one Lightformer set per mode (no preset, no CDN). The baked shell gets its
+ * light from the lightmaps, so the sets stand in for the room around a mover: the lit walls,
+ * ceiling and floor as large panels, plus the window and, at night, the LED bar and monitor glow.
  * Directions are from the room centre in three.js space: the window is +Z, the desk wall -X.
  * Each set is weighted by the night mix; the cube map is linear in these weights, so this is an
  * exact cross-fade of the day and night environments. It re-renders only while the mix moves.
  */
 const DAY: Former[] = [
-  { color: "#fff1dc", intensity: 3.2, position: [0.4, 1.2, 4], scale: [3, 2.4] },
-  { color: "#dfe8ff", intensity: 1.1, position: [0, 5, 0], scale: [6, 6] },
-  { color: "#fffaf0", intensity: 0.6, position: [5, 0.5, -1], scale: [4, 3] },
-  { color: "#b9a58a", intensity: 0.35, position: [0, -4, 0], scale: [6, 6] },
+  { color: "#fff1dc", intensity: 4, position: [0.4, 1.2, 4], scale: [3, 2.4] },
+  { color: "#f4efe6", intensity: 1.6, position: [-5, 0, 0], scale: [10, 8] },
+  { color: "#f4efe6", intensity: 1.4, position: [0, 0, -5], scale: [10, 8] },
+  { color: "#eef1f6", intensity: 1.5, position: [0, 5, 0], scale: [10, 10] },
+  { color: "#f6f5f0", intensity: 0.9, position: [5, 0, 0], scale: [10, 8] },
+  { color: "#d9c3a5", intensity: 0.8, position: [0, -5, 0], scale: [10, 10] },
 ];
 
 const NIGHT: Former[] = [
-  { color: "#8fa6d6", intensity: 0.5, position: [0.4, 1.2, 4], scale: [3, 2.4] },
-  { color: MINT_HEX, intensity: 1.6, position: [-3, 0, 2], scale: [0.5, 3] },
-  { color: MINT_HEX, intensity: 0.9, position: [-4, 0.3, -0.5], scale: [1.6, 1] },
-  { color: "#2b3a5c", intensity: 0.4, position: [0, 5, 0], scale: [6, 6] },
+  { color: "#8fa6d6", intensity: 0.4, position: [0.4, 1.2, 4], scale: [3, 2.4] },
+  { color: MINT_HEX, intensity: 6, position: [-3, 0, 2], scale: [0.8, 4] },
+  { color: MINT_HEX, intensity: 1.5, position: [-4, 0.3, -0.5], scale: [1.6, 1] },
+  { color: "#a9d3c6", intensity: 0.4, position: [-5, 0, 0], scale: [10, 8] },
+  { color: "#b2c4c4", intensity: 0.35, position: [0, 0, -5], scale: [10, 8] },
+  { color: "#9aa6b8", intensity: 0.35, position: [0, 5, 0], scale: [10, 10] },
+  { color: "#6b6258", intensity: 0.25, position: [0, -5, 0], scale: [10, 10] },
 ];
 
 const FORMERS = [...DAY.map((f) => ({ ...f, night: false })), ...NIGHT.map((f) => ({ ...f, night: true }))];

@@ -8,8 +8,6 @@ import Poster from "@site/src/components/OfficeNextScene/poster";
 import {
   BASIS_PATH,
   MODEL_URL,
-  PLACEHOLDER_DRACO_PATH,
-  PLACEHOLDER_MODEL_URL,
   posterUrl,
 } from "@site/src/data/office-next";
 import styles from "./office-next.module.css";
@@ -32,8 +30,6 @@ function Loading({ poster }: { poster: string }): JSX.Element {
 export default function OfficeNextPage(): JSX.Element {
   const modelUrl = useBaseUrl(MODEL_URL);
   const basisPath = useBaseUrl(BASIS_PATH);
-  const placeholderModelUrl = useBaseUrl(PLACEHOLDER_MODEL_URL);
-  const placeholderDracoPath = useBaseUrl(PLACEHOLDER_DRACO_PATH);
   const posterDay = useBaseUrl(posterUrl("day"));
   const posterNight = useBaseUrl(posterUrl("night"));
   return (
@@ -51,7 +47,7 @@ export default function OfficeNextPage(): JSX.Element {
           {() => (
             <Suspense fallback={<Loading poster={posterDay} />}>
               <OfficeNextScene
-                assets={{ modelUrl, basisPath, placeholderModelUrl, placeholderDracoPath }}
+                assets={{ modelUrl, basisPath }}
                 posters={{ day: posterDay, night: posterNight }}
               />
             </Suspense>

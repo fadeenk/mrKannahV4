@@ -25,6 +25,14 @@ export const COLOR = {
 /** Lifts printed text and buttons off a face so they never z-fight with it. */
 export const FACE_GAP = 0.0002;
 
+/**
+ * Self-light on printed paper. The movers get only the environment map, which leaves paper grey
+ * by day and near black by night next to the lightmapped room.
+ */
+export function paperGlow(nightMix: number): number {
+  return 0.3 + 0.15 * nightMix;
+}
+
 export function setCursor(el: HTMLElement, cursor: string): void {
   el.style.cursor = cursor;
   if (el.parentElement) el.parentElement.style.cursor = cursor;

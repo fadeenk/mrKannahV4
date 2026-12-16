@@ -10,18 +10,13 @@ import OfficeDiegeticLayer from "./diegetic";
 import EnvironmentRig from "./environment-rig";
 import type { ModelFrameState, PickZone } from "./model-frame";
 import { useNightMix, type NightMix } from "./night-mix";
-import PlaceholderModel from "./placeholder-model";
-import type { ModelSource } from "./use-model-source";
 
 export type SceneAssets = {
   modelUrl: string;
   basisPath: string;
-  placeholderModelUrl: string;
-  placeholderDracoPath: string;
 };
 
 type SceneContentProps = Omit<ModelFrameState, "transitioning" | "dragging"> & {
-  source: Exclude<ModelSource, "probing">;
   assets: SceneAssets;
   tier: Exclude<OfficeNextTier, "poster">;
   mode: OfficeNextMode;
@@ -93,7 +88,6 @@ function CursorSync({
 }
 
 export default function SceneContent({
-  source,
   assets,
   tier,
   mode,
@@ -145,32 +139,18 @@ export default function SceneContent({
       ) : null}
       <AdaptiveDpr />
       <Suspense fallback={null}>
-        {source === "baked" ? (
-          <>
-            <EnvironmentRig nightMix={nightMix} />
-            <BakedModel
-              {...frame}
-              modelUrl={assets.modelUrl}
-              basisPath={assets.basisPath}
-              tier={tier}
-              hovered={hovered}
-              nightMix={nightMix}
-              contactShadows={tier === "high"}
-              onReady={onReady}
-              extras={extras}
-            />
-          </>
-        ) : (
-          <PlaceholderModel
-            {...frame}
-            modelUrl={assets.placeholderModelUrl}
-            dracoPath={assets.placeholderDracoPath}
-            hovered={hovered}
-            mode={mode}
-            onReady={onReady}
-            extras={extras}
-          />
-        )}
+        <EnvironmentRig nightMix={nightMix} />
+        <BakedModel
+          {...frame}
+          modelUrl={assets.modelUrl}
+          basisPath={assets.basisPath}
+          tier={tier}
+          hovered={hovered}
+          nightMix={nightMix}
+          contactShadows={tier === "high"}
+          onReady={onReady}
+          extras={extras}
+        />
       </Suspense>
       <CameraRig
         zone={zone}

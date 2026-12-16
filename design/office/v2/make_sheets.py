@@ -1,8 +1,10 @@
 """Build the review sheets: concept | Cycles render, one per camera and mode.
 
-Run from the repo root: python design/office/v2/make_sheets.py [--overlay]
+Run from the repo root: python design/office/v2/make_sheets.py [--overlay | --gate]
 Renders have a transparent background; they are composited over the concept's own corner colour.
 --overlay also writes a 50% blend of concept and render (camera-match check) for each sheet.
+--gate writes review/gate_<CAM>_<mode>.jpg instead: Cycles | browser, from the shots that
+gate_screens.mjs saves in review/browser/.
 """
 
 import json
@@ -14,7 +16,10 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = pathlib.Path(__file__).resolve().parent
 REF = HERE.parent / "references"
 RENDERS = HERE / "review" / "renders"
+BROWSER = HERE / "review" / "browser"
 OUT = HERE / "review"
+# Stage colours behind the runtime canvas (OfficeNextScene/styles.module.css gradient centres).
+STAGE = {"day": (246, 245, 240), "night": (24, 30, 39)}
 FONT = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 22)
 
 # camera -> concept per mode (zone close-ups have only a daylight concept)
@@ -34,7 +39,35 @@ def corner_colour(img):
     return tuple(sum(c[i] for c in px) // 4 for i in range(3))
 
 
+def gate():
+    """Cycles render | browser shot per camera and mode, both on the runtime stage colour."""
+    for shot in sorted(BROWSER.glob("*.png")):
+        cam, mode = shot.stem.rsplit("_", 1)
+        render = RENDERS / f"{cam}_{mode}.png"
+        if not render.exists():
+            print(f"skip {shot.name}: no Cycles render")
+            continue
+        browser = Image.open(shot).convert("RGB")
+        r = Image.open(render).convert("RGBA").resize(browser.size, Image.LANCZOS)
+        cycles = Image.new("RGBA", browser.size, (*STAGE[mode], 255))
+        cycles.alpha_composite(r)
+        gap, head = 16, 40
+        sheet = Image.new("RGB", (browser.width * 2 + gap, browser.height + head), (250, 250, 250))
+        sheet.paste(cycles.convert("RGB"), (0, head))
+        sheet.paste(browser, (browser.width + gap, head))
+        d = ImageDraw.Draw(sheet)
+        d.text((10, 8), f"Cycles: {cam} / {mode}", font=FONT, fill=(20, 20, 20))
+        note = " (camera moved closer on purpose: framing differs)" if cam == "CAM_Overview" else ""
+        d.text((browser.width + gap + 10, 8), f"Browser: /office-next{note}", font=FONT, fill=(20, 20, 20))
+        path = OUT / f"gate_{cam}_{mode}.jpg"
+        sheet.save(path, quality=90)
+        print(path)
+
+
 def main():
+    if "--gate" in sys.argv:
+        gate()
+        return
     overlay = "--overlay" in sys.argv
     for render in sorted(RENDERS.glob("*.png")):
         cam, mode = render.stem.rsplit("_", 1)
