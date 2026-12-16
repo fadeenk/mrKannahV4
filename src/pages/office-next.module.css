@@ -11,10 +11,16 @@
 }
 
 .loading {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100svh;
+  background: radial-gradient(ellipse 85% 80% at 50% 48%, #f6f5f0 0%, #e9e6de 100%);
+}
+
+.loadingText {
+  position: relative;
   font-size: 0.9rem;
   font-weight: 600;
   color: #4a4d52;

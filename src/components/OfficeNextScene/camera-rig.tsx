@@ -1,17 +1,22 @@
 import React, { useEffect, useRef, type JSX, type RefObject } from "react";
-import { CameraControls } from "@react-three/drei";
+import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
-import { CAMERA_POSES, ROOM_CENTER, ROOM_RADIUS } from "@site/src/data/office-next";
+import { CAMERA_POSES, OVERVIEW_DRAG, ROOM_CENTER, ROOM_RADIUS } from "@site/src/data/office-next";
 
 type CameraRigProps = {
   zone: OfficeZoneId;
   reducedMotion: boolean;
   /** Set while the camera glides between poses; the parallax reads it. */
   transitioning: RefObject<boolean>;
+  /** Set while the visitor drags the overview; the parallax reads it. */
+  dragging: RefObject<boolean>;
+  /** False while the camera moves to a new zone, true once it arrives. */
+  onRest: (atRest: boolean) => void;
 };
 
+const { ACTION } = CameraControlsImpl;
 const CENTER = new Vector3(...ROOM_CENTER);
 const NEAR_MIN = 0.03;
 
@@ -23,12 +28,36 @@ function verticalFov(hfovDeg: number, aspect: number): number {
   return MathUtils.radToDeg(2 * Math.max(fromFrame, fromAspect));
 }
 
+/** Zones are fixed poses: no input, no limits, so the glide between poses is never clamped. */
+function lock(c: CameraControlsImpl): void {
+  c.mouseButtons.left = ACTION.NONE;
+  c.touches.one = ACTION.NONE;
+  c.minAzimuthAngle = -Infinity;
+  c.maxAzimuthAngle = Infinity;
+  c.minPolarAngle = 0;
+  c.maxPolarAngle = Math.PI;
+}
+
+/** The overview at rest: left-drag or one-finger drag orbits within OVERVIEW_DRAG of the pose. */
+function unlockOverview(c: CameraControlsImpl): void {
+  const az = c.azimuthAngle;
+  const polar = c.polarAngle;
+  c.minAzimuthAngle = az - MathUtils.degToRad(OVERVIEW_DRAG.azimuthDeg);
+  c.maxAzimuthAngle = az + MathUtils.degToRad(OVERVIEW_DRAG.azimuthDeg);
+  c.minPolarAngle = polar - MathUtils.degToRad(OVERVIEW_DRAG.polarUpDeg);
+  c.maxPolarAngle = polar + MathUtils.degToRad(OVERVIEW_DRAG.polarDownDeg);
+  c.mouseButtons.left = ACTION.ROTATE;
+  c.touches.one = ACTION.TOUCH_ROTATE;
+}
+
 export default function CameraRig({
   zone,
   reducedMotion,
   transitioning,
+  dragging,
+  onRest,
 }: CameraRigProps): JSX.Element {
-  const controls = useRef<CameraControls>(null);
+  const controls = useRef<CameraControlsImpl>(null);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const hfov = useRef(CAMERA_POSES.overview.hfovDeg);
   const placed = useRef(false);
@@ -36,17 +65,30 @@ export default function CameraRig({
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
-    // The camera moves only between authored poses: no drag, wheel or touch orbit.
-    const none = 0;
-    c.mouseButtons.left = none;
-    c.mouseButtons.middle = none;
-    c.mouseButtons.right = none;
-    c.mouseButtons.wheel = none;
-    c.touches.one = none;
-    c.touches.two = none;
-    c.touches.three = none;
+    c.mouseButtons.middle = ACTION.NONE;
+    c.mouseButtons.right = ACTION.NONE;
+    c.mouseButtons.wheel = ACTION.NONE;
+    c.touches.two = ACTION.NONE;
+    c.touches.three = ACTION.NONE;
     c.smoothTime = 0.55;
-  }, []);
+    c.draggingSmoothTime = 0.12;
+    // Pixels of drag per full turn are 2π / speed / height; slow it to suit the narrow overview lens.
+    c.azimuthRotateSpeed = 0.35;
+    c.polarRotateSpeed = 0.35;
+    lock(c);
+    const start = () => {
+      dragging.current = true;
+    };
+    const end = () => {
+      dragging.current = false;
+    };
+    c.addEventListener("controlstart", start);
+    c.addEventListener("controlend", end);
+    return () => {
+      c.removeEventListener("controlstart", start);
+      c.removeEventListener("controlend", end);
+    };
+  }, [dragging]);
 
   useEffect(() => {
     const c = controls.current;
@@ -55,17 +97,21 @@ export default function CameraRig({
     const animate = placed.current && !reducedMotion;
     placed.current = true;
     let current = true;
+    lock(c);
+    dragging.current = false;
     transitioning.current = animate;
+    onRest(false);
     if (!animate) hfov.current = pose.hfovDeg;
-    void c
-      .setLookAt(...pose.position, ...pose.target, animate)
-      .then(() => {
-        if (current) transitioning.current = false;
-      });
+    void c.setLookAt(...pose.position, ...pose.target, animate).then(() => {
+      if (!current) return;
+      transitioning.current = false;
+      if (zone === "overview") unlockOverview(c);
+      onRest(true);
+    });
     return () => {
       current = false;
     };
-  }, [zone, reducedMotion, transitioning]);
+  }, [zone, reducedMotion, transitioning, dragging, onRest]);
 
   useFrame((state, delta) => {
     const goal = CAMERA_POSES[zone].hfovDeg;
@@ -88,5 +134,5 @@ export default function CameraRig({
     }
   });
 
-  return <CameraControls ref={controls} makeDefault />;
+  return <CameraControls ref={controls} makeDefault regress />;
 }

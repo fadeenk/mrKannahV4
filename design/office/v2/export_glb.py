@@ -1,251 +1,361 @@
-"""Export the phase A office scene to a placeholder GLB for the /office-next runtime.
+"""Export the prepared office scene to static/models/office-next/office.glb (see RUNTIME_CONTRACT.md).
 
-Run on a built copy of the scene, never on the shared office.blend:
-  OFFICE_BLEND=<scratch>/phaseb.blend blender -b --factory-startup --python design/office/v2/build_office.py
-  blender -b <scratch>/phaseb.blend --python design/office/v2/export_glb.py -- [out.glb]
-The default output is static/models/office-next.glb.
+Run after bake/prepare.py and bake/encode.py (encode writes lmMax):
+  blender -b <work>/prepared.blend --python design/office/v2/export_glb.py -- [--raw-only]
+Then gltf-transform (npx, pinned in bake/common.py) turns the textures into KTX2 and the geometry into meshopt.
 
-Placeholder only: glTF cannot carry the world-space box-mapped Cycles materials, so every material
-becomes a flat base colour (the average of its texture times its tint). UV-mapped printed art (frames,
-cards, binders, calendar, badge, screen) keeps a downscaled image. Heavy props are decimated. No lights,
-cameras, ground or window backdrops. The baked lightmap export replaces this later.
-
-Zone targets: every pickable object sits under an empty named ZONE_<id> (ids match OfficeZoneId in
-src/data/office.ts). The runtime finds the zone by walking up from the hit mesh to a ZONE_ ancestor.
-See ZONES below for which objects each zone holds.
+- Static meshes S_<group>_<material> keep UV0 and the lightmap UV (TEXCOORD_1), with the extra lm.
+- Movers DYN_* keep their PBR factors and carry dynamic: true.
+- Every material becomes glTF-friendly: one base colour texture or factor, emission, alpha.
+  Tiled Poly Haven surfaces are re-read from assets/ and their Hue/Saturation node is baked into the pixels.
+  Printed art is re-read from textures/ on every run, so new art lands on the next export.
+- Image names pick the KTX2 codec: art_* -> UASTC (text-heavy art), tile_* and tex_* -> ETC1S.
 """
 
+import os
 import pathlib
+import subprocess
 import sys
 
 import bpy
+import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
-REPO = HERE.parents[2]
-DEFAULT_OUT = REPO / "static" / "models" / "office-next.glb"
+sys.path.insert(0, str(HERE / "bake"))
+import common as C  # noqa: E402
 
-# Name prefixes of top-level objects (or prop roots) that belong to each zone.
-ZONES = {
-    "apps": ("PROP_display", "Display_", "PROP_keyboard", "STANDIN_keyboard",
-             "PROP_mouse", "STANDIN_mouse"),
-    "showcase": ("Frame_", "PROP_clock", "Calendar"),
-    "clients": ("Binder_", "CardStand", "EngCard_", "Pinboard", "PinCard_", "Pin_"),
-    "contact": ("Lanyard_", "Badge", "PROP_clip", "STANDIN_clip"),
-    "playground": ("PROP_ball", "STANDIN_ball", "Ball", "PROP_dj", "STANDIN_dj", "PROP_headphones",
-                   "STANDIN_headphones", "HP_Stand", "PI_Easel", "PROP_pi", "STANDIN_pi", "Pi_", "PROP_dragonball",
-                   "STANDIN_dragonball", "DragonBall_", "PROP_die", "STANDIN_die", "PROP_boardgame"),
-}
-DROP_COLLECTIONS = ("Cameras", "Ground", "RIG_Day", "RIG_Night")
-TRI_BUDGET = 2500          # per mesh, before decimation kicks in
 ART_MAX_PX = 512
 SCREEN_MAX_PX = 1024
+# Other image-mapped materials (premade prop textures): small on screen, except the deck top and box art.
+TEX_MAX_PX = 256
+TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 512}
+# Tiled albedo size: the floor fills close-ups; plaster is faint noise; the rest is small or far.
+TILE_PX = {"OakPlanks": 1024, "Slab": 256, "WallCore": 256, "WallSkin": 256}
+TILE_DEFAULT_PX = 512
+# Printed art with text (UASTC). Other image-mapped materials (prop textures, box art) use ETC1S.
+TEXT_ART = ("Art_", "Pin_", "Eng_", "BinderCover_", "BinderSpine_", "CalendarPage", "BadgeFront", "ScreenDay",
+            "ClockFace")
+EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor"}
+KEEP_PROPS = ("lm", "dynamic", "screen", "emitter")
 
 
-def out_path():
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    return pathlib.Path(argv[0]) if argv else DEFAULT_OUT
+# ---------------------------------------------------------------- colour helpers
+
+def to_linear(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
-def drop_unexported():
-    for name in DROP_COLLECTIONS:
-        coll = bpy.data.collections.get(name)
-        if coll:
-            for o in list(coll.all_objects):
-                bpy.data.objects.remove(o, do_unlink=True)
-    for o in list(bpy.data.objects):
-        if o.type in {"LIGHT", "CAMERA"}:
-            bpy.data.objects.remove(o, do_unlink=True)
+def to_srgb(c):
+    c = np.clip(c, 0.0, 1.0)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+
+
+def hsv_node(rgb, hue, sat, val):
+    """Blender's Hue/Saturation/Value node on linear RGB (h shifted by hue-0.5, s and v scaled)."""
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    d = mx - mn
+    h = np.zeros_like(mx)
+    nz = d > 1e-8
+    rc = np.where(nz, (mx - r) / np.where(nz, d, 1), 0)
+    gc = np.where(nz, (mx - g) / np.where(nz, d, 1), 0)
+    bc = np.where(nz, (mx - b) / np.where(nz, d, 1), 0)
+    h = np.where(r == mx, bc - gc, np.where(g == mx, 2.0 + rc - bc, 4.0 + gc - rc))
+    h = np.where(nz, (h / 6.0) % 1.0, 0)
+    s = np.where(mx > 0, d / np.where(mx > 0, mx, 1), 0)
+    v = mx
+    h = (h + hue - 0.5) % 1.0
+    s = np.clip(s * sat, 0, 1)
+    v = v * val
+    i = np.floor(h * 6).astype(int) % 6
+    f = h * 6 - np.floor(h * 6)
+    p, q, t = v * (1 - s), v * (1 - s * f), v * (1 - s * (1 - f))
+    out = np.stack([np.choose(i, [v, q, p, p, t, v]), np.choose(i, [t, v, v, q, p, p]),
+                    np.choose(i, [p, p, t, v, v, q])], -1)
+    return out
+
+
+# ---------------------------------------------------------------- images
+
+_IMAGES = {}
+
+
+def pot(n, cap):
+    p = 1
+    while p * 2 <= min(n, cap):
+        p *= 2
+    return max(4, p)
+
+
+def resized_pixels(img, max_px):
+    w, h = img.size
+    tw, th = (pot(w, max_px), pot(h, max_px)) if max(w, h) > 0 else (4, 4)
+    tmp = img.copy()
+    tmp.scale(tw, th)
+    px = np.array(tmp.pixels[:], np.float32).reshape(th, tw, 4)
+    bpy.data.images.remove(tmp)
+    return px
+
+
+def new_image(name, px, alpha):
+    th, tw = px.shape[:2]
+    out = bpy.data.images.new(name, tw, th, alpha=alpha)
+    out.pixels.foreach_set(px.ravel())
+    out.pack()
+    return out
+
+
+def reload(img):
+    """Re-read file-backed images from disk so the export always uses the current textures/."""
+    if img.filepath and not img.packed_file:
+        img.reload()
+    return img
+
+
+def art_image(img, mat_name):
+    key = ("art", img.name)
+    if key not in _IMAGES:
+        reload(img)
+        text = mat_name.startswith(TEXT_ART)
+        cap = SCREEN_MAX_PX if mat_name.startswith("ScreenDay") else (ART_MAX_PX if text else TEX_PX.get(C.safe(mat_name), TEX_MAX_PX))
+        px = resized_pixels(img, cap)
+        alpha = bool((px[..., 3] < 0.999).any())
+        prefix = "art_" if text else "tex_"
+        _IMAGES[key] = new_image(prefix + C.safe(mat_name if text else img.name), px, alpha)
+    return _IMAGES[key]
+
+
+def tile_image(img, hsv, mat_name):
+    key = ("tile", mat_name)
+    if key not in _IMAGES:
+        reload(img)
+        px = resized_pixels(img, TILE_PX.get(mat_name, TILE_DEFAULT_PX))
+        rgb = to_linear(px[..., :3])
+        if hsv:
+            rgb = hsv_node(rgb, *hsv)
+        px[..., :3] = to_srgb(rgb)
+        px[..., 3] = 1.0
+        _IMAGES[key] = new_image("tile_" + C.safe(mat_name), px, False)
+    return _IMAGES[key]
 
 
 # ---------------------------------------------------------------- materials
 
-def avg_colour(img):
-    tmp = img.copy()
-    tmp.scale(8, 8)
-    px = list(tmp.pixels)
-    bpy.data.images.remove(tmp)
-    n = len(px) // 4
-    rgb = [sum(px[i::4][:n]) / n for i in range(3)]
-    # image pixels are sRGB-encoded for colour images; Principled wants linear
-    if img.colorspace_settings.name.lower().startswith("srgb"):
-        rgb = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-    return rgb
-
-
-def upstream(node, seen=None):
-    seen = seen if seen is not None else set()
-    for sock in node.inputs:
-        for lk in sock.links:
+def upstream(sock):
+    out, todo, seen = [], [sock], set()
+    while todo:
+        s = todo.pop()
+        for lk in s.links:
             n = lk.from_node
-            if n.name not in seen:
-                seen.add(n.name)
-                yield n
-                yield from upstream(n, seen)
-
-
-def flat_colour(bsdf):
-    sock = bsdf.inputs["Base Color"]
-    if not sock.links:
-        return list(sock.default_value[:3])
-    src = sock.links[0].from_node
-    nodes = [src] + list(upstream(src))
-    rgb = [1.0, 1.0, 1.0]
-    found = False
-    for n in nodes:
-        if n.type == "TEX_IMAGE" and n.image and not found:
-            rgb = avg_colour(n.image)
-            found = True
-    for n in nodes:
-        if n.type == "MIX" and n.blend_type == "MULTIPLY":
-            a, b = n.inputs["A"], n.inputs["B"]
-            for s in (a, b):
-                if not s.links:
-                    rgb = [c * v for c, v in zip(rgb, s.default_value[:3])]
-        elif n.type == "HUE_SAT":
-            rgb = [c * n.inputs["Value"].default_value for c in rgb]
-        elif n.type == "RGB":
-            rgb = list(n.outputs[0].default_value[:3])
-    return [min(1.0, max(0.0, c)) for c in rgb]
-
-
-def printed_image(bsdf):
-    """The image if Base Color or Emission comes straight from a UV-mapped image texture."""
-    for name in ("Base Color", "Emission Color"):
-        sock = bsdf.inputs[name]
-        if sock.links and sock.links[0].from_node.type == "TEX_IMAGE":
-            n = sock.links[0].from_node
-            # only the scene's own printed art (files under textures/); premade props' packed
-            # textures can fail to re-encode and leave a texture with no image in the GLB
-            if not n.inputs["Vector"].links and n.image and n.image.filepath and not n.image.packed_file:
-                return n.image, name
-    return None, None
-
-
-_WEB_IMAGES = {}
-
-
-def downscaled(img, max_px):
-    if img.name in _WEB_IMAGES:
-        return _WEB_IMAGES[img.name]
-    w, h = img.size
-    if max(w, h) <= max_px:
-        out = img.copy()
-    else:
-        s = max_px / max(w, h)
-        out = img.copy()
-        out.scale(max(1, round(w * s)), max(1, round(h * s)))
-    out.name = f"{img.name}_web"
-    out.pack()
-    _WEB_IMAGES[img.name] = out
+            if n.name in seen:
+                continue
+            seen.add(n.name)
+            out.append(n)
+            todo += list(n.inputs)
     return out
 
 
-def simplify_material(mat, cache):
-    if mat.name in cache:
-        return cache[mat.name]
-    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if mat.use_nodes else None
-    new = bpy.data.materials.new(f"{mat.name}")
-    mat.name = f"{mat.name}__src"
-    new.name = mat.name[:-5]
-    new.use_nodes = True
-    nb = new.node_tree.nodes["Principled BSDF"]
-    if bsdf is None:
-        nb.inputs["Base Color"].default_value = (0.6, 0.6, 0.6, 1)
-        cache[mat.name[:-5]] = new
+def analyse(sock):
+    """(image node, factor rgb, hsv tuple or None, tiled?) for a Base Color-like socket."""
+    if not sock.links:
+        return None, list(sock.default_value[:3]), None, False
+    nodes = upstream(sock)
+    tex = next((n for n in nodes if n.type == "TEX_IMAGE" and n.image), None)
+    factor = [1.0, 1.0, 1.0]
+    hsv = None
+    for n in nodes:
+        if n.type == "MIX" and n.data_type == "RGBA" and n.blend_type == "MULTIPLY":
+            for s in (n.inputs["A"], n.inputs["B"]):
+                if not s.links:
+                    factor = [f * v for f, v in zip(factor, s.default_value[:3])]
+        elif n.type == "HUE_SAT":
+            hsv = (n.inputs["Hue"].default_value, n.inputs["Saturation"].default_value, n.inputs["Value"].default_value)
+        elif n.type == "RGB":
+            factor = list(n.outputs[0].default_value[:3])
+    tiled = bool(tex and tex.inputs["Vector"].links)
+    if tex is None and hsv is None and factor == [1.0, 1.0, 1.0]:
+        factor = [0.6, 0.6, 0.6]
+    return tex, factor, hsv, tiled
+
+
+def glass(nb, new, alpha=0.12):
+    nb.inputs["Base Color"].default_value = (0.96, 0.98, 0.99, 1)
+    nb.inputs["Roughness"].default_value = 0.05
+    nb.inputs["Alpha"].default_value = alpha
+    new.surface_render_method = "BLENDED"
+
+
+def tex_node(new, img, extension):
+    n = new.node_tree.nodes.new("ShaderNodeTexImage")
+    n.image = img
+    n.extension = extension
+    return n
+
+
+def convert(src, mover, cache):
+    key = (src.name, mover)
+    if key in cache:
+        return cache[key]
+    new = bpy.data.materials.new(src.name + "__gl")
+    nt = new.node_tree
+    nb = nt.nodes["Principled BSDF"]
+    cache[key] = new
+    b = next((n for n in src.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if src.node_tree else None
+    if b is None:
+        glass(nb, new)
         return new
-    nb.inputs["Roughness"].default_value = min(1.0, max(0.0, bsdf.inputs["Roughness"].default_value))
-    nb.inputs["Metallic"].default_value = bsdf.inputs["Metallic"].default_value
-    img, slot = printed_image(bsdf)
-    if img is not None:
-        tex = new.node_tree.nodes.new("ShaderNodeTexImage")
-        tex.image = downscaled(img, SCREEN_MAX_PX if "Screen" in new.name else ART_MAX_PX)
-        tex.extension = "EXTEND"
-        if slot == "Emission Color":
-            # screens: dark base, emissive image
-            nb.inputs["Base Color"].default_value = (0.01, 0.01, 0.012, 1)
-            new.node_tree.links.new(tex.outputs["Color"], nb.inputs["Emission Color"])
-            nb.inputs["Emission Strength"].default_value = 1.0
+    for name in ("Roughness", "Metallic"):
+        s = b.inputs[name]
+        nb.inputs[name].default_value = 0.5 if (s.links and name == "Roughness") else (0.0 if s.links else s.default_value)
+    if b.inputs["Transmission Weight"].default_value > 0.5:
+        if mover:
+            nb.inputs["Base Color"].default_value = b.inputs["Base Color"].default_value
+            nb.inputs["Transmission Weight"].default_value = 1.0
+            nb.inputs["IOR"].default_value = b.inputs["IOR"].default_value
+            nb.inputs["Roughness"].default_value = b.inputs["Roughness"].default_value
         else:
-            new.node_tree.links.new(tex.outputs["Color"], nb.inputs["Base Color"])
+            glass(nb, new, 0.25)
+        return new
+    tex, factor, hsv, tiled = analyse(b.inputs["Base Color"])
+    base_img = None
+    if tex is not None:
+        base_img = tile_image(tex.image, hsv, src.name) if tiled else art_image(tex.image, src.name)
+        n = tex_node(new, base_img, "REPEAT" if tiled else "EXTEND")
+        if factor != [1.0, 1.0, 1.0]:
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.inputs["Factor"].default_value = 1.0
+            nt.links.new(n.outputs["Color"], mix.inputs["A"])
+            mix.inputs["B"].default_value = (*factor, 1)
+            nt.links.new(mix.outputs["Result"], nb.inputs["Base Color"])
+        else:
+            nt.links.new(n.outputs["Color"], nb.inputs["Base Color"])
+        if base_img.name.startswith(("art_", "tex_")) and (np.array(base_img.pixels[3::4]) < 0.5).any():
+            nt.links.new(n.outputs["Alpha"], nb.inputs["Alpha"])
+            new.surface_render_method = "DITHERED"
     else:
-        nb.inputs["Base Color"].default_value = (*flat_colour(bsdf), 1)
-    if bsdf.inputs["Transmission Weight"].default_value > 0.5:
-        nb.inputs["Alpha"].default_value = 0.18
-        nb.inputs["Roughness"].default_value = 0.05
-        try:
-            new.surface_render_method = "BLENDED"
-        except AttributeError:
-            new.blend_method = "BLEND"
-    cache[new.name] = new
+        nb.inputs["Base Color"].default_value = (*[min(1.0, max(0.0, c)) for c in factor], 1)
+    alpha = b.inputs["Alpha"]
+    if not alpha.links and alpha.default_value < 0.999:
+        nb.inputs["Alpha"].default_value = alpha.default_value
+        new.surface_render_method = "BLENDED"
+    # emission
+    if src.name in EMITTERS:
+        nb.inputs["Emission Color"].default_value = (1, 1, 1, 1)
+        nb.inputs["Emission Strength"].default_value = 1.0
+    elif b.inputs["Emission Strength"].default_value > 0:
+        strength = min(1.0, b.inputs["Emission Strength"].default_value)
+        etex, efac, ehsv, etiled = analyse(b.inputs["Emission Color"])
+        if etex is not None:
+            img = tile_image(etex.image, ehsv, src.name) if etiled else art_image(etex.image, src.name)
+            en = tex_node(new, img, "REPEAT" if etiled else "EXTEND")
+            nt.links.new(en.outputs["Color"], nb.inputs["Emission Color"])
+            # the screen's emission is its whole look: the runtime scales it by uMonitor
+            nb.inputs["Emission Strength"].default_value = 1.0 if src.name.startswith("ScreenDay") else strength
+        else:
+            nb.inputs["Emission Color"].default_value = (*efac, 1)
+            nb.inputs["Emission Strength"].default_value = strength
     return new
 
 
-def simplify_materials():
+def convert_materials(objs):
     cache = {}
-    for o in bpy.data.objects:
-        if o.type != "MESH":
-            continue
+    for o in objs:
+        mover = o.name.startswith("DYN_")
         for slot in o.material_slots:
-            if slot.material and not slot.material.name.endswith("__src"):
-                slot.material = simplify_material(slot.material, cache)
-            elif slot.material:
-                slot.material = cache.get(slot.material.name[:-5], slot.material)
+            if slot.material:
+                slot.material = convert(slot.material, mover, cache)
+    for (name, mover), m in cache.items():
+        m.name = name + ("_dyn" if mover and (name, False) in cache else "")
 
 
-# ---------------------------------------------------------------- geometry
+# ---------------------------------------------------------------- scene
 
-def tri_count(o):
-    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+def clean_scene():
+    keep = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("S_", "DYN_"))]
+    for o in list(bpy.data.objects):
+        if o not in keep:
+            bpy.data.objects.remove(o)
+    for o in keep:
+        o.hide_render = False
+        o.hide_set(False)
+        o.data.uv_layers[C.UV0].active_render = True
+        if o.name.startswith("S_"):
+            mat = o.data.materials[0].name if o.data.materials else ""
+            for k, v in EMITTERS.items():
+                if mat == k:
+                    o["emitter"] = v
+        for k in list(o.keys()):
+            if k not in KEEP_PROPS:
+                del o[k]
+        for k in list(o.data.keys()):
+            del o.data[k]
+    return keep
 
 
-def decimate():
-    for o in bpy.data.objects:
-        if o.type != "MESH":
+def zone_empties(objs):
+    movers = {name: zone for name, (zone, _) in C.MOVERS.items()}
+    roots = {}
+    for o in objs:
+        if o.name.startswith("DYN_"):
+            zone = movers.get(o.name)
+        else:
+            zone = o.name.split("_")[1]
+            zone = zone if zone in C.ZONES else None
+        if zone is None:
             continue
-        t = tri_count(o)
-        if t > TRI_BUDGET:
-            m = o.modifiers.new("WebDecimate", "DECIMATE")
-            m.decimate_type = "COLLAPSE"
-            m.ratio = max(0.02, TRI_BUDGET / t)
-            m.use_collapse_triangulate = True
-
-
-def group_zones():
-    for zone, prefixes in ZONES.items():
-        root = bpy.data.objects.new(f"ZONE_{zone}", None)
-        bpy.context.scene.collection.objects.link(root)
-        for o in list(bpy.data.objects):
-            if o.parent is None and o is not root and o.name.startswith(prefixes):
-                mw = o.matrix_world.copy()
-                o.parent = root
-                o.matrix_world = mw
-        print("zone", zone, [c.name for c in root.children])
+        if zone not in roots:
+            e = bpy.data.objects.new(f"ZONE_{zone}", None)
+            bpy.context.scene.collection.objects.link(e)
+            roots[zone] = e
+        mw = o.matrix_world.copy()
+        o.parent = roots[zone]
+        o.matrix_world = mw
 
 
 def export(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
-        filepath=str(path),
-        export_format="GLB",
-        export_apply=True,
-        export_yup=True,
-        export_cameras=False,
-        export_lights=False,
-        export_animations=False,
-        export_extras=False,
-        export_image_format="WEBP",
-        export_draco_mesh_compression_enable=True,
-        export_draco_mesh_compression_level=6,
+        filepath=str(path), export_format="GLB", export_yup=True, export_apply=False,
+        export_cameras=False, export_lights=False, export_animations=False, export_extras=True,
+        export_texcoords=True, export_normals=True, export_tangents=False, export_materials="EXPORT",
+        export_image_format="AUTO", export_draco_mesh_compression_enable=False,
     )
     print("exported", path, path.stat().st_size, "bytes")
 
 
+def compress(raw, out):
+    env = dict(os.environ)
+    if C.KTX_BIN:
+        env["PATH"] = C.KTX_BIN + ";" + env.get("PATH", "")
+    tmp1, tmp2 = raw.with_name("office_uastc.glb"), raw.with_name("office_ktx.glb")
+    steps = [
+        f'uastc "{raw}" "{tmp1}" --pattern "art_*" --level 2 --rdo --rdo-lambda 2 --zstd 18',
+        f'etc1s "{tmp1}" "{tmp2}" --pattern "{{tile_*,tex_*}}" --quality 200',
+        f'meshopt "{tmp2}" "{out}" --quantize-texcoord 14',
+    ]
+    for s in steps:
+        cmd = f"{C.GLTF_TRANSFORM} {s}"
+        print(">", cmd)
+        subprocess.run(cmd, shell=True, check=True, env=env)
+    print("wrote", out, out.stat().st_size, "bytes")
+
+
 def main():
-    drop_unexported()
-    simplify_materials()
-    decimate()
-    group_zones()
-    export(out_path())
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    meta = C.load_meta()
+    objs = clean_scene()
+    convert_materials(objs)
+    zone_empties(objs)
+    sc = bpy.context.scene
+    for k in list(sc.keys()):
+        del sc[k]
+    sc["lmMax"] = float(meta["lmMax"])
+    raw = C.WORK / "office_raw.glb"
+    export(raw)
+    if "--raw-only" not in argv:
+        compress(raw, C.OUT / "office.glb")
 
 
 if __name__ == "__main__":

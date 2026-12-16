@@ -257,24 +257,33 @@ def screen(night=False, size=(2400, 1350)):
     return img
 
 
+BETRAYAL_SRC = HERE / "assets" / "betrayal" / "box_front.jpg"
+BETRAYAL_URL = (
+    "https://www.hasbro.com/common/productimages/en_AU/ED896E923AFB45C9A7B695CF37579449/"
+    "37888812ab6a1097da16aeb79738e8c0e5ad34b3.jpg"
+)
+# Front face of the box inside the 1000 px product photo (the photo adds a white margin and the top edge).
+BETRAYAL_FACE = (108, 150, 893, 885)
+
+
+def betrayal_source():
+    if not BETRAYAL_SRC.exists():
+        import urllib.request
+
+        BETRAYAL_SRC.parent.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(BETRAYAL_URL, headers={"User-Agent": "Mozilla/5.0"})
+        BETRAYAL_SRC.write_bytes(urllib.request.urlopen(req, timeout=60).read())
+    return Image.open(BETRAYAL_SRC).convert("RGB")
+
+
 def betrayal(side=False):
-    """Stand-in box art in the game's style: dark green haunted house, gold title."""
-    size = (1600, 520) if side else (1600, 1600)
-    img = Image.new("RGB", size, (16, 34, 28))
-    d = ImageDraw.Draw(img)
-    gold = (226, 176, 72)
-    if side:
-        d.text((60, 120), "BETRAYAL AT", font=font(SERIF_B, 120), fill=gold)
-        d.text((60, 270), "HOUSE ON THE HILL", font=font(SERIF_B, 150), fill=gold)
-        return img
-    d.ellipse([500, 380, 1300, 1180], fill=(40, 70, 58))
-    d.polygon([(520, 820), (800, 560), (1080, 820)], fill=(8, 14, 12))
-    d.rectangle([580, 800, 1020, 1300], fill=(8, 14, 12))
-    d.polygon([(960, 640), (1030, 470), (1100, 640)], fill=(8, 14, 12))
-    d.rectangle([975, 640, 1085, 1300], fill=(8, 14, 12))
-    for x, y in [(640, 900), (760, 900), (880, 1000), (1000, 720)]:
-        d.rectangle([x, y, x + 60, y + 90], fill=(240, 180, 80))
-    d.text((120, 1360), "BETRAYAL AT HOUSE ON THE HILL", font=font(SERIF_B, 86), fill=gold)
+    """Lid: the publisher's box photo, cropped to the front face. Side: a dark band with the title cropped from it."""
+    face = betrayal_source().crop(BETRAYAL_FACE)
+    if not side:
+        return face.resize((1600, 1600), Image.LANCZOS)
+    img = Image.new("RGB", (1600, 520), (14, 13, 12))
+    title = face.crop((50, 440, 535, 645)).resize((1164, 492), Image.LANCZOS)
+    img.paste(title, (60, 14))
     return img
 
 

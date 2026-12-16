@@ -1,0 +1,74 @@
+/* The per-zone action list: visually hidden until a control in it has focus. */
+.actions {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ifm-background-surface-color, #ffffff);
+  color: var(--ifm-font-color-base, #1c1e21);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+  font-size: 14px;
+  line-height: 1.45;
+  pointer-events: auto;
+}
+
+.actions:not(:focus-within) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.actions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.actions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.actions p {
+  margin: 2px 0 6px;
+  font-size: 13px;
+}
+
+.actions button,
+.actions a {
+  font: inherit;
+  color: var(--ifm-color-primary-darker, #29784c);
+}
+
+.actions button {
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.actions :focus-visible {
+  outline: 2px solid var(--ifm-color-primary, #2e8555);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

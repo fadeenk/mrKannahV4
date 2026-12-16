@@ -1,13 +1,13 @@
 import React, { type JSX } from "react";
 import type { OfficeNextMode } from "@site/src/data/office-next";
 
-type LightingProps = { mode: OfficeNextMode };
+type PlaceholderLightingProps = { mode: OfficeNextMode };
 
 /**
- * Stand-in realtime lights for the two modes, until the baked lightmaps replace them.
+ * Realtime lights for the placeholder model, which has no lightmaps. The baked path uses none.
  * Positions are in three.js space: the window wall is the plane Z = 0, the desk wall X = 0.
  */
-export default function Lighting({ mode }: LightingProps): JSX.Element {
+export default function PlaceholderLighting({ mode }: PlaceholderLightingProps): JSX.Element {
   if (mode === "night") {
     return (
       <>

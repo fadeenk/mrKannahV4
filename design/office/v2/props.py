@@ -359,7 +359,7 @@ def ball_standin(B, M, coll, loc, prop, r):
 
 
 def boardgame(B, M, coll, loc):
-    """Board-game box (modelled: a plain box) with stand-in art, plus four room tiles."""
+    """Board-game box (modelled: a plain box) with the publisher's art, plus four room tiles."""
     lid = B.printed("BetrayalLid", B.TEX / "betrayal_lid.png", rough=0.5)
     side = B.printed("BetrayalSide", B.TEX / "betrayal_side.png", rough=0.5)
     root = bpy.data.objects.new("PROP_boardgame", None)

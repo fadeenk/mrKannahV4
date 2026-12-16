@@ -1,26 +1,31 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState, type JSX } from "react";
+import React, { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import { useProgress } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { AgXToneMapping } from "three";
 import Link from "@docusaurus/Link";
+import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
 import { OFFICE_ZONES, type OfficeZoneId } from "@site/src/data/office";
 import {
   CAMERA_POSES,
+  CREDITS_HREF,
+  PLAIN_VIEW_HREF,
   modeFromHour,
   type OfficeNextMode,
+  type OfficeNextTier,
 } from "@site/src/data/office-next";
-import CameraRig from "./camera-rig";
-import Lighting from "./lighting";
-import OfficeModel from "./office-model";
+import type { PickZone } from "./model-frame";
+import Poster from "./poster";
+import SceneBoundary from "./scene-boundary";
+import SceneContent, { type SceneAssets } from "./scene-content";
+import { useModelSource } from "./use-model-source";
 import { useWindowPointer } from "./use-window-pointer";
 import styles from "./styles.module.css";
 
 type OfficeNextSceneProps = {
-  modelUrl: string;
-  dracoPath: string;
+  assets: SceneAssets;
+  /** poster-<mode>.webp URLs, already through useBaseUrl. */
+  posters: Record<OfficeNextMode, string>;
 };
-
-type PickZone = Exclude<OfficeZoneId, "overview">;
 
 const ZONE_LABEL = Object.fromEntries(OFFICE_ZONES.map((z) => [z.id, z.label])) as Record<
   OfficeZoneId,
@@ -40,6 +45,23 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
+function hasWebGL(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** Phones and small CPUs start on the low tier; PerformanceMonitor moves either way from there. */
+function initialTier(): Exclude<OfficeNextTier, "poster"> {
+  const smallTouch =
+    window.matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) < 768;
+  const fewCores = (navigator.hardwareConcurrency ?? 8) <= 4;
+  return smallTouch || fewCores ? "low" : "high";
+}
+
 export function OfficeNextLoader({ progress }: { progress?: number }): JSX.Element {
   return (
     <div className={styles.loader} role="status">
@@ -50,21 +72,25 @@ export function OfficeNextLoader({ progress }: { progress?: number }): JSX.Eleme
   );
 }
 
-export default function OfficeNextScene({
-  modelUrl,
-  dracoPath,
-}: OfficeNextSceneProps): JSX.Element {
+export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProps): JSX.Element {
   const [zone, setZone] = useState<OfficeZoneId>("overview");
   const [hovered, setHovered] = useState<PickZone | null>(null);
   const [mode, setMode] = useState<OfficeNextMode>(() => modeFromHour(new Date().getHours()));
+  const [tier, setTier] = useState<OfficeNextTier>(initialTier);
+  const [webgl] = useState(hasWebGL);
+  const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [atRest, setAtRest] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const reducedMotion = useReducedMotion();
   const pointer = useWindowPointer();
-  const transitioning = useRef(false);
+  const source = useModelSource(assets.modelUrl);
   const zoneButtons = useRef(new Map<OfficeZoneId, HTMLButtonElement>());
   const backButton = useRef<HTMLButtonElement>(null);
   const { progress } = useProgress();
+  const bookHref = useCalUrl("office");
+
+  const posterOnly = !webgl || failed || tier === "poster";
 
   const enterZone = useCallback((next: OfficeZoneId) => {
     setHovered(null);
@@ -76,14 +102,13 @@ export default function OfficeNextScene({
     );
   }, []);
 
-  /** Back to the overview; focus moves to the list button of the zone just left, if focus would be lost. */
+  /** Back to the overview; focus moves to the bar button of the zone just left, if focus would be lost. */
   const returnToOverview = useCallback(() => {
     if (zone === "overview") return;
     const left = zone;
     const active = document.activeElement;
     const focusWasOnControls =
-      active === backButton.current ||
-      [...zoneButtons.current.values()].some((b) => b === active);
+      active === backButton.current || [...zoneButtons.current.values()].some((b) => b === active);
     enterZone("overview");
     if (focusWasOnControls) zoneButtons.current.get(left)?.focus();
   }, [zone, enterZone]);
@@ -97,43 +122,66 @@ export default function OfficeNextScene({
   }, [returnToOverview]);
 
   const handleReady = useCallback(() => setReady(true), []);
+  const handleFail = useCallback(() => setFailed(true), []);
+  const handleTier = useCallback((next: OfficeNextTier) => setTier(next), []);
 
   return (
     <div className={styles.root} data-mode={mode}>
-      <div className={styles.canvas}>
-        <Canvas
-          dpr={[1, 1.75]}
-          gl={{ antialias: true, alpha: true, toneMapping: AgXToneMapping }}
-          camera={{
-            fov: 20,
-            near: 20,
-            far: 30,
-            position: [...CAMERA_POSES.overview.position],
-          }}
-          onPointerMissed={() => setHovered(null)}
-          fallback={<p className={styles.fallback}>This 3D view needs WebGL.</p>}
-        >
-          <Lighting mode={mode} />
-          <Suspense fallback={null}>
-            <OfficeModel
-              modelUrl={modelUrl}
-              dracoPath={dracoPath}
-              zone={zone}
-              hovered={hovered}
-              mode={mode}
-              reducedMotion={reducedMotion}
-              pointer={pointer}
-              transitioning={transitioning}
-              onHover={setHovered}
-              onPick={enterZone}
-              onReady={handleReady}
-            />
-          </Suspense>
-          <CameraRig zone={zone} reducedMotion={reducedMotion} transitioning={transitioning} />
-        </Canvas>
-      </div>
+      <Poster
+        src={posters[mode]}
+        mode={mode}
+        visible={posterOnly || !ready}
+        meaningful={posterOnly}
+      />
 
-      {!ready ? <OfficeNextLoader progress={progress} /> : null}
+      {!posterOnly && source !== "probing" ? (
+        <div className={styles.canvas}>
+          <SceneBoundary onError={handleFail}>
+            <Canvas
+              dpr={tier === "low" ? [1, 1.25] : [1, 2]}
+              gl={{ antialias: true, alpha: true, toneMapping: AgXToneMapping }}
+              camera={{ fov: 20, near: 20, far: 30, position: [...CAMERA_POSES.overview.position] }}
+              onPointerMissed={() => setHovered(null)}
+            >
+              <SceneContent
+                source={source}
+                assets={assets}
+                tier={tier === "low" ? "low" : "high"}
+                mode={mode}
+                hovered={hovered}
+                zone={zone}
+                reducedMotion={reducedMotion}
+                pointer={pointer}
+                ready={ready}
+                atRest={atRest}
+                onHover={setHovered}
+                onPick={enterZone}
+                onReady={handleReady}
+                onRest={setAtRest}
+                onTier={handleTier}
+                onRequestZone={enterZone}
+              />
+            </Canvas>
+          </SceneBoundary>
+        </div>
+      ) : null}
+
+      {!ready && !posterOnly ? <OfficeNextLoader progress={progress} /> : null}
+
+      {posterOnly ? (
+        <div className={styles.fallbackCard} role="status">
+          <p>
+            {!webgl
+              ? "The 3D studio needs WebGL, which this browser does not offer."
+              : failed
+                ? "The 3D studio could not load."
+                : "The 3D studio runs too slowly on this device."}
+          </p>
+          <Link to={PLAIN_VIEW_HREF} className={styles.pill}>
+            Open the plain view
+          </Link>
+        </div>
+      ) : null}
 
       <header className={styles.chrome}>
         <Link to="/" className={styles.pill}>
@@ -148,17 +196,26 @@ export default function OfficeNextScene({
         >
           Night
         </button>
-        {zone !== "overview" ? (
-          <button
-            type="button"
-            ref={backButton}
-            className={styles.pill}
-            onClick={returnToOverview}
-          >
+        {zone !== "overview" && !posterOnly ? (
+          <button type="button" ref={backButton} className={styles.pill} onClick={returnToOverview}>
             <span aria-hidden="true">←</span> Overview
           </button>
         ) : null}
       </header>
+
+      <div className={styles.corner}>
+        <Link to={PLAIN_VIEW_HREF} className={styles.pill}>
+          Plain view
+        </Link>
+        <a
+          href={bookHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${styles.pill} ${styles.pillSolid}`}
+        >
+          Book a call
+        </a>
+      </div>
 
       {hovered ? (
         <p className={styles.hoverHint} aria-hidden="true">
@@ -166,25 +223,31 @@ export default function OfficeNextScene({
         </p>
       ) : null}
 
-      <nav className={styles.zoneList} aria-label="Studio zones">
-        <ul>
-          {OFFICE_ZONES.map((z) => (
-            <li key={z.id}>
-              <button
-                type="button"
-                ref={(el) => {
-                  if (el) zoneButtons.current.set(z.id, el);
-                  else zoneButtons.current.delete(z.id);
-                }}
-                aria-current={zone === z.id ? "true" : undefined}
-                onClick={() => enterZone(z.id)}
-              >
-                {z.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {!posterOnly ? (
+        <nav className={styles.zoneBar} aria-label="Studio zones">
+          <ul>
+            {OFFICE_ZONES.map((z) => (
+              <li key={z.id}>
+                <button
+                  type="button"
+                  ref={(el) => {
+                    if (el) zoneButtons.current.set(z.id, el);
+                    else zoneButtons.current.delete(z.id);
+                  }}
+                  aria-current={zone === z.id ? "true" : undefined}
+                  onClick={() => enterZone(z.id)}
+                >
+                  {z.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+
+      <Link to={CREDITS_HREF} className={styles.credits}>
+        Credits
+      </Link>
 
       <p className={styles.srOnly} role="status" aria-live="polite">
         {announcement}

@@ -1,0 +1,121 @@
+"""Shared settings for the bake pipeline: paths, movers, zones, atlases and bake modes.
+
+Imported by prepare.py, bake.py, encode.py, posters.py (inside Blender) and export_glb.py.
+RUNTIME_CONTRACT.md is the spec for every name here.
+"""
+
+import json
+import os
+import pathlib
+import re
+
+HERE = pathlib.Path(__file__).resolve().parent
+V2 = HERE.parent
+REPO = V2.parents[2]
+OUT = REPO / "static" / "models" / "office-next"
+# OFFICE_BAKE_WORK moves the intermediates (prepared blend, EXRs, PNGs) out of the repo.
+WORK = pathlib.Path(os.environ.get("OFFICE_BAKE_WORK", HERE / "work"))
+PREPARED = WORK / "prepared.blend"
+EXR = WORK / "exr"
+PNG = WORK / "png"
+META = WORK / "bake_meta.json"
+
+BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
+GLTF_TRANSFORM = "npx -y @gltf-transform/cli@4.5.1"
+KTX_BIN = os.environ.get("KTX_BIN", "")  # folder holding toktx.exe; empty means it is on PATH
+
+# Same zone table as the phase A export: name prefixes of top-level objects or prop roots.
+ZONES = {
+    "apps": ("PROP_display", "Display_", "PROP_keyboard", "STANDIN_keyboard", "PROP_mouse", "STANDIN_mouse",
+             "MonitorBacklight"),
+    "showcase": ("Frame_", "PROP_clock", "Calendar"),
+    "clients": ("Binder_", "CardStand", "EngCard_", "Pinboard", "PinCard_", "Pin_"),
+    "contact": ("Lanyard_", "Badge", "PROP_clip", "STANDIN_clip"),
+    "playground": ("PROP_ball", "STANDIN_ball", "Ball", "PROP_dj", "STANDIN_dj", "PROP_headphones",
+                   "STANDIN_headphones", "HP_Stand", "PI_Easel", "PROP_pi", "STANDIN_pi", "Pi_", "PROP_dragonball",
+                   "STANDIN_dragonball", "DragonBall_", "PROP_die", "STANDIN_die", "PROP_boardgame", "Game_"),
+}
+
+# Mover node -> (zone, object names; a name ending in "/" takes that root's whole mesh hierarchy).
+MOVERS = {
+    "DYN_badge": ("contact", ["Badge", "PROP_clip/", "STANDIN_clip/"]),
+    "DYN_lanyard": ("contact", ["Lanyard_Strap-1", "Lanyard_Strap1"]),
+    "DYN_engcard_assessment": ("clients", ["EngCard_assessment", "EngCard_Tab"]),
+    "DYN_engcard_fixed": ("clients", ["EngCard_fixed"]),
+    "DYN_engcard_embedded": ("clients", ["EngCard_embedded"]),
+    "DYN_binder_agi": ("clients", ["Binder_agi/"]),
+    "DYN_binder_portico": ("clients", ["Binder_portico/"]),
+    "DYN_pincard_luke": ("clients", ["PinCard_luke", "Pin_luke"]),
+    "DYN_pincard_anthony": ("clients", ["PinCard_anthony", "Pin_anthony"]),
+    "DYN_pincard_cathy": ("clients", ["PinCard_cathy", "Pin_cathy"]),
+    "DYN_ball": ("playground", ["PROP_ball/", "STANDIN_ball/"]),
+    "DYN_die": ("playground", ["PROP_die/", "STANDIN_die/"]),
+    "DYN_dragonball": ("playground", ["PROP_dragonball/", "STANDIN_dragonball/", "DragonBall_Star0",
+                                      "DragonBall_Star1", "DragonBall_Star2", "DragonBall_Star3"]),
+    "DYN_screen": ("apps", ["Display_Screen"]),
+}
+
+# Never exported and never baked onto.
+DROP_COLLECTIONS = ("Cameras", "Ground", "RIG_Day", "RIG_Night")
+DROP_PREFIXES = ("Outside_", "Ground")
+
+# Per-prop triangle budgets (RESEARCH.md section 5: <= 150k visible on phones). Unlisted meshes keep theirs.
+TRI_BUDGET = {
+    "PROP_bonsai": 8000, "PROP_mouse": 2500, "PROP_keyboard": 6000, "PROP_headphones": 6000,
+    "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 1500, "PROP_ball": 3000, "PROP_pi": 4000,
+    "PROP_dragonball": 1500, "PROP_clock": 3000,
+}
+
+# Lightmap atlases. density: target texels per metre before rounding the atlas to a power of two.
+# angle: smart-project angle limit; high values fold 2 mm bevel strips into their faces instead of
+# making each one an island. pad: gap between islands and the bake margin, in px. Every island costs
+# its pad, so atlases with thousands of islands (prop scans, leaf cards) need a small one.
+# The caps keep the lightmaps inside the 5 MB first-load budget: a 2048 UASTC map is ~1.4 MB even with RDO,
+# and ETC1S bands visibly on these gradients.
+ATLASES = {
+    "room": {"density": 190, "max": 1024, "angle": 80, "pad": 6},        # walls, floor, slab, window, trim
+    "furniture": {"density": 260, "max": 1024, "angle": 80, "pad": 6},   # desk and credenza
+    "wall": {"density": 420, "max": 512, "angle": 70, "pad": 3},         # frames, clock, calendar, pinboard, LED bar
+    "props": {"density": 420, "max": 512, "angle": 66, "pad": 2},        # desk and shelf props
+    # the bonsai's leaf cards: too many islands for smart project, so Lightmap Pack gives each face a cell
+    "plant": {"density": 0, "max": 256, "min": 256, "angle": 0, "pad": 1, "method": "lightmap_pack"},
+}
+FURNITURE_MATS = ("DeskGrey", "CredenzaGrey", "ForestInlay")
+LM_UV = "Lightmap"
+UV0 = "UVMap"
+
+
+def atlas_for(group, material):
+    if group == "room":
+        return "furniture" if material.startswith(FURNITURE_MATS) else "room"
+    return "wall" if group in ("showcase", "clients", "contact") else "props"
+
+
+def safe(name):
+    return re.sub(r"[^A-Za-z0-9]+", "", name.replace(".", "_"))
+
+
+def zone_of(name):
+    for zone, prefixes in ZONES.items():
+        if name.startswith(prefixes):
+            return zone
+    return None
+
+
+# Bake modes. The day and night bakes leave out the LED bar and the monitor: the glow bake carries those,
+# so the runtime can scale them live. Light names are from lighting.py.
+EMITTER_LIGHTS = {"led": ["LED_WallWash"], "monitor": ["Monitor_Backlight", "Monitor_Spill"]}
+LED_EMISSION_NIGHT = 6.0   # render_lookdev.py night LEDDiffuser strength; glow R is baked at this level
+
+
+def load_meta():
+    return json.loads(META.read_text(encoding="utf-8")) if META.exists() else {}
+
+
+def save_meta(update):
+    meta = load_meta()
+    meta.update(update)
+    META.parent.mkdir(parents=True, exist_ok=True)
+    with open(META, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(meta, f, indent=2)
+    return meta

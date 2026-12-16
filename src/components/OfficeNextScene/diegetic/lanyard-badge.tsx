@@ -1,0 +1,410 @@
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
+import { RoundedBox } from "@react-three/drei";
+import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import {
+  BallCollider,
+  CuboidCollider,
+  RigidBody,
+  useRopeJoint,
+  useSphericalJoint,
+  type RapierRigidBody,
+} from "@react-three/rapier";
+import { MeshLineGeometry, MeshLineMaterial } from "meshline";
+import {
+  Box3,
+  CanvasTexture,
+  CatmullRomCurve3,
+  Matrix4,
+  Plane,
+  Quaternion,
+  RepeatWrapping,
+  SRGBColorSpace,
+  Vector2,
+  Vector3,
+  type Group,
+  type Object3D,
+  type Texture,
+} from "three";
+import type { ActionRegistry } from "./actions";
+import { BACK, FRONT, PERSONAL_LINKS, WORK_LINKS, drawBadgeFaces, faceCenter } from "./badge-face";
+import { resolveHook, useMover } from "./movers";
+import { Button3D, FACE_GAP, HitArea, setCursor } from "./primitives";
+import { spring, stepSpring } from "./spring";
+
+/**
+ * The lanyard badge, after Vercel's Ship '24 badge (design/office/RESEARCH.md §4.3): three rope
+ * joints and a spherical joint in Rapier, a meshline band along a Catmull-Rom curve, and a
+ * kinematic card while it is dragged. The rig is authored facing +Z and turned to face the room
+ * (+X); the visual card turns a real 180° inside its body to show the QR side.
+ */
+
+type LanyardBadgeProps = {
+  scene: Object3D;
+  interactive: boolean;
+  /** True while the physics world runs; the band freezes with it. */
+  running: boolean;
+  flipped: boolean;
+  reduced: boolean;
+  shareLabel: string;
+  actions: ActionRegistry;
+  onFlip: () => void;
+  nightMix: number;
+};
+
+const SEGMENT = {
+  type: "dynamic",
+  canSleep: true,
+  colliders: false,
+  angularDamping: 2,
+  linearDamping: 2,
+} as const;
+
+/** Heavier rope segments keep the joints from stretching under the card (mass ratio near Vercel's). */
+const SEGMENT_DENSITY = 60;
+const CLIP = 0.012;
+/** The placeholder GLB keeps the clip apart from the card; the bake puts both in DYN_badge. */
+const CLIP_NODE = "PROP_clip";
+/** layout.py badge card: 86 x 130 x 4 mm. */
+const CARD_SIZE = { w: 0.086, h: 0.13, d: 0.004 } as const;
+/** Interior face of the desk wall in the scene frame (layout.py: the wall plane X = 0). */
+const WALL_X = 0.002;
+/** Self-light on the printed faces at full night, so the text stays readable. */
+const NIGHT_GLOW = 0.35;
+const FACE_ROOM = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
+
+function bandTexture(): CanvasTexture {
+  const el = document.createElement("canvas");
+  el.width = 1024;
+  el.height = 64;
+  const ctx = el.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#2e8555";
+    ctx.fillRect(0, 0, el.width, el.height);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "600 34px system-ui, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillText("MR. KANNAH  ·  mrkannah.com  ·", 24, 33);
+  }
+  const t = new CanvasTexture(el);
+  t.colorSpace = SRGBColorSpace;
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+type DragState = { offset: Vector3; plane: Plane; x: number; y: number; moved: boolean };
+
+export default function LanyardBadge({
+  scene,
+  interactive,
+  running,
+  flipped,
+  reduced,
+  shareLabel,
+  actions,
+  onFlip,
+  nightMix,
+}: LanyardBadgeProps): JSX.Element {
+  const badge = useMover(scene, "DYN_badge");
+  useMover(scene, "DYN_lanyard");
+  const { gl, size } = useThree();
+
+  const clipNode = useMemo(() => scene.getObjectByName(CLIP_NODE) ?? null, [scene]);
+
+  const rig = useMemo(() => {
+    scene.updateWorldMatrix(true, true);
+    const toParent = badge.parent.matrixWorld.clone().invert().multiply(scene.matrixWorld);
+    const hook = resolveHook(scene, badge).applyMatrix4(toParent);
+    const centre = badge.center.clone().multiply(badge.scale).applyQuaternion(badge.quaternion).add(badge.position);
+    // DYN_badge holds the clip as well as the card; layout.py's card size applies when it does.
+    const cardOnly = badge.size.y * badge.scale.y < 0.15;
+    const w = cardOnly ? badge.size.z * badge.scale.z : CARD_SIZE.w;
+    const h = cardOnly ? badge.size.y * badge.scale.y : CARD_SIZE.h;
+    const d = cardOnly ? Math.max(badge.size.x * badge.scale.x, 0.003) : CARD_SIZE.d;
+    const quaternion = badge.quaternion.clone().multiply(FACE_ROOM);
+
+    // The band ties on at the top of the clip; the clip rides on the card.
+    let anchor = h / 2 + CLIP;
+    let clip: Object3D | null = null;
+    if (clipNode) {
+      const toParentFromWorld = badge.parent.matrixWorld.clone().invert();
+      const box = new Box3().setFromObject(clipNode).applyMatrix4(toParentFromWorld);
+      anchor = box.max.y - centre.y;
+      const cardRest = badge.parent.matrixWorld
+        .clone()
+        .multiply(new Matrix4().compose(centre, quaternion, new Vector3(1, 1, 1)));
+      clip = clipNode.clone(true);
+      clip.visible = true;
+      clip.matrixAutoUpdate = false;
+      clip.matrix.copy(cardRest.invert().multiply(clipNode.matrixWorld));
+      clip.traverse((o) => {
+        o.raycast = () => undefined;
+      });
+    }
+    const segment = Math.max((hook.y - centre.y - anchor) / 3, 0.03);
+    const hookScene = hook.clone().applyMatrix4(toParent.clone().invert());
+    return { hook, quaternion, w, h, d, anchor, clip, segment, wallZ: WALL_X - hookScene.x };
+  }, [scene, badge, clipNode]);
+
+  useLayoutEffect(() => {
+    if (!clipNode) return;
+    const before = clipNode.visible;
+    clipNode.visible = false;
+    return () => {
+      clipNode.visible = before;
+    };
+  }, [clipNode]);
+
+  const fixed = useRef<RapierRigidBody>(null);
+  const j1 = useRef<RapierRigidBody>(null);
+  const j2 = useRef<RapierRigidBody>(null);
+  const j3 = useRef<RapierRigidBody>(null);
+  const card = useRef<RapierRigidBody>(null);
+  const rigGroup = useRef<Group>(null);
+  const flipGroup = useRef<Group>(null);
+  const band = useRef<Object3D>(null);
+
+  const seg = rig.segment;
+  useRopeJoint(fixed as React.RefObject<RapierRigidBody>, j1 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
+  useRopeJoint(j1 as React.RefObject<RapierRigidBody>, j2 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
+  useRopeJoint(j2 as React.RefObject<RapierRigidBody>, j3 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
+  useSphericalJoint(j3 as React.RefObject<RapierRigidBody>, card as React.RefObject<RapierRigidBody>, [
+    [0, 0, 0],
+    [0, rig.anchor, 0],
+  ]);
+
+  const [faces, setFaces] = useState<{ front: Texture; back: Texture } | null>(null);
+  useEffect(() => {
+    let live = true;
+    let made: { front: Texture; back: Texture } | null = null;
+    drawBadgeFaces()
+      .then((t) => {
+        made = t;
+        if (live) setFaces(t);
+        else {
+          t.front.dispose();
+          t.back.dispose();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+      made?.front.dispose();
+      made?.back.dispose();
+    };
+  }, []);
+
+  const line = useMemo(() => {
+    const map = bandTexture();
+    return {
+      geometry: new MeshLineGeometry(),
+      material: new MeshLineMaterial({
+        color: "#ffffff",
+        lineWidth: 0.016,
+        resolution: new Vector2(1, 1),
+        useMap: 1,
+        map,
+        repeat: new Vector2(-5, 1),
+      }),
+      map,
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      line.geometry.dispose();
+      line.material.dispose();
+      line.map.dispose();
+    },
+    [line],
+  );
+  useEffect(() => {
+    line.material.resolution.set(size.width, size.height);
+  }, [line, size]);
+
+  const [curve] = useState(() => {
+    const c = new CatmullRomCurve3([new Vector3(), new Vector3(), new Vector3(), new Vector3()]);
+    c.curveType = "chordal";
+    return c;
+  });
+  const lerped = useRef(new Map<RapierRigidBody, Vector3>());
+  const [dragged, setDragged] = useState(false);
+  const drag = useRef<DragState | null>(null);
+  const flip = useRef(spring(0));
+  const tmp = useMemo(
+    () => ({ hit: new Vector3(), q: new Quaternion(), rigQ: new Quaternion(), dir: new Vector3(), p: new Vector3(), wall: new Vector3() }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!interactive && drag.current) {
+      drag.current = null;
+      setDragged(false);
+    }
+  }, [interactive]);
+
+  useFrame((state, delta) => {
+    if (flipGroup.current) {
+      flipGroup.current.rotation.y = Math.PI * stepSpring(flip.current, flipped ? 1 : 0, delta, 120, 16, reduced);
+    }
+    const c = card.current;
+    const f = fixed.current;
+    if (!c || !f || !j1.current || !j2.current || !j3.current || !rigGroup.current) return;
+
+    const d = drag.current;
+    if (dragged && d) {
+      state.raycaster.setFromCamera(state.pointer, state.camera);
+      if (state.raycaster.ray.intersectPlane(d.plane, tmp.hit)) {
+        tmp.hit.sub(d.offset);
+        // Keep the card in front of the wall it hangs on.
+        tmp.wall.set(0, 0, rig.wallZ + rig.d);
+        rigGroup.current.localToWorld(tmp.wall);
+        tmp.hit.x = Math.max(tmp.hit.x, tmp.wall.x);
+        for (const body of [c, j1.current, j2.current, j3.current, f]) body.wakeUp();
+        c.setNextKinematicTranslation(tmp.hit);
+      }
+    }
+
+    if (!running) return;
+    for (const body of [j1.current, j2.current]) {
+      const t = body.translation();
+      let l = lerped.current.get(body);
+      if (!l) {
+        l = new Vector3(t.x, t.y, t.z);
+        lerped.current.set(body, l);
+      }
+      tmp.p.set(t.x, t.y, t.z);
+      const gap = Math.max(0.1, Math.min(1, l.distanceTo(tmp.p) * 10));
+      l.lerp(tmp.p, Math.min(1, delta * (10 + gap * 40)));
+    }
+    const toLocal = (v: { x: number; y: number; z: number }, out: Vector3) =>
+      rigGroup.current ? rigGroup.current.worldToLocal(out.set(v.x, v.y, v.z)) : out;
+    toLocal(j3.current.translation(), curve.points[0]);
+    toLocal(lerped.current.get(j2.current) ?? j2.current.translation(), curve.points[1]);
+    toLocal(lerped.current.get(j1.current) ?? j1.current.translation(), curve.points[2]);
+    toLocal(f.translation(), curve.points[3]);
+    line.geometry.setPoints(curve.getPoints(32));
+
+    if (!dragged) {
+      // Turn the card back toward the room, as Vercel's badge does toward the camera.
+      rigGroup.current.getWorldQuaternion(tmp.rigQ).invert();
+      const r = c.rotation();
+      tmp.q.set(r.x, r.y, r.z, r.w).premultiply(tmp.rigQ);
+      const av = c.angvel();
+      c.setAngvel({ x: av.x, y: av.y - tmp.q.y * 0.25, z: av.z }, false);
+    }
+  });
+
+  const onDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!interactive || !card.current) return;
+    e.stopPropagation();
+    (e.target as unknown as Element).setPointerCapture(e.pointerId);
+    const t = card.current.translation();
+    drag.current = {
+      offset: e.point.clone().sub(tmp.dir.set(t.x, t.y, t.z)),
+      plane: new Plane().setFromNormalAndCoplanarPoint(e.camera.getWorldDirection(new Vector3()), e.point),
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+    };
+    setDragged(true);
+    setCursor(gl.domElement, "grabbing");
+  };
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
+    const d = drag.current;
+    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) d.moved = true;
+  };
+  const onUp = (e: ThreeEvent<PointerEvent>) => {
+    const d = drag.current;
+    if (!d) return;
+    (e.target as unknown as Element).releasePointerCapture(e.pointerId);
+    drag.current = null;
+    setDragged(false);
+    setCursor(gl.domElement, interactive ? "grab" : "");
+    // A tap without a drag turns the badge over.
+    if (!d.moved) onFlip();
+  };
+
+  const front = interactive && !flipped;
+  const back = interactive && flipped;
+  const top = -rig.segment * 3;
+  const cardY = top - rig.anchor;
+
+  return createPortal(
+    <group ref={rigGroup} position={rig.hook} quaternion={rig.quaternion}>
+      <RigidBody ref={fixed} {...SEGMENT} type="fixed" />
+      <RigidBody ref={j1} {...SEGMENT} position={[0, -seg, 0]}>
+        <BallCollider args={[0.005]} density={SEGMENT_DENSITY} />
+      </RigidBody>
+      <RigidBody ref={j2} {...SEGMENT} position={[0, -seg * 2, 0]}>
+        <BallCollider args={[0.005]} density={SEGMENT_DENSITY} />
+      </RigidBody>
+      <RigidBody ref={j3} {...SEGMENT} position={[0, top, 0]}>
+        <BallCollider args={[0.005]} density={SEGMENT_DENSITY} />
+      </RigidBody>
+      <RigidBody type="fixed" colliders={false} position={[0, -0.3, rig.wallZ - 0.02]}>
+        <CuboidCollider args={[0.4, 0.5, 0.02]} />
+      </RigidBody>
+      <RigidBody ref={card} {...SEGMENT} position={[0, cardY, 0]} type={dragged ? "kinematicPosition" : "dynamic"}>
+        <CuboidCollider args={[rig.w / 2, rig.h / 2, rig.d / 2]} />
+        {rig.clip ? <primitive object={rig.clip} /> : null}
+        <group ref={flipGroup}>
+          <RoundedBox
+            args={[rig.w, rig.h, rig.d]}
+            radius={Math.min(0.003, rig.d / 2.01)}
+            smoothness={3}
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+              if (!interactive) return;
+              e.stopPropagation();
+              if (!drag.current) setCursor(gl.domElement, "grab");
+            }}
+            onPointerOut={() => {
+              if (!drag.current) setCursor(gl.domElement, "");
+            }}
+          >
+            <meshPhysicalMaterial color="#f4f6f5" roughness={0.35} clearcoat={0.4} clearcoatRoughness={0.25} />
+          </RoundedBox>
+          {faces ? (
+            <>
+              <mesh position={[0, 0, rig.d / 2 + FACE_GAP]} raycast={() => null}>
+                <planeGeometry args={[rig.w, rig.h]} />
+                <meshStandardMaterial map={faces.front} emissive="#ffffff" emissiveMap={faces.front} emissiveIntensity={NIGHT_GLOW * nightMix} roughness={0.4} alphaTest={0.5} transparent />
+              </mesh>
+              <mesh position={[0, 0, -rig.d / 2 - FACE_GAP]} rotation={[0, Math.PI, 0]} raycast={() => null}>
+                <planeGeometry args={[rig.w, rig.h]} />
+                <meshStandardMaterial map={faces.back} emissive="#ffffff" emissiveMap={faces.back} emissiveIntensity={NIGHT_GLOW * nightMix} roughness={0.4} alphaTest={0.5} transparent />
+              </mesh>
+            </>
+          ) : null}
+          <group position={[0, 0, rig.d / 2 + FACE_GAP]}>
+            <HitArea position={faceCenter(FRONT.phone)} width={0.072} height={0.01} enabled={front} onPress={() => actions.run("phone")} />
+            <HitArea position={faceCenter(FRONT.email)} width={0.072} height={0.01} enabled={front} onPress={() => actions.run("email")} />
+            <Button3D position={faceCenter(FRONT.save)} width={0.072} height={0.007} fontSize={0.0031} label="Save contact" variant="solid" enabled={front} onPress={() => actions.run("save")} />
+            <Button3D position={faceCenter(FRONT.book)} width={0.072} height={0.007} fontSize={0.0031} label="Book a free 30-min call" variant="outline" enabled={front} onPress={() => actions.run("book")} />
+            <Button3D position={faceCenter(FRONT.share)} width={0.0352} height={0.0066} fontSize={0.003} label={shareLabel} enabled={front} onPress={() => actions.run("share")} />
+            <Button3D position={faceCenter(FRONT.qr)} width={0.0352} height={0.0066} fontSize={0.003} label="QR code" enabled={front} onPress={onFlip} />
+            {WORK_LINKS.map((link, i) => {
+              const r = FRONT.work[i];
+              return r ? (
+                <HitArea key={link.key} position={faceCenter(r)} width={r.w / 1000} height={r.h / 1000} enabled={front} onPress={() => actions.run(link.key)} />
+              ) : null;
+            })}
+            {PERSONAL_LINKS.map((link, i) => {
+              const r = FRONT.personal[i];
+              return r ? (
+                <HitArea key={link.key} position={faceCenter(r)} width={r.w / 1000} height={r.h / 1000} enabled={front} onPress={() => actions.run(link.key)} />
+              ) : null;
+            })}
+          </group>
+          <group position={[0, 0, -rig.d / 2 - FACE_GAP]} rotation={[0, Math.PI, 0]}>
+            <Button3D position={faceCenter(BACK.back)} width={0.06} height={0.007} fontSize={0.003} label="Back to contact details" enabled={back} onPress={onFlip} />
+          </group>
+        </group>
+      </RigidBody>
+      <mesh ref={band} geometry={line.geometry} material={line.material} raycast={() => null} />
+    </group>,
+    badge.parent,
+  );
+}

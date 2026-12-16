@@ -37,6 +37,12 @@ import {
   WORK_PROFILES,
   type Profile,
 } from "@site/src/data/card-contact";
+import {
+  CARD_LINE,
+  CARD_QR_CAPTION,
+  CARD_QR_SRC,
+  cardShareData,
+} from "@site/src/lib/contact-actions";
 import styles from "./card.module.css";
 
 /**
@@ -52,9 +58,6 @@ import styles from "./card.module.css";
  *   the face, Lanczos to 256px, baseline JPEG q76, base64 folded at 75.
  * The QR is static/img/qr.jpg, unchanged.
  */
-
-const LINE = "I ship the work that keeps slipping.";
-const QR_CAPTION = "Scan to access contact info";
 
 /** The page ground per theme, for the phone's browser chrome (mirrors --card-ground). */
 const GROUND_HEX = { light: "#f5f6f7", dark: "#1b1b1d" } as const;
@@ -368,7 +371,7 @@ export default function Card(): JSX.Element {
                   {CARD_ROLE}
                 </p>
                 <p className={styles.line} data-field-quiet="">
-                  {LINE}
+                  {CARD_LINE}
                 </p>
               </header>
 
@@ -415,9 +418,7 @@ export default function Card(): JSX.Element {
                   </a>
                   <div className={styles.pair}>
                     <ShareButton
-                      url={`${siteConfig.url}/card/`}
-                      title={CARD_NAME}
-                      text={`${CARD_NAME}, ${CARD_ROLE}`}
+                      {...cardShareData(siteConfig.url)}
                       className={`${styles.button} ${styles.quiet}`}
                       iconClassName={styles.buttonIcon}
                     />
@@ -485,7 +486,7 @@ export default function Card(): JSX.Element {
               <figure className={styles.qr}>
                 <div className={styles.plate}>
                   <img
-                    src="/img/qr.jpg"
+                    src={CARD_QR_SRC}
                     width={1147}
                     height={1147}
                     alt="QR code for Fadee Kannah's contact info"
@@ -495,7 +496,7 @@ export default function Card(): JSX.Element {
                 </div>
                 <figcaption className={styles.qrCaption}>
                   <span className={styles.qrName}>{CARD_NAME}</span>
-                  <span>{QR_CAPTION}</span>
+                  <span>{CARD_QR_CAPTION}</span>
                 </figcaption>
               </figure>
             </section>

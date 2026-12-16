@@ -6,3 +6,6 @@ __pycache__/
 review/renders/
 review/props/
 review/overlay_*.jpg
+# bake intermediates: prepared blend, EXR bakes, encoded PNGs, raw GLB
+bake/work/
+*.exr

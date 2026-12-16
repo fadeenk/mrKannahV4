@@ -1,0 +1,469 @@
+import React, { useMemo, useRef, type JSX, type ReactNode } from "react";
+import { RoundedBox, Text, useTexture } from "@react-three/drei";
+import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import {
+  MathUtils,
+  Matrix4,
+  Quaternion,
+  Vector3,
+  type Group,
+  type MeshStandardMaterial,
+  type Object3D,
+  type PerspectiveCamera,
+} from "three";
+import { CASE_STUDIES } from "@site/src/components/CaseStudy/registry";
+import { BOOKING } from "@site/src/data/card-contact";
+import { OFFICE_ENGAGEMENTS, PINNED_TESTIMONIALS } from "@site/src/data/office";
+import type { ActionRegistry } from "./actions";
+import { useMover, type MoverName, type MoverPose } from "./movers";
+import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, setCursor, type TextBlock } from "./primitives";
+import { spring, stepSpring } from "./spring";
+
+/** rest: on the desk or wall; front/back: held up to the camera with that face showing. */
+export type CardMode = "rest" | "front" | "back";
+
+type FaceSize = { width: number; height: number };
+
+/** Emissive strength of a held card at full focus. */
+const HELD_GLOW = 0.45;
+
+export type DeskCard = {
+  id: string;
+  mover: MoverName;
+  /** Accessible name of the card, for the DOM action list. */
+  label: string;
+  /** The face shown first when the card is picked up. */
+  detailFace: "front" | "back";
+  /** Plain text of both faces, read out by the DOM action list. */
+  summary: string;
+  kind: "card" | "binder";
+  /** Fraction of the view the held card fills. */
+  fill: number;
+  front: (size: FaceSize, enabled: boolean, actions: ActionRegistry) => ReactNode;
+  back: (size: FaceSize, enabled: boolean, actions: ActionRegistry) => ReactNode;
+};
+
+const X = new Vector3(1, 0, 0);
+const Y = new Vector3(0, 1, 0);
+const NEG_X = new Vector3(-1, 0, 0);
+
+/** Cards face +X with +Y up; a binder lies flat, cover +Y, read with its top toward the wall (-X). */
+const FRAMES = {
+  card: { normal: X, up: Y },
+  binder: { normal: Y, up: NEG_X },
+} as const;
+
+const ENGAGEMENT_BY_MOVER: Record<string, (typeof OFFICE_ENGAGEMENTS)[number]["id"]> = {
+  assessment: "assessment",
+  fixed: "project",
+  embedded: "retainer",
+};
+
+function engagementCards(): DeskCard[] {
+  return (["assessment", "fixed", "embedded"] as const).flatMap((moverId) => {
+    const offer = OFFICE_ENGAGEMENTS.find((e) => e.id === ENGAGEMENT_BY_MOVER[moverId]);
+    if (!offer) return [];
+    const proof = offer.proof ? `Proof: ${offer.proof.client} — ${offer.proof.note}` : null;
+    const backBlocks: TextBlock[] = [
+      { text: offer.title, size: 0.0056, font: FONT.semibold, gap: 0.003 },
+      { text: `You get: ${offer.get}`, size: 0.0039, gap: 0.0022 },
+      { text: `You need: ${offer.need}`, size: 0.0039, gap: 0.0022 },
+      { text: `${offer.extraLabel}: ${offer.extra}`, size: 0.0039, gap: 0.0022 },
+      ...(proof ? [{ text: proof, size: 0.0037, color: COLOR.forestInk, gap: 0.002 }] : []),
+    ];
+    return [
+      {
+        id: `eng-${offer.id}`,
+        mover: `DYN_engcard_${moverId}` as const,
+        label: offer.title,
+        detailFace: "back" as const,
+        kind: "card" as const,
+        fill: 0.62,
+        summary: [offer.title, offer.meta, offer.blurb, ...backBlocks.slice(1).map((b) => b.text)].join(" "),
+        front: ({ width, height }) => (
+          <>
+            {offer.highlight ? (
+              <group position={[-width / 2 + 0.024, height / 2 + 0.0045, 0]}>
+                <mesh position={[0, 0, -0.0004]}>
+                  <planeGeometry args={[0.04, 0.011]} />
+                  <meshStandardMaterial color={COLOR.forest} emissive={COLOR.forest} emissiveIntensity={0.5} roughness={0.6} />
+                </mesh>
+                <Text
+                  position={[0, 0.0005, FACE_GAP]}
+                  fontSize={0.0048}
+                  font={FONT.semibold}
+                  color="#ffffff"
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  Start here
+                </Text>
+              </group>
+            ) : null}
+            <TextStack
+              x={-width / 2 + 0.008}
+              y={height / 2 - 0.01}
+              width={width - 0.016}
+              blocks={[
+                { text: "Ways to Work", size: 0.0036, font: FONT.semibold, color: COLOR.forestInk, gap: 0.003 },
+                { text: offer.title, size: 0.0086, font: FONT.serif, gap: 0.0028, lineHeight: 1.15 },
+                { text: offer.meta, size: 0.0038, color: COLOR.muted, gap: 0.0045 },
+                { text: offer.blurb, size: 0.0046 },
+              ]}
+            />
+          </>
+        ),
+        back: ({ width, height }, enabled, actions) => (
+          <>
+            <TextStack x={-width / 2 + 0.007} y={height / 2 - 0.008} width={width - 0.014} blocks={backBlocks} />
+            <Button3D
+              position={[0, -height / 2 + 0.009]}
+              width={width - 0.014}
+              height={0.0085}
+              fontSize={0.0036}
+              label={BOOKING.label}
+              variant="solid"
+              enabled={enabled}
+              onPress={() => actions.run("book")}
+            />
+          </>
+        ),
+      },
+    ];
+  });
+}
+
+const STUDY_BY_MOVER = {
+  agi: "american-growth-insurance",
+  portico: "portico-embedded-retainer",
+} as const;
+
+function binders(): DeskCard[] {
+  return (["agi", "portico"] as const).flatMap((moverId) => {
+    const study = CASE_STUDIES.find((c) => c.slug === STUDY_BY_MOVER[moverId]);
+    if (!study) return [];
+    const readLabel = `Read full ${study.client} case study`;
+    return [
+      {
+        id: `case-${study.slug}`,
+        mover: `DYN_binder_${moverId}` as const,
+        label: `${study.client} case study`,
+        detailFace: "back" as const,
+        kind: "binder" as const,
+        fill: 0.6,
+        summary: [study.client, study.engagement, `${study.numeral} ${study.numeralLabel}`, study.outcome].join(". "),
+        front: ({ width, height }) => (
+          <TextStack
+            x={-width / 2 + 0.024}
+            y={height / 2 - 0.026}
+            width={width - 0.048}
+            blocks={[
+              { text: "Case study", size: 0.0085, font: FONT.semibold, color: COLOR.forestInk, gap: 0.008 },
+              { text: study.client, size: 0.024, font: FONT.serif, lineHeight: 1.1, gap: 0.01 },
+              { text: study.engagement, size: 0.011, color: COLOR.muted },
+            ]}
+          />
+        ),
+        back: ({ width, height }, enabled, actions) => (
+          <>
+            <TextStack
+              x={-width / 2 + 0.022}
+              y={height / 2 - 0.022}
+              width={width - 0.044}
+              blocks={[
+                { text: study.client, size: 0.0085, font: FONT.semibold, color: COLOR.forestInk, gap: 0.008 },
+                { text: study.numeral, size: 0.026, font: FONT.serif, gap: 0.004, lineHeight: 1.1 },
+                { text: study.numeralLabel, size: 0.0105, color: COLOR.muted, gap: 0.012 },
+                { text: study.outcome, size: 0.0105, lineHeight: 1.4 },
+              ]}
+            />
+            <Button3D
+              position={[0, -height / 2 + 0.026]}
+              width={width - 0.044}
+              height={0.022}
+              fontSize={0.0085}
+              label={readLabel}
+              variant="solid"
+              enabled={enabled}
+              onPress={() => actions.run(`case-${study.slug}`)}
+            />
+          </>
+        ),
+      },
+    ];
+  });
+}
+
+function PinPhoto({ src, size }: { src: string; size: number }): JSX.Element {
+  const map = useTexture(src);
+  return (
+    <mesh position={[0, 0, FACE_GAP]}>
+      <circleGeometry args={[size / 2, 48]} />
+      <meshStandardMaterial map={map} roughness={0.8} />
+    </mesh>
+  );
+}
+
+function pinCards(): DeskCard[] {
+  return (["luke", "anthony", "cathy"] as const).flatMap((moverId) => {
+    const t = PINNED_TESTIMONIALS.find((q) => q.name.toLowerCase().startsWith(moverId));
+    if (!t) return [];
+    const quote = `“${t.description.trim()}”`;
+    return [
+      {
+        id: `quote-${moverId}`,
+        mover: `DYN_pincard_${moverId}` as const,
+        label: `Quote from ${t.name}`,
+        detailFace: "front" as const,
+        kind: "card" as const,
+        fill: 0.6,
+        summary: `${quote} ${t.name}, ${t.title}.`,
+        front: ({ width, height }) => (
+          <TextStack
+            x={-width / 2 + 0.008}
+            y={height / 2 - 0.009}
+            width={width - 0.016}
+            blocks={[
+              { text: quote, size: quote.length > 380 ? 0.0036 : 0.0042, lineHeight: 1.36, gap: 0.004 },
+              { text: t.name, size: 0.0044, font: FONT.semibold, gap: 0.001 },
+              { text: t.title, size: 0.0036, color: COLOR.muted },
+            ]}
+          />
+        ),
+        back: ({ width }) => (
+          <>
+            <group position={[0, 0.016, 0]}>
+              <React.Suspense fallback={null}>
+                <PinPhoto src={t.img} size={0.04} />
+              </React.Suspense>
+            </group>
+            <TextStack
+              x={-width / 2 + 0.01}
+              y={-0.01}
+              width={width - 0.02}
+              blocks={[
+                { text: t.name, size: 0.0075, font: FONT.serif, align: "center", gap: 0.002 },
+                { text: t.title, size: 0.0048, color: COLOR.muted, align: "center" },
+              ]}
+            />
+          </>
+        ),
+      },
+    ];
+  });
+}
+
+export const DESK_CARDS: readonly DeskCard[] = [...engagementCards(), ...binders(), ...pinCards()];
+
+type CardProps = {
+  card: DeskCard;
+  scene: Object3D;
+  mode: CardMode;
+  hovered: boolean;
+  interactive: boolean;
+  reduced: boolean;
+  actions: ActionRegistry;
+  onHover: (id: string | null) => void;
+  onClick: (id: string) => void;
+  onMissed: (id: string) => void;
+};
+
+/** Extent of a size vector along a unit axis of the mover's frame. */
+function extent(size: Vector3, axis: Vector3): number {
+  return Math.abs(size.x * axis.x) + Math.abs(size.y * axis.y) + Math.abs(size.z * axis.z);
+}
+
+function Card({
+  card,
+  scene,
+  mode,
+  hovered,
+  interactive,
+  reduced,
+  actions,
+  onHover,
+  onClick,
+  onMissed,
+}: CardProps): JSX.Element {
+  const pose: MoverPose = useMover(scene, card.mover);
+  const gl = useThree((s) => s.gl);
+  const group = useRef<Group>(null);
+  const springs = useRef({ hover: spring(), focus: spring(), flip: spring() });
+  const paper = useRef<MeshStandardMaterial>(null);
+  const frame = FRAMES[card.kind];
+
+  const geo = useMemo(() => {
+    const right = new Vector3().crossVectors(frame.up, frame.normal);
+    const depth = extent(pose.size, frame.normal);
+    return {
+      right,
+      depth,
+      face: { width: extent(pose.size, right), height: extent(pose.size, frame.up) },
+      frontAt: pose.center.clone().addScaledVector(frame.normal, depth / 2),
+      backAt: pose.center.clone().addScaledVector(frame.normal, -depth / 2),
+      back: frame.normal.clone().negate(),
+      /** Mover frame (right, up, normal) as columns; transposed, it maps the mover frame to that basis. */
+      basisT: new Matrix4().makeBasis(right, frame.up, frame.normal).transpose(),
+      centerScaled: pose.center.clone().multiply(pose.scale),
+    };
+  }, [pose, frame]);
+
+  const tmp = useMemo(
+    () => ({
+      inv: new Matrix4(),
+      parentQ: new Quaternion(),
+      camQ: new Quaternion(),
+      camPos: new Vector3(),
+      r: new Vector3(),
+      u: new Vector3(),
+      b: new Vector3(),
+      face: new Quaternion(),
+      m: new Matrix4(),
+      q: new Quaternion(),
+      flip: new Quaternion(),
+      restCentre: new Vector3(),
+      centre: new Vector3(),
+      offset: new Vector3(),
+      focus: new Vector3(),
+      scratch: new Vector3(),
+    }),
+    [],
+  );
+
+  useFrame((state, delta) => {
+    const g = group.current;
+    if (!g) return;
+    const s = springs.current;
+    const h = stepSpring(s.hover, hovered && mode === "rest" ? 1 : 0, delta, 260, 22, reduced);
+    const f = stepSpring(s.focus, mode === "rest" ? 0 : 1, delta, 110, 19, reduced);
+    const fl = stepSpring(s.flip, mode === "back" ? 1 : 0, delta, 120, 15, reduced);
+    // A held card turns away from the room lights; a soft self-light keeps its print readable.
+    if (paper.current) paper.current.emissiveIntensity = HELD_GLOW * MathUtils.clamp(f, 0, 1);
+
+    if (h === 0 && f === 0 && fl === 0) {
+      g.position.copy(pose.position);
+      g.quaternion.copy(pose.quaternion);
+      return;
+    }
+
+    // Camera pose in the parent's frame.
+    const cam = state.camera as PerspectiveCamera;
+    pose.parent.updateWorldMatrix(true, false);
+    tmp.inv.copy(pose.parent.matrixWorld).invert();
+    cam.getWorldPosition(tmp.camPos).applyMatrix4(tmp.inv);
+    pose.parent.matrixWorld.decompose(tmp.scratch, tmp.parentQ, tmp.offset);
+    cam.getWorldQuaternion(tmp.camQ).premultiply(tmp.parentQ.invert());
+    tmp.r.set(1, 0, 0).applyQuaternion(tmp.camQ);
+    tmp.u.set(0, 1, 0).applyQuaternion(tmp.camQ);
+    tmp.b.set(0, 0, 1).applyQuaternion(tmp.camQ);
+
+    // Orientation that shows the card's face square to the camera, upright.
+    tmp.m.makeBasis(tmp.r, tmp.u, tmp.b).multiply(geo.basisT);
+    tmp.face.setFromRotationMatrix(tmp.m);
+
+    // Distance at which the card fills `fill` of the view.
+    const tanV = Math.tan(MathUtils.degToRad(cam.fov) / 2);
+    const w = geo.face.width * pose.scale.x;
+    const hgt = geo.face.height * pose.scale.y;
+    const dist = Math.max(hgt / (2 * tanV * card.fill), w / (2 * tanV * cam.aspect * card.fill));
+    tmp.focus.copy(tmp.camPos).addScaledVector(tmp.b, -dist);
+
+    tmp.restCentre.copy(geo.centerScaled).applyQuaternion(pose.quaternion).add(pose.position);
+    tmp.scratch.copy(frame.normal).applyQuaternion(pose.quaternion);
+    tmp.centre.copy(tmp.restCentre).addScaledVector(tmp.scratch, 0.012 * h);
+    tmp.centre.lerp(tmp.focus, f);
+
+    tmp.q.copy(pose.quaternion).slerp(tmp.face, 0.22 * h);
+    tmp.q.slerp(tmp.face, MathUtils.clamp(f, 0, 1.1));
+    tmp.flip.setFromAxisAngle(frame.up, Math.PI * fl);
+    tmp.q.multiply(tmp.flip);
+
+    g.quaternion.copy(tmp.q);
+    g.position.copy(tmp.centre).sub(tmp.offset.copy(geo.centerScaled).applyQuaternion(tmp.q));
+  });
+
+  const frontEnabled = interactive && mode === "front";
+  const backEnabled = interactive && mode === "back";
+  const isBinder = card.kind === "binder";
+
+  return createPortal(
+    <group
+      ref={group}
+      position={pose.position}
+      quaternion={pose.quaternion}
+      scale={pose.scale}
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+        if (!interactive) return;
+        e.stopPropagation();
+        onHover(card.id);
+        setCursor(gl.domElement, "pointer");
+      }}
+      onPointerOut={() => {
+        if (!interactive) return;
+        onHover(null);
+        setCursor(gl.domElement, "");
+      }}
+      onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+        if (interactive) e.stopPropagation();
+      }}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        if (!interactive) return;
+        e.stopPropagation();
+        onClick(card.id);
+      }}
+      onPointerMissed={() => onMissed(card.id)}
+    >
+      <RoundedBox
+        position={pose.center}
+        args={[pose.size.x, pose.size.y, pose.size.z]}
+        radius={isBinder ? 0.004 : Math.min(0.0012, geo.depth / 2.01)}
+        smoothness={isBinder ? 3 : 2}
+      >
+        <meshStandardMaterial
+          ref={paper}
+          color={isBinder ? "#f4f4f1" : COLOR.paper}
+          emissive={isBinder ? "#f4f4f1" : COLOR.paper}
+          emissiveIntensity={0}
+          roughness={0.82}
+        />
+      </RoundedBox>
+      {isBinder ? (
+        <Face normal={X} up={Y} position={new Vector3(pose.center.x + pose.size.x / 2, pose.center.y, pose.center.z)}>
+          <Text fontSize={0.016} font={FONT.semibold} color={COLOR.ink} anchorX="center" anchorY="middle" position={[0, 0, FACE_GAP]}>
+            {card.label.replace(" case study", "")}
+          </Text>
+        </Face>
+      ) : null}
+      <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
+        {card.front(geo.face, frontEnabled, actions)}
+      </Face>
+      <Face normal={geo.back} up={frame.up} position={geo.backAt}>
+        {card.back(geo.face, backEnabled, actions)}
+      </Face>
+    </group>,
+    pose.parent,
+  );
+}
+
+type DeskCardsProps = {
+  scene: Object3D;
+  modes: Readonly<Record<string, CardMode>>;
+  hovered: string | null;
+  interactive: boolean;
+  reduced: boolean;
+  actions: ActionRegistry;
+  onHover: (id: string | null) => void;
+  onClick: (id: string) => void;
+  onMissed: (id: string) => void;
+};
+
+/** The Clients zone props: engagement cards, case-study binders and pinned quotes. */
+export default function DeskCards({ modes, hovered, ...rest }: DeskCardsProps): JSX.Element {
+  return (
+    <>
+      {DESK_CARDS.map((card) => (
+        <Card key={card.id} card={card} mode={modes[card.id] ?? "rest"} hovered={hovered === card.id} {...rest} />
+      ))}
+    </>
+  );
+}

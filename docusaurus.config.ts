@@ -85,6 +85,7 @@ const config: Config = {
             "/office",
             "/office/**",
             "/office-next",
+            "/office-next/**",
           ],
         },
         blog: false,

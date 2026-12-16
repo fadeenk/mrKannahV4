@@ -11,6 +11,7 @@ from mathutils import Matrix, Vector  # noqa: F401
 
 HELPERS = ("box", "cylinder", "node_mat", "simple", "image", "tiled", "printed", "paint", "glass",
            "collection", "link", "finish", "L", "PH", "TEX", "HERE", "MINT", "FOREST")
+CORE_GLOW = 0.3
 
 
 def bind(B):
@@ -24,10 +25,17 @@ def build_materials():
     M["plaster"] = tiled("Plaster", "white_stucco", "2k", 1.2, tint=(0.97, 0.95, 0.91), normal=0.12,
                          rough_mul=0.3, rough_add=0.7, value=1.12, sat=0.3)
     M["skin"] = tiled("WallSkin", "concrete_floor_02", "1k", 1.0, tint=(0.80, 0.80, 0.78), normal=0.2, value=1.15, sat=0.2)
-    M["core"] = simple("WallCore", (0.42, 0.33, 0.21), rough=0.95)
+    # The core shows only on the wall-section caps; the concept draws them as pale concrete.
+    M["core"] = tiled("WallCore", "concrete_floor_02", "1k", 1.0, tint=(0.90, 0.88, 0.84), normal=0.15, value=1.35,
+                      sat=0.15, rough_add=0.3)
+    # The +Y cap gets no sun or fill, so a faint self-lit glow keeps it pale like a drawn section cut.
+    core_nt = M["core"].node_tree
+    core_b = core_nt.nodes["Principled BSDF"]
+    core_nt.links.new(core_b.inputs["Base Color"].links[0].from_socket, core_b.inputs["Emission Color"])
+    core_b.inputs["Emission Strength"].default_value = CORE_GLOW
     M["slab"] = tiled("Slab", "concrete_floor_02", "1k", 1.2, tint=(0.75, 0.75, 0.74), normal=0.3, value=1.05, sat=0.25)
     M["oak_floor"] = tiled("OakPlanks", "oak_wood_planks", "2k", 2.4, planar=True, rotate_z=math.pi / 2,
-                           normal=0.35, rough_mul=0.7, rough_add=0.12, value=1.0, sat=0.95, hue=0.53, tint=(1.0, 0.86, 0.66))
+                           normal=0.35, rough_mul=0.7, rough_add=0.12, value=1.4, sat=0.66, hue=0.515, tint=(1.0, 0.92, 0.80))
     M["oak"] = tiled("Oak", "oak_veneer_01", "1k", 0.6, normal=0.25, rough_mul=0.6, rough_add=0.25, value=1.15)
     M["felt"] = tiled("Felt", "rough_linen", "1k", 0.25, tint=(0.62, 0.62, 0.60), normal=0.5, sat=0.0, rough_add=0.4)
     M["desk"] = paint("DeskGrey", (0.50, 0.505, 0.51), rough=0.6)

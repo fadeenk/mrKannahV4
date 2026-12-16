@@ -1,0 +1,70 @@
+// Third-party assets in the 3D studio scene. Source of truth: design/office/v2/ASSETS.md.
+
+export type CreditLicence = "CC BY 4.0" | "CC0";
+
+export type OfficeCredit = {
+  title: string;
+  author: string;
+  sourceUrl: string;
+  licence: CreditLicence;
+  licenceUrl: string;
+  /** False for assets fetched but not in the scene. The credits page skips them. */
+  used: boolean;
+};
+
+export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
+export const CC0_URL = "https://creativecommons.org/publicdomain/zero/1.0/";
+
+const sketchfab = (title: string, author: string, slug: string, used = true): OfficeCredit => ({
+  title,
+  author,
+  sourceUrl: `https://sketchfab.com/3d-models/${slug}`,
+  licence: "CC BY 4.0",
+  licenceUrl: CC_BY_URL,
+  used,
+});
+
+const polyHaven = (title: string, author: string, slug: string, used = true): OfficeCredit => ({
+  title,
+  author,
+  sourceUrl: `https://polyhaven.com/a/${slug}`,
+  licence: "CC0",
+  licenceUrl: CC0_URL,
+  used,
+});
+
+export const CC_BY_CREDITS: OfficeCredit[] = [
+  sketchfab("Apple iMac 27 Retina", "Ren Viro Store", "apple-imac-27-retina-a6d933f77e9a494e85a4232dbd975b9f", false),
+  sketchfab("Apple Magic Keyboard", "infohack", "apple-magic-keyboard-faa71198d6884781bf8a9cf89a26b930"),
+  sketchfab("apple magic mouse", "Umezawa", "apple-magic-mouse-daeb7e227e7f4a77b39ac8a99f7a9e93"),
+  sketchfab("Headphone with stand", "Halil Kantarci", "headphone-with-stand-4ffedc9bffad4a549f6e0a46b0f92b05"),
+  sketchfab("Pioneer DDJ-SB3", "Howie Duhzit", "pioneer-ddj-sb3-ade0c945b1cd42f39463e0168d2dea5f"),
+  sketchfab("Raspberry Pi 3", "JoSaCo", "raspberry-pi-3-2d308283fc0f4d27b81f17a2793c5c4d"),
+  sketchfab("Bonsai Tree - garden", "Brian Trepanier", "bonsai-tree-garden-1f81be426d4248429e0b13acc7c8d8ce"),
+  sketchfab("Bonsai Tree Scan", "sixonetwo", "bonsai-tree-scan-cad29bc99e85403690e7cee38df65d6a", false),
+  sketchfab("Four star Dragon Ball", "biskui", "four-star-dragon-ball-29e24631f7e84760ab87c55398f884a5"),
+  sketchfab("Dice", "Geug", "dice-4091e2ef8de54644a5ab68a646d8d9ca"),
+  sketchfab("Metal Clasp", "_ainara", "metal-clasp-82121983c41f4f30b20a518acd8f97b7"),
+  sketchfab("Soccer Ball", "tinmanjuggernaut", "soccer-ball-88590cf1e42e44bfb85ce3b6b1959648"),
+];
+
+export const CC0_CREDITS: OfficeCredit[] = [
+  polyHaven("Oak Wood Planks", "Dimitrios Savva", "oak_wood_planks"),
+  polyHaven("White Stucco", "Amal Kumar", "white_stucco"),
+  polyHaven("Oak Veneer 01", "Jenelle van Heerden", "oak_veneer_01"),
+  polyHaven("Rough Linen", "colormass, Rico Cilliers", "rough_linen"),
+  polyHaven("Concrete Floor 02", "Rob Tuytel", "concrete_floor_02"),
+  polyHaven("Wall Clock", "PierreB3D", "wall_clock"),
+  polyHaven("Kloofendal 43d Clear (Pure Sky)", "Greg Zaal", "kloofendal_43d_clear_puresky"),
+  polyHaven("Moonless Golf", "Greg Zaal", "moonless_golf"),
+  polyHaven("Football", "Amal Kumar", "football", false),
+];
+
+/** Third-party trademark art kept on purpose. It is not under a Creative Commons licence. */
+export const TRADEMARK_ART = {
+  title: "Betrayal at House on the Hill (3rd Edition) box art",
+  publisher: "Avalon Hill, a Hasbro brand",
+  sourceUrl:
+    "https://consumercare.hasbro.com/en-au/product/avalon-hill-betrayal-at-house-on-the-hill-3-rd-edition-cooperative-board-game-for-ages-12-and-up-for-3-6-players/ED896E92-3AFB-45C9-A7B6-95CF37579449",
+  used: true,
+} as const;

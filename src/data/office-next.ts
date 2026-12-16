@@ -18,8 +18,57 @@ export type CameraPose = {
 
 export type OfficeNextMode = "day" | "night";
 
-export const MODEL_URL = "/models/office-next.glb";
-export const DRACO_PATH = "/draco/";
+/** Render tiers from design/office/v2/RUNTIME_CONTRACT.md "Quality tiers". */
+export type OfficeNextTier = "high" | "low" | "poster";
+
+/** Bake output; the contract in design/office/v2/RUNTIME_CONTRACT.md defines every file. */
+export const MODEL_URL = "/models/office-next/office.glb";
+export const LIGHTMAP_DIR = "/models/office-next/lm/";
+export const BASIS_PATH = "/basis/";
+
+export function posterUrl(mode: OfficeNextMode): string {
+  return `/models/office-next/poster-${mode}.webp`;
+}
+
+export function lightmapUrl(
+  atlas: string,
+  kind: "day" | "night" | "glow",
+  tier: Exclude<OfficeNextTier, "poster">,
+): string {
+  return `${LIGHTMAP_DIR}${atlas}_${kind}${tier === "low" ? "_lo" : ""}.ktx2`;
+}
+
+/** Stand-in model without lightmaps, rendered until MODEL_URL exists. Delete both with placeholder-model.tsx. */
+export const PLACEHOLDER_MODEL_URL = "/models/office-next.glb";
+export const PLACEHOLDER_DRACO_PATH = "/draco/";
+
+/** /office has no URL for its plain view: it opens in 3D with a "Plain view" toggle. */
+export const PLAIN_VIEW_HREF = "/office";
+export const CREDITS_HREF = "/office-next/credits";
+
+/** Day (0) and night (1) values; the runtime interpolates them by uNightMix. */
+export const NIGHT_MIX = {
+  /** Tone mapping exposure, 2^EV from render_lookdev.py. */
+  exposure: [2 ** 0.45, 2 ** 0.55],
+  /** Scale on the glow lightmap's LED (R) channel; render_lookdev.py has the LED off by day. */
+  led: [0, 1],
+  /** Scale on the glow lightmap's monitor (G) channel; the backlight is in the night rig only. */
+  monitor: [0, 1],
+  /** scene.environmentIntensity for the movers. */
+  env: [1, 0.75],
+} as const satisfies Record<string, readonly [number, number]>;
+
+/** Emission strength of the `emitter` meshes at level 1 (LEDDiffuser night strength in render_lookdev.py). */
+export const EMITTER_STRENGTH = { led: 6, monitor: 2 } as const;
+export const MINT_HEX = "#25c2a0";
+/** Not fixed by the contract: lighting.py lights the monitor backlight mint and its spill pale mint. */
+export const MONITOR_TINT_HEX = "#25c2a0";
+
+/** Movers that rest on the floor, desk or credenza and get a contact shadow; wall-hung ones do not. */
+export const CONTACT_SHADOW_MOVER = /^DYN_(ball|die|dragonball|binder_|engcard_)/;
+
+/** Drag-to-rotate limits around the overview pose, in degrees. */
+export const OVERVIEW_DRAG = { azimuthDeg: 16, polarUpDeg: 8, polarDownDeg: 5 } as const;
 
 /** Room bounds in three.js space: X 0..2.49, Y 0..2.7, Z -2.92..0 (layout.py D, H, W). */
 export const ROOM_CENTER: Vec3 = [1.245, 1.35, -1.46];
@@ -109,7 +158,14 @@ const BLENDER_ZONE_CAMERAS: Record<Exclude<OfficeZoneId, "overview">, BlenderZon
  * The solved overview camera is a near-orthographic 2.3° lens about 190 m away.
  * Like build_cameras() in build_office.py, slide it along its view axis to 25 m from the room
  * centre and keep the framed width, so a perspective camera can stand in for the ortho one.
+ * OVERVIEW_ZOOM then narrows the width about the same centre: the concept's frame leaves the room
+ * at about half the screen width, and Fadee wants it at 70–75%. At that width the room is taller
+ * than a 16:9 frame, so OVERVIEW_LIFT moves it down by a share of the frame height: the wall tops
+ * keep a margin and the crop falls on the floor's front edge, under the zone bar.
  */
+const OVERVIEW_ZOOM = 1.36;
+const OVERVIEW_LIFT = 0.035;
+
 function overviewPose(): CameraPose {
   const location: Vec3 = [155.21915990820233, 106.21005381298517, 48.182709387843815];
   const back: Vec3 = [0.8017967995303312, 0.5454866541426671, 0.2440618823478099];
@@ -121,12 +177,21 @@ function overviewPose(): CameraPose {
     (location[0] - centre[0]) * back[0] +
     (location[1] - centre[1]) * back[1] +
     (location[2] - centre[2]) * back[2];
-  const orthoWidth = (imageWidthPx * depth) / focalPx;
+  const orthoWidth = (imageWidthPx * depth) / focalPx / OVERVIEW_ZOOM;
   const slide = depth - distance;
+  // Camera up in Blender space (Z-up world): up = back × right, with right = (0, 0, 1) × back, normalised.
+  const rightLen = Math.hypot(back[0], back[1]);
+  const right: Vec3 = [-back[1] / rightLen, back[0] / rightLen, 0];
+  const up: Vec3 = [
+    back[1] * right[2] - back[2] * right[1],
+    back[2] * right[0] - back[0] * right[2],
+    back[0] * right[1] - back[1] * right[0],
+  ];
+  const lift = ((orthoWidth * 9) / 16) * OVERVIEW_LIFT;
   const position: Vec3 = [
-    location[0] - back[0] * slide,
-    location[1] - back[1] * slide,
-    location[2] - back[2] * slide,
+    location[0] - back[0] * slide + up[0] * lift,
+    location[1] - back[1] * slide + up[1] * lift,
+    location[2] - back[2] * slide + up[2] * lift,
   ];
   const target: Vec3 = [
     position[0] - back[0] * distance,

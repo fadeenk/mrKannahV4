@@ -48,19 +48,28 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 | [Moonless Golf](https://polyhaven.com/a/moonless_golf) | HDRI, 1k | Greg Zaal | - | night world light |
 | [Football](https://polyhaven.com/a/football) | model, 2k | Amal Kumar | 4,296 (polycount) | not used. The Sketchfab soccer ball is closer to the concept. |
 
+## Third-party art (not CC, kept by Fadee's decision)
+
+- Betrayal at House on the Hill (3rd Edition) box art. It is a trademark and copyright of Avalon Hill (Hasbro). It has no Creative Commons licence. Fadee decided to keep it.
+- Publisher: Avalon Hill, a Hasbro brand. Date: 2026-12-15.
+- Source page: https://consumercare.hasbro.com/en-au/product/avalon-hill-betrayal-at-house-on-the-hill-3-rd-edition-cooperative-board-game-for-ages-12-and-up-for-3-6-players/ED896E92-3AFB-45C9-A7B6-95CF37579449
+- Image: https://www.hasbro.com/common/productimages/en_AU/ED896E923AFB45C9A7B695CF37579449/37888812ab6a1097da16aeb79738e8c0e5ad34b3.jpg (1000 x 1000 px, front of the box).
+- `make_textures.py` downloads it to `assets/betrayal/box_front.jpg` (gitignored), crops the front face to `textures/betrayal_lid.png`, and crops the title onto a dark band for `textures/betrayal_side.png`.
+- The `/office-next/credits` page names it as third-party trademark art.
+
 ## Made in this repo
 
 These are modelled or drawn by the scripts here, not premade:
 
 - Room, window, desk, credenza, frames, pinboard, calendar, LED bar, binders, card stand, lanyard strap and badge: `build_office.py`.
-- Printed art (frames, badge, calendar, clock face, binders, screens, board-game box): `make_textures.py`. The frames, badge and screens use the site's own images.
+- Printed art (frames, badge, calendar, clock face, binders, screens): `make_textures.py`. The frames, badge and screens use the site's own images. The board-game box uses the third-party art above.
 - Studio Display style monitor, headphone arc stand, acrylic Pi easel, Dragon Ball stars and stand: `props.py`.
 
 ## Props with no good premade match
 
 | Prop | What is used now | Best candidates seen |
 | --- | --- | --- |
-| Betrayal at House on the Hill box | A modelled box with stand-in art drawn in `make_textures.py`. The repo has no real cover art: `design/office/generated-tex/betrayal-box.png` is a 512 px flat drawing of a house, and `static/` on this branch and on `main` holds no Betrayal image. | No CC BY or CC0 model of the box was found. Fadee keeps the mark, so a photo of his own box, or the publisher's cover image, can go on the modelled box. |
+| Betrayal at House on the Hill box | A modelled box. The lid and side textures come from the publisher's box photo (see "Third-party art" below). | No CC BY or CC0 model of the box was found. Fadee decided to keep the mark and use the publisher's image. |
 | Dragon Ball stars and stand | The Sketchfab sphere has flat material. The amber glass, stars and black stand are modelled. | The modelled version is close to the concept. |
 | Acrylic Raspberry Pi stand | A modelled clear easel: base plate, front lip and a back plate tilted 18°. The Pi stands upright against it. | None found. The modelled easel matches the concept. |
 | Silver headphone stand | A modelled brushed-aluminium arc stand: round foot, flat post and a curved saddle. The asset's own stand is removed. | None needed. The modelled stand matches the concept. |
