@@ -223,6 +223,9 @@ def cull(objs, views):
     verts, polys, off = [], [], 0
     for o in objs:
         me = o.data
+        mat = me.materials[0] if me.materials else None
+        if mat and (is_ghost(mat) or mat.name == "MonitorBacklight"):
+            continue  # transparent or emitter surfaces do not block views of the geometry behind them
         verts += [v.co.copy() for v in me.vertices]
         polys += [tuple(i + off for i in p.vertices) for p in me.polygons]
         off += len(me.vertices)
