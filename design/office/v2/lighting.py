@@ -41,7 +41,7 @@ def world(name, hdri=None, strength=1.0, rotation=0.0, colour=(0.05, 0.05, 0.05)
     return wd
 
 
-def light(name, kind, coll, loc, rot=None, power=10.0, colour=(1, 1, 1), size=0.1, size_y=None, aim=None):
+def light(name, kind, coll, loc, rot=None, power=10.0, colour=(1, 1, 1), size=0.1, size_y=None, aim=None, spread=None):
     ld = bpy.data.lights.new(name, kind)
     ld.color = colour
     ld.energy = power
@@ -50,6 +50,8 @@ def light(name, kind, coll, loc, rot=None, power=10.0, colour=(1, 1, 1), size=0.
         ld.size = size
         if size_y:
             ld.size_y = size_y
+        if spread is not None:
+            ld.spread = math.radians(spread)
     elif kind == "SUN":
         ld.angle = math.radians(size)
     else:
@@ -105,27 +107,52 @@ def backdrop(name, coll, colour, strength, night=False):
 def build_rigs(M):
     day = collection("RIG_Day")
     night = collection("RIG_Night")
-    # Day: sun through the window from the left-front, sky HDRI for fill
-    sun_dir = Vector((-0.30, 0.78, -0.55)).normalized()
-    s = light("Sun", "SUN", day, (1.5, -3.0, 4.0), power=4.2, colour=(1.0, 0.92, 0.80), size=1.2)
+    # Day: a strong, sharp sun through the window (floor patch) and over the window wall (slanted patch on
+    # the desk wall); fills stay low so the patches read.
+    sun_dir = Vector((-0.30, 0.80, -0.58)).normalized()
+    s = light("Sun", "SUN", day, (1.5, -3.0, 4.0), power=13.0, colour=(1.0, 0.88, 0.72), size=0.5)
     s.rotation_euler = sun_dir.to_track_quat("-Z", "Y").to_euler()
-    light("Fill_Day", "AREA", day, (9.0, -3.5, 7.0), power=1000, colour=(1.0, 0.95, 0.88), size=12.0, aim=(1.2, 1.4, 1.0))
-    light("Fill_Interior", "AREA", day, (2.3, 1.9, 2.5), power=140, colour=(1.0, 0.95, 0.88), size=1.6, aim=(0.4, 0.8, 0.9))
-    backdrop("Outside_Day", day, (1.0, 0.99, 0.97), 1.6)
-    # Night: mint LED bar + monitor glow, cool moonlight, faint front fill; no amber light
+    ground_sun(s, 1.2, 14.0)
+    light("Fill_Day", "AREA", day, (9.0, -3.5, 7.0), power=150, colour=(1.0, 0.95, 0.88), size=12.0, aim=(1.2, 1.4, 1.0))
+    light("Fill_Interior", "AREA", day, (2.3, 1.9, 2.5), power=15, colour=(1.0, 0.95, 0.88), size=1.6, aim=(0.4, 0.8, 0.9))
+    backdrop("Outside_Day", day, (1.0, 0.99, 0.97), 2.5)
+    # Night: mint stays on the wall around the LED bar and behind the monitor; cool moon and fill keep the
+    # rest of the room a readable blue-grey. No amber light. The LEDDiffuser emission lights the bar's surroundings.
     b = L.LED_BAR
-    light("LED_Wash", "AREA", night, (b["x"] + 0.03, b["y"] + 0.03, b["h"] / 2 + 0.05), power=55, colour=MINT,
-          size=0.03, size_y=b["h"] - 0.1, aim=(b["x"] + 0.9, b["y"] + 0.9, b["h"] / 2 + 0.05))
-    light("LED_WallWash", "AREA", night, (b["x"] - 0.03, b["y"] - 0.0, b["h"] / 2 + 0.05), power=35, colour=MINT,
-          size=0.03, size_y=b["h"] - 0.1, aim=(b["x"] - 0.2, b["y"] + 1.0, b["h"] / 2 + 0.05))
+    light("LED_WallWash", "AREA", night, (b["x"] - 0.03, b["y"], b["h"] / 2 + 0.05), power=8, colour=MINT,
+          size=0.03, size_y=b["h"] - 0.1, spread=80, aim=(b["x"] - 1.0, b["y"] + 0.52, b["h"] / 2 + 0.05))
     m = L.MONITOR
-    light("Monitor_Backlight", "AREA", night, (m["x"] - 0.07, m["y"], 1.15), power=14, colour=MINT, size=0.5, size_y=0.25,
-          aim=(-1.0, m["y"], 1.25))
-    light("Monitor_Spill", "AREA", night, (m["x"] + 0.05, m["y"], 1.15), power=5, colour=(0.75, 0.95, 0.9), size=0.6, size_y=0.33,
+    light("Monitor_Backlight", "AREA", night, (m["x"] - 0.07, m["y"], 1.15), power=12, colour=MINT, size=0.5, size_y=0.25,
+          spread=100, aim=(-1.0, m["y"], 1.25))
+    light("Monitor_Spill", "AREA", night, (m["x"] + 0.05, m["y"], 1.15), power=3, colour=(0.75, 0.95, 0.9), size=0.6, size_y=0.33,
           aim=(1.5, m["y"], 0.8))
-    light("Moon", "SUN", night, (1.5, -3.0, 4.0), power=0.05, colour=(0.6, 0.72, 1.0), size=1.0).rotation_euler = \
-        Vector((-0.2, 0.8, -0.55)).normalized().to_track_quat("-Z", "Y").to_euler()
-    light("Fill_Night", "AREA", night, (9.0, -3.5, 7.0), power=480, colour=(0.78, 0.86, 1.0), size=9.0, aim=(1.2, 1.4, 1.0))
+    light("Moon", "SUN", night, (1.5, -3.0, 4.0), power=0.7, colour=(0.6, 0.72, 1.0), size=1.5).rotation_euler = \
+        sun_dir.to_track_quat("-Z", "Y").to_euler()
+    light("Fill_Night", "AREA", night, (9.0, -3.5, 7.0), power=240, colour=(0.78, 0.86, 1.0), size=9.0, aim=(1.2, 1.4, 1.0))
     backdrop("Outside_Night", night, (0.012, 0.016, 0.035), 1.0, night=True)
-    world("World_Day", PH / "hdri" / "kloofendal_43d_clear_puresky_2k.hdr", strength=0.35, rotation=math.radians(20))
+    world("World_Day", PH / "hdri" / "kloofendal_43d_clear_puresky_2k.hdr", strength=0.15, rotation=math.radians(20))
     world("World_Night", PH / "hdri" / "moonless_golf_1k.hdr", strength=0.05)
+
+
+def ground_sun(sun, power, angle):
+    """Light-link the sun away from the Ground shadow catcher and give the ground a weaker, softer twin.
+
+    With the sun dominant, the catcher's shadow turns near black; the concept's ground shadow is pale and soft.
+    """
+    ground = bpy.data.objects.get("Ground")
+    if ground is None:
+        return
+    excl = bpy.data.collections.new("Sun_Receivers")
+    excl.objects.link(ground)
+    excl.collection_objects[0].light_linking.link_state = "EXCLUDE"
+    sun.light_linking.receiver_collection = excl
+    ld = bpy.data.lights.new("Sun_Ground", "SUN")
+    ld.energy = power
+    ld.angle = math.radians(angle)
+    ld.color = sun.data.color
+    ob = bpy.data.objects.new("Sun_Ground", ld)
+    sun.users_collection[0].objects.link(ob)
+    ob.rotation_euler = sun.rotation_euler
+    only = bpy.data.collections.new("SunGround_Receivers")
+    only.objects.link(ground)
+    ob.light_linking.receiver_collection = only

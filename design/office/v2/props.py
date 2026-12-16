@@ -9,23 +9,30 @@ import math
 import pathlib
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = pathlib.Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
 
+HP_LIFT = 0.07        # gap under the headphone cups, above the stand foot
+STAR_FACING = 40.0    # degrees from +X toward +Y: roughly toward CAM_Playground and CAM_Overview
+PI_TILT = 18.0        # Pi leans back this far from vertical on its acrylic easel
+PI_FACING = 60.0      # direction the Pi's components face, degrees from +X toward +Y
+
 # prop: glob under assets/, fit axis + size in metres (world axis after import), extra Z rotation so the
 # front faces +X, and optional name filters (drop: skip meshes whose name contains any; keep: only these).
 PREMADE = {
-    "imac": dict(glob="sketchfab/imac/*.glb", axis="x", size=0.70, rot=90, drop=["Keyboard", "Mouse"]),
     "keyboard": dict(glob="sketchfab/keyboard/*.glb", axis="x", size=0.42, rot=90),
     "mouse": dict(glob="sketchfab/mouse/*.glb", axis="x", size=0.11, rot=0),
-    "headphones": dict(glob="sketchfab/headphones/*.glb", axis="z", size=0.32, rot=0),
-    "dj": dict(glob="sketchfab/dj/*.glb", axis="x", size=0.48, rot=180),
-    "pi": dict(glob="sketchfab/pi/*.glb", axis="x", size=0.085, rot=180),
+    # headphones only: the asset's orange tripod stand and cable are replaced by a modelled arc stand
+    "headphones": dict(glob="sketchfab/headphones/*.glb", axis="z", size=0.19, rot=-45, drop=["cables", "stand"]),
+    # the concept's deck is compact; a real DDJ-SB3 (0.48 m) fills more than half the shelf
+    "dj": dict(glob="sketchfab/dj/*.glb", axis="x", size=0.36, rot=180),
+    # stylised up from the real 85 mm board so it reads beside the Dragon Ball, as in the concept
+    "pi": dict(glob="sketchfab/pi/*.glb", axis="x", size=0.135, rot=0),
     "bonsai": dict(glob="sketchfab/bonsai/*.glb", axis="z", size=0.40, rot=30, pre="strip_bonsai_base"),
     "bonsai_scan": dict(glob="sketchfab/bonsai_scan/*.glb", axis="z", size=0.42, rot=0),
-    "dragonball": dict(glob="sketchfab/dragonball/*.glb", axis="z", size=0.095, rot=0),
+    "dragonball": dict(glob="sketchfab/dragonball/*.glb", axis="z", size=0.115, rot=0),
     "die": dict(glob="sketchfab/die/*.glb", axis="z", size=0.022, rot=0),
     "clip": dict(glob="sketchfab/clip/*.glb", axis="z", size=0.065, rot=90, drop=["Object_4", "Object_6", "Object_8"]),
     "ball": dict(glob="sketchfab/ball/*.glb", axis="z", size=0.22, rot=0),
@@ -88,14 +95,14 @@ def build(M, coll, L, B):
     h = L.DESK["h"]
     ch = L.CREDENZA["h"]
     lower = 0.105
+    display(B, M, coll, Vector((L.MONITOR["x"], L.MONITOR["y"], h)))
     place = {
-        "imac": ((L.MONITOR["x"], L.MONITOR["y"], h), 0, imac_standin),
         "keyboard": ((L.KEYBOARD["x"], L.KEYBOARD["y"], h), 0, keyboard_standin),
         "mouse": ((L.MOUSE["x"], L.MOUSE["y"], h), 0, mouse_standin),
         "bonsai": ((L.BONSAI["x"], L.BONSAI["y"], h), 0, bonsai_standin),
         "dj": ((L.DJ["x"], L.DJ["y"], ch), 0, dj_standin),
-        "headphones": ((L.HEADPHONES["x"], L.HEADPHONES["y"], ch), 0, headphones_standin),
-        "pi": ((L.PI["x"], L.PI["y"], ch + 0.008), 0, pi_standin),
+        "headphones": ((L.HEADPHONES["x"], L.HEADPHONES["y"], ch + HP_LIFT), 0, headphones_standin),
+        "pi": ((L.PI["x"], L.PI["y"], ch), 0, pi_standin),
         "dragonball": ((L.DRAGONBALL["x"], L.DRAGONBALL["y"], ch), 0, dragonball_standin),
         "die": ((L.DIE["x"], L.DIE["y"], lower), 20, die_standin),
         "ball": ((L.BALL["x"], L.BALL["y"], 0.0), 0, None),
@@ -111,9 +118,6 @@ def build(M, coll, L, B):
     clock(B, M, coll, L)
     if not find("ball"):
         ball_standin(B, M, coll, Vector((L.BALL["x"], L.BALL["y"], L.BALL["r"])), "ball", L.BALL["r"])
-    if find("pi"):
-        acr = B.glass("Acrylic")
-        B.box("Pi_AcrylicPlate", L.PI["x"] - 0.05, L.PI["x"] + 0.05, L.PI["y"] - 0.035, L.PI["y"] + 0.035, ch, ch + 0.006, acr, coll, bevel=0.002)
 
 
 def meshes(root):
@@ -129,8 +133,6 @@ def postfix(B, M, prop, root):
         b.inputs["Transmission Weight"].default_value = 1.0
         b.inputs["Roughness"].default_value = 0.02
         b.inputs["IOR"].default_value = 1.5
-        b.inputs["Emission Color"].default_value = (1.0, 0.35, 0.02, 1)
-        b.inputs["Emission Strength"].default_value = 0.15
         star = B.simple("DragonBallStar", (0.75, 0.02, 0.01), rough=0.4)
         for o in meshes(root):
             o.data.materials.clear()
@@ -138,15 +140,24 @@ def postfix(B, M, prop, root):
             if o.dimensions.x < 1e-6 or min(o.dimensions) < 0.05 * max(o.dimensions):
                 o.hide_render = True
         bpy.context.view_layer.update()
-        c = root.matrix_world.translation + Vector((0, 0, 0.0475))
+        k = PREMADE["dragonball"]["size"] / 0.095
+        stand_h = 0.008 * k
+        base = root.matrix_world.translation.copy()
+        c = base + Vector((0, 0, 0.0475 * k + stand_h * 0.75))
+        # stars sit inside the near face, turned toward the playground and overview cameras
+        face = math.radians(STAR_FACING)
+        rz = Matrix.Rotation(face, 3, "Z")
         for i, (dy, dz) in enumerate([(-0.011, 0.010), (0.011, 0.010), (-0.011, -0.011), (0.011, -0.011)]):
-            st = star_mesh(f"DragonBall_Star{i}", 0.008, star, root.users_collection[0])
-            st.location = c + Vector((0.012, dy, dz))
-            st.rotation_euler = (0, math.pi / 2, 0)
-        # a small black stand ring
-        B.cylinder("DragonBall_Stand", 0.022, 0.008, root.matrix_world.translation + Vector((0, 0, 0.002)), M["frame_black"],
+            st = star_mesh(f"DragonBall_Star{i}", 0.008 * k, star, root.users_collection[0])
+            st.location = c + rz @ (Vector((0.012, dy, dz)) * k)
+            st.rotation_euler = (0, math.pi / 2, face)
+        B.cylinder("DragonBall_Stand", 0.022 * k, stand_h, base + Vector((0, 0, stand_h / 2)), M["frame_black"],
                    root.users_collection[0], verts=40)
-        root.location.z += 0.006
+        root.location.z += stand_h * 0.75
+    elif prop == "headphones":
+        headphone_stand(B, M, root)
+    elif prop == "pi":
+        pi_on_stand(B, root)
     elif prop == "die":
         white = B.simple("DieWhite", (0.88, 0.88, 0.86), rough=0.25, coat=0.5)
         black = B.simple("DiePips", (0.02, 0.02, 0.02), rough=0.4)
@@ -156,10 +167,6 @@ def postfix(B, M, prop, root):
             o.data.materials.append(white if i == 0 else black)
     elif prop in ("keyboard", "mouse"):
         darken(root, 0.07 if prop == "keyboard" else 0.12)
-    elif prop == "imac":
-        root.location.x += 0.02
-        bpy.context.view_layer.update()
-        imac_screen(B, root)
 
 
 def star_mesh(name, r, mat, coll):
@@ -252,19 +259,6 @@ def _root(coll, prop, loc, rot_deg=0.0):
 def _child(o, root):
     o.parent = root
     return o
-
-
-def imac_standin(B, M, coll, loc, prop):
-    root = _root(coll, prop, loc)
-    alu = B.simple("StandinAlu", (0.78, 0.79, 0.80), rough=0.3, metal=1.0)
-    _child(B.box("iMac_Foot", -0.10, 0.08, -0.10, 0.10, 0.0, 0.008, alu, coll, bevel=0.004), root)
-    stand = _child(B.box("iMac_Stand", -0.085, -0.065, -0.085, 0.085, 0.0, 0.30, alu, coll, bevel=0.006), root)
-    stand.rotation_euler = (0, math.radians(-8), 0)
-    _child(B.box("iMac_Body", -0.065, -0.042, -0.35, 0.35, 0.22, 0.72, alu, coll, bevel=0.012), root)
-    _child(B.box("iMac_Bezel", -0.042, -0.036, -0.345, 0.345, 0.30, 0.715, M["frame_black"], coll, bevel=0.004), root)
-    scr = B.printed("ScreenDay", B.TEX / "screen_day.png", rough=0.15, emit_strength=0.8)
-    s = _child(B.box("iMac_Screen", -0.036, -0.034, -0.334, 0.334, 0.322, 0.700, scr, coll, bevel=0.0, uv=("y", "z")), root)
-    s["screen"] = True
 
 
 def keyboard_standin(B, M, coll, loc, prop):
@@ -381,49 +375,171 @@ def boardgame(B, M, coll, loc):
         t.rotation_euler = (0, 0, math.radians(r))
 
 
-def imac_screen(B, root):
-    """A 3 mm screen panel on the iMac's tilted front, carrying the site's desktop texture.
+# ---------------------------------------------------------------- modelled: display, headphone stand, Pi easel
 
-    Coordinates are in the source model's import space (units ~1218/m): the front glass runs
-    y = 51.2 + 0.0882 (z - 136); the display area spans x +-374, z 205..598 (measured).
-    """
-    import bmesh
-    off = Vector(root["src_offset"])
-    mw = root.matrix_world
+def brushed_alu(B):
+    m = bpy.data.materials.get("BrushedAlu")
+    if m:
+        return m
+    m = B.simple("BrushedAlu", (0.80, 0.81, 0.83), rough=0.28, metal=1.0)
+    b = m.node_tree.nodes["Principled BSDF"]
+    if "Anisotropic" in b.inputs:
+        b.inputs["Anisotropic"].default_value = 0.6
+    return m
 
-    def pt(x, z, d):
-        y = 51.2 + 0.0882 * (z - 136) + d
-        return mw @ (Vector((x, y, z)) - off)
 
-    me = bpy.data.meshes.new("iMac_Screen")
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=2.0)
-    uv = bm.loops.layers.uv.new("UVMap")
-    for v in bm.verts:
-        v.co = pt(374 * v.co.x, 382.5 + 217.5 * v.co.z, -4.0 if v.co.y < 0 else 6.0)
-    for f in bm.faces:
-        for lp in f.loops:
-            co = lp.vert.co
-    bm.to_mesh(me)
-    bm.free()
-    # UVs from the source-space parameters: rebuild them per loop from the vertex order of create_cube
-    o = bpy.data.objects.new("iMac_Screen", me)
-    root.users_collection[0].objects.link(o)
-    inv = mw.inverted()
-    for poly in me.polygons:
-        for li in poly.loop_indices:
-            p = inv @ me.vertices[me.loops[li].vertex_index].co + off
-            me.uv_layers["UVMap"].data[li].uv = ((p.x / 374 + 1) / 2, (p.z - 165) / 435)
+def screen_mat(B):
+    """ScreenDay: black base, emission from the texture. render_lookdev.py swaps its image and strength by name."""
     scr = B.printed("ScreenDay", B.TEX / "screen_day.png", rough=0.3, emit_strength=0.9)
-    # A screen only emits: a lit diffuse base lifts the dark text under the day light, and gloss mirrors the room.
+    # A lit diffuse base lifts the dark text under the day light, and specular mirrors the room.
     bsdf = scr.node_tree.nodes["Principled BSDF"]
     for lk in list(bsdf.inputs["Base Color"].links):
         scr.node_tree.links.remove(lk)
     bsdf.inputs["Base Color"].default_value = (0.005, 0.005, 0.006, 1)
     bsdf.inputs["Specular IOR Level"].default_value = 0.0
-    me.materials.append(scr)
-    o["screen"] = True
+    return scr
+
+
+DISPLAY = {"w": 0.62, "bezel": 0.011, "clear": 0.105, "back": -0.072, "depth": 0.018}
+
+
+def display(B, M, coll, loc):
+    """Studio Display style monitor: flat panel, thin even black bezel, no chin, aluminium arm and slim foot.
+
+    loc is the foot centre on the desk; the screen faces +X.
+    """
+    d = DISPLAY
+    w, bz = d["w"], d["bezel"]
+    hgt = (w - 2 * bz) * 9 / 16 + 2 * bz       # screen area keeps the 16:9 texture undistorted
+    z0, z1 = d["clear"], d["clear"] + hgt
+    xb0, xb1 = d["back"], d["back"] + d["depth"]
+    root = bpy.data.objects.new("PROP_display", None)
+    coll.objects.link(root)
+    root.location = loc
+    tag(root, "display", False)
+    alu = brushed_alu(B)
+    black = B.simple("DisplayGlass", (0.008, 0.008, 0.009), rough=0.12)
+    hw = w / 2
+    _child(B.box("Display_Body", xb0, xb1, -hw, hw, z0, z1, alu, coll, bevel=0.007), root)
+    _child(B.box("Display_Glass", xb1 - 0.001, xb1 + 0.0015, -hw + 0.002, hw - 0.002, z0 + 0.002, z1 - 0.002, black, coll,
+                 bevel=0.0006), root)
+    s = _child(B.box("Display_Screen", xb1 + 0.0015, xb1 + 0.002, -hw + bz, hw - bz, z0 + bz, z1 - bz, screen_mat(B), coll,
+                     bevel=0.0, uv=("y", "z")), root)
+    s["screen"] = True
+    zc = (z0 + z1) / 2
+    _child(B.box("Display_Hinge", xb0 - 0.006, xb0 + 0.001, -0.05, 0.05, zc - 0.045, zc + 0.03, alu, coll, bevel=0.003), root)
+    _child(B.box("Display_Arm", xb0 - 0.014, xb0 - 0.006, -0.064, 0.064, 0.004, zc + 0.02, alu, coll, bevel=0.003), root)
+    _child(B.box("Display_Foot", xb0 - 0.03, 0.075, -0.07, 0.07, 0.0, 0.006, alu, coll, bevel=0.003), root)
+    _child(B.cylinder("Display_Bend", 0.012, 0.128, (xb0 - 0.022, 0.0, 0.012), alu, coll, axis="Y", verts=32, bevel=0.002), root)
+    return root
+
+
+def arc_bar(name, radius, half_angle, width, thick, zc, mat, coll, segs=24):
+    """Curved saddle: an arc in the local XZ plane, centre (0, 0, zc), outer radius `radius`."""
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    rings = []
+    for i in range(segs + 1):
+        a = -half_angle + 2 * half_angle * i / segs
+        ring = []
+        for r, y in ((radius - thick, -width / 2), (radius, -width / 2), (radius, width / 2), (radius - thick, width / 2)):
+            ring.append(bm.verts.new((r * math.sin(a), y, zc + r * math.cos(a))))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for k in range(4):
+            bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    o.data.materials.append(mat)
+    bpy.context.scene.collection.objects.link(o)
     return o
+
+
+def headphone_stand(B, M, root):
+    """Brushed-aluminium arc stand under the premade headphones: round foot, flat post, curved saddle."""
+    coll = root.users_collection[0]
+    bpy.context.view_layer.update()
+    c = root.matrix_world.translation.copy()
+    top = max((o.matrix_world @ Vector(v)).z for o in meshes(root) for v in o.bound_box)
+    dg = bpy.context.evaluated_depsgraph_get()
+    sc = bpy.context.scene
+    hit, p1, *_ = sc.ray_cast(dg, Vector((c.x, c.y, top + 0.02)), Vector((0, 0, -1)))
+    z_in = top - 0.012
+    if hit:
+        hit2, p2, *_ = sc.ray_cast(dg, p1 - Vector((0, 0, 0.0005)), Vector((0, 0, -1)))
+        z_in = p2.z if hit2 and p1.z - p2.z < 0.03 else p1.z - 0.012
+    base_z = c.z - HP_LIFT
+    stand = bpy.data.objects.new("HP_Stand", None)
+    coll.objects.link(stand)
+    stand.location = (c.x, c.y, base_z)
+    stand.rotation_euler = (0, 0, root.rotation_euler.z)
+    alu = brushed_alu(B)
+    zt = z_in - base_z
+    thick, radius = 0.006, 0.06
+    _child(B.cylinder("HP_StandFoot", 0.058, 0.009, (0, 0, 0.0045), alu, coll, verts=64, bevel=0.003), stand)
+    _child(B.box("HP_StandPost", -0.011, 0.011, -0.006, 0.006, 0.008, zt - thick + 0.002, alu, coll, bevel=0.003), stand)
+    arc = arc_bar("HP_StandSaddle", radius, math.radians(42), 0.026, thick, zt - radius, alu, coll)
+    B.finish(arc, 0.0015, coll)
+    _child(arc, stand)
+    return stand
+
+
+def clear_acrylic():
+    """Thin clear plastic: transparent body with Fresnel gloss.
+
+    Refractive glass on 5 mm slabs reads as dark grey here, because Cycles traces no caustics through it.
+    """
+    m = bpy.data.materials.new("Acrylic")
+    m.use_nodes = True
+    nt = m.node_tree
+    out = nt.nodes["Material Output"]
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    clear.inputs["Color"].default_value = (0.94, 0.97, 0.97, 1)
+    gloss = nt.nodes.new("ShaderNodeBsdfGlossy")
+    gloss.inputs["Roughness"].default_value = 0.04
+    fres = nt.nodes.new("ShaderNodeFresnel")
+    fres.inputs["IOR"].default_value = 1.49
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fres.outputs["Fac"], mix.inputs["Fac"])
+    nt.links.new(clear.outputs["BSDF"], mix.inputs[1])
+    nt.links.new(gloss.outputs["BSDF"], mix.inputs[2])
+    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    return m
+
+
+def pi_on_stand(B, root):
+    """Stand the Pi upright, leaning back PI_TILT degrees, on a clear acrylic easel (base, lip, back plate)."""
+    coll = root.users_collection[0]
+    bpy.context.view_layer.update()
+    ys = [(o.matrix_world @ Vector(v)).y for o in meshes(root) for v in o.bound_box]
+    hy = (max(ys) - min(ys)) / 2
+    easel = bpy.data.objects.new("PI_Easel", None)
+    coll.objects.link(easel)
+    easel.location = root.location.copy()
+    easel.rotation_euler = (0, 0, math.radians(PI_FACING - 90))
+    acr = clear_acrylic()
+    t = math.radians(PI_TILT)
+    u = Vector((0, -math.sin(t), math.cos(t)))    # up the board
+    n = Vector((0, math.cos(t), math.sin(t)))     # out of the board's component side
+    plate = 0.005
+    edge = Vector((0, 0.010, plate))              # bottom edge of the board's back face
+    _child(B.box("Pi_EaselBase", -0.078, 0.078, -0.045, 0.034, 0.0, plate, acr, coll, bevel=0.0015), easel)
+    lip_y = edge.y + 0.004
+    _child(B.box("Pi_EaselLip", -0.06, 0.06, lip_y + 0.006, lip_y + 0.010, plate, plate + 0.007, acr, coll, bevel=0.001), easel)
+    back = _child(B.box("Pi_EaselBack", -0.05, 0.05, -0.002, 0.002, -0.042, 0.042, acr, coll, bevel=0.001), easel)
+    back.location = edge + u * 0.040 - n * 0.0025
+    back.rotation_euler = (t, 0, 0)
+    phi = -(math.pi / 2 - t)
+    root.parent = easel
+    root.location = edge + Vector((0, -hy * math.sin(t), hy * math.cos(t)))
+    root.rotation_euler = (phi, 0, 0)
+    return easel
 
 
 def _islands(bm):

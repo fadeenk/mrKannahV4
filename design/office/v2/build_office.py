@@ -277,7 +277,7 @@ def build_room(M, coll):
     box("Reveal_R_out", w["x1"] - lin, w["x1"], -T, fy0, w["z0"], w["z1"], M["skin"], coll, bevel=0.001)
     box("Reveal_T_out", w["x0"], w["x1"], -T, fy0, w["z1"] - lin, w["z1"], M["skin"], coll, bevel=0.001)
     # interior sill board and exterior sill
-    box("Sill", w["x0"] - 0.035, w["x1"] + 0.035, fy1 - 0.01, 0.045, w["z0"], w["z0"] + 0.028, M["white"], coll, bevel=0.004)
+    box("Sill", w["x0"] - 0.055, w["x1"] + 0.055, fy1 - 0.01, 0.045, w["z0"], w["z0"] + 0.028, M["white"], coll, bevel=0.004)
     box("Sill_out", w["x0"], w["x1"], -T - 0.03, fy0, w["z0"] - 0.03, w["z0"], M["skin"], coll, bevel=0.004)
     # skirting
     sk_h, sk_t = 0.085, 0.016
@@ -483,7 +483,8 @@ def render_settings(sc):
     sc.render.film_transparent = True
     sc.render.resolution_x, sc.render.resolution_y = 1344, 756
     sc.view_settings.view_transform = "AgX"
-    for look in ("AgX - Punchy", "Punchy"):
+    # Medium High Contrast keeps the walls white; Punchy greys and saturates them.
+    for look in ("AgX - Medium High Contrast", "Medium High Contrast"):
         try:
             sc.view_settings.look = look
             break

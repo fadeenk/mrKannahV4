@@ -35,7 +35,7 @@ PINBOARD = {"y": 0.56, "z": 1.125, "w": 0.60, "h": 0.15, "d": 0.025}
 LANYARD = {"y": 2.595, "hook_z": 1.80, "badge_z": 1.34}
 LED_BAR = {"x": 0.11, "y": 0.075, "h": 1.40, "w": 0.028}
 
-MONITOR = {"x": 0.24, "y": 1.44}          # iMac foot centre on the desk
+MONITOR = {"x": 0.24, "y": 1.44}          # display foot centre on the desk
 KEYBOARD = {"x": 0.47, "y": 1.40}
 MOUSE = {"x": 0.47, "y": 1.75}
 BONSAI = {"x": 0.36, "y": 2.36}
@@ -43,9 +43,10 @@ BINDERS = {"x": 0.30, "y": 0.42}
 CARD_STAND = {"x": 0.25, "y": 0.78}
 
 BALL = {"x": 1.48, "y": 1.31, "r": 0.11}
-DJ = {"x": 1.78, "y": 0.21}
-HEADPHONES = {"x": 1.47, "y": 0.20}
-PI = {"x": 1.27, "y": 0.22}
-DRAGONBALL = {"x": 1.05, "y": 0.22}
+# Top-shelf row, from the viewer's end: DJ deck (1.69-2.05), headphone stand, Pi easel, Dragon Ball.
+DJ = {"x": 1.87, "y": 0.21}
+HEADPHONES = {"x": 1.48, "y": 0.19}
+PI = {"x": 1.27, "y": 0.20}
+DRAGONBALL = {"x": 1.06, "y": 0.20}
 BOARDGAME = {"x": 1.70, "y": 0.21}
 DIE = {"x": 1.12, "y": 0.26}
