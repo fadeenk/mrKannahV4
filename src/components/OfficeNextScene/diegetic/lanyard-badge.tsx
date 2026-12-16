@@ -9,9 +9,10 @@ import {
   useSphericalJoint,
   type RapierRigidBody,
 } from "@react-three/rapier";
-import { MeshLineGeometry, MeshLineMaterial } from "meshline";
 import {
   Box3,
+  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
   DoubleSide,
@@ -19,10 +20,9 @@ import {
   Mesh,
   MeshStandardMaterial,
   Plane,
+  PlaneGeometry,
   Quaternion,
-  RepeatWrapping,
   SRGBColorSpace,
-  Vector2,
   Vector3,
   Group,
   type Object3D,
@@ -36,7 +36,7 @@ import { spring, stepSpring } from "./spring";
 
 /**
  * The lanyard badge, after Vercel's Ship '24 badge (design/office/RESEARCH.md §4.3): three rope
- * joints and a spherical joint in Rapier, a meshline band along a Catmull-Rom curve, and a
+ * joints and a spherical joint in Rapier, a flat ribbon along a Catmull-Rom curve, and a
  * kinematic card while it is dragged. The rig is authored facing +Z and turned to face the room
  * (+X); the visual card turns a real 180° inside its body to show the QR side.
  */
@@ -72,23 +72,43 @@ const CARD_SIZE = { w: 0.086, h: 0.13, d: 0.004 } as const;
 /** Interior face of the desk wall in the scene frame (layout.py: the wall plane X = 0). */
 const WALL_X = 0.002;
 const FACE_ROOM = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
+/** build_office.py strap box: 21 mm wide. */
+const STRAP_WIDTH = 0.021;
+const STRAP_SEGMENTS = 32;
+
+/** Map of the printed card in DYN_badge, already decoded with office.glb. */
+function printedMap(nodes: readonly Object3D[]): Texture | null {
+  const stack = [...nodes];
+  while (stack.length) {
+    const o = stack.pop();
+    if (!o) continue;
+    if (o instanceof Mesh) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mat of mats) {
+        const map = (mat as { map?: Texture | null }).map;
+        if (map) return map;
+      }
+    }
+    stack.push(...o.children);
+  }
+  return null;
+}
 
 function bandTexture(): CanvasTexture {
   const el = document.createElement("canvas");
-  el.width = 1024;
+  el.width = 8;
   el.height = 64;
   const ctx = el.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#2e8555";
+    const g = ctx.createLinearGradient(0, 0, 0, el.height);
+    g.addColorStop(0, "#3d9366");
+    g.addColorStop(0.5, "#2e7d52");
+    g.addColorStop(1, "#226342");
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, el.width, el.height);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "600 34px system-ui, sans-serif";
-    ctx.textBaseline = "middle";
-    ctx.fillText("MR. KANNAH  ·  mrkannah.com  ·", 24, 33);
   }
   const t = new CanvasTexture(el);
   t.colorSpace = SRGBColorSpace;
-  t.wrapS = t.wrapT = RepeatWrapping;
   t.anisotropy = 8;
   return t;
 }
@@ -108,7 +128,7 @@ export default function LanyardBadge({
 }: LanyardBadgeProps): JSX.Element {
   const badge = useMover(scene, "DYN_badge");
   useMover(scene, "DYN_lanyard");
-  const { gl, size } = useThree();
+  const { gl } = useThree();
 
   /** The clip rides on the physics card: DYN_badge's own clip mesh, or the placeholder's PROP_clip. */
   const clipParts = useMemo<Object3D[]>(() => {
@@ -191,7 +211,6 @@ export default function LanyardBadge({
   const card = useRef<RapierRigidBody>(null);
   const rigGroup = useRef<Group>(null);
   const flipGroup = useRef<Group>(null);
-  const band = useRef<Object3D>(null);
 
   const seg = rig.segment;
   const top = -seg * 3;
@@ -230,32 +249,48 @@ export default function LanyardBadge({
     };
   }, [wanted]);
 
-  const line = useMemo(() => {
+  const restMap = useMemo(() => printedMap(badge.nodes), [badge.nodes]);
+  const restFace = useMemo(() => {
+    if (!restMap) return null;
+    // The GLB map is loaded with flipY = false (glTF UV origin), so flip the plane's V to match.
+    const geometry = new PlaneGeometry(rig.w, rig.h);
+    const uv = geometry.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+    uv.needsUpdate = true;
+    return geometry;
+  }, [restMap, rig.w, rig.h]);
+  useEffect(() => () => restFace?.dispose(), [restFace]);
+
+  const strap = useMemo(() => {
+    const positions = new Float32Array((STRAP_SEGMENTS + 1) * 2 * 3);
+    const uvs = new Float32Array((STRAP_SEGMENTS + 1) * 2 * 2);
+    const indices: number[] = [];
+    for (let i = 0; i <= STRAP_SEGMENTS; i++) {
+      const u = i / STRAP_SEGMENTS;
+      uvs[(i * 2) * 2] = u;
+      uvs[(i * 2) * 2 + 1] = 0;
+      uvs[(i * 2 + 1) * 2] = u;
+      uvs[(i * 2 + 1) * 2 + 1] = 1;
+      if (i < STRAP_SEGMENTS) {
+        const a = i * 2;
+        indices.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
+      }
+    }
+    const position = new BufferAttribute(positions, 3);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", position);
+    geometry.setAttribute("uv", new BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
     const map = bandTexture();
-    return {
-      geometry: new MeshLineGeometry(),
-      material: new MeshLineMaterial({
-        color: "#ffffff",
-        lineWidth: 0.016,
-        resolution: new Vector2(1, 1),
-        useMap: 1,
-        map,
-        repeat: new Vector2(-5, 1),
-      }),
-      map,
-    };
+    return { geometry, positions, position, map };
   }, []);
   useEffect(
     () => () => {
-      line.geometry.dispose();
-      line.material.dispose();
-      line.map.dispose();
+      strap.geometry.dispose();
+      strap.map.dispose();
     },
-    [line],
+    [strap],
   );
-  useEffect(() => {
-    line.material.resolution.set(size.width, size.height);
-  }, [line, size]);
 
   const [curve] = useState(() => {
     const c = new CatmullRomCurve3([new Vector3(), new Vector3(), new Vector3(), new Vector3()]);
@@ -348,7 +383,33 @@ export default function LanyardBadge({
     toLocal(j2t, curve.points[1]);
     toLocal(j1t, curve.points[2]);
     toLocal(f.translation(), curve.points[3]);
-    line.geometry.setPoints(curve.getPoints(32));
+    const samples = curve.getPoints(STRAP_SEGMENTS);
+    const half = STRAP_WIDTH / 2;
+    for (let i = 0; i <= STRAP_SEGMENTS; i++) {
+      const p = samples[i];
+      const prev = samples[Math.max(0, i - 1)];
+      const next = samples[Math.min(STRAP_SEGMENTS, i + 1)];
+      let tx = next.x - prev.x;
+      let ty = next.y - prev.y;
+      const len = Math.hypot(tx, ty);
+      if (len < 1e-6) {
+        tx = 0;
+        ty = 1;
+      } else {
+        tx /= len;
+        ty /= len;
+      }
+      const lx = ty * half;
+      const ly = -tx * half;
+      const k = i * 6;
+      strap.positions[k] = p.x + lx;
+      strap.positions[k + 1] = p.y + ly;
+      strap.positions[k + 2] = p.z;
+      strap.positions[k + 3] = p.x - lx;
+      strap.positions[k + 4] = p.y - ly;
+      strap.positions[k + 5] = p.z;
+    }
+    strap.position.needsUpdate = true;
 
     if (!running) return;
     if (!dragged) {
@@ -442,6 +503,10 @@ export default function LanyardBadge({
                 <meshStandardMaterial map={faces.back} emissive="#ffffff" emissiveMap={faces.back} emissiveIntensity={paperGlow(nightMix)} roughness={0.4} alphaTest={0.5} transparent />
               </mesh>
             </>
+          ) : restFace && restMap ? (
+            <mesh geometry={restFace} position={[0, 0, rig.d / 2 + FACE_GAP]} raycast={() => null}>
+              <meshStandardMaterial map={restMap} emissive="#ffffff" emissiveMap={restMap} emissiveIntensity={paperGlow(nightMix)} roughness={0.4} />
+            </mesh>
           ) : null}
           {front ? (
             <group position={[0, 0, rig.d / 2 + FACE_GAP]}>
@@ -472,7 +537,9 @@ export default function LanyardBadge({
           ) : null}
         </group>
       </RigidBody>
-      <mesh ref={band} geometry={line.geometry} material={line.material} raycast={() => null} />
+      <mesh geometry={strap.geometry} frustumCulled={false} raycast={() => null}>
+        <meshBasicMaterial map={strap.map} side={DoubleSide} />
+      </mesh>
     </group>,
     badge.parent,
   );
