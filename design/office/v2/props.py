@@ -1,0 +1,522 @@
+"""Detailed props: premade models where ASSETS.md lists one, clearly named stand-ins otherwise.
+
+A premade model goes in assets/<source>/<prop>/ (GLB or glTF). `PREMADE` maps each prop to its file
+and how to fit it. When the file is missing, a stand-in named `STANDIN_<prop>` is built instead, and
+it carries the custom property `standin=True` so the review can list it.
+"""
+
+import math
+import pathlib
+
+import bpy
+from mathutils import Vector
+
+HERE = pathlib.Path(__file__).resolve().parent
+ASSETS = HERE / "assets"
+
+# prop: glob under assets/, fit axis + size in metres (world axis after import), extra Z rotation so the
+# front faces +X, and optional name filters (drop: skip meshes whose name contains any; keep: only these).
+PREMADE = {
+    "imac": dict(glob="sketchfab/imac/*.glb", axis="x", size=0.70, rot=90, drop=["Keyboard", "Mouse"]),
+    "keyboard": dict(glob="sketchfab/keyboard/*.glb", axis="x", size=0.42, rot=90),
+    "mouse": dict(glob="sketchfab/mouse/*.glb", axis="x", size=0.11, rot=0),
+    "headphones": dict(glob="sketchfab/headphones/*.glb", axis="z", size=0.32, rot=0),
+    "dj": dict(glob="sketchfab/dj/*.glb", axis="x", size=0.48, rot=180),
+    "pi": dict(glob="sketchfab/pi/*.glb", axis="x", size=0.085, rot=180),
+    "bonsai": dict(glob="sketchfab/bonsai/*.glb", axis="z", size=0.40, rot=30, pre="strip_bonsai_base"),
+    "bonsai_scan": dict(glob="sketchfab/bonsai_scan/*.glb", axis="z", size=0.42, rot=0),
+    "dragonball": dict(glob="sketchfab/dragonball/*.glb", axis="z", size=0.095, rot=0),
+    "die": dict(glob="sketchfab/die/*.glb", axis="z", size=0.022, rot=0),
+    "clip": dict(glob="sketchfab/clip/*.glb", axis="z", size=0.065, rot=90, drop=["Object_4", "Object_6", "Object_8"]),
+    "ball": dict(glob="sketchfab/ball/*.glb", axis="z", size=0.22, rot=0),
+}
+
+
+def tag(obj, prop, standin):
+    obj["prop"] = prop
+    obj["standin"] = standin
+    return obj
+
+
+def find(prop):
+    if prop not in PREMADE:
+        return None
+    hits = sorted(ASSETS.glob(PREMADE[prop]["glob"]))
+    return hits[0] if hits else None
+
+
+def import_fit(path, prop, coll, loc, rot_z_deg=0.0):
+    """Import a glTF, parent it to an empty, scale it so the fit axis matches, sit it on loc."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    new = [o for o in bpy.data.objects if o not in before]
+    spec = PREMADE[prop]
+    for o in list(new):
+        if o.type == "MESH" and (any(k in o.name for k in spec.get("drop", [])) or
+                                 (spec.get("keep") and not any(k in o.name for k in spec["keep"]))):
+            new.remove(o)
+            bpy.data.objects.remove(o)
+    if spec.get("pre"):
+        globals()[spec["pre"]](new)
+    root = bpy.data.objects.new(f"PROP_{prop}", None)
+    coll.objects.link(root)
+    for o in new:
+        for c in o.users_collection:
+            c.objects.unlink(o)
+        coll.objects.link(o)
+        if o.parent is None:
+            o.parent = root
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in new if o.type == "MESH" for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    axis, size, extra = spec["axis"], spec["size"], spec["rot"]
+    s = size / (hi - lo)["xyz".index(axis)]
+    centre = (lo + hi) / 2
+    for o in new:
+        if o.parent is root:
+            o.location -= Vector((centre.x, centre.y, lo.z))
+    root["src_offset"] = (centre.x, centre.y, lo.z)
+    root.scale = (s, s, s)
+    root.location = loc
+    root.rotation_euler = (0, 0, math.radians(rot_z_deg + extra))
+    return tag(root, prop, False)
+
+
+def build(M, coll, L, B):
+    """B is the build_office module (box, cylinder, materials helpers)."""
+    h = L.DESK["h"]
+    ch = L.CREDENZA["h"]
+    lower = 0.105
+    place = {
+        "imac": ((L.MONITOR["x"], L.MONITOR["y"], h), 0, imac_standin),
+        "keyboard": ((L.KEYBOARD["x"], L.KEYBOARD["y"], h), 0, keyboard_standin),
+        "mouse": ((L.MOUSE["x"], L.MOUSE["y"], h), 0, mouse_standin),
+        "bonsai": ((L.BONSAI["x"], L.BONSAI["y"], h), 0, bonsai_standin),
+        "dj": ((L.DJ["x"], L.DJ["y"], ch), 0, dj_standin),
+        "headphones": ((L.HEADPHONES["x"], L.HEADPHONES["y"], ch), 0, headphones_standin),
+        "pi": ((L.PI["x"], L.PI["y"], ch + 0.008), 0, pi_standin),
+        "dragonball": ((L.DRAGONBALL["x"], L.DRAGONBALL["y"], ch), 0, dragonball_standin),
+        "die": ((L.DIE["x"], L.DIE["y"], lower), 20, die_standin),
+        "ball": ((L.BALL["x"], L.BALL["y"], 0.0), 0, None),
+        "clip": ((0.032, L.LANYARD["y"], L.LANYARD["badge_z"] + 0.05), 0, None),
+    }
+    for prop, (loc, rot, standin) in place.items():
+        path = find(prop)
+        if path:
+            postfix(B, M, prop, import_fit(path, prop, coll, loc, rot))
+        elif standin:
+            standin(B, M, coll, Vector(loc), prop)
+    boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)))
+    clock(B, M, coll, L)
+    if not find("ball"):
+        ball_standin(B, M, coll, Vector((L.BALL["x"], L.BALL["y"], L.BALL["r"])), "ball", L.BALL["r"])
+    if find("pi"):
+        acr = B.glass("Acrylic")
+        B.box("Pi_AcrylicPlate", L.PI["x"] - 0.05, L.PI["x"] + 0.05, L.PI["y"] - 0.035, L.PI["y"] + 0.035, ch, ch + 0.006, acr, coll, bevel=0.002)
+
+
+def meshes(root):
+    return [o for o in root.children_recursive if o.type == "MESH"]
+
+
+def postfix(B, M, prop, root):
+    """Per-prop material fixes so the premade models match the concepts."""
+    if prop == "dragonball":
+        # keep the premade sphere, give it amber glass, and add four red stars inside
+        m, nt, b = B.node_mat("DragonBallAmber")
+        b.inputs["Base Color"].default_value = (1.0, 0.42, 0.03, 1)
+        b.inputs["Transmission Weight"].default_value = 1.0
+        b.inputs["Roughness"].default_value = 0.02
+        b.inputs["IOR"].default_value = 1.5
+        b.inputs["Emission Color"].default_value = (1.0, 0.35, 0.02, 1)
+        b.inputs["Emission Strength"].default_value = 0.15
+        star = B.simple("DragonBallStar", (0.75, 0.02, 0.01), rough=0.4)
+        for o in meshes(root):
+            o.data.materials.clear()
+            o.data.materials.append(m)
+            if o.dimensions.x < 1e-6 or min(o.dimensions) < 0.05 * max(o.dimensions):
+                o.hide_render = True
+        bpy.context.view_layer.update()
+        c = root.matrix_world.translation + Vector((0, 0, 0.0475))
+        for i, (dy, dz) in enumerate([(-0.011, 0.010), (0.011, 0.010), (-0.011, -0.011), (0.011, -0.011)]):
+            st = star_mesh(f"DragonBall_Star{i}", 0.008, star, root.users_collection[0])
+            st.location = c + Vector((0.012, dy, dz))
+            st.rotation_euler = (0, math.pi / 2, 0)
+        # a small black stand ring
+        B.cylinder("DragonBall_Stand", 0.022, 0.008, root.matrix_world.translation + Vector((0, 0, 0.002)), M["frame_black"],
+                   root.users_collection[0], verts=40)
+        root.location.z += 0.006
+    elif prop == "die":
+        white = B.simple("DieWhite", (0.88, 0.88, 0.86), rough=0.25, coat=0.5)
+        black = B.simple("DiePips", (0.02, 0.02, 0.02), rough=0.4)
+        ms = sorted(meshes(root), key=lambda o: len(o.data.polygons))
+        for i, o in enumerate(ms):
+            o.data.materials.clear()
+            o.data.materials.append(white if i == 0 else black)
+    elif prop in ("keyboard", "mouse"):
+        darken(root, 0.07 if prop == "keyboard" else 0.12)
+    elif prop == "imac":
+        root.location.x += 0.02
+        bpy.context.view_layer.update()
+        imac_screen(B, root)
+
+
+def star_mesh(name, r, mat, coll):
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    pts = []
+    for k in range(10):
+        a = math.pi / 2 + k * math.pi / 5
+        rr = r if k % 2 == 0 else r * 0.45
+        pts.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), 0)))
+    f = bm.faces.new(pts)
+    bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in bm.verts:
+        if v not in pts:
+            v.co.z = 0.0015
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    o.data.materials.append(mat)
+    coll.objects.link(o)
+    return o
+
+
+# ---------------------------------------------------------------- premade: Poly Haven wall clock
+
+def clock(B, M, coll, L):
+    path = ASSETS / "polyhaven" / "models" / "wall_clock" / "wall_clock_2k.gltf"
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    new = [o for o in bpy.data.objects if o not in before]
+    body = next(o for o in new if o.name == "wall_clock")
+    hands = [o for o in new if o is not body]
+    # face points to -Y or +Y in the source; turn it to face +X (into the room)
+    hy = sum(o.matrix_world.translation.y + o.bound_box[0][1] for o in hands) / len(hands)
+    face_neg_y = hy < 0
+    face_mat = B.printed("ClockFace", B.TEX / "clock_face.png", rough=0.6)
+    body.data.materials.append(face_mat)
+    body.data.materials.append(M["oak"])
+    face_idx, oak_idx = len(body.data.materials) - 2, len(body.data.materials) - 1
+    glass_idx = [i for i, m in enumerate(body.data.materials) if m and "glass" in m.name]
+    uv = body.data.uv_layers.active.data
+    radius = body.dimensions.x / 2
+    face_r = radius * 0.86
+    for p in body.data.polygons:
+        if p.material_index in glass_idx:
+            continue
+        c = p.center
+        r = math.hypot(c.x, c.z)
+        front = (p.normal.y < -0.9) if face_neg_y else (p.normal.y > 0.9)
+        if r < face_r and front:
+            p.material_index = face_idx
+            for li in p.loop_indices:
+                co = body.data.vertices[body.data.loops[li].vertex_index].co
+                u = co.x / (2 * face_r * 1.08) + 0.5
+                uv[li].uv = ((-u + 1) if not face_neg_y else u, co.z / (2 * face_r * 1.08) + 0.5)
+        else:
+            p.material_index = oak_idx
+    black = B.simple("ClockHands", (0.02, 0.02, 0.022), rough=0.35)
+    green = B.simple("ClockSecond", B.FOREST, rough=0.4)
+    for o in hands:
+        o.data.materials.clear()
+        o.data.materials.append(green if "second" in o.name else black)
+    root = bpy.data.objects.new("PROP_clock", None)
+    coll.objects.link(root)
+    for o in new:
+        for c in o.users_collection:
+            c.objects.unlink(o)
+        coll.objects.link(o)
+        if o.parent is None:
+            o.parent = root
+    s = L.CLOCK["diameter"] / body.dimensions.x
+    root.scale = (s, s, s)
+    depth = body.dimensions.y * s
+    root.location = (0.004 + depth / 2, L.CLOCK["y"], L.CLOCK["z"])
+    root.rotation_euler = (0, 0, math.radians(90 if face_neg_y else -90))
+    tag(root, "clock", False)
+
+
+# ---------------------------------------------------------------- stand-ins (used only when no premade file exists)
+
+def _root(coll, prop, loc, rot_deg=0.0):
+    r = bpy.data.objects.new(f"STANDIN_{prop}", None)
+    coll.objects.link(r)
+    r.location = loc
+    r.rotation_euler = (0, 0, math.radians(rot_deg))
+    return tag(r, prop, True)
+
+
+def _child(o, root):
+    o.parent = root
+    return o
+
+
+def imac_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc)
+    alu = B.simple("StandinAlu", (0.78, 0.79, 0.80), rough=0.3, metal=1.0)
+    _child(B.box("iMac_Foot", -0.10, 0.08, -0.10, 0.10, 0.0, 0.008, alu, coll, bevel=0.004), root)
+    stand = _child(B.box("iMac_Stand", -0.085, -0.065, -0.085, 0.085, 0.0, 0.30, alu, coll, bevel=0.006), root)
+    stand.rotation_euler = (0, math.radians(-8), 0)
+    _child(B.box("iMac_Body", -0.065, -0.042, -0.35, 0.35, 0.22, 0.72, alu, coll, bevel=0.012), root)
+    _child(B.box("iMac_Bezel", -0.042, -0.036, -0.345, 0.345, 0.30, 0.715, M["frame_black"], coll, bevel=0.004), root)
+    scr = B.printed("ScreenDay", B.TEX / "screen_day.png", rough=0.15, emit_strength=0.8)
+    s = _child(B.box("iMac_Screen", -0.036, -0.034, -0.334, 0.334, 0.322, 0.700, scr, coll, bevel=0.0, uv=("y", "z")), root)
+    s["screen"] = True
+
+
+def keyboard_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc)
+    alu = B.simple("StandinAlu", (0.78, 0.79, 0.80), rough=0.3, metal=1.0)
+    _child(B.box("Kbd_Base", -0.06, 0.06, -0.21, 0.21, 0.0, 0.010, alu, coll, bevel=0.003), root)
+    keys = B.simple("StandinKeys", (0.03, 0.03, 0.035), rough=0.5)
+    for r in range(5):
+        _child(B.box(f"Kbd_Row{r}", -0.048 + r * 0.02, -0.032 + r * 0.02, -0.195, 0.195, 0.010, 0.014, keys, coll, bevel=0.0015), root)
+
+
+def mouse_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc)
+    m = B.simple("StandinMouse", (0.04, 0.04, 0.045), rough=0.35)
+    _child(B.box("Mouse", -0.055, 0.055, -0.03, 0.03, 0.0, 0.022, m, coll, bevel=0.01), root)
+
+
+def bonsai_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc)
+    pot = B.simple("StandinPot", (0.05, 0.05, 0.055), rough=0.5)
+    _child(B.cylinder("Bonsai_Saucer", 0.15, 0.012, (0, 0, 0.006), pot, coll), root)
+    _child(B.cylinder("Bonsai_Pot", 0.13, 0.075, (0, 0, 0.05), pot, coll, bevel=0.01), root)
+    bark = B.simple("StandinBark", (0.12, 0.08, 0.05), rough=0.9)
+    _child(B.cylinder("Bonsai_Trunk", 0.022, 0.22, (0, 0, 0.19), bark, coll), root).rotation_euler = (0.25, 0.1, 0)
+    leaf = B.simple("StandinLeaf", (0.05, 0.16, 0.05), rough=0.8)
+    for i, (x, y, z, r) in enumerate([(0.0, 0.0, 0.34, 0.11), (0.12, 0.05, 0.27, 0.08), (-0.11, -0.04, 0.25, 0.08), (0.05, -0.08, 0.36, 0.07)]):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=r, location=(0, 0, 0))
+        o = bpy.context.active_object
+        o.name = f"Bonsai_Pad{i}"
+        o.scale = (1.3, 1.3, 0.55)
+        o.data.materials.append(leaf)
+        B.link(o, coll)
+        _child(o, root).location = (x, y, z)
+
+
+def dj_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc)
+    body = B.simple("StandinDJ", (0.025, 0.025, 0.028), rough=0.45)
+    _child(B.box("DJ_Body", -0.13, 0.13, -0.24, 0.24, 0.0, 0.05, body, coll, bevel=0.01), root)
+    ring = B.simple("StandinJog", (0.4, 0.42, 0.42), rough=0.25, metal=1.0)
+    for i, y in enumerate((-0.14, 0.14)):
+        _child(B.cylinder(f"DJ_Jog{i}", 0.07, 0.012, (0.0, y, 0.056), ring, coll), root)
+
+
+def headphones_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc)
+    alu = B.simple("StandinAlu", (0.78, 0.79, 0.80), rough=0.3, metal=1.0)
+    _child(B.cylinder("HP_StandBase", 0.06, 0.01, (0, 0, 0.005), alu, coll), root)
+    _child(B.cylinder("HP_StandPost", 0.008, 0.26, (0, 0, 0.14), alu, coll), root)
+    cup = B.simple("StandinCup", (0.03, 0.03, 0.035), rough=0.6)
+    for i, y in enumerate((-0.085, 0.085)):
+        _child(B.cylinder(f"HP_Cup{i}", 0.05, 0.035, (0, y, 0.19), cup, coll, axis="Y"), root)
+
+
+def pi_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc)
+    acr = B.glass("StandinAcrylic")
+    _child(B.box("Pi_StandBase", -0.035, 0.035, -0.05, 0.05, 0.0, 0.006, acr, coll, bevel=0.002), root)
+    pcb = B.simple("StandinPCB", (0.02, 0.18, 0.11), rough=0.45)
+    b = _child(B.box("Pi_Board", -0.0008, 0.0008, -0.0425, 0.0425, 0.0, 0.056, pcb, coll, bevel=0.0), root)
+    b.location = (0.0, 0.0, 0.012)
+    b.rotation_euler = (0, math.radians(-20), 0)
+
+
+def dragonball_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc)
+    _child(B.cylinder("DB_Stand", 0.024, 0.012, (0, 0, 0.006), M["frame_black"], coll), root)
+    m, nt, b = B.node_mat("StandinAmber")
+    b.inputs["Base Color"].default_value = (1.0, 0.45, 0.04, 1)
+    b.inputs["Transmission Weight"].default_value = 0.9
+    b.inputs["Roughness"].default_value = 0.05
+    b.inputs["Coat Weight"].default_value = 1.0
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=0.0375, location=(0, 0, 0))
+    o = bpy.context.active_object
+    o.name = "DB_Orb"
+    o.data.materials.append(m)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    B.link(o, coll)
+    _child(o, root).location = (0, 0, 0.045)
+
+
+def die_standin(B, M, coll, loc, prop):
+    root = _root(coll, prop, loc, 20)
+    _child(B.box("Die", -0.011, 0.011, -0.011, 0.011, 0.0, 0.022, B.simple("StandinDie", (0.85, 0.85, 0.83), rough=0.3), coll, bevel=0.004), root)
+
+
+def ball_standin(B, M, coll, loc, prop, r):
+    root = _root(coll, prop, loc)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=r, location=(0, 0, 0))
+    o = bpy.context.active_object
+    o.name = "Ball"
+    o.data.materials.append(B.simple("StandinBall", (0.85, 0.85, 0.84), rough=0.4))
+    for p in o.data.polygons:
+        p.use_smooth = True
+    B.link(o, coll)
+    _child(o, root)
+
+
+def boardgame(B, M, coll, loc):
+    """Board-game box (modelled: a plain box) with stand-in art, plus four room tiles."""
+    lid = B.printed("BetrayalLid", B.TEX / "betrayal_lid.png", rough=0.5)
+    side = B.printed("BetrayalSide", B.TEX / "betrayal_side.png", rough=0.5)
+    root = bpy.data.objects.new("PROP_boardgame", None)
+    coll.objects.link(root)
+    root.location = loc
+    root.rotation_euler = (0, 0, math.radians(-3))
+    _child(B.box("Game_Box", -0.15, 0.15, -0.15, 0.15, 0.0, 0.072, side, coll, bevel=0.003, uv=("-x", "z")), root)
+    _child(B.box("Game_Lid", -0.152, 0.152, -0.152, 0.152, 0.072, 0.076, lid, coll, bevel=0.002, uv=("y", "-x")), root)
+    tile = B.simple("RoomTile", (0.18, 0.12, 0.06), rough=0.6)
+    for i, (x, y, r) in enumerate([(-0.25, -0.30, 10), (-0.28, -0.40, -15), (-0.20, -0.47, 25)]):
+        t = _child(B.box(f"Game_Tile{i}", -0.045, 0.045, -0.045, 0.045, 0.0, 0.004, tile, coll, bevel=0.001), root)
+        t.location = (x + 0.15, y + 0.15, i * 0.0042)
+        t.rotation_euler = (0, 0, math.radians(r))
+
+
+def imac_screen(B, root):
+    """A 3 mm screen panel on the iMac's tilted front, carrying the site's desktop texture.
+
+    Coordinates are in the source model's import space (units ~1218/m): the front glass runs
+    y = 51.2 + 0.0882 (z - 136); the display area spans x +-374, z 205..598 (measured).
+    """
+    import bmesh
+    off = Vector(root["src_offset"])
+    mw = root.matrix_world
+
+    def pt(x, z, d):
+        y = 51.2 + 0.0882 * (z - 136) + d
+        return mw @ (Vector((x, y, z)) - off)
+
+    me = bpy.data.meshes.new("iMac_Screen")
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.0)
+    uv = bm.loops.layers.uv.new("UVMap")
+    for v in bm.verts:
+        v.co = pt(374 * v.co.x, 382.5 + 217.5 * v.co.z, -4.0 if v.co.y < 0 else 6.0)
+    for f in bm.faces:
+        for lp in f.loops:
+            co = lp.vert.co
+    bm.to_mesh(me)
+    bm.free()
+    # UVs from the source-space parameters: rebuild them per loop from the vertex order of create_cube
+    o = bpy.data.objects.new("iMac_Screen", me)
+    root.users_collection[0].objects.link(o)
+    inv = mw.inverted()
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            p = inv @ me.vertices[me.loops[li].vertex_index].co + off
+            me.uv_layers["UVMap"].data[li].uv = ((p.x / 374 + 1) / 2, (p.z - 165) / 435)
+    scr = B.printed("ScreenDay", B.TEX / "screen_day.png", rough=0.3, emit_strength=0.9)
+    # A screen only emits: a lit diffuse base lifts the dark text under the day light, and gloss mirrors the room.
+    bsdf = scr.node_tree.nodes["Principled BSDF"]
+    for lk in list(bsdf.inputs["Base Color"].links):
+        scr.node_tree.links.remove(lk)
+    bsdf.inputs["Base Color"].default_value = (0.005, 0.005, 0.006, 1)
+    bsdf.inputs["Specular IOR Level"].default_value = 0.0
+    me.materials.append(scr)
+    o["screen"] = True
+    return o
+
+
+def _islands(bm):
+    seen, out = set(), []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        seen.add(v.index)
+        stack, isl = [v], []
+        while stack:
+            a = stack.pop()
+            isl.append(a)
+            for e in a.link_edges:
+                b = e.other_vert(a)
+                if b.index not in seen:
+                    seen.add(b.index)
+                    stack.append(b)
+        out.append(isl)
+    return out
+
+
+def strip_bonsai_base(objs):
+    """The Fudo pine ships on a tilted wooden display plank with fallen needles on it.
+
+    Fit the plank plane, level the model so the plank is horizontal, then delete the plank shells
+    and the loose bits lying on the plank outside the pot.
+    """
+    import bmesh
+    import numpy as np
+    from mathutils import Matrix
+    meshes_ = [o for o in objs if o.type == "MESH"]
+    data = []
+    plank_pts = []
+    for o in meshes_:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.verts.ensure_lookup_table()
+        isl = _islands(bm)
+        mw = o.matrix_world
+        for i in isl:
+            ws = [mw @ v.co for v in i]
+            ext = max(max(p.x for p in ws) - min(p.x for p in ws), max(p.y for p in ws) - min(p.y for p in ws))
+            if ext > 1.5:
+                plank_pts += ws
+        data.append((o, bm, isl))
+    P = np.array([tuple(p) for p in plank_pts])
+    c = P.mean(axis=0)
+    n = np.linalg.svd(P - c)[2][2]
+    n = n if n[2] > 0 else -n
+    nv = Vector(n)
+    top = max((Vector(p) - Vector(c)).dot(nv) for p in P)
+    ctr = Vector(c)
+    for o, bm, isl in data:
+        mw = o.matrix_world
+        kill = []
+        for i in isl:
+            ws = [mw @ v.co for v in i]
+            ext = max(max(p.x for p in ws) - min(p.x for p in ws), max(p.y for p in ws) - min(p.y for p in ws))
+            hs = [(p - ctr).dot(nv) for p in ws]
+            if ext > 1.5 or min(hs) < top - 0.01 or max(hs) < top + 0.03:
+                kill += i
+        bmesh.ops.delete(bm, geom=list(set(kill)), context="VERTS")
+        bm.to_mesh(o.data)
+        bm.free()
+    q = nv.rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
+    for o in objs:
+        if o.parent is None or o.parent not in objs:
+            o.matrix_world = q @ o.matrix_world
+
+
+def darken(root, factor):
+    """Space-grey finish: multiply each material's base colour by `factor` (copies the materials)."""
+    done = {}
+    for o in meshes(root):
+        for slot in o.material_slots:
+            m = slot.material
+            if not m or not m.use_nodes:
+                continue
+            if m.name not in done:
+                mc = m.copy()
+                nt = mc.node_tree
+                b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                if b:
+                    sock = b.inputs["Base Color"]
+                    mix = nt.nodes.new("ShaderNodeMix")
+                    mix.data_type = "RGBA"
+                    mix.blend_type = "MULTIPLY"
+                    mix.inputs["Factor"].default_value = 1.0
+                    mix.inputs["B"].default_value = (factor, factor, factor * 1.05, 1)
+                    if sock.links:
+                        nt.links.new(sock.links[0].from_socket, mix.inputs["A"])
+                    else:
+                        mix.inputs["A"].default_value = sock.default_value[:]
+                    nt.links.new(mix.outputs["Result"], sock)
+                done[m.name] = mc
+            slot.material = done[m.name]

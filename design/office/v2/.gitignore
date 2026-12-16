@@ -1,0 +1,8 @@
+# Downloads (fetch_assets.py, fetch_sketchfab.py) and build outputs, all rebuilt by the scripts here
+assets/
+office.blend
+office.blend1
+__pycache__/
+review/renders/
+review/props/
+review/overlay_*.jpg

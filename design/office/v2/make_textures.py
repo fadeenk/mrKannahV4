@@ -1,0 +1,310 @@
+"""Generate the printed-surface textures (frame art, cards, binders, calendar, clock face, badge, screen).
+
+Run with Python 3 + Pillow from the repo root: `python design/office/v2/make_textures.py`.
+Output: design/office/v2/textures/*.png. Real site images come from static/img.
+"""
+
+import pathlib
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+OUT = HERE / "textures"
+SHOW = REPO / "static" / "img" / "showcase"
+FONTS = pathlib.Path("C:/Windows/Fonts")
+
+GREEN = (46, 125, 82)
+MINT = (37, 194, 160)
+INK = (34, 38, 41)
+GREY_LINE = (196, 199, 200)
+PAPER = (248, 247, 243)
+MAT = (243, 241, 235)
+
+
+def font(name, size):
+    return ImageFont.truetype(str(FONTS / name), size)
+
+
+SANS, SANS_SB, SANS_B, SERIF_B = "segoeui.ttf", "seguisb.ttf", "segoeuib.ttf", "georgiab.ttf"
+
+
+def save(img, name):
+    OUT.mkdir(parents=True, exist_ok=True)
+    img.save(OUT / name)
+    print("wrote", name, img.size)
+
+
+def matted(art_path, mat_w, mat_h, margin, px_per_m=3600):
+    """Art centred on a mat of mat_w x mat_h metres, with at least `margin` metres of mat."""
+    W, H = int(mat_w * px_per_m), int(mat_h * px_per_m)
+    img = Image.new("RGB", (W, H), MAT)
+    art = Image.open(art_path).convert("RGB")
+    m = int(margin * px_per_m)
+    s = min((W - 2 * m) / art.width, (H - 2 * m) / art.height)
+    art = art.resize((int(art.width * s), int(art.height * s)), Image.LANCZOS)
+    x, y = (W - art.width) // 2, (H - art.height) // 2
+    # a faint bevel shadow around the window cut in the mat
+    shadow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(shadow).rectangle([x - 6, y - 4, x + art.width + 2, y + art.height + 8], fill=60)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(5))
+    img.paste((120, 118, 112), (0, 0), shadow)
+    img.paste(art, (x, y))
+    return img
+
+
+def lines(d, x, y, w, n, gap, thick, colour=GREY_LINE, last_frac=0.6):
+    for i in range(n):
+        ww = w if i < n - 1 else int(w * last_frac)
+        d.rounded_rectangle([x, y + i * gap, x + ww, y + i * gap + thick], radius=thick // 2, fill=colour)
+
+
+def pin_card(name, size=(1080, 720)):
+    img = Image.new("RGB", size, PAPER)
+    d = ImageDraw.Draw(img)
+    lines(d, 90, 170, 760, 4, 62, 16)
+    d.text((90, 520), name, font=font(SANS, 52), fill=INK)
+    return img
+
+
+def engagement_card(title, sub=None, size=(720, 960)):
+    img = Image.new("RGB", size, PAPER)
+    d = ImageDraw.Draw(img)
+    y = 80
+    for line in title.split("\n"):
+        d.text((64, y), line, font=font(SANS_SB, 74), fill=INK)
+        y += 88
+    if sub:
+        d.text((64, y + 4), sub, font=font(SANS, 46), fill=(90, 96, 100))
+        y += 70
+    lines(d, 64, y + 70, 560, 5, 54, 14)
+    return img
+
+
+def tab_label(size=(600, 180)):
+    img = Image.new("RGB", size, GREEN)
+    d = ImageDraw.Draw(img)
+    f = font(SANS_SB, 92)
+    tw = d.textlength("Start here", font=f)
+    d.text(((size[0] - tw) / 2, 30), "Start here", font=f, fill=(255, 255, 255))
+    return img
+
+
+def binder_cover(title, size=(1240, 1600)):
+    img = Image.new("RGB", size, (246, 246, 243))
+    d = ImageDraw.Draw(img)
+    d.text((110, 140), title, font=font(SANS_SB, 150), fill=INK)
+    return img
+
+
+def binder_spine(title, number, size=(2480, 480)):
+    """Spine strip, long axis horizontal: title at left, green band with the number at right."""
+    img = Image.new("RGB", size, (246, 246, 243))
+    d = ImageDraw.Draw(img)
+    fs = 150
+    while d.textlength(title, font=font(SANS_SB, fs)) > size[0] - 800:
+        fs -= 6
+    d.text((110, 240 - fs * 0.62), title, font=font(SANS_SB, fs), fill=INK)
+    d.rectangle([size[0] - 560, 0, size[0] - 260, size[1]], fill=GREEN)
+    f = font(SANS_SB, 150)
+    tw = d.textlength(number, font=f)
+    d.text((size[0] - 410 - tw / 2, 140), number, font=f, fill=(255, 255, 255))
+    return img
+
+
+def page_edges(size=(512, 512)):
+    img = Image.new("RGB", size, (238, 234, 222))
+    d = ImageDraw.Draw(img)
+    for y in range(0, size[1], 6):
+        shade = 222 + (y * 37 % 17)
+        d.line([(0, y), (size[0], y)], fill=(shade, shade - 4, shade - 14), width=2)
+    return img
+
+
+def calendar_page(size=(1320, 1230)):
+    img = Image.new("RGB", size, PAPER)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, size[0], 190], fill=GREEN)
+    f_head, f_day = font(SANS, 30), font(SANS_SB, 46)
+    gx, gy, cw, ch = 70, 300, (size[0] - 140) / 7, 150
+    for i, wd in enumerate(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]):
+        d.text((gx + i * cw + 8, 240), wd, font=f_head, fill=(110, 116, 120))
+    for r in range(6):
+        for c in range(7):
+            x, y = gx + c * cw, gy + r * ch
+            d.rectangle([x, y, x + cw, y + ch], outline=(205, 207, 205), width=3)
+    day = 1
+    for r in range(6):
+        for c in range(7):
+            if r == 0 and c < 3 or day > 31:
+                continue
+            x, y = gx + c * cw, gy + r * ch
+            d.text((x + 14, y + 8), str(day), font=f_day, fill=INK)
+            if day == 18:
+                d.ellipse([x + 4, y + 2, x + 92, y + 70], outline=GREEN, width=7)
+            day += 1
+    return img
+
+
+def clock_face(size=2048):
+    img = Image.new("RGB", (size, size), (250, 250, 248))
+    d = ImageDraw.Draw(img)
+    c = size / 2
+    import math
+    for i in range(12):
+        a = math.radians(i * 30)
+        r0, r1 = size * 0.36, size * 0.46
+        w = 34 if i % 3 == 0 else 26
+        x0, y0 = c + r0 * math.sin(a), c - r0 * math.cos(a)
+        x1, y1 = c + r1 * math.sin(a), c - r1 * math.cos(a)
+        d.line([(x0, y0), (x1, y1)], fill=INK, width=w)
+    return img
+
+
+def badge_front(size=(860, 1300)):
+    img = Image.new("RGB", size, (236, 238, 236))
+    d = ImageDraw.Draw(img)
+    W = size[0]
+    d.rounded_rectangle([W / 2 - 75, 70, W / 2 + 75, 110], radius=20, fill=(214, 216, 214))
+    photo = Image.open(REPO / "static" / "img" / "fadee-card-480.webp").convert("RGB").resize((200, 200), Image.LANCZOS)
+    mask = Image.new("L", (200, 200), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, 199, 199], fill=255)
+    d.ellipse([W / 2 - 110, 170, W / 2 + 110, 390], fill=(255, 255, 255))
+    img.paste(photo, (int(W / 2 - 100), 180), mask)
+
+    def centred(y, text, f, fill):
+        tw = d.textlength(text, font=f)
+        d.text(((W - tw) / 2, y), text, font=f, fill=fill)
+
+    centred(410, "Fadee Kannah", font(SERIF_B, 72), INK)
+    centred(505, "Senior engineering for SaaS teams", font(SANS, 38), (60, 64, 66))
+    centred(560, "I ship the work that keeps slipping.", font(SANS, 30), (110, 114, 116))
+    for i, (label, value) in enumerate([("Phone", "(702) 337-3306"), ("Email", "fadeekannah@gmail.com")]):
+        y = 630 + i * 120
+        d.rounded_rectangle([70, y, W - 70, y + 100], radius=18, fill=(248, 249, 248), outline=(220, 222, 220), width=2)
+        d.rounded_rectangle([90, y + 22, 146, y + 78], radius=12, fill=(214, 234, 222))
+        d.text((170, y + 14), label, font=font(SANS, 26), fill=(110, 114, 116))
+        d.text((170, y + 46), value, font=font(SANS_SB, 34), fill=INK)
+    d.rounded_rectangle([70, 880, W - 70, 950], radius=14, fill=GREEN)
+    centred(893, "Save contact", font(SANS_SB, 34), (255, 255, 255))
+    d.rounded_rectangle([70, 966, W - 70, 1036], radius=14, outline=GREEN, width=4)
+    centred(979, "Book a free 30-min call", font(SANS_SB, 34), GREEN)
+    for i, label in enumerate(["Share", "QR code"]):
+        x0 = 70 + i * (W - 140) / 2 + (8 if i else 0)
+        d.rounded_rectangle([x0, 1052, x0 + (W - 140) / 2 - 8, 1118], radius=14, fill=(248, 249, 248), outline=(220, 222, 220), width=2)
+        tw = d.textlength(label, font=font(SANS_SB, 32))
+        d.text((x0 + ((W - 140) / 2 - 8 - tw) / 2, 1064), label, font=font(SANS_SB, 32), fill=INK)
+    d.line([(70, 1145), (W - 70, 1145)], fill=(214, 216, 214), width=2)
+    for i in range(3):
+        d.rounded_rectangle([70 + i * 76, 1170, 130 + i * 76, 1230], radius=10, outline=GREEN, width=4)
+    for i in range(2):
+        d.ellipse([W - 150 + i * 56, 1180, W - 110 + i * 56, 1220], outline=(110, 114, 116), width=4)
+    return img
+
+
+def screen(night=False, size=(2400, 1350)):
+    bg = (22, 28, 31) if night else (233, 239, 234)
+    panel = (34, 42, 46) if night else (250, 251, 250)
+    ink = (225, 232, 228) if night else INK
+    sub = (150, 160, 156) if night else (96, 102, 106)
+    accent = MINT if night else GREEN
+    img = Image.new("RGB", size, bg)
+    d = ImageDraw.Draw(img)
+    # soft wallpaper arcs
+    d.ellipse([1500, -900, 3600, 1200], outline=(40, 52, 56) if night else (220, 230, 223), width=6)
+    d.ellipse([1100, 400, 3000, 2300], outline=(40, 52, 56) if night else (220, 230, 223), width=6)
+    for i, name in enumerate(["About", "VideoArchiver", "AI Assistant", "iFolio", "Agent Platform", "MeetingHero", "Calendar"]):
+        y = 70 + i * 178
+        d.rounded_rectangle([90, y, 190, y + 100], radius=22, fill=panel)
+        d.rounded_rectangle([118, y + 28, 162, y + 72], radius=8, fill=ink)
+        tw = d.textlength(name, font=font(SANS, 30))
+        d.text((140 - tw / 2, y + 108), name, font=font(SANS, 30), fill=ink)
+    d.rounded_rectangle([370, 70, 2300, 330], radius=24, fill=panel)
+    stats = [("18+", "Years building software"), ("$100M+", "Raised by companies I've built for"),
+             ("$30M", "CourseKey exit to private equity"), ("2", "US patents as co-inventor")]
+    for i, (v, label) in enumerate(stats):
+        cx = 370 + (i + 0.5) * 1930 / 4
+        tw = d.textlength(v, font=font(SANS_B, 92))
+        d.text((cx - tw / 2, 110), v, font=font(SANS_B, 92), fill=accent)
+        tw = d.textlength(label, font=font(SANS, 30))
+        d.text((cx - tw / 2, 240), label, font=font(SANS, 30), fill=sub)
+    # VideoArchiver window
+    d.rounded_rectangle([370, 420, 1370, 1080], radius=18, fill=panel)
+    d.text((780, 438), "VideoArchiver", font=font(SANS, 34), fill=ink)
+    poster = Image.open(SHOW / "videoarchiver-poster.jpg").convert("RGB").resize((900, 480), Image.LANCZOS)
+    img.paste(poster, (420, 500))
+    d.ellipse([820, 690, 920, 790], fill=(240, 240, 240))
+    d.polygon([(855, 715), (855, 765), (895, 740)], fill=(40, 40, 40))
+    d.text((720, 1010), "Open write-up \u2192", font=font(SANS, 36), fill=accent)
+    # booking window
+    d.rounded_rectangle([1290, 520, 2300, 1220], radius=18, fill=panel)
+    d.text((1330, 560), "Book a 30-min call", font=font(SANS_SB, 44), fill=ink)
+    for i, wd in enumerate(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]):
+        d.text((1340 + i * 86, 660), wd, font=font(SANS, 28), fill=sub)
+    day = 1
+    for r in range(5):
+        for c in range(7):
+            if (r == 0 and c < 1) or day > 31:
+                continue
+            x, y = 1340 + c * 86, 720 + r * 86
+            if day == 18:
+                d.ellipse([x - 14, y - 10, x + 52, y + 56], fill=accent)
+            d.text((x, y), str(day), font=font(SANS, 34), fill=(255, 255, 255) if day == 18 else ink)
+            day += 1
+    for i, t in enumerate(["9:30 AM", "11:00 AM", "2:00 PM"]):
+        d.rounded_rectangle([1990, 700 + i * 100, 2240, 770 + i * 100], radius=12, outline=sub, width=3)
+        d.text((2040, 712 + i * 100), t, font=font(SANS, 34), fill=ink)
+    return img
+
+
+def betrayal(side=False):
+    """Stand-in box art in the game's style: dark green haunted house, gold title."""
+    size = (1600, 520) if side else (1600, 1600)
+    img = Image.new("RGB", size, (16, 34, 28))
+    d = ImageDraw.Draw(img)
+    gold = (226, 176, 72)
+    if side:
+        d.text((60, 120), "BETRAYAL AT", font=font(SERIF_B, 120), fill=gold)
+        d.text((60, 270), "HOUSE ON THE HILL", font=font(SERIF_B, 150), fill=gold)
+        return img
+    d.ellipse([500, 380, 1300, 1180], fill=(40, 70, 58))
+    d.polygon([(520, 820), (800, 560), (1080, 820)], fill=(8, 14, 12))
+    d.rectangle([580, 800, 1020, 1300], fill=(8, 14, 12))
+    d.polygon([(960, 640), (1030, 470), (1100, 640)], fill=(8, 14, 12))
+    d.rectangle([975, 640, 1085, 1300], fill=(8, 14, 12))
+    for x, y in [(640, 900), (760, 900), (880, 1000), (1000, 720)]:
+        d.rectangle([x, y, x + 60, y + 90], fill=(240, 180, 80))
+    d.text((120, 1360), "BETRAYAL AT HOUSE ON THE HILL", font=font(SERIF_B, 86), fill=gold)
+    return img
+
+
+def main():
+    save(betrayal(), "betrayal_lid.png")
+    save(betrayal(True), "betrayal_side.png")
+    # frames: mat sizes in metres (outer frame minus 2 x 0.025 profile); see build_office.FRAMES
+    from layout import FRAMES
+    for f in FRAMES:
+        save(matted(SHOW / f["art"], f["w"] - 0.05, f["h"] - 0.05, f["margin"]), f"frame_{f['id']}.png")
+    save(pin_card("Luke Sophinos \u2014 CourseKey"), "pin_luke.png")
+    save(pin_card("Anthony Bull"), "pin_anthony.png")
+    save(pin_card("Cathy Pucher"), "pin_cathy.png")
+    save(engagement_card("Delivery\nAssessment", "1\u20132 weeks"), "eng_assessment.png")
+    save(engagement_card("Fixed-Scope\nProject"), "eng_fixed.png")
+    save(engagement_card("Embedded\nDelivery\nPartner"), "eng_embedded.png")
+    save(tab_label(), "eng_tab.png")
+    save(binder_cover("Portico"), "binder_cover_portico.png")
+    save(binder_cover("American Growth Insurance"), "binder_cover_agi.png")
+    save(binder_spine("Portico", "01"), "binder_spine_portico.png")
+    save(binder_spine("American Growth Insurance", "02"), "binder_spine_agi.png")
+    save(page_edges(), "page_edges.png")
+    save(calendar_page(), "calendar.png")
+    save(clock_face(), "clock_face.png")
+    save(badge_front(), "badge_front.png")
+    save(screen(False), "screen_day.png")
+    save(screen(True), "screen_night.png")
+
+
+if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(HERE))
+    main()
