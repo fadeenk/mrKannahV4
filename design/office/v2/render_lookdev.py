@@ -6,13 +6,15 @@ Writes design/office/v2/review/renders/<camera>_<mode>.png (transparent backgrou
 """
 
 import argparse
+import os
 import pathlib
 import sys
 
 import bpy
 
 HERE = pathlib.Path(__file__).resolve().parent
-OUT = HERE / "review" / "renders"
+# OFFICE_RENDERS lets parallel work render to its own folder.
+OUT = pathlib.Path(os.environ.get("OFFICE_RENDERS", HERE / "review" / "renders"))
 MODES = {
     "day": {"world": "World_Day", "rig": "RIG_Day", "led": 0.0, "screen": "screen_day.png", "screen_emit": 1.1, "exposure": 0.6},
     "night": {"world": "World_Night", "rig": "RIG_Night", "led": 28.0, "screen": "screen_night.png", "screen_emit": 1.4, "exposure": 0.4},

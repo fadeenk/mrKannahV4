@@ -1,0 +1,131 @@
+"""Day and Night light rigs, outside backdrops and worlds.
+
+Built by build_office.py, which calls bind() with itself first so the shared helpers
+(box, node_mat, tiled, ...) and constants resolve here as plain names.
+"""
+import math
+
+import bpy  # noqa: F401
+
+from mathutils import Matrix, Vector  # noqa: F401
+
+HELPERS = ("box", "cylinder", "node_mat", "simple", "image", "tiled", "printed", "paint", "glass",
+           "collection", "link", "finish", "L", "PH", "TEX", "HERE", "MINT", "FOREST")
+
+
+def bind(B):
+    g = globals()
+    for k in HELPERS:
+        g[k] = getattr(B, k)
+
+
+
+def world(name, hdri=None, strength=1.0, rotation=0.0, colour=(0.05, 0.05, 0.05)):
+    wd = bpy.data.worlds.new(name)
+    wd.use_fake_user = True
+    wd.use_nodes = True
+    nt = wd.node_tree
+    bg = nt.nodes["Background"]
+    bg.inputs["Strength"].default_value = strength
+    if hdri:
+        env = nt.nodes.new("ShaderNodeTexEnvironment")
+        env.image = bpy.data.images.load(str(hdri), check_existing=True)
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Rotation"].default_value = (0, 0, rotation)
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+        nt.links.new(mp.outputs["Vector"], env.inputs["Vector"])
+        nt.links.new(env.outputs["Color"], bg.inputs["Color"])
+    else:
+        bg.inputs["Color"].default_value = (*colour, 1)
+    return wd
+
+
+def light(name, kind, coll, loc, rot=None, power=10.0, colour=(1, 1, 1), size=0.1, size_y=None, aim=None):
+    ld = bpy.data.lights.new(name, kind)
+    ld.color = colour
+    ld.energy = power
+    if kind == "AREA":
+        ld.shape = "RECTANGLE" if size_y else "SQUARE"
+        ld.size = size
+        if size_y:
+            ld.size_y = size_y
+    elif kind == "SUN":
+        ld.angle = math.radians(size)
+    else:
+        ld.shadow_soft_size = size
+    ob = bpy.data.objects.new(name, ld)
+    coll.objects.link(ob)
+    ob.location = loc
+    if aim is not None:
+        ob.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    elif rot is not None:
+        ob.rotation_euler = rot
+    return ob
+
+
+def backdrop(name, coll, colour, strength, night=False):
+    """Camera-only emissive card outside the window: bright sky by day, a dark city by night."""
+    m, nt, b = node_mat(name)
+    nt.nodes.remove(b)
+    out = nt.nodes["Material Output"]
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = strength
+    if night:
+        brick = nt.nodes.new("ShaderNodeTexBrick")
+        brick.inputs["Scale"].default_value = 9.0
+        brick.inputs["Color1"].default_value = (0.9, 0.55, 0.22, 1)
+        brick.inputs["Color2"].default_value = (0.010, 0.014, 0.030, 1)
+        brick.inputs["Mortar"].default_value = (0.008, 0.011, 0.024, 1)
+        brick.inputs["Mortar Size"].default_value = 0.06
+        noise = nt.nodes.new("ShaderNodeTexWhiteNoise")
+        gt = nt.nodes.new("ShaderNodeMath")
+        gt.operation = "GREATER_THAN"
+        gt.inputs[1].default_value = 0.83
+        nt.links.new(brick.outputs["Fac"], noise.inputs["Vector"])
+        nt.links.new(noise.outputs["Value"], gt.inputs[0])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.inputs["A"].default_value = (*colour, 1)
+        mix.inputs["B"].default_value = (0.85, 0.55, 0.25, 1)
+        nt.links.new(gt.outputs["Value"], mix.inputs["Factor"])
+        nt.links.new(mix.outputs["Result"], em.inputs["Color"])
+    else:
+        em.inputs["Color"].default_value = (*colour, 1)
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    # The overview camera sees past the wall ends, so it gets a card only a little wider than the window;
+    # render_lookdev swaps in the "_Zone" card for perspective cameras.
+    w = L.WINDOW
+    for suffix, mx, z0, z1 in (("", 0.25, 0.25, 0.25), ("_Zone", 1.5, 1.0, 1.5)):
+        ob = box(name + suffix, w["x0"] - mx, w["x1"] + mx, -L.T - 0.06, -L.T - 0.05, w["z0"] - z0, w["z1"] + z1, m, coll, bevel=0)
+        for attr in ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_volume_scatter", "visible_shadow"):
+            setattr(ob, attr, False)
+
+
+def build_rigs(M):
+    day = collection("RIG_Day")
+    night = collection("RIG_Night")
+    # Day: sun through the window from the left-front, sky HDRI for fill
+    sun_dir = Vector((-0.30, 0.78, -0.55)).normalized()
+    s = light("Sun", "SUN", day, (1.5, -3.0, 4.0), power=4.2, colour=(1.0, 0.92, 0.80), size=1.2)
+    s.rotation_euler = sun_dir.to_track_quat("-Z", "Y").to_euler()
+    light("Fill_Day", "AREA", day, (9.0, -3.5, 7.0), power=1000, colour=(1.0, 0.95, 0.88), size=12.0, aim=(1.2, 1.4, 1.0))
+    light("Fill_Interior", "AREA", day, (2.3, 1.9, 2.5), power=140, colour=(1.0, 0.95, 0.88), size=1.6, aim=(0.4, 0.8, 0.9))
+    backdrop("Outside_Day", day, (1.0, 0.99, 0.97), 1.6)
+    # Night: mint LED bar + monitor glow, cool moonlight, faint front fill; no amber light
+    b = L.LED_BAR
+    light("LED_Wash", "AREA", night, (b["x"] + 0.03, b["y"] + 0.03, b["h"] / 2 + 0.05), power=55, colour=MINT,
+          size=0.03, size_y=b["h"] - 0.1, aim=(b["x"] + 0.9, b["y"] + 0.9, b["h"] / 2 + 0.05))
+    light("LED_WallWash", "AREA", night, (b["x"] - 0.03, b["y"] - 0.0, b["h"] / 2 + 0.05), power=35, colour=MINT,
+          size=0.03, size_y=b["h"] - 0.1, aim=(b["x"] - 0.2, b["y"] + 1.0, b["h"] / 2 + 0.05))
+    m = L.MONITOR
+    light("Monitor_Backlight", "AREA", night, (m["x"] - 0.07, m["y"], 1.15), power=14, colour=MINT, size=0.5, size_y=0.25,
+          aim=(-1.0, m["y"], 1.25))
+    light("Monitor_Spill", "AREA", night, (m["x"] + 0.05, m["y"], 1.15), power=5, colour=(0.75, 0.95, 0.9), size=0.6, size_y=0.33,
+          aim=(1.5, m["y"], 0.8))
+    light("Moon", "SUN", night, (1.5, -3.0, 4.0), power=0.05, colour=(0.6, 0.72, 1.0), size=1.0).rotation_euler = \
+        Vector((-0.2, 0.8, -0.55)).normalized().to_track_quat("-Z", "Y").to_euler()
+    light("Fill_Night", "AREA", night, (9.0, -3.5, 7.0), power=480, colour=(0.78, 0.86, 1.0), size=9.0, aim=(1.2, 1.4, 1.0))
+    backdrop("Outside_Night", night, (0.012, 0.016, 0.035), 1.0, night=True)
+    world("World_Day", PH / "hdri" / "kloofendal_43d_clear_puresky_2k.hdr", strength=0.35, rotation=math.radians(20))
+    world("World_Night", PH / "hdri" / "moonless_golf_1k.hdr", strength=0.05)
