@@ -12,12 +12,25 @@ import React, {
 } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Mesh, type Material, type MeshBasicMaterial, type Object3D, type Texture, type WebGLRenderer } from "three";
+import {
+  Mesh,
+  type Material,
+  type MeshBasicMaterial,
+  type MeshPhysicalMaterial,
+  type MeshStandardMaterial,
+  type Object3D,
+  type Texture,
+  type WebGLRenderer,
+} from "three";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { CONTACT_SHADOW_MOVER, lightmapUrl } from "@site/src/data/office-next";
 import {
   createBakedMaterial,
   createBakedShared,
+  createGlassMaterial,
+  createMetalMaterial,
+  isGlassSource,
+  isMetalSource,
   prepareLightmap,
   setLightmap,
   type BakedShared,
@@ -41,11 +54,17 @@ type BakedModelProps = ModelFrameState & {
   extras: (scene: Object3D) => ReactNode;
 };
 
+type RealtimeEntry = {
+  material: MeshStandardMaterial | MeshPhysicalMaterial;
+  highlight: { value: number };
+};
+
 type Prepared = {
   shared: BakedShared;
   atlases: string[];
   byAtlas: Map<string, MeshBasicMaterial[]>;
   highlights: Map<PickZone, { value: number }>;
+  realtime: RealtimeEntry[];
   shadowMovers: Object3D[];
 };
 
@@ -85,9 +104,10 @@ function prepare(scene: Object3D): Prepared {
 
   const lmMax = typeof scene.userData.lmMax === "number" ? scene.userData.lmMax : 1;
   const shared = createBakedShared(lmMax);
-  const byKey = new Map<string, MeshBasicMaterial>();
+  const byKey = new Map<string, Material>();
   const byAtlas = new Map<string, MeshBasicMaterial[]>();
   const highlights = new Map<PickZone, { value: number }>();
+  const realtime: RealtimeEntry[] = [];
   const shadowMovers: Object3D[] = [];
 
   scene.traverse((o) => {
@@ -110,14 +130,24 @@ function prepare(scene: Object3D): Prepared {
         highlight = highlights.get(zone) ?? highlight;
         highlights.set(zone, highlight);
       }
-      mat = createBakedMaterial(source, shared, highlight, emitter);
+      if (!emitter && isGlassSource(source)) {
+        const glass = createGlassMaterial(source, highlight);
+        mat = glass;
+        realtime.push({ material: glass, highlight });
+      } else if (!emitter && isMetalSource(source)) {
+        const metal = createMetalMaterial(source, highlight);
+        mat = metal;
+        realtime.push({ material: metal, highlight });
+      } else {
+        mat = createBakedMaterial(source, shared, highlight, emitter);
+        byAtlas.set(atlas, [...(byAtlas.get(atlas) ?? []), mat as MeshBasicMaterial]);
+      }
       byKey.set(key, mat);
-      byAtlas.set(atlas, [...(byAtlas.get(atlas) ?? []), mat]);
     }
     o.material = mat;
   });
 
-  const result = { shared, atlases: [...byAtlas.keys()].sort(), byAtlas, highlights, shadowMovers };
+  const result = { shared, atlases: [...byAtlas.keys()].sort(), byAtlas, highlights, realtime, shadowMovers };
   prepared.set(scene, result);
   return result;
 }
@@ -221,6 +251,9 @@ export default function BakedModel({
     gl.toneMappingExposure = mixed("exposure", m);
     for (const [id, u] of model.highlights) {
       u.value = settle(u.value, id === hovered ? 1 : 0, 10, delta);
+    }
+    for (const { material, highlight } of model.realtime) {
+      material.emissiveIntensity = 0.16 * highlight.value;
     }
   });
 

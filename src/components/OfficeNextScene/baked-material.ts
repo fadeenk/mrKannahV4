@@ -1,8 +1,11 @@
 import {
+  AdditiveBlending,
   Color,
   DataTexture,
   FrontSide,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
   NoColorSpace,
   RGBAFormat,
   type Material,
@@ -171,6 +174,76 @@ export function createBakedMaterial(
       .replace(OUTGOING, EMISSION);
   };
   mat.customProgramCacheKey = () => "office-baked-v2";
+  return mat;
+}
+
+type RealtimeSource = MeshStandardMaterial;
+
+/** A full metal has no diffuse response, so its diffuse lightmap bakes to black. */
+export function isMetalSource(source: Material): source is RealtimeSource {
+  return source instanceof MeshStandardMaterial && source.metalness >= 0.8;
+}
+
+/** A clear dielectric lens or clock pane: the alpha-blended white veil reads as milky over the room. */
+export function isGlassSource(source: Material): source is RealtimeSource {
+  return (
+    source instanceof MeshStandardMaterial &&
+    source.transparent &&
+    source.opacity >= 0.2 &&
+    source.opacity <= 0.3 &&
+    source.metalness <= 0.01 &&
+    source.roughness <= 0.1 &&
+    Math.min(source.color.r, source.color.g, source.color.b) >= 0.7
+  );
+}
+
+/**
+ * Full metals stay realtime with the scene environment (RESEARCH §3.2): their diffuse bake is
+ * black, while Cycles shows the room reflected in them.
+ */
+export function createMetalMaterial(source: RealtimeSource, highlight: Uniform<number>): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({
+    name: `baked:${source.name}`,
+    color: source.color.clone(),
+    map: source.map ?? null,
+    roughness: source.roughness,
+    metalness: source.metalness,
+    side: source.side,
+    transparent: source.transparent,
+    opacity: source.opacity,
+    alphaTest: source.alphaTest,
+    vertexColors: source.vertexColors,
+  });
+  mat.emissive.copy(MINT);
+  mat.emissiveIntensity = 0;
+  mat.userData.source = source;
+  mat.userData.highlight = highlight;
+  return mat;
+}
+
+/**
+ * Clear glass: no diffuse veil. Additive dielectric specular adds a faint reflection of the
+ * environment while the wall, face and hands stay clear behind it. scene.environment sets the
+ * env-map intensity, so specularIntensity scales the dielectric reflection.
+ */
+export function createGlassMaterial(source: RealtimeSource, highlight: Uniform<number>): MeshPhysicalMaterial {
+  const mat = new MeshPhysicalMaterial({
+    name: `baked:${source.name}`,
+    color: 0x000000,
+    roughness: Math.max(source.roughness, 0.05),
+    metalness: 0,
+    ior: 1.5,
+    specularIntensity: 0.12,
+    transparent: true,
+    opacity: 1,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    side: source.side,
+  });
+  mat.emissive.copy(MINT);
+  mat.emissiveIntensity = 0;
+  mat.userData.source = source;
+  mat.userData.highlight = highlight;
   return mat;
 }
 
