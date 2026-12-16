@@ -5,7 +5,7 @@ import LanyardBadge, { type LanyardBadgeProps } from "./lanyard-badge";
 type LanyardStageProps = LanyardBadgeProps & {
   paused: boolean;
   /**
-   * Mounts the physics badge; otherwise the baked badge and band show and turn with the parallax.
+   * Mounts the physics badge; otherwise the baked badge and band show (in the overview they turn with the parallax).
    * Set only while the camera rests in a zone: the parallax pivot is neutral there, and Rapier keeps
    * the parent frame it sees when it creates the bodies.
    */

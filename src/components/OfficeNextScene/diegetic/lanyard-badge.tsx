@@ -313,7 +313,8 @@ export default function LanyardBadge({
     }
   }, [interactive]);
 
-  // The overview freezes the world at the rest pose of DYN_badge, even if Contact left it swinging.
+  // When the world stops running, the bodies return to the rest pose of DYN_badge. LanyardStage
+  // mounts the badge only in a zone, where it runs, so this is a guard for other callers.
   useEffect(() => {
     if (running) return;
     lerped.current.clear();
