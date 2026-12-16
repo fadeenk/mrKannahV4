@@ -316,6 +316,7 @@ export default function LanyardBadge({
   // The overview freezes the world at the rest pose of DYN_badge, even if Contact left it swinging.
   useEffect(() => {
     if (running) return;
+    lerped.current.clear();
     const g = rigGroup.current;
     if (!g) return;
     const bodies: Array<{ body: RapierRigidBody | null; local: readonly [number, number, number] }> = [

@@ -127,11 +127,12 @@ export default function OfficeDiegeticLayer({
       </Suspense>
 
       <Suspense fallback={null}>
-        {/* The parallax turns the scene in the overview; a paused world keeps the badge on it. */}
+        {/* The rig lives only at rest in a zone, where the parallax pivot is neutral; the overview shows the baked badge. */}
         <LanyardStage
           scene={scene}
           interactive={zone === "contact"}
           running={zone !== "overview"}
+          live={zone !== "overview" && atRest}
           paused={zone === "overview"}
           flipped={badgeFlipped}
           reduced={reduced}

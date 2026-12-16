@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
 import { Html, useTexture } from "@react-three/drei";
 import { createPortal, useThree } from "@react-three/fiber";
-import { ShaderMaterial, type Object3D, type Texture } from "three";
+import { SRGBColorSpace, ShaderMaterial, type Object3D, type Texture } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
 import DisplayOS, { DISPLAY_PX } from "./display-os";
 import { useMover } from "./movers";
@@ -21,6 +21,7 @@ function NightSnapshot({ onLoad }: { onLoad: (texture: Texture) => void }): null
   const texture = useTexture(SNAPSHOT.night) as Texture;
   useEffect(() => {
     texture.anisotropy = 8;
+    texture.colorSpace = SRGBColorSpace;
     onLoad(texture);
   }, [texture, onLoad]);
   return null;
@@ -57,6 +58,8 @@ export default function DisplayScreen({ scene, live, nightMix, onRequestZone }: 
 
   const material = useMemo(() => {
     day.anisotropy = 8;
+    // The shader samples raw uniforms, so the sRGB decode must come from the texture itself.
+    day.colorSpace = SRGBColorSpace;
     return new ShaderMaterial({
       uniforms: { uDay: { value: day }, uNight: { value: day }, uMix: { value: 0 } },
       vertexShader: /* glsl */ `

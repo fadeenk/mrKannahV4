@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useRef, useState, type JSX, type RefObject } from "react";
-import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
+import { PerformanceMonitor } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { Object3D } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
@@ -137,7 +137,6 @@ export default function SceneContent({
           }}
         />
       ) : null}
-      <AdaptiveDpr />
       <Suspense fallback={null}>
         <EnvironmentRig nightMix={nightMix} />
         <BakedModel

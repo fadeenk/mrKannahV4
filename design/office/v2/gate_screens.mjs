@@ -83,7 +83,8 @@ for (const [mode, hour] of Object.entries(HOURS)) {
     // Reduced motion snaps the camera; this covers the hover fade and any diegetic settle.
     await page.waitForTimeout(2500);
     const hide = await page.addStyleTag({
-      content: "header, nav, [class*='corner'], [class*='credits'], [class*='hoverHint'] { visibility: hidden !important; }",
+      // Only the page chrome: the display OS has its own header and nav.
+      content: "[class*='chrome'], [class*='zoneBar'], [class*='corner'], [class*='credits'], [class*='hoverHint'] { visibility: hidden !important; }",
     });
     const file = path.join(OUT, `${cam}_${mode}.png`);
     await page.locator("canvas").first().screenshot({ path: file });
