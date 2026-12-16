@@ -5,6 +5,7 @@ import {
   MathUtils,
   Matrix4,
   Quaternion,
+  SRGBColorSpace,
   Vector3,
   type Group,
   type MeshStandardMaterial,
@@ -37,6 +38,9 @@ export type DeskCard = {
   /** Plain text of both faces, read out by the DOM action list. */
   summary: string;
   kind: "card" | "binder";
+  /** Binder print faces, copied from design/office/v2/textures/ into static/office-next/. */
+  cover?: string;
+  spine?: string;
   /** Fraction of the view the held card fills. */
   fill: number;
   front: (size: FaceSize, enabled: boolean, actions: ActionRegistry) => ReactNode;
@@ -152,18 +156,9 @@ function binders(): DeskCard[] {
         kind: "binder" as const,
         fill: 0.6,
         summary: [study.client, study.engagement, `${study.numeral} ${study.numeralLabel}`, study.outcome].join(". "),
-        front: ({ width, height }) => (
-          <TextStack
-            x={-width / 2 + 0.024}
-            y={height / 2 - 0.026}
-            width={width - 0.048}
-            blocks={[
-              { text: "Case study", size: 0.0085, font: FONT.semibold, color: COLOR.forestInk, gap: 0.008 },
-              { text: study.client, size: 0.024, font: FONT.serif, lineHeight: 1.1, gap: 0.01 },
-              { text: study.engagement, size: 0.011, color: COLOR.muted },
-            ]}
-          />
-        ),
+        cover: `/office-next/binder-cover-${moverId}.png`,
+        spine: `/office-next/binder-spine-${moverId}.png`,
+        front: () => null,
         back: ({ width, height }, enabled, actions) => (
           <>
             <TextStack
@@ -218,18 +213,54 @@ function pinCards(): DeskCard[] {
         kind: "card" as const,
         fill: 0.6,
         summary: `${quote} ${t.name}, ${t.title}.`,
-        front: ({ width, height }) => (
-          <TextStack
-            x={-width / 2 + 0.008}
-            y={height / 2 - 0.009}
-            width={width - 0.016}
-            blocks={[
-              { text: quote, size: quote.length > 380 ? 0.0036 : 0.0042, lineHeight: 1.36, gap: 0.004 },
-              { text: t.name, size: 0.0044, font: FONT.semibold, gap: 0.001 },
-              { text: t.title, size: 0.0036, color: COLOR.muted },
-            ]}
-          />
-        ),
+        front: ({ width, height }) => {
+          // Matches the 1080 x 720 placeholder art in textures/pin_*.png: the quote fills the
+          // ruled block and the name sits bottom-left at the same size as the printed line.
+          const left = -width / 2 + (90 / 1080) * width;
+          const top = height / 2;
+          const quoteWidth = width * (760 / 1080);
+          const quoteTop = top - (170 / 720) * height;
+          const nameTop = top - (520 / 720) * height;
+          const room = quoteTop - nameTop - 0.006;
+          // 0.82 is the wrap and hard-line overhead of Inter at lineHeight 1.32.
+          const quoteSize = Math.min(0.0048, Math.sqrt((room * quoteWidth) / (0.82 * quote.length)));
+          return (
+            <>
+              <Text
+                position={[left, quoteTop, FACE_GAP]}
+                anchorX="left"
+                anchorY="top"
+                maxWidth={quoteWidth}
+                fontSize={quoteSize}
+                font={FONT.regular}
+                lineHeight={1.32}
+                color={COLOR.ink}
+              >
+                {quote}
+              </Text>
+              <Text
+                position={[left, nameTop, FACE_GAP]}
+                anchorX="left"
+                anchorY="top"
+                fontSize={(52 / 720) * height}
+                font={FONT.regular}
+                color={COLOR.ink}
+              >
+                {t.name}
+              </Text>
+              <Text
+                position={[left, nameTop - (70 / 720) * height, FACE_GAP]}
+                anchorX="left"
+                anchorY="top"
+                fontSize={(26 / 720) * height}
+                font={FONT.regular}
+                color={COLOR.muted}
+              >
+                {t.title}
+              </Text>
+            </>
+          );
+        },
         back: ({ width }) => (
           <>
             <group position={[0, 0.016, 0]}>
@@ -272,6 +303,103 @@ type CardProps = {
 /** Extent of a size vector along a unit axis of the mover's frame. */
 function extent(size: Vector3, axis: Vector3): number {
   return Math.abs(size.x * axis.x) + Math.abs(size.y * axis.y) + Math.abs(size.z * axis.z);
+}
+
+const BINDER_PAGE_EDGES = "/office-next/page-edges.png";
+const BINDER_PAPER = "#f6f6f3";
+
+/** A printed plane on a face, loaded from static/office-next/ and lifted with the card. */
+function PrintedArt({
+  src,
+  width,
+  height,
+  glow,
+  roughness,
+}: {
+  src: string;
+  width: number;
+  height: number;
+  glow: number;
+  roughness: number;
+}): JSX.Element {
+  const map = useTexture(src);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 8;
+  return (
+    <mesh position={[0, 0, FACE_GAP]}>
+      <planeGeometry args={[width, height]} />
+      <meshStandardMaterial
+        map={map}
+        emissive="#ffffff"
+        emissiveMap={map}
+        emissiveIntensity={glow}
+        roughness={roughness}
+      />
+    </mesh>
+  );
+}
+
+/** Two covers, the page block and the spine of a ring binder lying in the mover frame. */
+function BinderBody({ pose, glow }: { pose: MoverPose; glow: number }): JSX.Element {
+  const pages = useTexture(BINDER_PAGE_EDGES);
+  pages.colorSpace = SRGBColorSpace;
+  pages.anisotropy = 8;
+  const { center, size } = pose;
+  const cover = 0.004;
+  const spine = 0.006;
+  return (
+    <>
+      <RoundedBox
+        position={[center.x, center.y + size.y / 2 - cover / 2, center.z]}
+        args={[size.x, cover, size.z]}
+        radius={0.0015}
+        smoothness={3}
+      >
+        <meshStandardMaterial
+          color={BINDER_PAPER}
+          emissive={BINDER_PAPER}
+          emissiveIntensity={glow}
+          roughness={0.5}
+        />
+      </RoundedBox>
+      <mesh position={[center.x - 0.006, center.y, center.z]}>
+        <boxGeometry args={[size.x - 0.028, size.y - 0.012, size.z - 0.02]} />
+        <meshStandardMaterial
+          map={pages}
+          emissive="#ffffff"
+          emissiveMap={pages}
+          emissiveIntensity={glow}
+          roughness={0.85}
+        />
+      </mesh>
+      <RoundedBox
+        position={[center.x, center.y - size.y / 2 + cover / 2, center.z]}
+        args={[size.x, cover, size.z]}
+        radius={0.0015}
+        smoothness={3}
+      >
+        <meshStandardMaterial
+          color={BINDER_PAPER}
+          emissive={BINDER_PAPER}
+          emissiveIntensity={glow}
+          roughness={0.5}
+        />
+      </RoundedBox>
+      <RoundedBox
+        position={[center.x + size.x / 2 - spine / 2, center.y, center.z]}
+        args={[spine, size.y, size.z]}
+        radius={0.002}
+        smoothness={3}
+      >
+        <meshStandardMaterial
+          color={BINDER_PAPER}
+          emissive={BINDER_PAPER}
+          emissiveIntensity={glow}
+          roughness={0.5}
+        />
+      </RoundedBox>
+    </>
+  );
 }
 
 function Card({
@@ -387,6 +515,7 @@ function Card({
   const frontEnabled = interactive && mode === "front";
   const backEnabled = interactive && mode === "back";
   const isBinder = card.kind === "binder";
+  const glow = Math.max(paperGlow(nightMix), mode !== "rest" ? HELD_GLOW : 0);
 
   return createPortal(
     <group
@@ -415,30 +544,48 @@ function Card({
       }}
       onPointerMissed={() => onMissed(card.id)}
     >
-      <RoundedBox
-        position={pose.center}
-        args={[pose.size.x, pose.size.y, pose.size.z]}
-        radius={isBinder ? 0.004 : Math.min(0.0012, geo.depth / 2.01)}
-        smoothness={isBinder ? 3 : 2}
-      >
-        <meshStandardMaterial
-          ref={paper}
-          color={isBinder ? "#f4f4f1" : COLOR.paper}
-          emissive={isBinder ? "#f4f4f1" : COLOR.paper}
-          emissiveIntensity={0}
-          roughness={0.82}
-        />
-      </RoundedBox>
       {isBinder ? (
-        <Face normal={X} up={Y} position={new Vector3(pose.center.x + pose.size.x / 2, pose.center.y, pose.center.z)}>
-          <Text fontSize={0.016} font={FONT.semibold} color={COLOR.ink} anchorX="center" anchorY="middle" position={[0, 0, FACE_GAP]}>
-            {card.label.replace(" case study", "")}
-          </Text>
+        <React.Suspense fallback={null}>
+          <BinderBody pose={pose} glow={glow} />
+        </React.Suspense>
+      ) : (
+        <RoundedBox
+          position={pose.center}
+          args={[pose.size.x, pose.size.y, pose.size.z]}
+          radius={Math.min(0.0012, geo.depth / 2.01)}
+          smoothness={2}
+        >
+          <meshStandardMaterial
+            ref={paper}
+            color={COLOR.paper}
+            emissive={COLOR.paper}
+            emissiveIntensity={0}
+            roughness={0.82}
+          />
+        </RoundedBox>
+      )}
+      {isBinder && card.cover && card.spine ? (
+        <>
+          <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
+            <React.Suspense fallback={null}>
+              <PrintedArt src={card.cover} width={geo.face.width} height={geo.face.height} glow={glow} roughness={0.5} />
+            </React.Suspense>
+          </Face>
+          <Face
+            normal={X}
+            up={Y}
+            position={new Vector3(pose.center.x + pose.size.x / 2 + FACE_GAP, pose.center.y, pose.center.z)}
+          >
+            <React.Suspense fallback={null}>
+              <PrintedArt src={card.spine} width={pose.size.z} height={pose.size.y} glow={glow} roughness={0.5} />
+            </React.Suspense>
+          </Face>
+        </>
+      ) : (
+        <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
+          {card.front(geo.face, frontEnabled, actions)}
         </Face>
-      ) : null}
-      <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
-        {card.front(geo.face, frontEnabled, actions)}
-      </Face>
+      )}
       <Face normal={geo.back} up={frame.up} position={geo.backAt}>
         {card.back(geo.face, backEnabled, actions)}
       </Face>

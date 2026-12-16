@@ -176,6 +176,8 @@ export default function LanyardBadge({
   const band = useRef<Object3D>(null);
 
   const seg = rig.segment;
+  const top = -seg * 3;
+  const cardY = top - rig.anchor;
   useRopeJoint(fixed as React.RefObject<RapierRigidBody>, j1 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
   useRopeJoint(j1 as React.RefObject<RapierRigidBody>, j2 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
   useRopeJoint(j2 as React.RefObject<RapierRigidBody>, j3 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
@@ -253,6 +255,33 @@ export default function LanyardBadge({
     }
   }, [interactive]);
 
+  // The overview freezes the world at the rest pose of DYN_badge, even if Contact left it swinging.
+  useEffect(() => {
+    if (running) return;
+    const g = rigGroup.current;
+    if (!g) return;
+    const bodies: Array<{ body: RapierRigidBody | null; local: readonly [number, number, number] }> = [
+      { body: fixed.current, local: [0, 0, 0] },
+      { body: j1.current, local: [0, -seg, 0] },
+      { body: j2.current, local: [0, -seg * 2, 0] },
+      { body: j3.current, local: [0, top, 0] },
+      { body: card.current, local: [0, cardY, 0] },
+    ];
+    if (bodies.some(({ body }) => !body)) return;
+    g.updateWorldMatrix(true, false);
+    const q = g.getWorldQuaternion(new Quaternion());
+    for (const { body, local } of bodies) {
+      if (!body) continue;
+      const p = new Vector3(local[0], local[1], local[2]).applyMatrix4(g.matrixWorld);
+      body.setTranslation({ x: p.x, y: p.y, z: p.z }, false);
+      body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, false);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+      body.wakeUp();
+    }
+    lerped.current.clear();
+  }, [running, seg, top, cardY]);
+
   useFrame((state, delta) => {
     if (flipGroup.current) {
       flipGroup.current.rotation.y = Math.PI * stepSpring(flip.current, flipped ? 1 : 0, delta, 120, 16, reduced);
@@ -275,26 +304,30 @@ export default function LanyardBadge({
       }
     }
 
-    if (!running) return;
-    for (const body of [j1.current, j2.current]) {
-      const t = body.translation();
-      let l = lerped.current.get(body);
-      if (!l) {
-        l = new Vector3(t.x, t.y, t.z);
-        lerped.current.set(body, l);
+    if (running) {
+      for (const body of [j1.current, j2.current]) {
+        const t = body.translation();
+        let l = lerped.current.get(body);
+        if (!l) {
+          l = new Vector3(t.x, t.y, t.z);
+          lerped.current.set(body, l);
+        }
+        tmp.p.set(t.x, t.y, t.z);
+        const gap = Math.max(0.1, Math.min(1, l.distanceTo(tmp.p) * 10));
+        l.lerp(tmp.p, Math.min(1, delta * (10 + gap * 40)));
       }
-      tmp.p.set(t.x, t.y, t.z);
-      const gap = Math.max(0.1, Math.min(1, l.distanceTo(tmp.p) * 10));
-      l.lerp(tmp.p, Math.min(1, delta * (10 + gap * 40)));
     }
     const toLocal = (v: { x: number; y: number; z: number }, out: Vector3) =>
       rigGroup.current ? rigGroup.current.worldToLocal(out.set(v.x, v.y, v.z)) : out;
+    const j2t = running ? (lerped.current.get(j2.current) ?? j2.current.translation()) : j2.current.translation();
+    const j1t = running ? (lerped.current.get(j1.current) ?? j1.current.translation()) : j1.current.translation();
     toLocal(j3.current.translation(), curve.points[0]);
-    toLocal(lerped.current.get(j2.current) ?? j2.current.translation(), curve.points[1]);
-    toLocal(lerped.current.get(j1.current) ?? j1.current.translation(), curve.points[2]);
+    toLocal(j2t, curve.points[1]);
+    toLocal(j1t, curve.points[2]);
     toLocal(f.translation(), curve.points[3]);
     line.geometry.setPoints(curve.getPoints(32));
 
+    if (!running) return;
     if (!dragged) {
       // Turn the card back toward the room, as Vercel's badge does toward the camera.
       rigGroup.current.getWorldQuaternion(tmp.rigQ).invert();
@@ -337,8 +370,6 @@ export default function LanyardBadge({
 
   const front = interactive && !flipped;
   const back = interactive && flipped;
-  const top = -rig.segment * 3;
-  const cardY = top - rig.anchor;
 
   return createPortal(
     <group ref={rigGroup} position={rig.hook} quaternion={rig.quaternion}>

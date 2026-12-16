@@ -68,10 +68,6 @@ export default function OfficeDiegeticLayer({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [cardHeld, badgeFlipped]);
 
-  useEffect(() => {
-    (window as unknown as Record<string, unknown>).__scene = scene;
-  }, [scene]);
-
   /** Picks a card up showing its detail face; a held card turns over. */
   const clickCard = useCallback((id: string) => {
     const card = DESK_CARDS.find((c) => c.id === id);
