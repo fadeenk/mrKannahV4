@@ -1,7 +1,7 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
 import { Html, useTexture } from "@react-three/drei";
 import { createPortal, useThree } from "@react-three/fiber";
-import { ShaderMaterial, type Object3D } from "three";
+import { ShaderMaterial, type Object3D, type Texture } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
 import DisplayOS, { DISPLAY_PX } from "./display-os";
 import { useMover } from "./movers";
@@ -14,6 +14,17 @@ const SNAPSHOT = {
 
 /** The live page sits this far in front of the snapshot, so the occlusion plane never z-fights it. */
 const LIVE_LIFT = 0.0006;
+/** The night snapshot is not needed for the first view; it follows the first frame. */
+const NIGHT_DELAY_MS = 1200;
+
+function NightSnapshot({ onLoad }: { onLoad: (texture: Texture) => void }): null {
+  const texture = useTexture(SNAPSHOT.night) as Texture;
+  useEffect(() => {
+    texture.anisotropy = 8;
+    onLoad(texture);
+  }, [texture, onLoad]);
+  return null;
+}
 
 type DisplayScreenProps = {
   scene: Object3D;
@@ -31,13 +42,23 @@ type CanvasStyle = { zIndex: string; position: string; pointerEvents: string };
  */
 export default function DisplayScreen({ scene, live, nightMix, onRequestZone }: DisplayScreenProps): JSX.Element {
   const pose = useMover(scene, "DYN_screen");
-  const [day, night] = useTexture([SNAPSHOT.day, SNAPSHOT.night]);
+  const day = useTexture(SNAPSHOT.day) as Texture;
   const gl = useThree((s) => s.gl);
+  const [nightMap, setNightMap] = useState<Texture | null>(null);
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (nightMix > 0) setArmed(true);
+  }, [nightMix]);
+  useEffect(() => {
+    const id = window.setTimeout(() => setArmed(true), NIGHT_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const material = useMemo(() => {
-    for (const t of [day, night]) t.anisotropy = 8;
+    day.anisotropy = 8;
     return new ShaderMaterial({
-      uniforms: { uDay: { value: day }, uNight: { value: night }, uMix: { value: 0 } },
+      uniforms: { uDay: { value: day }, uNight: { value: day }, uMix: { value: 0 } },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
         void main() {
@@ -55,8 +76,11 @@ export default function DisplayScreen({ scene, live, nightMix, onRequestZone }: 
         }`,
       toneMapped: false,
     });
-  }, [day, night]);
+  }, [day]);
   useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => {
+    if (nightMap) material.uniforms.uNight.value = nightMap;
+  }, [material, nightMap]);
   useEffect(() => {
     material.uniforms.uMix.value = nightMix;
   }, [material, nightMix]);
@@ -100,6 +124,11 @@ export default function DisplayScreen({ scene, live, nightMix, onRequestZone }: 
           </Html>
         ) : null}
       </group>
+      {armed ? (
+        <Suspense fallback={null}>
+          <NightSnapshot onLoad={setNightMap} />
+        </Suspense>
+      ) : null}
     </group>,
     pose.parent,
   );

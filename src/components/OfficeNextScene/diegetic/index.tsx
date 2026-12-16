@@ -1,6 +1,5 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useState, type JSX } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { Html } from "@react-three/drei";
-import { Physics } from "@react-three/rapier";
 import type { Object3D } from "three";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import type { OfficeZoneId } from "@site/src/data/office";
@@ -9,8 +8,9 @@ import ActionList from "./action-list";
 import { ActionRegistry } from "./actions";
 import DeskCards, { DESK_CARDS, type CardMode } from "./desk-cards";
 import DisplayScreen from "./display-screen";
-import LanyardBadge from "./lanyard-badge";
 import { useReducedMotion } from "./spring";
+
+const LanyardStage = lazy(() => import("./lanyard-stage"));
 
 export type OfficeDiegeticLayerProps = {
   /** Root of the loaded office.glb; DYN_* movers are found under it by name. */
@@ -116,6 +116,7 @@ export default function OfficeDiegeticLayer({
           modes={modes}
           hovered={hoveredCard}
           interactive={zone === "clients"}
+          showPrint={zone === "clients"}
           reduced={reduced}
           actions={actions}
           onHover={setHoveredCard}
@@ -127,19 +128,18 @@ export default function OfficeDiegeticLayer({
 
       <Suspense fallback={null}>
         {/* The parallax turns the scene in the overview; a paused world keeps the badge on it. */}
-        <Physics paused={zone === "overview"} timeStep={1 / 60} numSolverIterations={8}>
-          <LanyardBadge
-            scene={scene}
-            interactive={zone === "contact"}
-            running={zone !== "overview"}
-            flipped={badgeFlipped}
-            reduced={reduced}
-            shareLabel={shareLabel}
-            actions={actions}
-            onFlip={flipBadge}
-            nightMix={nightMix}
-          />
-        </Physics>
+        <LanyardStage
+          scene={scene}
+          interactive={zone === "contact"}
+          running={zone !== "overview"}
+          paused={zone === "overview"}
+          flipped={badgeFlipped}
+          reduced={reduced}
+          shareLabel={shareLabel}
+          actions={actions}
+          onFlip={flipBadge}
+          nightMix={nightMix}
+        />
       </Suspense>
 
       <Html calculatePosition={(_, __, size) => [0, size.height]} zIndexRange={ABOVE_ALL}>

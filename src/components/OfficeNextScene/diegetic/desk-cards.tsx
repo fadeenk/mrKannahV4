@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, type JSX, type ReactNode } from "react";
+import React, { useEffect, useMemo, useRef, type JSX, type ReactNode } from "react";
 import { RoundedBox, Text, useTexture } from "@react-three/drei";
 import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
@@ -7,11 +7,14 @@ import {
   Quaternion,
   SRGBColorSpace,
   Vector3,
+  type BufferGeometry,
   type Group,
   type MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
 } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CASE_STUDIES } from "@site/src/components/CaseStudy/registry";
 import { BOOKING } from "@site/src/data/card-contact";
 import { OFFICE_ENGAGEMENTS, PINNED_TESTIMONIALS } from "@site/src/data/office";
@@ -292,6 +295,7 @@ type CardProps = {
   mode: CardMode;
   hovered: boolean;
   interactive: boolean;
+  showPrint: boolean;
   reduced: boolean;
   actions: ActionRegistry;
   onHover: (id: string | null) => void;
@@ -339,29 +343,43 @@ function PrintedArt({
   );
 }
 
+/** Two covers and the spine, merged into one paper mesh to save two draws per binder. */
+function binderPaperGeometry(pose: MoverPose): BufferGeometry {
+  const { center, size } = pose;
+  const cover = 0.004;
+  const spine = 0.006;
+  const top = new RoundedBoxGeometry(size.x, cover, size.z, 1, 0.0015);
+  top.translate(center.x, center.y + size.y / 2 - cover / 2, center.z);
+  const bottom = new RoundedBoxGeometry(size.x, cover, size.z, 1, 0.0015);
+  bottom.translate(center.x, center.y - size.y / 2 + cover / 2, center.z);
+  const spinePart = new RoundedBoxGeometry(spine, size.y, size.z, 1, 0.002);
+  spinePart.translate(center.x + size.x / 2 - spine / 2, center.y, center.z);
+  const merged = mergeGeometries([top, bottom, spinePart], false);
+  if (!merged) return top;
+  top.dispose();
+  bottom.dispose();
+  spinePart.dispose();
+  return merged;
+}
+
 /** Two covers, the page block and the spine of a ring binder lying in the mover frame. */
 function BinderBody({ pose, glow }: { pose: MoverPose; glow: number }): JSX.Element {
   const pages = useTexture(BINDER_PAGE_EDGES);
   pages.colorSpace = SRGBColorSpace;
   pages.anisotropy = 8;
   const { center, size } = pose;
-  const cover = 0.004;
-  const spine = 0.006;
+  const paper = useMemo(() => binderPaperGeometry(pose), [pose]);
+  useEffect(() => () => paper.dispose(), [paper]);
   return (
     <>
-      <RoundedBox
-        position={[center.x, center.y + size.y / 2 - cover / 2, center.z]}
-        args={[size.x, cover, size.z]}
-        radius={0.0015}
-        smoothness={3}
-      >
+      <mesh geometry={paper}>
         <meshStandardMaterial
           color={BINDER_PAPER}
           emissive={BINDER_PAPER}
           emissiveIntensity={glow}
           roughness={0.5}
         />
-      </RoundedBox>
+      </mesh>
       <mesh position={[center.x - 0.006, center.y, center.z]}>
         <boxGeometry args={[size.x - 0.028, size.y - 0.012, size.z - 0.02]} />
         <meshStandardMaterial
@@ -372,32 +390,6 @@ function BinderBody({ pose, glow }: { pose: MoverPose; glow: number }): JSX.Elem
           roughness={0.85}
         />
       </mesh>
-      <RoundedBox
-        position={[center.x, center.y - size.y / 2 + cover / 2, center.z]}
-        args={[size.x, cover, size.z]}
-        radius={0.0015}
-        smoothness={3}
-      >
-        <meshStandardMaterial
-          color={BINDER_PAPER}
-          emissive={BINDER_PAPER}
-          emissiveIntensity={glow}
-          roughness={0.5}
-        />
-      </RoundedBox>
-      <RoundedBox
-        position={[center.x + size.x / 2 - spine / 2, center.y, center.z]}
-        args={[spine, size.y, size.z]}
-        radius={0.002}
-        smoothness={3}
-      >
-        <meshStandardMaterial
-          color={BINDER_PAPER}
-          emissive={BINDER_PAPER}
-          emissiveIntensity={glow}
-          roughness={0.5}
-        />
-      </RoundedBox>
     </>
   );
 }
@@ -408,6 +400,7 @@ function Card({
   mode,
   hovered,
   interactive,
+  showPrint,
   reduced,
   actions,
   onHover,
@@ -583,11 +576,11 @@ function Card({
         </>
       ) : (
         <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
-          {card.front(geo.face, frontEnabled, actions)}
+          {showPrint ? card.front(geo.face, frontEnabled, actions) : null}
         </Face>
       )}
       <Face normal={geo.back} up={frame.up} position={geo.backAt}>
-        {card.back(geo.face, backEnabled, actions)}
+        {showPrint && mode !== "rest" ? card.back(geo.face, backEnabled, actions) : null}
       </Face>
     </group>,
     pose.parent,
@@ -599,6 +592,8 @@ type DeskCardsProps = {
   modes: Readonly<Record<string, CardMode>>;
   hovered: string | null;
   interactive: boolean;
+  /** The printed faces are only legible with the Clients zone active; elsewhere their text and art stay unmounted. */
+  showPrint: boolean;
   reduced: boolean;
   actions: ActionRegistry;
   onHover: (id: string | null) => void;

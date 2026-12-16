@@ -14,7 +14,10 @@ import {
   Box3,
   CanvasTexture,
   CatmullRomCurve3,
+  DoubleSide,
   Matrix4,
+  Mesh,
+  MeshStandardMaterial,
   Plane,
   Quaternion,
   RepeatWrapping,
@@ -38,7 +41,7 @@ import { spring, stepSpring } from "./spring";
  * (+X); the visual card turns a real 180° inside its body to show the QR side.
  */
 
-type LanyardBadgeProps = {
+export type LanyardBadgeProps = {
   scene: Object3D;
   interactive: boolean;
   /** True while the physics world runs; the band freezes with it. */
@@ -115,6 +118,20 @@ export default function LanyardBadge({
   }, [scene, badge]);
   const clipNode = badge.extras.length ? null : (clipParts[0] ?? null);
 
+  const clipMaterial = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        name: "badge-clip-steel",
+        color: "#c8cdd1",
+        metalness: 1,
+        roughness: 0.12,
+        envMapIntensity: 1.1,
+        side: DoubleSide,
+      }),
+    [],
+  );
+  useEffect(() => () => clipMaterial.dispose(), [clipMaterial]);
+
   const rig = useMemo(() => {
     scene.updateWorldMatrix(true, true);
     const toParent = badge.parent.matrixWorld.clone().invert().multiply(scene.matrixWorld);
@@ -148,6 +165,7 @@ export default function LanyardBadge({
         copy.matrix.copy(fromCard.clone().multiply(part.matrixWorld));
         copy.traverse((o) => {
           o.raycast = () => undefined;
+          if (o instanceof Mesh) o.material = clipMaterial;
         });
         clip.add(copy);
       }
@@ -155,7 +173,7 @@ export default function LanyardBadge({
     const segment = Math.max((hook.y - centre.y - anchor) / 3, 0.03);
     const hookScene = hook.clone().applyMatrix4(toParent.clone().invert());
     return { hook, quaternion, w, h, d, anchor, clip, segment, wallZ: WALL_X - hookScene.x };
-  }, [scene, badge, clipParts]);
+  }, [scene, badge, clipParts, clipMaterial]);
 
   useLayoutEffect(() => {
     if (!clipNode) return;
@@ -187,7 +205,12 @@ export default function LanyardBadge({
   ]);
 
   const [faces, setFaces] = useState<{ front: Texture; back: Texture } | null>(null);
+  const [wanted, setWanted] = useState(false);
   useEffect(() => {
+    if (interactive) setWanted(true);
+  }, [interactive]);
+  useEffect(() => {
+    if (!wanted) return;
     let live = true;
     let made: { front: Texture; back: Texture } | null = null;
     drawBadgeFaces()
@@ -205,7 +228,7 @@ export default function LanyardBadge({
       made?.front.dispose();
       made?.back.dispose();
     };
-  }, []);
+  }, [wanted]);
 
   const line = useMemo(() => {
     const map = bandTexture();
@@ -420,29 +443,33 @@ export default function LanyardBadge({
               </mesh>
             </>
           ) : null}
-          <group position={[0, 0, rig.d / 2 + FACE_GAP]}>
-            <HitArea position={faceCenter(FRONT.phone)} width={0.072} height={0.01} enabled={front} onPress={() => actions.run("phone")} />
-            <HitArea position={faceCenter(FRONT.email)} width={0.072} height={0.01} enabled={front} onPress={() => actions.run("email")} />
-            <Button3D position={faceCenter(FRONT.save)} width={0.072} height={0.007} fontSize={0.0031} label="Save contact" variant="solid" enabled={front} onPress={() => actions.run("save")} />
-            <Button3D position={faceCenter(FRONT.book)} width={0.072} height={0.007} fontSize={0.0031} label="Book a free 30-min call" variant="outline" enabled={front} onPress={() => actions.run("book")} />
-            <Button3D position={faceCenter(FRONT.share)} width={0.0352} height={0.0066} fontSize={0.003} label={shareLabel} enabled={front} onPress={() => actions.run("share")} />
-            <Button3D position={faceCenter(FRONT.qr)} width={0.0352} height={0.0066} fontSize={0.003} label="QR code" enabled={front} onPress={onFlip} />
-            {WORK_LINKS.map((link, i) => {
-              const r = FRONT.work[i];
-              return r ? (
-                <HitArea key={link.key} position={faceCenter(r)} width={r.w / 1000} height={r.h / 1000} enabled={front} onPress={() => actions.run(link.key)} />
-              ) : null;
-            })}
-            {PERSONAL_LINKS.map((link, i) => {
-              const r = FRONT.personal[i];
-              return r ? (
-                <HitArea key={link.key} position={faceCenter(r)} width={r.w / 1000} height={r.h / 1000} enabled={front} onPress={() => actions.run(link.key)} />
-              ) : null;
-            })}
-          </group>
-          <group position={[0, 0, -rig.d / 2 - FACE_GAP]} rotation={[0, Math.PI, 0]}>
-            <Button3D position={faceCenter(BACK.back)} width={0.06} height={0.007} fontSize={0.003} label="Back to contact details" enabled={back} onPress={onFlip} />
-          </group>
+          {front ? (
+            <group position={[0, 0, rig.d / 2 + FACE_GAP]}>
+              <HitArea position={faceCenter(FRONT.phone)} width={0.072} height={0.01} enabled={front} onPress={() => actions.run("phone")} />
+              <HitArea position={faceCenter(FRONT.email)} width={0.072} height={0.01} enabled={front} onPress={() => actions.run("email")} />
+              <Button3D position={faceCenter(FRONT.save)} width={0.072} height={0.007} fontSize={0.0031} label="Save contact" variant="solid" enabled={front} onPress={() => actions.run("save")} />
+              <Button3D position={faceCenter(FRONT.book)} width={0.072} height={0.007} fontSize={0.0031} label="Book a free 30-min call" variant="outline" enabled={front} onPress={() => actions.run("book")} />
+              <Button3D position={faceCenter(FRONT.share)} width={0.0352} height={0.0066} fontSize={0.003} label={shareLabel} enabled={front} onPress={() => actions.run("share")} />
+              <Button3D position={faceCenter(FRONT.qr)} width={0.0352} height={0.0066} fontSize={0.003} label="QR code" enabled={front} onPress={onFlip} />
+              {WORK_LINKS.map((link, i) => {
+                const r = FRONT.work[i];
+                return r ? (
+                  <HitArea key={link.key} position={faceCenter(r)} width={r.w / 1000} height={r.h / 1000} enabled={front} onPress={() => actions.run(link.key)} />
+                ) : null;
+              })}
+              {PERSONAL_LINKS.map((link, i) => {
+                const r = FRONT.personal[i];
+                return r ? (
+                  <HitArea key={link.key} position={faceCenter(r)} width={r.w / 1000} height={r.h / 1000} enabled={front} onPress={() => actions.run(link.key)} />
+                ) : null;
+              })}
+            </group>
+          ) : null}
+          {back ? (
+            <group position={[0, 0, -rig.d / 2 - FACE_GAP]} rotation={[0, Math.PI, 0]}>
+              <Button3D position={faceCenter(BACK.back)} width={0.06} height={0.007} fontSize={0.003} label="Back to contact details" enabled={back} onPress={onFlip} />
+            </group>
+          ) : null}
         </group>
       </RigidBody>
       <mesh ref={band} geometry={line.geometry} material={line.material} raycast={() => null} />

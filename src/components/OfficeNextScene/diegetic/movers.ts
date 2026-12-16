@@ -199,6 +199,74 @@ function eigenvectors(a: number[][]): Vector3[] {
     .map((i) => new Vector3(v[0][i], v[1][i], v[2][i]).normalize());
 }
 
+function convexHullXZ(points: readonly Vector3[]): Array<[number, number]> {
+  const raw: Array<[number, number]> = [];
+  for (const p of points) {
+    const x = Math.round(p.x * 1e5) / 1e5;
+    const z = Math.round(p.z * 1e5) / 1e5;
+    if (!raw.some((q) => q[0] === x && q[1] === z)) raw.push([x, z]);
+  }
+  raw.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: Array<[number, number]> = [];
+  for (const p of raw) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: Array<[number, number]> = [];
+  for (let i = raw.length - 1; i >= 0; i--) {
+    const p = raw[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+/**
+ * Long axis of the minimum-area rectangle around the points in the XZ plane. Vertex-density
+ * covariance skews the axes of bevelled meshes (binders), so test each hull edge direction instead.
+ */
+function flatAxis(points: readonly Vector3[], toward: Vector3): Vector3 {
+  const hull = convexHullXZ(points);
+  let best: { area: number; c: number; s: number } | null = null;
+  const edges = hull.length >= 2 ? hull.map((p, i) => [hull[(i + 1) % hull.length], p] as const) : [];
+  for (const [a, b] of edges) {
+    let dx = b[0] - a[0];
+    let dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-9) continue;
+    let c = dx / len;
+    let s = dz / len;
+    if (c < 0) {
+      c = -c;
+      s = -s;
+    }
+    let minU = Infinity;
+    let maxU = -Infinity;
+    let minV = Infinity;
+    let maxV = -Infinity;
+    for (const p of points) {
+      const u = p.x * c + p.z * s;
+      const v = -p.x * s + p.z * c;
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+    const area = (maxU - minU) * (maxV - minV);
+    const tie = best ? Math.abs(best.area) * 1e-4 : 0;
+    if (!best || area < best.area - tie || (Math.abs(area - best.area) <= tie && c > best.c + 1e-9)) {
+      best = { area, c, s };
+    }
+  }
+  if (!best) {
+    const fallback = new Vector3(1, 0, 0);
+    return toward.x < 0 ? fallback.negate() : fallback;
+  }
+  return new Vector3(best.c, 0, best.s);
+}
+
 /** Vertices of `mesh` in `parent`'s frame. */
 function pointsIn(mesh: Mesh, parent: Object3D): Vector3[] {
   const toParent = parent.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
@@ -231,11 +299,24 @@ function bakedPose(node: Object3D, printed: Mesh, thin: "x" | "y"): Omit<MoverPo
   const faceAxis = thin === "x" ? nodeX : nodeY;
   const otherAxis = thin === "x" ? nodeY : nodeX;
   const normal = minor.clone().multiplyScalar(Math.sign(minor.dot(faceAxis)) || 1);
-  const second = Math.abs(major.dot(otherAxis)) >= Math.abs(middle.dot(otherAxis)) ? major : middle;
-  const along = second.clone().multiplyScalar(Math.sign(second.dot(otherAxis)) || 1);
-  const ex = thin === "x" ? normal : along;
-  const ey = thin === "x" ? along : normal;
-  const ez = new Vector3().crossVectors(ex, ey);
+  let ex: Vector3;
+  let ey: Vector3;
+  let ez: Vector3;
+  if (thin === "y") {
+    ex = flatAxis(points, otherAxis);
+    ey = normal;
+    ex.addScaledVector(ey, -ex.dot(ey));
+    if (ex.lengthSq() < 1e-12) ex.set(1, 0, 0);
+    else ex.normalize();
+    ez = new Vector3().crossVectors(ex, ey).normalize();
+    ey = new Vector3().crossVectors(ez, ex).normalize();
+  } else {
+    const second = Math.abs(major.dot(otherAxis)) >= Math.abs(middle.dot(otherAxis)) ? major : middle;
+    const along = second.clone().multiplyScalar(Math.sign(second.dot(otherAxis)) || 1);
+    ex = normal;
+    ey = along;
+    ez = new Vector3().crossVectors(ex, ey);
+  }
   const quaternion = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(ex, ey, ez));
   const position = node.position.clone();
   const inverse = quaternion.clone().invert();

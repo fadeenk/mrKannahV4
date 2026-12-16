@@ -1,7 +1,7 @@
 import React, { useRef, useState, type JSX, type RefObject } from "react";
 import { Environment, Lightformer } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Color, type Mesh, type MeshBasicMaterial } from "three";
+import { AdditiveBlending, Color, DoubleSide, type Mesh, type MeshBasicMaterial } from "three";
 import { MINT_HEX } from "@site/src/data/office-next";
 import { mixed, type NightMix } from "./night-mix";
 
@@ -50,6 +50,7 @@ export default function EnvironmentRig({ nightMix }: EnvironmentRigProps): JSX.E
   const meshes = useRef<(Mesh | null)[]>([]);
   const applied = useRef(-1);
   const [live, setLive] = useState(false);
+  const initial = nightMix.current.value;
 
   useFrame(() => {
     const m = nightMix.current;
@@ -74,11 +75,19 @@ export default function EnvironmentRig({ nightMix }: EnvironmentRigProps): JSX.E
             meshes.current[i] = el;
           }}
           form={f.form ?? "rect"}
-          color={f.color}
-          intensity={f.intensity * (f.night ? nightMix.current.value : 1 - nightMix.current.value)}
           position={f.position}
           scale={f.scale}
-        />
+        >
+          {/* Additive and depth-less: the day and night panels share positions, so they must sum, not occlude. */}
+          <meshBasicMaterial
+            color={BASE[i].clone().multiplyScalar(f.night ? initial : 1 - initial)}
+            side={DoubleSide}
+            transparent
+            blending={AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </Lightformer>
       ))}
     </Environment>
   );
