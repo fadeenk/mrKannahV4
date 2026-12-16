@@ -392,10 +392,11 @@ export function resolveMover(scene: Object3D, name: MoverName): MoverPose {
   };
 }
 
-/** Resolves a mover and hides its original nodes while the caller is mounted. */
-export function useMover(scene: Object3D, name: MoverName): MoverPose {
+/** Resolves a mover and, while `hide` is set, hides its original nodes. */
+export function useMover(scene: Object3D, name: MoverName, hide = true): MoverPose {
   const pose = useMemo(() => resolveMover(scene, name), [scene, name]);
   useLayoutEffect(() => {
+    if (!hide) return;
     const before = pose.nodes.map((n) => n.visible);
     for (const n of pose.nodes) n.visible = false;
     return () => {
@@ -403,7 +404,7 @@ export function useMover(scene: Object3D, name: MoverName): MoverPose {
         n.visible = before[i] ?? true;
       });
     };
-  }, [pose]);
+  }, [pose, hide]);
   return pose;
 }
 

@@ -54,6 +54,22 @@ if (existsSync(join(buildDir, "blog", "superpowers"))) {
   problems.push(`${join(buildDir, "blog", "superpowers")}: planning docs were published`);
 }
 
+// /office-next is a noindex preview: it stays out of the sitemap, and the
+// files its runtime contract names (design/office/v2/RUNTIME_CONTRACT.md) ship.
+if (existsSync(sitemap) && readFileSync(sitemap, "utf8").includes("/office-next")) {
+  problems.push(`${sitemap}: lists /office-next (check the sitemap ignorePatterns in docusaurus.config.ts)`);
+}
+const officeNext = join(buildDir, "models", "office-next");
+const officeNextFiles = ["office.glb", "poster-day.webp", "poster-night.webp"];
+for (const atlas of ["room", "furniture", "wall", "props", "plant"]) {
+  for (const kind of ["day", "night", "glow"]) {
+    officeNextFiles.push(`lm/${atlas}_${kind}.ktx2`, `lm/${atlas}_${kind}_lo.ktx2`);
+  }
+}
+for (const file of [join(buildDir, "office-next", "index.html"), ...officeNextFiles.map((f) => join(officeNext, f))]) {
+  if (!existsSync(file)) problems.push(`${file}: missing (the /office-next runtime needs it)`);
+}
+
 // Cal.com keeps only utm_* from a booking link, so an untagged link books
 // with no source. Every booking link in the pages and the vCard (folded
 // lines joined first) must carry utm_source.

@@ -19,6 +19,7 @@ import { CASE_STUDIES } from "@site/src/components/CaseStudy/registry";
 import { BOOKING } from "@site/src/data/card-contact";
 import { OFFICE_ENGAGEMENTS, PINNED_TESTIMONIALS } from "@site/src/data/office";
 import type { ActionRegistry } from "./actions";
+import { MOVER_LAYER, shadowCasters } from "../mover-shadows";
 import { useMover, type MoverName, type MoverPose } from "./movers";
 import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, paperGlow, setCursor, type TextBlock } from "./primitives";
 import { spring, stepSpring } from "./spring";
@@ -362,6 +363,11 @@ function binderPaperGeometry(pose: MoverPose): BufferGeometry {
   return merged;
 }
 
+/** Puts a replacement mesh on the layer the contact-shadow cameras render. */
+const castContactShadow = (m: Object3D | null): void => {
+  m?.layers.enable(MOVER_LAYER);
+};
+
 /** Two covers, the page block and the spine of a ring binder lying in the mover frame. */
 function BinderBody({ pose, glow }: { pose: MoverPose; glow: number }): JSX.Element {
   const pages = useTexture(BINDER_PAGE_EDGES);
@@ -372,7 +378,7 @@ function BinderBody({ pose, glow }: { pose: MoverPose; glow: number }): JSX.Elem
   useEffect(() => () => paper.dispose(), [paper]);
   return (
     <>
-      <mesh geometry={paper}>
+      <mesh ref={castContactShadow} geometry={paper}>
         <meshStandardMaterial
           color={BINDER_PAPER}
           emissive={BINDER_PAPER}
@@ -380,7 +386,7 @@ function BinderBody({ pose, glow }: { pose: MoverPose; glow: number }): JSX.Elem
           roughness={0.5}
         />
       </mesh>
-      <mesh position={[center.x - 0.006, center.y, center.z]}>
+      <mesh ref={castContactShadow} position={[center.x - 0.006, center.y, center.z]}>
         <boxGeometry args={[size.x - 0.028, size.y - 0.012, size.z - 0.02]} />
         <meshStandardMaterial
           map={pages}
@@ -408,9 +414,19 @@ function Card({
   onMissed,
   nightMix,
 }: CardProps): JSX.Element {
-  const pose: MoverPose = useMover(scene, card.mover);
+  // Outside Clients a resting card keeps its baked print: the runtime faces only mount where they are legible.
+  const replaced = card.kind === "binder" || showPrint || mode !== "rest";
+  const pose: MoverPose = useMover(scene, card.mover, replaced);
   const gl = useThree((s) => s.gl);
   const group = useRef<Group>(null);
+  useEffect(() => {
+    const g = group.current;
+    if (!g) return;
+    shadowCasters.add(g);
+    return () => {
+      shadowCasters.delete(g);
+    };
+  }, []);
   const springs = useRef({ hover: spring(), focus: spring(), flip: spring() });
   const paper = useRef<MeshStandardMaterial>(null);
   const frame = FRAMES[card.kind];
@@ -513,6 +529,7 @@ function Card({
   return createPortal(
     <group
       ref={group}
+      visible={replaced}
       position={pose.position}
       quaternion={pose.quaternion}
       scale={pose.scale}
@@ -543,6 +560,7 @@ function Card({
         </React.Suspense>
       ) : (
         <RoundedBox
+          ref={castContactShadow}
           position={pose.center}
           args={[pose.size.x, pose.size.y, pose.size.z]}
           radius={Math.min(0.0012, geo.depth / 2.01)}
@@ -592,7 +610,7 @@ type DeskCardsProps = {
   modes: Readonly<Record<string, CardMode>>;
   hovered: string | null;
   interactive: boolean;
-  /** The printed faces are only legible with the Clients zone active; elsewhere their text and art stay unmounted. */
+  /** The printed faces are only legible with the Clients zone active; elsewhere resting cards show their baked print. */
   showPrint: boolean;
   reduced: boolean;
   actions: ActionRegistry;

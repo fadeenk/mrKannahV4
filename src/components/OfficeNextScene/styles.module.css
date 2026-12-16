@@ -334,11 +334,31 @@
   }
 }
 
+/* On phones the two top groups stack into columns, each held to its half, so they never meet. */
 @media (max-width: 640px) {
   .pill {
     min-height: 40px;
     padding: 0.38rem 0.75rem;
     font-size: 0.8rem;
+  }
+
+  .chrome,
+  .corner {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    max-width: calc(50% - 1rem);
+  }
+
+  .chrome {
+    align-items: flex-start;
+  }
+
+  .corner {
+    align-items: flex-end;
+  }
+
+  .credits {
+    top: calc(clamp(0.65rem, 2vw, 1rem) + 2 * 40px + 2 * 0.45rem);
   }
 }
 

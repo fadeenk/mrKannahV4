@@ -37,7 +37,8 @@ Transcoders are served from `static/basis/` (three's `examples/jsm/libs/basis/`)
   - Each static mesh has `TEXCOORD_1` (the lightmap UV) and the extra `lm: "<atlas>"`.
   - Static vertices are in world space (identity node transforms).
   - The runtime material is `albedo(UV0) × decoded lightmap`, plus the glow term below, plus emission.
-  - Transparent statics (`S_room_WindowPaneGlass`, `S_playground_Acrylic`, `S_showcase_wallclockglass`, the DJ deck's light lenses) are alpha-blended and also carry a lightmap.
+  - Transparent statics (`S_room_WindowPaneGlass`, `S_playground_Acrylic`, `S_showcase_wallclockglass`, the DJ deck's light lenses) carry a lightmap. The window pane and the acrylic render alpha-blended with it. The runtime draws the clear clock glass and the lenses as an additive `MeshPhysicalMaterial` with no lightmap: it picks near-white, smooth materials with an opacity from 0.2 to 0.3, the value `export_glb.py` writes for them.
+  - Static materials with a metalness of 0.8 or more (`BrushedAlu`, `Steel`, the sash lock) render as a realtime `MeshStandardMaterial` with the env map, not the baked material.
   - `S_room_WallCore` (the wall-section caps and wall tops) has an emissive texture equal to its albedo, factor 0.3: a fixed section-cut glow, not scaled by any uniform.
 - **Movers**:
   - Not baked. Each keeps its own node with the extra `dynamic: true`, under its zone empty when it has one.
@@ -55,7 +56,7 @@ Transcoders are served from `static/basis/` (three's `examples/jsm/libs/basis/`)
   - Printed art uses 0–1 UVs.
   - Quantization (`KHR_mesh_quantization`): TEXCOORD_1 and in-range TEXCOORD_0 are normalized 14-bit integers. Tiled TEXCOORD_0 stays float, because it runs past 0–1.
 
-## Runtime uniforms (one blended material for all static meshes)
+## Runtime uniforms (one blended material for the baked static meshes)
 
 ```
 lm      = mix(day, night, uNightMix)
@@ -63,7 +64,8 @@ glow    = glowTex.r * uLed * MINT + glowTex.g * uMonitor * MONITOR_TINT
 colour  = albedo * (lm + glow) + emissive
 ```
 
-- `uNightMix` animates from 0 to 1. The env map intensity, LED level and monitor level follow it, with no thresholds.
+- `uNightMix` animates from 0 to 1. The LED and monitor levels follow it, with no thresholds. The env map intensity stays at 1; the env map's day and night light sources cross-fade instead.
+- The emitter meshes have an emission strength of 6 (LED) and 2 (monitor) at level 1 (`EMITTER_STRENGTH` in `src/data/office-next.ts`).
 - `MINT` is `#25c2a0` in linear RGB: `(0.0185, 0.539, 0.352)`.
 - `MONITOR_TINT` is `(0.165, 0.621, 0.462)` linear: the power-weighted mix of `Monitor_Backlight` (mint, 12 W) and `Monitor_Spill` (`(0.75, 0.95, 0.9)`, 3 W).
 - Tone mapping exposure: day `2^0.45`, night `2^0.55`, interpolated by `uNightMix`. These match `render_lookdev.py`.
