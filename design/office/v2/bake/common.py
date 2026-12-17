@@ -61,7 +61,8 @@ DROP_PREFIXES = ("Outside_", "Ground")
 
 # Per-prop triangle budgets (RESEARCH.md section 5: <= 150k visible on phones). Unlisted meshes keep theirs.
 # Bonsai: multi-chunk scan welded before collapse (prepare.py); 30k keeps the leaves and pot smooth.
-# Clip: the silver clasp is 9,156 tris; decimating it to 1,500 showed facets in the Contact close-up.
+# Clip: the silver clasp is 9,156 tris; 1,500 showed facets in the Contact close-up, 4,000 reads smooth.
+# The bonsai below 30k (14k, 20k) broke its trunk into shards.
 TRI_BUDGET = {
     "PROP_bonsai": 30000, "PROP_mouse": 2500, "PROP_keyboard": 6000, "PROP_headphones": 6000,
     "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 4000, "PROP_ball": 3000, "PROP_pi": 4000,

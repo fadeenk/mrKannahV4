@@ -45,7 +45,7 @@ Transcoders are served from `static/basis/` (three's `examples/jsm/libs/basis/`)
   - Each is one mesh (one primitive per material), with its origin at its bounding-box centre, except the clock hands (origin at the clock centre) and the calendar page (origin at the sheet centre).
   - The quantizer (`KHR_mesh_quantization`) folds a uniform scale into each mover node's `scale` and keeps the node origin at the pivot; read the pose from `node.matrixWorld` (position, quaternion, scale), not as unit scale.
   - The movers: `DYN_badge` (badge card and clip), `DYN_lanyard`, `DYN_engcard_<id>` (3), `DYN_binder_<id>` (2), `DYN_pincard_<id>` (3), `DYN_ball`, `DYN_die`, `DYN_dragonball`, `DYN_screen` (the display screen panel), `DYN_clock_hour`, `DYN_clock_minute`, `DYN_clock_second`, `DYN_calendar_page`.
-  - They render with `MeshStandardMaterial` or `MeshPhysicalMaterial`, an env map and contact shadows. They are hidden during the bake.
+  - They render with `MeshStandardMaterial` or `MeshPhysicalMaterial`, an env map and contact shadows (`DYN_ball` draws its own blob shadow instead, so it can follow a kick). They are hidden during the bake.
   - `DYN_screen` carries the extra `screen: true`. Its UV0 spans the full 16:9 screen, so the runtime can map live or snapshot textures onto it. Its material has a near-black base and `screen_day.png` as the emissive texture, factor 1.0.
   - `DYN_dragonball` keeps `KHR_materials_transmission` (amber glass) for a `MeshPhysicalMaterial`.
   - `DYN_clock_hour`, `DYN_clock_minute` and `DYN_clock_second` are the wall-clock hands. Each has one primitive, one material (`ClockHands` near-black for hour and minute, `ClockSecond` forest green for the second hand), and the extras `dynamic: true` and `clockHand: "hour" | "minute" | "second"`. All three share the same node origin, the clock centre `(0.06294, 2.13, -1.79)` in three.js coordinates (Blender `(0.06294, 1.79, 2.13)`). Their quaternion maps local `+Z` to the wall normal out into the room (three `+X`), local `+Y` to world up, and local `+X` to the viewer's right (`-Z`). Each hand's geometry points along local `+Y` at 12 o'clock and lies in the local XY plane just in front of the clock face (local `+Z`), so the runtime turns a hand clockwise to time `t` by setting `rotation.z = -angle` (radians; `hour = h12/12`, `minute = m/60`, `second = s/60`, full turns). Each hand mesh carries one zero-area anchor triangle at the origin so quantization keeps the node origin at the clock centre; it renders nothing. The wall atlas no longer contains the hands: `S_showcase_ClockHands` and `S_showcase_ClockSecond` are gone.
@@ -66,7 +66,7 @@ Transcoders are served from `static/basis/` (three's `examples/jsm/libs/basis/`)
 - **UV0**:
   - Real UVs. Tiled materials (oak floor, plaster, oak veneer, felt, concrete) are unwrapped at real-world scale, with the texture repeat baked into the UVs; no `KHR_texture_transform`.
   - Printed art uses 0–1 UVs.
-  - Quantization (`KHR_mesh_quantization`): TEXCOORD_1 and in-range TEXCOORD_0 are normalized 14-bit integers. Tiled TEXCOORD_0 stays float, because it runs past 0–1.
+  - Quantization (`KHR_mesh_quantization`): TEXCOORD_1 and in-range TEXCOORD_0 are normalized 14-bit integers; NORMAL is normalized 8-bit. Tiled TEXCOORD_0 stays float, because it runs past 0–1.
 
 ## Runtime uniforms (one blended material for the baked static meshes)
 

@@ -60,8 +60,7 @@ export const MINT_HEX = "#25c2a0";
 /** Linear RGB from the contract: the power-weighted mix of Monitor_Backlight (mint) and Monitor_Spill. */
 export const MONITOR_TINT_LINEAR = [0.165, 0.621, 0.462] as const;
 
-/** Movers that rest on the floor, desk or credenza and get a contact shadow; wall-hung ones do not. */
-/** The ball draws its own blob shadow, which follows it when kicked. */
+/** Movers that rest on the floor, desk or credenza and get a contact shadow; wall-hung ones do not. The ball draws its own blob shadow, which follows it when kicked. */
 export const CONTACT_SHADOW_MOVER = /^DYN_(die|dragonball|binder_|engcard_)/;
 
 /** Drag-to-rotate limits around the overview pose, in degrees. */

@@ -504,7 +504,8 @@ export function PlaygroundKeys({
     ? {
         position: "absolute",
         left: "16px",
-        bottom: "16px",
+        // Clear of the zone bar, like the other action lists (diegetic/styles.module.css .actions).
+        bottom: "calc(var(--office-bar-bottom, 0.85rem) + 4.5rem)",
         zIndex: 5,
         boxSizing: "border-box",
         width: "min(360px, calc(100vw - 32px))",
