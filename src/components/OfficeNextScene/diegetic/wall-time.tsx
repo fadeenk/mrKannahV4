@@ -4,12 +4,12 @@ import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/
 import {
   CanvasTexture,
   DoubleSide,
+  Quaternion,
   SRGBColorSpace,
   Vector3,
   type Group,
   type Mesh,
   type Object3D,
-  type Quaternion,
 } from "three";
 import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
 import { BOOKING } from "@site/src/data/card-contact";
@@ -46,6 +46,23 @@ function turnsOf(hours: number): HandTurns {
 function circularLerp(from: number, to: number, t: number): number {
   const delta = ((((to - from + 0.5) % 1) + 1) % 1) - 0.5;
   return ((((from + delta * t) % 1) + 1) % 1);
+}
+
+type HandBase = { position: Vector3; quaternion: Quaternion };
+
+const handAxis = new Vector3();
+const handTurn = new Quaternion();
+
+/**
+ * Turns a hand about the clock centre by `angle`, in radians. The exported hand node origin is
+ * its bounding-box centre (gltfpack re-centres quantized meshes), so orbit that origin round
+ * the pivot while adding the same rotation to the node's wall frame.
+ */
+function turnHand(node: Object3D, base: HandBase, pivot: Vector3, angle: number): void {
+  handAxis.set(0, 0, 1).applyQuaternion(base.quaternion);
+  handTurn.setFromAxisAngle(handAxis, angle);
+  node.quaternion.copy(handTurn).multiply(base.quaternion);
+  node.position.copy(base.position).sub(pivot).applyQuaternion(handTurn).add(pivot);
 }
 
 function readSize(node: Object3D, fallback: Vector3): Vector3 {
@@ -162,6 +179,32 @@ export default function WallTime({
     const second = scene.getObjectByName("DYN_clock_second");
     return hour && minute && second ? { hour, minute, second } : null;
   }, [scene]);
+
+  const handBases = useMemo(() => {
+    if (!dynamicHands) return null;
+    const read = (node: Object3D): HandBase => ({
+      position: node.position.clone(),
+      quaternion: node.quaternion.clone(),
+    });
+    return {
+      hour: read(dynamicHands.hour),
+      minute: read(dynamicHands.minute),
+      second: read(dynamicHands.second),
+    };
+  }, [dynamicHands]);
+
+  /** Clock centre in the hands' parent frame: HIT_clock, or layout.py until the bake writes it. */
+  const handPivot = useMemo(() => {
+    if (!dynamicHands) return null;
+    scene.updateWorldMatrix(true, true);
+    const hit = scene.getObjectByName("HIT_clock");
+    const world = hit
+      ? hit.getWorldPosition(new Vector3())
+      : CLOCK_CENTRE.clone().applyMatrix4(scene.parent?.matrixWorld ?? scene.matrixWorld);
+    const parent = dynamicHands.hour.parent ?? scene;
+    parent.updateWorldMatrix(true, false);
+    return parent.worldToLocal(world.clone());
+  }, [scene, dynamicHands]);
 
   const placeholderHands = useMemo(() => {
     const found: Object3D[] = [];
@@ -294,10 +337,10 @@ export default function WallTime({
     }
     s.turns = turns;
 
-    if (dynamicHands) {
-      dynamicHands.hour.rotation.z = -turns.hour * TAU;
-      dynamicHands.minute.rotation.z = -turns.minute * TAU;
-      dynamicHands.second.rotation.z = -turns.second * TAU;
+    if (dynamicHands && handBases && handPivot) {
+      turnHand(dynamicHands.hour, handBases.hour, handPivot, -turns.hour * TAU);
+      turnHand(dynamicHands.minute, handBases.minute, handPivot, -turns.minute * TAU);
+      turnHand(dynamicHands.second, handBases.second, handPivot, -turns.second * TAU);
     }
     const refs = fallbackRefs.current;
     if (refs.hour) refs.hour.rotation.z = -turns.hour * TAU;
