@@ -59,11 +59,13 @@ def lines(d, x, y, w, n, gap, thick, colour=GREY_LINE, last_frac=0.6):
         d.rounded_rectangle([x, y + i * gap, x + ww, y + i * gap + thick], radius=thick // 2, fill=colour)
 
 
-def pin_card(name, size=(1080, 720)):
+def pin_card(name, role, size=(1080, 720)):
+    """Clean side of a pinned quote card: the runtime's resting face (desk-cards.tsx) at 6,667 px/m."""
     img = Image.new("RGB", size, PAPER)
     d = ImageDraw.Draw(img)
-    lines(d, 90, 170, 760, 4, 62, 16)
-    d.text((90, 520), name, font=font(SANS, 52), fill=INK)
+    d.rectangle([93, 235, 240, 245], fill=(46, 133, 85))
+    d.text((93, 373), name, font=font(SERIF_B, 100), fill=(26, 26, 26), anchor="lm")
+    d.text((93, 507), role, font=font(SANS_SB, 58), fill=(41, 120, 76), anchor="lm")
     return img
 
 
@@ -325,9 +327,9 @@ def main():
     from layout import FRAMES
     for f in FRAMES:
         save(matted(SHOW / f["art"], f["w"] - 0.05, f["h"] - 0.05, f["margin"]), f"frame_{f['id']}.png")
-    save(pin_card("Luke Sophinos \u2014 CourseKey"), "pin_luke.png")
-    save(pin_card("Anthony Bull"), "pin_anthony.png")
-    save(pin_card("Cathy Pucher"), "pin_cathy.png")
+    save(pin_card("Luke Sophinos", "CEO & Founder"), "pin_luke.png")
+    save(pin_card("Anthony Bull", "VP of Engineering"), "pin_anthony.png")
+    save(pin_card("Cathy Pucher", "Executive Director"), "pin_cathy.png")
     save(engagement_card("Delivery\nAssessment", "1\u20132 weeks"), "eng_assessment.png")
     save(engagement_card("Fixed-Scope\nProject"), "eng_fixed.png")
     save(engagement_card("Embedded\nDelivery\nPartner"), "eng_embedded.png")

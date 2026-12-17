@@ -242,6 +242,14 @@ def main():
     print(f"triangles {tris:,}; meshes {len(statics)} static + {len(movers)} movers; "
           f"draw calls ~{len(statics) + prim_movers} ({len(statics)} static + {prim_movers} mover primitives)")
     print(f"lmMax {lm_max}; atlases {sorted(a for a in atlases if a)}; emitters {emitters}")
+    # design/office/RESEARCH.md sets phones (the low tier) at 5 MB first load. The bonsai needs its
+    # 30k-triangle budget to hold together, which leaves the low tier just over it: warn there, and
+    # fail past 5.25 MB so a re-bake cannot grow it unnoticed.
+    low_mb = (glb.stat().st_size + lo) / KB / KB
+    if low_mb > 5.25:
+        errors.append(f"low-tier first load {low_mb:.2f} MB is over the 5.25 MB guard")
+    elif low_mb > 5.0:
+        print(f"WARN: low-tier first load {low_mb:.2f} MB is over the 5 MB phone budget")
     if errors:
         print("FAIL:\n  " + "\n  ".join(errors))
         sys.exit(1)

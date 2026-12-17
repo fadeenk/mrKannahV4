@@ -364,7 +364,7 @@ def compress(raw, out):
     steps = [
         f'uastc "{raw}" "{tmp1}" --pattern "art_*" --level 2 --rdo --rdo-lambda 2 --zstd 18',
         f'etc1s "{tmp1}" "{tmp2}" --pattern "{{tile_*,tex_*}}" --quality 200',
-        f'meshopt "{tmp2}" "{out}" --quantize-texcoord 14',
+        f'meshopt "{tmp2}" "{out}" --quantize-texcoord 14 --quantize-normal 8',
     ]
     for s in steps:
         cmd = f"{C.GLTF_TRANSFORM} {s}"

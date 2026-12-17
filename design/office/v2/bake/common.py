@@ -64,7 +64,7 @@ DROP_PREFIXES = ("Outside_", "Ground")
 # Clip: the silver clasp is 9,156 tris; decimating it to 1,500 showed facets in the Contact close-up.
 TRI_BUDGET = {
     "PROP_bonsai": 30000, "PROP_mouse": 2500, "PROP_keyboard": 6000, "PROP_headphones": 6000,
-    "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 10000, "PROP_ball": 3000, "PROP_pi": 4000,
+    "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 4000, "PROP_ball": 3000, "PROP_pi": 4000,
     "PROP_dragonball": 1500, "PROP_clock": 3000,
 }
 
