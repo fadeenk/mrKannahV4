@@ -11,12 +11,35 @@ type ShowcasePanelProps = {
 /** The pulled-in frame's title, description and link, plus a close button. */
 export default function ShowcasePanel({ frame, night, onClose }: ShowcasePanelProps): JSX.Element {
   const close = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  // Modal: focus moves in on open and returns to the opener (an "Open frame" button) on close.
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     close.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener && opener !== document.body && opener.isConnected) opener.focus({ preventScroll: true });
+    };
   }, []);
+
+  const trapTab = (e: React.KeyboardEvent<HTMLElement>): void => {
+    if (e.key !== "Tab" || !panel.current) return;
+    const items = panel.current.querySelectorAll<HTMLElement>("button, a[href]");
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   return (
     <aside
+      ref={panel}
+      onKeyDown={trapTab}
       className={styles.panel}
       data-night={night ? "true" : "false"}
       role="dialog"

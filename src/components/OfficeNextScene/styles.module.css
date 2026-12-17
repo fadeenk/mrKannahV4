@@ -49,7 +49,7 @@
   position: absolute;
   left: 50%;
   bottom: var(--office-bar-bottom);
-  z-index: 3;
+  z-index: var(--office-chrome-z);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

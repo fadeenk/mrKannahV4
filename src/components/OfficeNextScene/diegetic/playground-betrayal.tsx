@@ -6,6 +6,7 @@ import { dieTargetQuaternion, readDieFaces, ROLL_SECONDS } from "./playground-di
 import { setCursor } from "./primitives";
 import {
   BETRAYAL_GLOW_BOX,
+  CLICK_SLOP_PX,
   DIE_HIT_BOX,
   resolveHitBox,
   type HauntRoll,
@@ -149,6 +150,7 @@ export default function PlaygroundBetrayal({
         onClick={(e: ThreeEvent<MouseEvent>) => {
           if (!interactive) return;
           e.stopPropagation();
+          if (e.delta > CLICK_SLOP_PX) return;
           onRoll();
         }}
       >
@@ -177,6 +179,7 @@ export default function PlaygroundBetrayal({
         onClick={(e: ThreeEvent<MouseEvent>) => {
           if (!interactive) return;
           e.stopPropagation();
+          if (e.delta > CLICK_SLOP_PX) return;
           onRoll();
         }}
       >

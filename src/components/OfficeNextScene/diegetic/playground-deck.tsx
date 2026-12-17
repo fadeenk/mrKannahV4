@@ -3,7 +3,7 @@ import { createPortal, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { Object3D } from "three";
 import GlowBox from "./playground-glow-box";
 import { setCursor } from "./primitives";
-import { DJ_GLOW_BOX, resolveHitBox } from "./playground-shared";
+import { CLICK_SLOP_PX, DJ_GLOW_BOX, resolveHitBox } from "./playground-shared";
 
 type PlaygroundDeckProps = {
   scene: Object3D;
@@ -61,6 +61,7 @@ export default function PlaygroundDeck({
         onClick={(e: ThreeEvent<MouseEvent>) => {
           if (!interactive) return;
           e.stopPropagation();
+          if (e.delta > CLICK_SLOP_PX) return;
           onOpen();
         }}
       >

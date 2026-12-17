@@ -23,7 +23,7 @@ import {
   type Sprite,
 } from "three";
 import { setCursor } from "./primitives";
-import { RAYCAST_NONE, type PlaygroundActions } from "./playground-shared";
+import { CLICK_SLOP_PX, RAYCAST_NONE, type PlaygroundActions } from "./playground-shared";
 import { spring, stepSpring } from "./spring";
 
 /** How far the orb rises off its stand, in metres. */
@@ -197,7 +197,7 @@ export default function PlaygroundDragonBall({
       s.angle = MathUtils.damp(s.angle, target, 7, dt);
     }
 
-    const pulse = 0.88 + 0.12 * Math.sin(s.clock * 5.4);
+    const pulse = reduced ? 1 : 0.88 + 0.12 * Math.sin(s.clock * 5.4);
     const bob = reduced ? 0 : Math.sin(s.clock * 2.2) * 0.008 * lift;
     node.position.copy(origin.current.pos);
     node.position.y += RISE * lift + bob;
@@ -208,7 +208,7 @@ export default function PlaygroundDragonBall({
       mat.emissive.copy(s.baseEmissive).lerp(AMBER, glow);
       mat.emissiveIntensity = glow * 0.75 * pulse;
     }
-    halo.material.opacity = glow * 0.72 * (0.86 + 0.14 * Math.sin(s.clock * 4.6));
+    halo.material.opacity = glow * 0.72 * (reduced ? 1 : 0.86 + 0.14 * Math.sin(s.clock * 4.6));
     halo.material.visible = glow > 0.012;
     scratch.copy(node.position).applyMatrix4(toScene);
     if (haloRef.current) {
@@ -246,7 +246,7 @@ export default function PlaygroundDragonBall({
           allow(e);
         }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
-          if (!allow(e)) return;
+          if (!allow(e) || e.delta > CLICK_SLOP_PX) return;
           trigger();
         }}
       >

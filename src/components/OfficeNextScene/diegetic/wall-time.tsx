@@ -372,11 +372,11 @@ export default function WallTime({
     },
     onClick: (e: ThreeEvent<MouseEvent>) => {
       e.stopPropagation();
+      if (e.delta > CLICK_SLOP_PX) return;
       if (!interactive) {
         onRequestZone("showcase");
         return;
       }
-      if (e.delta > CLICK_SLOP_PX) return;
       actions.run("book");
     },
   };
@@ -406,11 +406,11 @@ export default function WallTime({
             }}
             onClick={(e: ThreeEvent<MouseEvent>) => {
               e.stopPropagation();
+              if (e.delta > CLICK_SLOP_PX) return;
               if (!interactive) {
                 onRequestZone("showcase");
                 return;
               }
-              if (e.delta > CLICK_SLOP_PX) return;
               actions.run("clock");
             }}
           >
@@ -505,7 +505,7 @@ export default function WallTime({
             )
           : null}
 
-      {interactive ? (
+      {zone === "showcase" ? (
         <Html calculatePosition={(_, __, size) => [0, size.height]} zIndexRange={ABOVE_ALL}>
           <section className={listStyles.actions} aria-label="Wall clock and calendar actions">
             <ul>

@@ -329,6 +329,23 @@ export function createStrapCanvas(): HTMLCanvasElement {
   return el;
 }
 
+/**
+ * The live ribbon's label redrawn for the baked `DYN_lanyard` UVs (u across, left to right; v from
+ * the hook, flipY false), so the overview strap matches the live one at the swap. The live canvas
+ * runs u from the badge end, with its bottom row on the viewer's right.
+ */
+export function bakedStrapCanvas(live: HTMLCanvasElement): HTMLCanvasElement {
+  const el = document.createElement("canvas");
+  el.width = live.height;
+  el.height = live.width;
+  const ctx = el.getContext("2d");
+  if (!ctx) return el;
+  // column = live row; row = live length measured from the hook end.
+  ctx.setTransform(0, -1, 1, 0, 0, el.height);
+  ctx.drawImage(live, 0, 0);
+  return el;
+}
+
 function spacedWidth(ctx: CanvasRenderingContext2D, glyphs: readonly string[], spacing: number): number {
   return glyphs.reduce((sum, g) => sum + ctx.measureText(g).width, 0) + spacing * Math.max(0, glyphs.length - 1);
 }

@@ -18,7 +18,7 @@ import {
   type Object3D,
 } from "three";
 import { setCursor } from "./primitives";
-import { BALL_OBSTACLES, BALL_ROOM, RAYCAST_NONE, type PlaygroundActions } from "./playground-shared";
+import { BALL_OBSTACLES, BALL_ROOM, CLICK_SLOP_PX, RAYCAST_NONE, type PlaygroundActions } from "./playground-shared";
 
 const GRAVITY = 9.81;
 const SUBSTEP = 1 / 240;
@@ -341,6 +341,7 @@ export default function PlaygroundBall({ scene, reduced, actions }: PlaygroundBa
 
   const onClick = (e: ThreeEvent<MouseEvent>): void => {
     e.stopPropagation();
+    if (e.delta > CLICK_SLOP_PX) return;
     const s = sim.current;
     if (!s) return;
     const local = e.point.clone();

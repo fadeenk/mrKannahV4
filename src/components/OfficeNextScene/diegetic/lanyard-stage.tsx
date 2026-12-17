@@ -1,7 +1,7 @@
-import React, { useLayoutEffect, type JSX } from "react";
+import React, { useEffect, useLayoutEffect, type JSX } from "react";
 import { Physics } from "@react-three/rapier";
-import { Color, Mesh, MeshStandardMaterial, type Object3D } from "three";
-import { printLight } from "./badge-face";
+import { CanvasTexture, Color, Mesh, MeshStandardMaterial, SRGBColorSpace, type Object3D, type Texture } from "three";
+import { bakedStrapCanvas, createStrapCanvas, drawStrapLabel, printLight } from "./badge-face";
 import LanyardBadge, { type LanyardBadgeProps } from "./lanyard-badge";
 
 type LanyardStageProps = LanyardBadgeProps & {
@@ -65,12 +65,46 @@ function dressBaked(scene: Object3D, nightMix: number): void {
   }
 }
 
+/** Gives the baked strap the live ribbon's label, so the label does not change at the swap. */
+function useBakedStrapLabel(scene: Object3D): void {
+  useEffect(() => {
+    let cancelled = false;
+    let texture: CanvasTexture | null = null;
+    const restore: Array<[MeshStandardMaterial, Texture | null]> = [];
+    const live = createStrapCanvas();
+    drawStrapLabel(live)
+      .then(() => {
+        if (cancelled) return;
+        texture = new CanvasTexture(bakedStrapCanvas(live));
+        texture.colorSpace = SRGBColorSpace;
+        texture.flipY = false;
+        texture.anisotropy = 8;
+        scene.getObjectByName("DYN_lanyard")?.traverse((o) => {
+          if (!(o instanceof Mesh) || !(o.material instanceof MeshStandardMaterial) || !o.material.emissiveMap) return;
+          restore.push([o.material, o.material.emissiveMap]);
+          o.material.emissiveMap = texture;
+          o.material.needsUpdate = true;
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      for (const [m, map] of restore) {
+        m.emissiveMap = map;
+        m.needsUpdate = true;
+      }
+      texture?.dispose();
+    };
+  }, [scene]);
+}
+
 /**
  * Rapier is loaded in its own chunk, so the scene's first frame does not wait for its wasm.
  * `paused` freezes the simulation in the overview.
  */
 export default function LanyardStage({ paused, live, scene, nightMix, ...badge }: LanyardStageProps): JSX.Element {
   useLayoutEffect(() => dressBaked(scene, nightMix), [scene, nightMix]);
+  useBakedStrapLabel(scene);
   return (
     <Physics paused={paused} timeStep={1 / 60} numSolverIterations={8}>
       {live ? <LanyardBadge scene={scene} nightMix={nightMix} {...badge} /> : null}

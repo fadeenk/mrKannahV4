@@ -47,7 +47,7 @@ export default function GlowBox({
 
   useFrame((state, delta) => {
     const v = stepSpring(level.current, strength, delta, 150, 20, reduced);
-    const breath = pulse ? 0.87 + 0.13 * Math.sin(state.clock.elapsedTime * 3.2) : 1;
+    const breath = pulse && !reduced ? 0.87 + 0.13 * Math.sin(state.clock.elapsedTime * 3.2) : 1;
     if (fill.current) fill.current.opacity = v * 0.17 * breath;
     if (line.current) line.current.opacity = Math.min(1, v * 0.98 * breath);
     if (group.current) group.current.visible = v > 0.004;

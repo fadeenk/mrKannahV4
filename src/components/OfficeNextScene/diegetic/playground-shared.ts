@@ -88,4 +88,7 @@ export function resolveHitBox(scene: Object3D, name: "HIT_dj" | "HIT_betrayal"):
 }
 
 /** Placeholder raycast for decorative meshes that must never catch a pointer click. */
+/** A pointer that moved further than this between down and up was a drag, not a click. */
+export const CLICK_SLOP_PX = 6;
+
 export const RAYCAST_NONE = (): null => null;
