@@ -33,7 +33,7 @@ type HitFallback = { center: Vec3; size: Vec3 };
 const HIT_FALLBACK: Record<HitName, HitFallback> = {
   HIT_dj: { center: [1.87, 0.521, -0.21], size: [0.36, 0.2035, 0.0424] },
   // Headphone stand foot and headphones: HEADPHONES row at x 1.48, z -0.19, shelf 0.50 to top 0.76.
-  HIT_headphones: { center: [1.48, 0.62, -0.19], size: [0.21, 0.26, 0.18] },
+  HIT_headphones: { center: [1.48, 0.63, -0.19], size: [0.13, 0.26, 0.13] },
   HIT_betrayal: { center: [1.7, 0.143, -0.21], size: [0.304, 0.304, 0.076] },
 };
 /** Extra room around a hit box so the invisible target sits just outside the baked art and is easier to hit. */
@@ -46,7 +46,7 @@ export const DJ_GLOW_BOX: { center: Vec3; size: Vec3 } = {
 };
 export const HEADPHONES_GLOW_BOX: { center: Vec3; size: Vec3 } = {
   center: [1.48, 0.63, -0.19],
-  size: [0.23, 0.28, 0.19],
+  size: [0.152, 0.285, 0.152],
 };
 export const BETRAYAL_GLOW_BOX: { center: Vec3; size: Vec3 } = {
   center: [1.7, 0.143, -0.21],
