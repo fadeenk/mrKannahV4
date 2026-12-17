@@ -157,6 +157,7 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
                 onRest={setAtRest}
                 onTier={handleTier}
                 onRequestZone={enterZone}
+                onSetMode={setMode}
               />
             </Canvas>
           </SceneBoundary>

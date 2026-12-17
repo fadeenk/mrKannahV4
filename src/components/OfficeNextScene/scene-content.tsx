@@ -10,6 +10,7 @@ import OfficeDiegeticLayer from "./diegetic";
 import EnvironmentRig from "./environment-rig";
 import type { ModelFrameState, PickZone } from "./model-frame";
 import { useNightMix, type NightMix } from "./night-mix";
+import "./tone-mapping";
 
 export type SceneAssets = {
   modelUrl: string;
@@ -27,6 +28,7 @@ type SceneContentProps = Omit<ModelFrameState, "transitioning" | "dragging"> & {
   onRest: (atRest: boolean) => void;
   onTier: (tier: OfficeNextTier) => void;
   onRequestZone: (zone: OfficeZoneId) => void;
+  onSetMode: (mode: OfficeNextMode) => void;
 };
 
 const POSTER_BELOW_FPS = 20;
@@ -36,12 +38,16 @@ function DiegeticBridge({
   scene,
   zone,
   atRest,
+  mode,
+  onSetMode,
   nightMix,
   onRequestZone,
 }: {
   scene: Object3D;
   zone: OfficeZoneId;
   atRest: boolean;
+  mode: OfficeNextMode;
+  onSetMode: (mode: OfficeNextMode) => void;
   nightMix: RefObject<NightMix>;
   onRequestZone: (zone: OfficeZoneId) => void;
 }): JSX.Element {
@@ -56,6 +62,8 @@ function DiegeticBridge({
       zone={zone}
       atRest={atRest}
       nightMix={mix}
+      mode={mode}
+      onSetMode={onSetMode}
       onRequestZone={onRequestZone}
     />
   );
@@ -103,6 +111,7 @@ export default function SceneContent({
   onRest,
   onTier,
   onRequestZone,
+  onSetMode,
 }: SceneContentProps): JSX.Element {
   const transitioning = useRef(false);
   const dragging = useRef(false);
@@ -114,11 +123,13 @@ export default function SceneContent({
         scene={scene}
         zone={zone}
         atRest={atRest}
+        mode={mode}
+        onSetMode={onSetMode}
         nightMix={nightMix}
         onRequestZone={onRequestZone}
       />
     ),
-    [zone, atRest, nightMix, onRequestZone],
+    [zone, atRest, mode, onSetMode, nightMix, onRequestZone],
   );
 
   const frame = { zone, reducedMotion, pointer, transitioning, dragging, onHover, onPick };

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { Html } from "@react-three/drei";
 import type { Object3D } from "three";
+import type { OfficeNextMode } from "@site/src/data/office-next";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import type { OfficeZoneId } from "@site/src/data/office";
 import { cardShareData } from "@site/src/lib/contact-actions";
@@ -8,6 +9,10 @@ import ActionList from "./action-list";
 import { ActionRegistry } from "./actions";
 import DeskCards, { DESK_CARDS, type CardMode } from "./desk-cards";
 import DisplayScreen from "./display-screen";
+import Playground from "./playground";
+import Showcase from "./showcase";
+import WallTime from "./wall-time";
+import type { DiegeticFeatureProps } from "./zone-props";
 import { useReducedMotion } from "./spring";
 
 const LanyardStage = lazy(() => import("./lanyard-stage"));
@@ -20,6 +25,8 @@ export type OfficeDiegeticLayerProps = {
   atRest: boolean;
   /** 0 = day, 1 = night; animated continuously. */
   nightMix: number;
+  mode: OfficeNextMode;
+  onSetMode: (mode: OfficeNextMode) => void;
   onRequestZone: (zone: OfficeZoneId) => void;
 };
 
@@ -31,6 +38,8 @@ export default function OfficeDiegeticLayer({
   zone,
   atRest,
   nightMix,
+  mode,
+  onSetMode,
   onRequestZone,
 }: OfficeDiegeticLayerProps): JSX.Element | null {
   const { siteConfig } = useDocusaurusContext();
@@ -98,6 +107,7 @@ export default function OfficeDiegeticLayer({
   }, []);
 
   const flipBadge = useCallback(() => setBadgeFlipped((f) => !f), []);
+  const feature: DiegeticFeatureProps = { scene, zone, atRest, nightMix, reduced, mode, onSetMode, onRequestZone };
 
   return (
     <>
@@ -141,6 +151,16 @@ export default function OfficeDiegeticLayer({
           onFlip={flipBadge}
           nightMix={nightMix}
         />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Playground {...feature} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Showcase {...feature} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <WallTime {...feature} />
       </Suspense>
 
       <Html calculatePosition={(_, __, size) => [0, size.height]} zIndexRange={ABOVE_ALL}>
