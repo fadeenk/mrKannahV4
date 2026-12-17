@@ -32,7 +32,8 @@ FRAME_PROFILE, FRAME_DEPTH = 0.025, 0.028
 CLOCK = {"y": 1.79, "z": 2.13, "diameter": 0.40}
 CALENDAR = {"y": 2.36, "z": 2.10, "w": 0.43, "h": 0.40}
 PINBOARD = {"y": 0.56, "z": 1.125, "w": 0.60, "h": 0.15, "d": 0.025}
-LANYARD = {"y": 2.595, "hook_z": 1.80, "badge_z": 1.34}
+# Lanyard: one 21 mm strap in front of the badge (x = 0.032), from the wall hook to the clip crimp.
+LANYARD = {"y": 2.595, "hook_z": 1.80, "badge_z": 1.34, "x": 0.032, "clip_top": 1.434, "strap_bottom": 1.430, "strap_width": 0.021}
 LED_BAR = {"x": 0.11, "y": 0.075, "h": 1.40, "w": 0.028}
 
 MONITOR = {"x": 0.24, "y": 1.44}          # display foot centre on the desk
@@ -50,3 +51,6 @@ PI = {"x": 1.27, "y": 0.20}
 DRAGONBALL = {"x": 1.06, "y": 0.20}
 BOARDGAME = {"x": 1.70, "y": 0.21}
 DIE = {"x": 1.12, "y": 0.26}
+# Bottom shelf beside Betrayal (x 1.55..1.85): EXIT stack at the desk end, Tsuro toward the middle.
+TSORU = {"x": 1.40, "y": 0.19, "rot": 4.0}
+EXIT_STACK = {"x": 1.03, "y": 0.145, "rot": 5.0}

@@ -79,9 +79,9 @@ def write_png(rgb, path):
     bpy.data.images.remove(img)
 
 
-def toktx(png, ktx2):
+def toktx(png, ktx2, rdo_l=1.0):
     exe = shutil.which("toktx", path=C.KTX_BIN or None) or "toktx"
-    cmd = [exe, "--t2", "--encode", "uastc", "--uastc_quality", "2", "--uastc_rdo_l", "1.0", "--zcmp", "19",
+    cmd = [exe, "--t2", "--encode", "uastc", "--uastc_quality", "2", "--uastc_rdo_l", str(rdo_l), "--zcmp", "19",
            "--assign_oetf", "linear", "--assign_primaries", "none", "--genmipmap", str(ktx2), str(png)]
     subprocess.run(cmd, check=True)
 
@@ -114,7 +114,8 @@ def main():
                 png = C.PNG / f"{atlas}_{kind}{suffix}.png"
                 write_png(encode(data, lm_max), png)
                 ktx2 = out_dir / f"{atlas}_{kind}{suffix}.ktx2"
-                toktx(png, ktx2)
+                # The _lo maps are phone-only; stronger RDO keeps the low-tier first load inside its budget.
+                toktx(png, ktx2, rdo_l=4.0 if suffix else 1.0)
                 stats[ktx2.name] = ktx2.stat().st_size
                 print("wrote", ktx2, ktx2.stat().st_size)
     C.save_meta({"lmMax": lm_max, "lightmap_bytes": stats})

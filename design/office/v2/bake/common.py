@@ -33,13 +33,14 @@ ZONES = {
     "contact": ("Lanyard_", "Badge", "PROP_clip", "STANDIN_clip"),
     "playground": ("PROP_ball", "STANDIN_ball", "Ball", "PROP_dj", "STANDIN_dj", "PROP_headphones",
                    "STANDIN_headphones", "HP_Stand", "PI_Easel", "PROP_pi", "STANDIN_pi", "Pi_", "PROP_dragonball",
-                   "STANDIN_dragonball", "DragonBall_", "PROP_die", "STANDIN_die", "PROP_boardgame", "Game_"),
+                   "STANDIN_dragonball", "DragonBall_", "PROP_die", "STANDIN_die", "PROP_boardgame", "Game_",
+                   "Cred_"),
 }
 
 # Mover node -> (zone, object names; a name ending in "/" takes that root's whole mesh hierarchy).
 MOVERS = {
     "DYN_badge": ("contact", ["Badge", "PROP_clip/", "STANDIN_clip/"]),
-    "DYN_lanyard": ("contact", ["Lanyard_Strap-1", "Lanyard_Strap1"]),
+    "DYN_lanyard": ("contact", ["Lanyard_Strap"]),
     "DYN_engcard_assessment": ("clients", ["EngCard_assessment", "EngCard_Tab"]),
     "DYN_engcard_fixed": ("clients", ["EngCard_fixed"]),
     "DYN_engcard_embedded": ("clients", ["EngCard_embedded"]),
@@ -61,11 +62,11 @@ DROP_PREFIXES = ("Outside_", "Ground")
 
 # Per-prop triangle budgets (RESEARCH.md section 5: <= 150k visible on phones). Unlisted meshes keep theirs.
 # Bonsai: multi-chunk scan welded before collapse (prepare.py); 30k keeps the leaves and pot smooth.
-# Clip: the silver clasp is 9,156 tris; 1,500 showed facets in the Contact close-up, 4,000 reads smooth.
+# Clip: modelled badge hardware; 2k is its ceiling.
 # The bonsai below 30k (14k, 20k) broke its trunk into shards.
 TRI_BUDGET = {
     "PROP_bonsai": 30000, "PROP_mouse": 2500, "PROP_keyboard": 6000, "PROP_headphones": 6000,
-    "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 4000, "PROP_ball": 3000, "PROP_pi": 4000,
+    "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 2000, "PROP_ball": 3000, "PROP_pi": 4000,
     "PROP_dragonball": 1500, "PROP_clock": 3000,
 }
 
@@ -106,8 +107,10 @@ UV0 = "UVMap"
 
 
 def atlas_for(group, material):
+    if material.startswith(FURNITURE_MATS):
+        return "furniture"
     if group == "room":
-        return "furniture" if material.startswith(FURNITURE_MATS) else "room"
+        return "room"
     return "wall" if group in ("showcase", "clients", "contact") else "props"
 
 

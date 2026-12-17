@@ -21,7 +21,11 @@ import layout as L  # noqa: E402
 
 KB = 1024
 WALL_ITEMS = [f"HIT_showcase_{f['id']}" for f in L.FRAMES] + ["HIT_clock"]
-SHELF_ITEMS = ["HIT_dj", "HIT_betrayal"]
+SHELF_ITEMS = ["HIT_dj", "HIT_betrayal", "HIT_headphones", "HIT_playground_shelf"]
+# Credenza volume in three.js axes: x along the shelf, y up, z out of the window wall (Blender -Y).
+CRED = L.CREDENZA
+CRED_BOX = ((CRED["x0"], 0.0, -CRED["y1"]), (CRED["x1"], CRED["h"], -CRED["y0"]))
+GAME_MATS = ["TsuroBox", "ExitCabinBox", "ExitPharaohBox", "ExitGateBox"]
 
 
 def glb_json(path):
@@ -154,15 +158,31 @@ def main():
     if "S_showcase_CalendarPage" in statics:
         errors.append("S_showcase_CalendarPage: still baked; the sheet is a mover now")
 
-    # Lanyard strap label texture + UV0.
+    # Lanyard strap label texture + UV0; one 21 mm strip from the hook (1.80) to the clip (1.43).
     lanyard = by_name.get("DYN_lanyard")
     if lanyard:
         prims = gl["meshes"][lanyard["mesh"]]["primitives"]
         texs = [tex_image_name(gl, gl["materials"][pr["material"]]) for pr in prims]
         if "art_Strap" not in texs:
             errors.append(f"DYN_lanyard: no art_Strap map (found {texs})")
+        if len(prims) != 1:
+            errors.append(f"DYN_lanyard: expected one strip primitive, found {len(prims)}")
         if any("TEXCOORD_0" not in pr["attributes"] for pr in prims):
             errors.append("DYN_lanyard: missing UV0")
+        if prims:
+            pos = gl["accessors"][prims[0]["attributes"]["POSITION"]]
+            sc = lanyard.get("scale", [1, 1, 1])
+            # KHR_mesh_quantization: normalized SHORT positions scaled by the node scale.
+            size = [(pos["max"][i] - pos["min"][i]) / 32767.0 * sc[i] for i in range(3)]
+            if not close(size, (0.0016, 0.37, 0.021), 0.002):
+                errors.append(f"DYN_lanyard: unexpected single-strip size {size}")
+            if not close(lanyard.get("translation", [0, 0, 0]), (0.032, 1.615, -2.595), 0.002):
+                errors.append(f"DYN_lanyard: unexpected origin {lanyard.get('translation')}")
+    badge = by_name.get("DYN_badge")
+    if badge:
+        anchor = badge.get("extras", {}).get("strapAnchor")
+        if not (isinstance(anchor, list) and len(anchor) == 3 and close(anchor, (0.00195, 0.0795, 0.0), 0.001)):
+            errors.append(f"DYN_badge: strapAnchor extra is {anchor!r}")
 
     # Hit markers: empties with hit + size extras under their zone.
     for name in WALL_ITEMS + SHELF_ITEMS:
@@ -197,12 +217,60 @@ def main():
             errors.append(f"HIT_dj: unexpected size {size}")
         if name == "HIT_betrayal" and not close(size, (0.304, 0.304, 0.076), 0.002):
             errors.append(f"HIT_betrayal: unexpected size {size}")
+        if name == "HIT_headphones":
+            if not close(size, (0.1267, 0.1268, 0.2599), 0.003):
+                errors.append(f"HIT_headphones: unexpected size {size}")
+            if not close(pos, (1.48, 0.6299, -0.19), 0.003):
+                errors.append(f"HIT_headphones: unexpected position {pos}")
+        if name == "HIT_playground_shelf":
+            want = (CRED["x1"] - CRED["x0"], CRED["y1"] - CRED["y0"], CRED["h"])
+            if not close(size, want, 0.003):
+                errors.append(f"HIT_playground_shelf: unexpected size {size}")
+            want_pos = ((CRED["x0"] + CRED["x1"]) / 2, CRED["h"] / 2, -(CRED["y0"] + CRED["y1"]) / 2)
+            if not close(pos, want_pos, 0.003):
+                errors.append(f"HIT_playground_shelf: unexpected position {pos}")
         if name.startswith("HIT_showcase_"):
             frame = next(f for f in L.FRAMES if f["id"] == name[len("HIT_showcase_"):])
             if not close(size, (frame["w"], frame["h"], L.FRAME_DEPTH), 0.002):
                 errors.append(f"{name}: unexpected size {size}")
             if not close(pos, (0.019, frame["z"], -frame["y"]), 0.002):
                 errors.append(f"{name}: unexpected position {pos}")
+    # Whole Playground shelf is in ZONE_playground: the credenza body and every static inside its volume.
+    if "S_playground_CredenzaGrey" not in statics:
+        errors.append("S_playground_CredenzaGrey: credenza body is not in the playground zone")
+    for m in GAME_MATS:
+        if f"S_playground_{m}" not in statics:
+            errors.append(f"S_playground_{m}: new game box is not in the playground zone")
+    margin = 0.005
+    lo_c = [CRED_BOX[0][0] - margin, -margin, CRED_BOX[0][2] - margin]
+    hi_c = [CRED_BOX[1][0] + margin, 1.0, CRED_BOX[1][2] + margin]
+    in_shelf = 0
+    for n in nodes:
+        name = n.get("name", "")
+        if not name.startswith("S_") or "mesh" not in n:
+            continue
+        lo = [float("inf")] * 3
+        hi = [float("-inf")] * 3
+        t = n.get("translation", [0.0, 0.0, 0.0])
+        sc = n.get("scale", [1.0, 1.0, 1.0])
+        for pr in meshes[n["mesh"]]["primitives"]:
+            acc = gl["accessors"][pr["attributes"]["POSITION"]]
+            quant = acc.get("componentType") == 5122 and acc.get("normalized")
+            div = 32767.0 if quant else 1.0
+            for i in range(3):
+                a = acc["min"][i] / div * sc[i] + t[i]
+                b = acc["max"][i] / div * sc[i] + t[i]
+                lo[i] = min(lo[i], a)
+                hi[i] = max(hi[i], b)
+        # Footprint over the credenza, above the shelf: any static here is on or in the shelf.
+        on_shelf = all(lo[i] >= lo_c[i] and hi[i] <= hi_c[i] for i in (0, 2)) and lo[1] >= -0.002
+        group = name.split("_")[1]
+        if on_shelf:
+            in_shelf += 1
+            if group != "playground":
+                errors.append(f"{name}: static mesh on the credenza is in zone {group}, not playground")
+    if in_shelf < 8:
+        errors.append(f"only {in_shelf} static meshes found over the credenza; the shelf check is too weak")
     files = [glb, C.OUT / "poster-day.webp", C.OUT / "poster-night.webp"]
     for a in sorted(x for x in atlases if x):
         for kind in ("day", "night", "glow"):

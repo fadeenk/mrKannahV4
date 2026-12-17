@@ -28,7 +28,8 @@ ART_MAX_PX = 512
 SCREEN_MAX_PX = 1024
 # Other image-mapped materials (premade prop textures): small on screen, except the deck top and box art.
 TEX_MAX_PX = 256
-TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 512, "Material0": 512}
+TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 512, "Material0": 512,
+          "TsuroBox": 256, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitGateBox": 256}
 # Tiled albedo size: the floor fills close-ups; plaster is faint noise; the rest is small or far.
 TILE_PX = {"OakPlanks": 1024, "Slab": 256, "WallCore": 256, "WallSkin": 256}
 TILE_DEFAULT_PX = 512
@@ -38,7 +39,8 @@ TEXT_ART = ("Art_", "Pin_", "Eng_", "BinderCover_", "BinderSpine_", "CalendarPag
 # Text-art cap: the strap label is a long strip (128 x 2048) that fills the Contact close-up.
 ART_PX = {"Strap": 2048}
 EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor"}
-KEEP_PROPS = ("lm", "dynamic", "screen", "emitter", "clockHand", "calendar", "aspect", "hit", "size")
+KEEP_PROPS = ("lm", "dynamic", "screen", "emitter", "clockHand", "calendar", "aspect", "hit", "size",
+              "strapAnchor")
 
 
 # ---------------------------------------------------------------- colour helpers
@@ -314,7 +316,7 @@ def clean_scene():
 def hit_zone(name):
     if name.startswith(("HIT_showcase_", "HIT_clock")):
         return "showcase"
-    if name in ("HIT_dj", "HIT_betrayal"):
+    if name in ("HIT_dj", "HIT_betrayal", "HIT_headphones", "HIT_playground_shelf"):
         return "playground"
     return None
 

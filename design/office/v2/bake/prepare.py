@@ -218,6 +218,11 @@ def build_movers():
         ob["zone"] = zone
         if dyn == "DYN_screen":
             ob["screen"] = True
+        if dyn == "DYN_badge":
+            # Top-centre of the crimp where the strap meets the clip, in three.js node-local metres.
+            ly = L.LANYARD
+            ob["strapAnchor"] = [round(ly["x"] - c.x, 5), round(ly["clip_top"] - c.z, 5),
+                                 round(-(ly["y"] - c.y), 5)]
         used.update(src)
     clock_hands(used)
     calendar_page(used)
@@ -583,6 +588,17 @@ def add_hits():
     centre = root.matrix_world @ ((blo + bhi) / 2)
     rot = root.matrix_world.to_quaternion().to_matrix().to_4x4() @ up
     hit_empty("HIT_betrayal", centre, rot, (bhi.x - blo.x, bhi.y - blo.y, bhi.z - blo.z))
+    # Headphones on their stand: combined bounds of the imported headphones and the modelled stand.
+    hp = [c for c in bpy.data.objects["PROP_headphones"].children_recursive if c.type == "MESH" and not c.hide_render]
+    stand = bpy.data.objects.get("HP_Stand")
+    if stand is not None:
+        hp += [c for c in stand.children_recursive if c.type == "MESH" and not c.hide_render]
+    lo, hi = world_bounds(hp)
+    hit_empty("HIT_headphones", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
+    # The whole credenza volume (body and shelves).
+    creds = [o for o in bpy.data.objects if o.name.startswith("Cred_") and o.type == "MESH" and not o.hide_render]
+    lo, hi = world_bounds(creds)
+    hit_empty("HIT_playground_shelf", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
     for e in (o for o in bpy.data.objects if o.name.startswith("HIT_")):
         print("hit", e.name, tuple(round(c, 4) for c in e.matrix_world.translation),
               tuple(round(c, 4) for c in e["size"]))

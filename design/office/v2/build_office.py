@@ -410,17 +410,9 @@ def build_desk_items(M, coll):
 def build_lanyard(M, coll):
     ly = L.LANYARD
     cylinder("Lanyard_Hook", 0.008, 0.03, (0.015, ly["y"], ly["hook_z"]), M["steel"], coll, axis="X", verts=20)
-    top = Vector((0.03, ly["y"], ly["hook_z"]))
-    clip_z = ly["badge_z"] + 0.105
-    for side in (-1, 1):
-        top = Vector((0.03 + side * 0.002, ly["y"] + side * 0.012, ly["hook_z"]))
-        end = Vector((0.03 + side * 0.002, ly["y"] + side * 0.004, ly["badge_z"] + 0.108))
-        mid = (top + end) / 2
-        ln = (end - top).length
-        s = box(f"Lanyard_Strap{side}", -0.0012, 0.0012, -0.0105, 0.0105, -ln / 2, ln / 2, M["strap"], coll, bevel=0.0,
-                uv=("y", "z"))
-        s.location = mid
-        s.rotation_euler = (math.atan2(end.y - top.y, top.z - end.z), 0, 0)
+    # One 21 mm strip from the wall hook down into the clip's crimp; UV0 u across, v hook to badge.
+    box("Lanyard_Strap", ly["x"] - 0.0008, ly["x"] + 0.0008, ly["y"] - 0.0105, ly["y"] + 0.0105,
+        ly["strap_bottom"], ly["hook_z"], M["strap"], coll, bevel=0.0, uv=("y", "z"))
     badge_m = printed("BadgeFront", TEX / "badge_front.png", rough=0.3, coat=0.25)
     bz = ly["badge_z"]
     box("Badge", 0.026, 0.030, ly["y"] - 0.043, ly["y"] + 0.043, bz - 0.065, bz + 0.065, badge_m, coll, bevel=0.002, uv=("y", "z"))

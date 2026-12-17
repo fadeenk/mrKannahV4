@@ -34,7 +34,6 @@ PREMADE = {
     "bonsai_scan": dict(glob="sketchfab/bonsai_scan/*.glb", axis="z", size=0.42, rot=0),
     "dragonball": dict(glob="sketchfab/dragonball/*.glb", axis="z", size=0.115, rot=0),
     "die": dict(glob="sketchfab/die/*.glb", axis="z", size=0.022, rot=0),
-    "clip": dict(glob="sketchfab/clip/*.glb", axis="z", size=0.065, rot=90, drop=["Object_4", "Object_6", "Object_8"]),
     "ball": dict(glob="sketchfab/ball/*.glb", axis="z", size=0.22, rot=0),
 }
 
@@ -106,7 +105,6 @@ def build(M, coll, L, B):
         "dragonball": ((L.DRAGONBALL["x"], L.DRAGONBALL["y"], ch), 0, dragonball_standin),
         "die": ((L.DIE["x"], L.DIE["y"], lower), 20, die_standin),
         "ball": ((L.BALL["x"], L.BALL["y"], 0.0), 0, None),
-        "clip": ((0.032, L.LANYARD["y"], L.LANYARD["badge_z"] + 0.05), 0, None),
     }
     for prop, (loc, rot, standin) in place.items():
         path = find(prop)
@@ -114,7 +112,10 @@ def build(M, coll, L, B):
             postfix(B, M, prop, import_fit(path, prop, coll, loc, rot))
         elif standin:
             standin(B, M, coll, Vector(loc), prop)
+    badge_clip(B, M, coll, L)
     boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)))
+    tsuro_box(B, M, coll, Vector((L.TSORU["x"], L.TSORU["y"], lower)), L.TSORU["rot"])
+    exit_stack(B, M, coll, Vector((L.EXIT_STACK["x"], L.EXIT_STACK["y"], lower)), L.EXIT_STACK["rot"])
     clock(B, M, coll, L)
     if not find("ball"):
         ball_standin(B, M, coll, Vector((L.BALL["x"], L.BALL["y"], L.BALL["r"])), "ball", L.BALL["r"])
@@ -373,6 +374,153 @@ def boardgame(B, M, coll, loc):
         t = _child(B.box(f"Game_Tile{i}", -0.045, 0.045, -0.045, 0.045, 0.0, 0.004, tile, coll, bevel=0.001), root)
         t.location = (x + 0.15, y + 0.15, i * 0.0042)
         t.rotation_euler = (0, 0, math.radians(r))
+
+
+# ---------------------------------------------------------------- modelled: badge clip, shelf board games
+
+def _wire_tube(name, pts, r, mat, coll, sides=10):
+    """Round steel wire swept along a YZ-plane polyline (x constant per point)."""
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    rings = []
+    n = len(pts)
+    for i, p in enumerate(pts):
+        if i == 0:
+            t = pts[1] - pts[0]
+        elif i == n - 1:
+            t = pts[-1] - pts[-2]
+        else:
+            t = pts[i + 1] - pts[i - 1]
+        t.normalize()
+        nx = Vector((1, 0, 0))
+        nn = nx.cross(t)
+        if nn.length < 1e-6:
+            nn = Vector((0, 1, 0))
+        nn.normalize()
+        ring = []
+        for k in range(sides):
+            a = 2 * math.pi * k / sides
+            ring.append(bm.verts.new(p + nx * (r * math.cos(a)) + nn * (r * math.sin(a))))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for k in range(sides):
+            bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new(name, me)
+    me.materials.append(mat)
+    coll.objects.link(o)
+    return o
+
+
+def badge_clip(B, M, coll, L):
+    """Badge hardware modelled from scratch: flat steel crimp closing the strap, and a low-profile
+    swivel J-hook whose bottom passes through the badge slot. Root PROP_clip joins DYN_badge."""
+    ly = L.LANYARD
+    xc, y0, top = ly["x"], ly["y"], ly["clip_top"]
+    steel = M["steel"]
+    root = bpy.data.objects.new("PROP_clip", None)
+    coll.objects.link(root)
+    tag(root, "clip", False)
+    # Flat crimp sleeve around the strap end (24.5 mm wide, 14 mm tall, 4 mm thick).
+    _child(B.box("Clip_Crimp", xc - 0.0020, xc + 0.0020, y0 - 0.01225, y0 + 0.01225, top - 0.014, top,
+                 steel, coll, bevel=0.0012), root)
+    _child(B.box("Clip_CrimpBand", xc - 0.0021, xc + 0.0021, y0 - 0.01235, y0 + 0.01235, top - 0.0080, top - 0.0064,
+                 steel, coll, bevel=0.0004), root)
+    # Bail under the crimp carrying the hook stem.
+    bail_top = top - 0.0125
+    _child(B.box("Clip_Bail", xc - 0.0014, xc + 0.0014, y0 - 0.0042, y0 + 0.0042, bail_top - 0.009, bail_top + 0.001,
+                 steel, coll, bevel=0.0009), root)
+    # J-hook: stem then a 315-degree clasp ring (bottom sits in the badge slot), plus a thin gate wire.
+    zc, rad, wire = 1.4001, 0.0052, 0.0016
+    pts = [Vector((xc, y0, bail_top + 0.002)), Vector((xc, y0, zc + rad))]
+    a0, a1, steps = math.pi / 2, 2 * math.pi + math.radians(45), 22
+    for i in range(1, steps + 1):
+        a = a0 + (a1 - a0) * i / steps
+        pts.append(Vector((xc, y0 + rad * math.cos(a), zc + rad * math.sin(a))))
+    _child(_wire_tube("Clip_Hook", pts, wire, steel, coll, sides=10), root)
+    gate = [Vector((xc, y0 + rad * math.cos(math.radians(47)), zc + rad * math.sin(math.radians(47)) + 0.0004)),
+            Vector((xc, y0 + 0.0010, zc + rad + 0.0040))]
+    _child(_wire_tube("Clip_Gate", gate, 0.00085, steel, coll, sides=6), root)
+
+
+# Normalised top-left pixel rects matching make_textures.py's box atlases.
+TSORU_UV = {"lid": (0.0, 0.0, 384 / 512, 384 / 512), "side": (0.0, 400 / 512, 1.0, 1.0)}
+EXIT_UV = {"lid": (0.0, 0.0, 256 / 512, 354 / 512), "side": (0.0, 370 / 512, 1.0, 1.0)}
+
+
+def game_box(B, coll, name, mat, hx, hy, h, rects, loc, rot_deg=0.0, bevel=0.002):
+    """Box with its top face mapped to the lid art and its four sides to the side band of one atlas.
+
+    `rects` are normalised top-left pixel rects {lid, side}; the lid reads upright from +Y.
+    """
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.0)
+    for v in bm.verts:
+        v.co.x *= hx
+        v.co.y *= hy
+        v.co.z = (v.co.z * 0.5 + 0.5) * h
+    bm.normal_update()
+    layer = bm.loops.layers.uv.new("UVMap")
+    rect = {k: (r[0], 1.0 - r[3], r[2], 1.0 - r[1]) for k, r in rects.items()}  # v bottom..top
+
+    def uv_map(loop, face, co):
+        n = face.normal
+        if n.z > 0.9:
+            s = (hx - co.x) / (2 * hx)
+            t = (hy - co.y) / (2 * hy)
+            r = rect["lid"]
+        elif n.z < -0.9:
+            s = (co.x + hx) / (2 * hx)
+            t = (co.y + hy) / (2 * hy)
+            r = rect["side"]
+        else:
+            t = co.z / h
+            if abs(n.y) >= abs(n.x):
+                s = (hx - co.x) / (2 * hx) if n.y > 0 else (co.x + hx) / (2 * hx)
+            else:
+                s = (co.y + hy) / (2 * hy) if n.x > 0 else (hy - co.y) / (2 * hy)
+            r = rect["side"]
+        return (r[0] + s * (r[2] - r[0]), r[1] + t * (r[3] - r[1]))
+
+    for f in bm.faces:
+        for lp in f.loops:
+            lp[layer].uv = uv_map(lp, f, lp.vert.co)
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new(name, me)
+    me.materials.append(mat)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.location = loc
+    obj.rotation_euler = (0, 0, math.radians(rot_deg))
+    B.finish(obj, min(bevel, hx * 0.4, hy * 0.4, h * 0.4), coll)
+    return obj
+
+
+EXIT_TITLES = [("ExitCabin", 0.002, -0.002, -2.0), ("ExitPharaoh", -0.002, 0.001, 1.5),
+               ("ExitGate", 0.001, 0.002, -1.0)]
+
+
+def tsuro_box(B, M, coll, loc, rot):
+    mat = B.printed("TsuroBox", B.TEX / "TsuroBox.png", rough=0.5)
+    game_box(B, coll, "Game_Tsuro", mat, 0.11, 0.11, 0.05, TSORU_UV, loc, rot)
+
+
+def exit_stack(B, M, coll, loc, rot):
+    # Three EXIT titles stacked on the shelf; the box is 18 x 13 cm, portrait cover 13 wide x 18 deep.
+    hx, hy, h = 0.065, 0.09, 0.042
+    for i, (name, dx, dy, dr) in enumerate(EXIT_TITLES):
+        mat = B.printed(f"{name}Box", B.TEX / f"{name}Box.png", rough=0.5)
+        p = Vector((loc.x + dx, loc.y + dy, loc.z + i * h))
+        game_box(B, coll, f"Game_{name}", mat, hx, hy, h, EXIT_UV, p, rot + dr)
 
 
 # ---------------------------------------------------------------- modelled: display, headphone stand, Pi easel

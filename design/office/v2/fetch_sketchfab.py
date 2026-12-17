@@ -27,7 +27,6 @@ MODELS = {
     "bonsai_scan": "cad29bc99e85403690e7cee38df65d6a",  # Bonsai Tree Scan, evan4129
     "dragonball": "29e24631f7e84760ab87c55398f884a5",  # Four star Dragon Ball, biskui
     "die": "4091e2ef8de54644a5ab68a646d8d9ca",         # Dice, Geug
-    "clip": "82121983c41f4f30b20a518acd8f97b7",        # Metal Clasp, _ainara
     "ball": "88590cf1e42e44bfb85ce3b6b1959648",        # Soccer Ball, tinmanjuggernaut
 }
 

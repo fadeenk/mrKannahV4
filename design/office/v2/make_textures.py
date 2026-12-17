@@ -320,9 +320,96 @@ def betrayal(side=False):
     return img
 
 
+# ---- shelf board games: official box art, cropped into one 512 px atlas per box (lid + side band)
+TSURO_SRC = HERE / "assets" / "tsuro" / "box_front.jpg"
+TSURO_URL = "https://calliopegames.com/wp-content/uploads/2016/09/Tsuro-cover.jpg"
+# NAME: (cache file under assets/, source image URL)
+EXIT_SOURCES = {
+    "ExitCabin": ("exit/cabin.jpg",
+                  "https://thamesandkosmos.com/cdn/shop/products/Web_0002_692681_exitac_3dbox.jpg?v=1679950213"),
+    "ExitPharaoh": ("exit/pharaoh.jpg",
+                    "https://store.thamesandkosmos.com/cdn/shop/products/Web__0000_Exit-pt-3d-box.jpg?v=1679951039"),
+    "ExitGate": ("exit/gate.jpg",
+                 "https://thamesandkosmos.co.uk/wp-content/uploads/2021/02/EXIT_Gate_3DBox.jpg"),
+}
+# Front face of the 1000 px 3D box shot: UL, LL, LR, UR.
+EXIT_QUAD = (146, 45, 157, 952, 794, 997, 806, 55)
+
+
+def fetch(url, path):
+    if not path.exists():
+        import urllib.request
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        path.write_bytes(urllib.request.urlopen(req, timeout=120).read())
+    return path
+
+
+def _bright_crop(img, box, threshold=80, pad=6):
+    """Tight crop around bright lettering inside box (left, top, right, bottom) of img."""
+    import numpy as np
+
+    a = np.asarray(img.crop(box)).astype(int)
+    mask = a.min(axis=2) > threshold
+    ys, xs = mask.nonzero()
+    if len(xs) == 0:
+        return img.crop(box)
+    x0, y0, x1, y1 = box
+    return img.crop((max(x0, x0 + xs.min() - pad), max(y0, y0 + ys.min() - pad),
+                     min(x1, x0 + xs.max() + 1 + pad), min(y1, y0 + ys.max() + 1 + pad)))
+
+
+def _fit(img, max_w, max_h):
+    s = min(max_w / img.width, max_h / img.height)
+    return img.resize((max(1, round(img.width * s)), max(1, round(img.height * s))), Image.LANCZOS)
+
+
+def tsuro_atlas():
+    cover = Image.open(fetch(TSURO_URL, TSURO_SRC)).convert("RGB")
+    tex = Image.new("RGB", (512, 512), (64, 18, 18))
+    tex.paste(cover.resize((384, 384), Image.LANCZOS), (0, 0))
+    # Side band: the script title and subtitle on the cover's dark red margin.
+    bg = cover.getpixel((6, 6))
+    band = Image.new("RGB", (512, 112), bg)
+    title = _fit(cover.crop((50, 148, 338, 318)), 190, 86)
+    sub = _fit(cover.crop((105, 635, 500, 706)), 230, 30)
+    band.paste(title, (36, (112 - title.height) // 2))
+    band.paste(sub, (270, 66))
+    tex.paste(band, (0, 400))
+    return tex
+
+
+def _exit_lid(name):
+    rel, url = EXIT_SOURCES[name]
+    im = Image.open(fetch(url, HERE / "assets" / rel)).convert("RGB")
+    return im.transform((720, 1000), Image.Transform.QUAD, EXIT_QUAD, resample=Image.Resampling.BICUBIC)
+
+
+def exit_atlas(name):
+    lid = _exit_lid(name)
+    import numpy as np
+
+    a = np.asarray(lid).astype(int)
+    bg = tuple(int(v) for v in np.median(a[120:760, 690:715].reshape(-1, 3), axis=0))
+    tex = Image.new("RGB", (512, 512), bg)
+    tex.paste(lid.resize((256, 354), Image.LANCZOS), (0, 0))
+    band = Image.new("RGB", (512, 142), bg)
+    logo = _fit(lid.crop((30, 42, 372, 236)), 200, 104)
+    title = _fit(_bright_crop(lid, (28, 238, 660, 332), threshold=90, pad=4), 280, 46)
+    band.paste(logo, (14, (142 - logo.height) // 2))
+    band.paste(title, (226, (142 - title.height) // 2))
+    tex.paste(band, (0, 370))
+    return tex
+
+
 def main():
     save(betrayal(), "betrayal_lid.png")
     save(betrayal(True), "betrayal_side.png")
+    # 256 px atlases: the UV rects in props.py are normalised, and the boxes sit mid-distance on the shelf.
+    save(tsuro_atlas().resize((256, 256), Image.LANCZOS), "TsuroBox.png")
+    for name in EXIT_SOURCES:
+        save(exit_atlas(name).resize((256, 256), Image.LANCZOS), f"{name}Box.png")
     # frames: mat sizes in metres (outer frame minus 2 x 0.025 profile); see build_office.FRAMES
     from layout import FRAMES
     for f in FRAMES:

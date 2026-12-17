@@ -27,7 +27,6 @@ CC BY needs the credit line in the last column on the published site. The `/offi
 | Bonsai (spare) | [Bonsai Tree Scan](https://sketchfab.com/3d-models/bonsai-tree-scan-cad29bc99e85403690e7cee38df65d6a) | sixonetwo | CC BY 4.0 | 32,326 | no. It is a lighter fallback for phase B. | "Bonsai Tree Scan" by sixonetwo (https://sketchfab.com/3d-models/bonsai-tree-scan-cad29bc99e85403690e7cee38df65d6a), licensed under CC BY 4.0 |
 | Dragon Ball | [Four star Dragon Ball](https://sketchfab.com/3d-models/four-star-dragon-ball-29e24631f7e84760ab87c55398f884a5) | biskui | CC BY 4.0 | 4,048 | sphere only. The amber glass, the four stars and the stand are made in `props.py`. | "Four star Dragon Ball" by biskui (https://sketchfab.com/3d-models/four-star-dragon-ball-29e24631f7e84760ab87c55398f884a5), licensed under CC BY 4.0 |
 | Die | [Dice](https://sketchfab.com/3d-models/dice-4091e2ef8de54644a5ab68a646d8d9ca) | Geug | CC BY 4.0 | 10,640 | yes, white body with black pips | "Dice" by Geug (https://sketchfab.com/3d-models/dice-4091e2ef8de54644a5ab68a646d8d9ca), licensed under CC BY 4.0 |
-| Lanyard clip | [Metal Clasp](https://sketchfab.com/3d-models/metal-clasp-82121983c41f4f30b20a518acd8f97b7) | _ainara | CC BY 4.0 | 18,312 | yes, silver copy only, decimated from 9,156 to its 4,000-triangle bake budget | "Metal Clasp" by _ainara (https://sketchfab.com/3d-models/metal-clasp-82121983c41f4f30b20a518acd8f97b7), licensed under CC BY 4.0 |
 | Soccer ball | [Soccer Ball](https://sketchfab.com/3d-models/soccer-ball-88590cf1e42e44bfb85ce3b6b1959648) | tinmanjuggernaut | CC BY 4.0 | 8,960 | yes | "Soccer Ball" by tinmanjuggernaut (https://sketchfab.com/3d-models/soccer-ball-88590cf1e42e44bfb85ce3b6b1959648), licensed under CC BY 4.0 |
 
 The Sketchfab API reports every model above as "CC Attribution" (slug `by`).
@@ -57,19 +56,36 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - `make_textures.py` downloads it to `assets/betrayal/box_front.jpg` (gitignored), crops the front face to `textures/betrayal_lid.png`, and crops the title onto a dark band for `textures/betrayal_side.png`.
 - The `/office-next/credits` page names it as third-party trademark art.
 
+- Tsuro: The Game of the Path box art. It is a trademark and copyright of Calliope Games. It has no Creative Commons licence. Fadee decided to keep it.
+- Publisher: Calliope Games. Date: 2026-12-17.
+- Source page: https://calliopegames.com/shop/tsuro-the-game-of-the-path
+- Image: https://calliopegames.com/wp-content/uploads/2016/09/Tsuro-cover.jpg (750 x 750 px, flat box front).
+- Note: "The Path of the Dragon" is not a separate Calliope Games product and is not Tsuro's subtitle (Tsuro's subtitle is "The Game of the Path"; BoardGameGeek lists no board game by that name). One Tsuro box is added, not two.
+- `make_textures.py` downloads it to `assets/tsuro/box_front.jpg` (gitignored) and crops the lid art and a side band into `textures/TsuroBox.png`.
+
+- EXIT: The Game box art, three titles: The Abandoned Cabin, The Pharaoh's Tomb and The Gate Between Worlds. They are trademarks and copyrights of Franckh-Kosmos Verlags-GmbH & Co. KG (KOSMOS) and Thames & Kosmos. They have no Creative Commons licence. Fadee decided to keep them.
+- Publisher: KOSMOS / Thames & Kosmos. Date: 2026-12-17.
+- The Abandoned Cabin: page https://thamesandkosmos.com/products/exit-abandoned-cabin ; image https://thamesandkosmos.com/cdn/shop/products/Web_0002_692681_exitac_3dbox.jpg?v=1679950213 (1000 x 1000 px 3D box shot, front face cropped).
+- The Pharaoh's Tomb: page https://thamesandkosmos.com/products/exit-pharaohs-tomb ; image https://store.thamesandkosmos.com/cdn/shop/products/Web__0000_Exit-pt-3d-box.jpg?v=1679951039 (1000 x 1000 px 3D box shot, front face cropped).
+- The Gate Between Worlds: page https://thamesandkosmos.co.uk/product/exit-gate-between-worlds ; image https://thamesandkosmos.co.uk/wp-content/uploads/2021/02/EXIT_Gate_3DBox.jpg (1000 x 1000 px 3D box shot, front face cropped).
+- `make_textures.py` downloads them to `assets/exit/` (gitignored), warps the front face upright and packs the lid and a logo/title side band into `textures/ExitCabinBox.png`, `textures/ExitPharaohBox.png` and `textures/ExitGateBox.png`.
+- Box size: the publisher lists the EXIT boxes at 18 x 13 x 4 cm, and the cover art is portrait (13 wide x 18 tall); the modelled boxes are 18 x 13 x 4.2 cm, not 18 x 18 x 5 cm.
+
 ## Made in this repo
 
 These are modelled or drawn by the scripts here, not premade:
 
 - Room, window, desk, credenza, frames, pinboard, calendar, LED bar, binders, card stand, lanyard strap and badge: `build_office.py`.
-- Printed art (frames, badge, calendar, clock face, binders, screens): `make_textures.py`. The frames, badge and screens use the site's own images. The board-game box uses the third-party art above.
-- Studio Display style monitor, headphone arc stand, acrylic Pi easel, Dragon Ball stars and stand: `props.py`.
+- Printed art (frames, badge, calendar, clock face, binders, screens): `make_textures.py`. The frames, badge and screens use the site's own images. The board-game box atlases use the third-party art above.
+- Studio Display style monitor, headphone arc stand, acrylic Pi easel, Dragon Ball stars and stand, the badge clip (steel crimp and low-profile J-hook), and the board-game box meshes: `props.py`.
 
 ## Props with no good premade match
 
 | Prop | What is used now | Best candidates seen |
 | --- | --- | --- |
-| Betrayal at House on the Hill box | A modelled box. The lid and side textures come from the publisher's box photo (see "Third-party art" below). | No CC BY or CC0 model of the box was found. Fadee decided to keep the mark and use the publisher's image. |
+| Betrayal at House on the Hill box | A modelled box. The lid and side textures come from the publisher's box photo (see "Third-party art" above). | No CC BY or CC0 model of the box was found. Fadee decided to keep the mark and use the publisher's image. |
+| Tsuro and EXIT boxes | Modelled boxes. One 512 px atlas per box carries the lid art and a side band from the publisher's box image (see "Third-party art"). | No CC BY or CC0 box models were looked for; the modelled boxes match the shelf. |
+| Lanyard clip | A modelled steel crimp sleeve and clasp J-hook, under 2,000 triangles, matching the 21 mm strap and the 86 x 130 mm badge slot. Replaces the Sketchfab swivel snap hook, which was out of scale with the badge. | No CC BY or CC0 conference-lanyard crimp and J-hook was found; the Sketchfab clasp is no longer used. |
 | Dragon Ball stars and stand | The Sketchfab sphere has flat material. The amber glass, stars and black stand are modelled. | The modelled version is close to the concept. |
 | Acrylic Raspberry Pi stand | A modelled clear easel: base plate, front lip and a back plate tilted 18°. The Pi stands upright against it. | None found. The modelled easel matches the concept. |
 | Silver headphone stand | A modelled brushed-aluminium arc stand: round foot, flat post and a curved saddle. The asset's own stand is removed. | None needed. The modelled stand matches the concept. |
