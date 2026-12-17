@@ -44,7 +44,6 @@ export const CC_BY_CREDITS: OfficeCredit[] = [
   sketchfab("Bonsai Tree Scan", "sixonetwo", "bonsai-tree-scan-cad29bc99e85403690e7cee38df65d6a", false),
   sketchfab("Four star Dragon Ball", "biskui", "four-star-dragon-ball-29e24631f7e84760ab87c55398f884a5"),
   sketchfab("Dice", "Geug", "dice-4091e2ef8de54644a5ab68a646d8d9ca"),
-  sketchfab("Metal Clasp", "_ainara", "metal-clasp-82121983c41f4f30b20a518acd8f97b7"),
   sketchfab("Soccer Ball", "tinmanjuggernaut", "soccer-ball-88590cf1e42e44bfb85ce3b6b1959648"),
 ];
 
