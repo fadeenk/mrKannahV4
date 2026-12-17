@@ -417,7 +417,8 @@ def build_lanyard(M, coll):
         end = Vector((0.03 + side * 0.002, ly["y"] + side * 0.004, ly["badge_z"] + 0.108))
         mid = (top + end) / 2
         ln = (end - top).length
-        s = box(f"Lanyard_Strap{side}", -0.0012, 0.0012, -0.0105, 0.0105, -ln / 2, ln / 2, M["strap"], coll, bevel=0.0)
+        s = box(f"Lanyard_Strap{side}", -0.0012, 0.0012, -0.0105, 0.0105, -ln / 2, ln / 2, M["strap"], coll, bevel=0.0,
+                uv=("y", "z"))
         s.location = mid
         s.rotation_euler = (math.atan2(end.y - top.y, top.z - end.z), 0, 0)
     badge_m = printed("BadgeFront", TEX / "badge_front.png", rough=0.3, coat=0.25)

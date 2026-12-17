@@ -60,11 +60,30 @@ DROP_COLLECTIONS = ("Cameras", "Ground", "RIG_Day", "RIG_Night")
 DROP_PREFIXES = ("Outside_", "Ground")
 
 # Per-prop triangle budgets (RESEARCH.md section 5: <= 150k visible on phones). Unlisted meshes keep theirs.
+# Bonsai: multi-chunk scan welded before collapse (prepare.py); 30k keeps the leaves and pot smooth.
+# Clip: the silver clasp is 9,156 tris; decimating it to 1,500 showed facets in the Contact close-up.
 TRI_BUDGET = {
-    "PROP_bonsai": 8000, "PROP_mouse": 2500, "PROP_keyboard": 6000, "PROP_headphones": 6000,
-    "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 1500, "PROP_ball": 3000, "PROP_pi": 4000,
+    "PROP_bonsai": 30000, "PROP_mouse": 2500, "PROP_keyboard": 6000, "PROP_headphones": 6000,
+    "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 10000, "PROP_ball": 3000, "PROP_pi": 4000,
     "PROP_dragonball": 1500, "PROP_clock": 3000,
 }
+
+# Wall-clock hands: movers with a shared origin at the clock centre, local +Z = the face normal into
+# the room and local +Y = 12 o'clock (the hand geometry is turned to point there). The runtime sets
+# rotation.z = -angle, in radians clockwise.
+CLOCK_HANDS = {
+    "DYN_clock_hour": ("hour", "wall_clock_hours_hand"),
+    "DYN_clock_minute": ("minute", "wall_clock_minute_hand"),
+    "DYN_clock_second": ("second", "wall_clock_second_hand"),
+}
+CLOCK_ZONE = "showcase"
+# The calendar sheet below the static cord and peg: one quad, v-up UV0, aspect = width / height.
+CALENDAR_PAGE = "DYN_calendar_page"
+
+# Zone empty each mover hangs under.
+MOVER_ZONE = {name: zone for name, (zone, _) in MOVERS.items()}
+MOVER_ZONE.update({name: CLOCK_ZONE for name in CLOCK_HANDS})
+MOVER_ZONE[CALENDAR_PAGE] = CLOCK_ZONE
 
 # Lightmap atlases. density: target texels per metre before rounding the atlas to a power of two.
 # angle: smart-project angle limit; high values fold 2 mm bevel strips into their faces instead of
@@ -77,8 +96,8 @@ ATLASES = {
     "furniture": {"density": 260, "max": 1024, "angle": 80, "pad": 6},   # desk and credenza
     "wall": {"density": 420, "max": 512, "angle": 70, "pad": 3},         # frames, clock, calendar, pinboard, LED bar
     "props": {"density": 420, "max": 512, "angle": 66, "pad": 2},        # desk and shelf props
-    # the bonsai's leaf cards: too many islands for smart project, so Lightmap Pack gives each face a cell
-    "plant": {"density": 0, "max": 256, "min": 256, "angle": 0, "pad": 1, "method": "lightmap_pack"},
+    # the bonsai scan: smart-project charts keep trunk lighting smooth across faces; 512 px, AABB pack
+    "plant": {"density": 0, "max": 512, "min": 512, "angle": 89, "pad": 1, "shape": "AABB", "rotate": False},
 }
 FURNITURE_MATS = ("DeskGrey", "CredenzaGrey", "ForestInlay")
 LM_UV = "Lightmap"

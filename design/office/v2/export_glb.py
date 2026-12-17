@@ -28,15 +28,17 @@ ART_MAX_PX = 512
 SCREEN_MAX_PX = 1024
 # Other image-mapped materials (premade prop textures): small on screen, except the deck top and box art.
 TEX_MAX_PX = 256
-TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 512}
+TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 512, "Material0": 512}
 # Tiled albedo size: the floor fills close-ups; plaster is faint noise; the rest is small or far.
 TILE_PX = {"OakPlanks": 1024, "Slab": 256, "WallCore": 256, "WallSkin": 256}
 TILE_DEFAULT_PX = 512
 # Printed art with text (UASTC). Other image-mapped materials (prop textures, box art) use ETC1S.
 TEXT_ART = ("Art_", "Pin_", "Eng_", "BinderCover_", "BinderSpine_", "CalendarPage", "BadgeFront", "ScreenDay",
-            "ClockFace")
+            "ClockFace", "Strap")
+# Text-art cap: the strap label is a long strip (128 x 2048) that fills the Contact close-up.
+ART_PX = {"Strap": 2048}
 EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor"}
-KEEP_PROPS = ("lm", "dynamic", "screen", "emitter")
+KEEP_PROPS = ("lm", "dynamic", "screen", "emitter", "clockHand", "calendar", "aspect", "hit", "size")
 
 
 # ---------------------------------------------------------------- colour helpers
@@ -117,8 +119,16 @@ def art_image(img, mat_name):
     if key not in _IMAGES:
         reload(img)
         text = mat_name.startswith(TEXT_ART)
-        cap = SCREEN_MAX_PX if mat_name.startswith("ScreenDay") else (ART_MAX_PX if text else TEX_PX.get(C.safe(mat_name), TEX_MAX_PX))
+        if mat_name.startswith("ScreenDay"):
+            cap = SCREEN_MAX_PX
+        elif text:
+            cap = ART_PX.get(C.safe(mat_name), ART_MAX_PX)
+        else:
+            cap = TEX_PX.get(C.safe(mat_name), TEX_MAX_PX)
         px = resized_pixels(img, cap)
+        # DYN_calendar_page carries v-up UV0: pre-flip its baked map so flipY = false still reads upright.
+        if mat_name.startswith("CalendarPage"):
+            px = np.ascontiguousarray(px[::-1])
         alpha = bool((px[..., 3] < 0.999).any())
         prefix = "art_" if text else "tex_"
         _IMAGES[key] = new_image(prefix + C.safe(mat_name if text else img.name), px, alpha)
@@ -274,8 +284,9 @@ def convert_materials(objs):
 
 def clean_scene():
     keep = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("S_", "DYN_"))]
+    hits = [o for o in bpy.data.objects if o.type == "EMPTY" and o.name.startswith("HIT_")]
     for o in list(bpy.data.objects):
-        if o not in keep:
+        if o not in keep and o not in hits:
             bpy.data.objects.remove(o)
     for o in keep:
         o.hide_render = False
@@ -291,15 +302,28 @@ def clean_scene():
                 del o[k]
         for k in list(o.data.keys()):
             del o.data[k]
-    return keep
+    for o in hits:
+        o.hide_render = False
+        o.hide_set(False)
+        for k in list(o.keys()):
+            if k not in ("hit", "size"):
+                del o[k]
+    return keep, hits
 
 
-def zone_empties(objs):
-    movers = {name: zone for name, (zone, _) in C.MOVERS.items()}
+def hit_zone(name):
+    if name.startswith(("HIT_showcase_", "HIT_clock")):
+        return "showcase"
+    if name in ("HIT_dj", "HIT_betrayal"):
+        return "playground"
+    return None
+
+
+def zone_empties(objs, hits):
     roots = {}
     for o in objs:
         if o.name.startswith("DYN_"):
-            zone = movers.get(o.name)
+            zone = C.MOVER_ZONE.get(o.name)
         else:
             zone = o.name.split("_")[1]
             zone = zone if zone in C.ZONES else None
@@ -309,6 +333,13 @@ def zone_empties(objs):
             e = bpy.data.objects.new(f"ZONE_{zone}", None)
             bpy.context.scene.collection.objects.link(e)
             roots[zone] = e
+        mw = o.matrix_world.copy()
+        o.parent = roots[zone]
+        o.matrix_world = mw
+    for o in hits:
+        zone = hit_zone(o.name)
+        if zone is None or zone not in roots:
+            continue
         mw = o.matrix_world.copy()
         o.parent = roots[zone]
         o.matrix_world = mw
@@ -345,9 +376,9 @@ def compress(raw, out):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     meta = C.load_meta()
-    objs = clean_scene()
+    objs, hits = clean_scene()
     convert_materials(objs)
-    zone_empties(objs)
+    zone_empties(objs, hits)
     sc = bpy.context.scene
     for k in list(sc.keys()):
         del sc[k]

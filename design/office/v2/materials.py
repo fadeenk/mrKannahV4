@@ -48,7 +48,7 @@ def build_materials():
     M["pages"] = printed("PageEdges", TEX / "page_edges.png", rough=0.85)
     M["steel"] = simple("Steel", (0.8, 0.8, 0.82), rough=0.22, metal=1.0)
     M["pin"] = simple("PinHead", (0.05, 0.05, 0.05), rough=0.3)
-    M["strap"] = simple("Strap", FOREST, rough=0.75)
+    M["strap"] = printed("Strap", TEX / "strap.png", rough=0.75)
     led, nt, b = node_mat("LEDDiffuser")
     b.inputs["Base Color"].default_value = (0.75, 0.82, 0.80, 1)
     b.inputs["Roughness"].default_value = 0.3

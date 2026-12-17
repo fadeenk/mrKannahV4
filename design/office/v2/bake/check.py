@@ -6,6 +6,7 @@ which proves it decodes; the GLB's JSON chunk gives the contract checks.
 """
 
 import json
+import math
 import os
 import pathlib
 import struct
@@ -15,13 +16,42 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 
+sys.path.insert(0, str(C.V2))
+import layout as L  # noqa: E402
+
 KB = 1024
+WALL_ITEMS = [f"HIT_showcase_{f['id']}" for f in L.FRAMES] + ["HIT_clock"]
+SHELF_ITEMS = ["HIT_dj", "HIT_betrayal"]
 
 
 def glb_json(path):
     data = path.read_bytes()
     length = struct.unpack_from("<I", data, 12)[0]
     return json.loads(data[20:20 + length])
+
+
+def quat_rotate(q, v):
+    """Rotate v by the glTF [x, y, z, w] quaternion q."""
+    x, y, z, w = q
+    vx, vy, vz = v
+    tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
+    return (vx + w * tx + y * tz - z * ty, vy + w * ty + z * tx - x * tz, vz + w * tz + x * ty - y * tx)
+
+
+def close(a, b, tol=1e-3):
+    return all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+def tex_image_name(gl, mat):
+    pbr = mat.get("pbrMetallicRoughness", {})
+    ref = pbr.get("baseColorTexture")
+    if not ref:
+        return None
+    tex = gl["textures"][ref["index"]]
+    src = tex.get("source")
+    if src is None:
+        src = tex.get("extensions", {}).get("KHR_texture_basisu", {}).get("source")
+    return gl["images"][src].get("name") if src is not None else None
 
 
 def main():
@@ -57,15 +87,122 @@ def main():
                 errors.append(f"{name}: no dynamic extra")
         if "emitter" in ex:
             emitters[ex["emitter"]] = name
-    for want in [m for m in C.MOVERS]:
+    by_name = {n.get("name"): n for n in nodes}
+    parents = {}
+    for n in nodes:
+        for child in n.get("children", []):
+            parents[nodes[child].get("name")] = n.get("name")
+    for want in [*C.MOVERS, *C.CLOCK_HANDS, C.CALENDAR_PAGE]:
         if want not in [m for m, _ in movers]:
             errors.append(f"missing mover {want}")
+    for want, zone in C.MOVER_ZONE.items():
+        if want in by_name and parents.get(want) != f"ZONE_{zone}":
+            errors.append(f"{want}: parent {parents.get(want)} is not ZONE_{zone}")
     for e in ("led", "monitor"):
         if e not in emitters:
             errors.append(f"missing emitter {e}")
     screen = [n for n in nodes if n.get("name") == "DYN_screen"]
     if not screen or not screen[0].get("extras", {}).get("screen"):
         errors.append("DYN_screen has no screen extra")
+
+    # Clock hands: origin at the clock centre, local +Z = face normal into the room, +Y up.
+    hand_origin = None
+    for name, (which, _) in C.CLOCK_HANDS.items():
+        n = by_name.get(name)
+        if not n:
+            continue
+        ex = n.get("extras", {})
+        if ex.get("clockHand") != which:
+            errors.append(f"{name}: clockHand extra is {ex.get('clockHand')!r}")
+        if len(gl["meshes"][n["mesh"]]["primitives"]) != 1:
+            errors.append(f"{name}: expected one primitive")
+        pos = n.get("translation", [0, 0, 0])
+        hand_origin = hand_origin or pos
+        if not close(pos, hand_origin):
+            errors.append(f"{name}: origin differs from the other hands")
+        rot = n.get("rotation", [0, 0, 0, 1])
+        if not close(quat_rotate(rot, (0, 0, 1)), (1, 0, 0)):
+            errors.append(f"{name}: local +Z is not the wall normal (+X)")
+        if not close(quat_rotate(rot, (0, 1, 0)), (0, 1, 0)):
+            errors.append(f"{name}: local +Y is not up")
+    for gone in ("S_showcase_ClockHands", "S_showcase_ClockSecond"):
+        if gone in statics:
+            errors.append(f"{gone}: still baked; the hands are movers now")
+
+    # Calendar page: one flat quad, v-up UV0 0-1, aspect extra; sheet and hanger stay static.
+    cal = by_name.get(C.CALENDAR_PAGE)
+    if cal:
+        ex = cal.get("extras", {})
+        if not ex.get("calendar"):
+            errors.append("DYN_calendar_page has no calendar extra")
+        aspect = ex.get("aspect", 0)
+        if not isinstance(aspect, (int, float)) or abs(aspect - L.CALENDAR["w"] / L.CALENDAR["h"]) > 0.01:
+            errors.append(f"DYN_calendar_page: aspect extra is {aspect!r}")
+        prims = gl["meshes"][cal["mesh"]]["primitives"]
+        if len(prims) != 1:
+            errors.append("DYN_calendar_page: expected one primitive")
+        else:
+            pr = prims[0]
+            pos = gl["accessors"][pr["attributes"]["POSITION"]]
+            if pos["count"] != 4 or pr.get("indices") is None or gl["accessors"][pr["indices"]]["count"] != 6:
+                errors.append("DYN_calendar_page: not a single quad (4 vertices, 6 indices)")
+            if "TEXCOORD_0" not in pr["attributes"] or gl["accessors"][pr["attributes"]["TEXCOORD_0"]]["count"] != 4:
+                errors.append("DYN_calendar_page: no UV0")
+            tex = tex_image_name(gl, gl["materials"][pr["material"]])
+            if not (tex or "").startswith("art_CalendarPage"):
+                errors.append(f"DYN_calendar_page: material map is {tex!r}, expected art_CalendarPage")
+    if "S_showcase_CalendarPage" in statics:
+        errors.append("S_showcase_CalendarPage: still baked; the sheet is a mover now")
+
+    # Lanyard strap label texture + UV0.
+    lanyard = by_name.get("DYN_lanyard")
+    if lanyard:
+        prims = gl["meshes"][lanyard["mesh"]]["primitives"]
+        texs = [tex_image_name(gl, gl["materials"][pr["material"]]) for pr in prims]
+        if "art_Strap" not in texs:
+            errors.append(f"DYN_lanyard: no art_Strap map (found {texs})")
+        if any("TEXCOORD_0" not in pr["attributes"] for pr in prims):
+            errors.append("DYN_lanyard: missing UV0")
+
+    # Hit markers: empties with hit + size extras under their zone.
+    for name in WALL_ITEMS + SHELF_ITEMS:
+        n = by_name.get(name)
+        if not n:
+            errors.append(f"missing hit marker {name}")
+            continue
+        if "mesh" in n:
+            errors.append(f"{name}: hit marker must be an empty")
+        ex = n.get("extras", {})
+        if ex.get("hit") is not True:
+            errors.append(f"{name}: no hit extra")
+        size = ex.get("size")
+        if not (isinstance(size, list) and len(size) == 3 and all(isinstance(v, (int, float)) and v > 0 for v in size)):
+            errors.append(f"{name}: bad size extra {size!r}")
+            continue
+        rot = n.get("rotation", [0, 0, 0, 1])
+        pos = n.get("translation", [0, 0, 0])
+        want_parent = "ZONE_showcase" if name in WALL_ITEMS else "ZONE_playground"
+        if parents.get(name) != want_parent:
+            errors.append(f"{name}: parent {parents.get(name)} is not {want_parent}")
+        if name in WALL_ITEMS and not close(quat_rotate(rot, (0, 0, 1)), (1, 0, 0)):
+            errors.append(f"{name}: local +Z is not out of the wall (+X)")
+        if name in SHELF_ITEMS and not close(quat_rotate(rot, (0, 0, 1)), (0, 1, 0)):
+            errors.append(f"{name}: local +Z is not up (+Y)")
+        if name == "HIT_clock":
+            if hand_origin and not close(pos, hand_origin, 1e-3):
+                errors.append("HIT_clock does not share the clock hands' origin")
+            if not close(size, (0.4, 0.4, 0.0589), 0.002):
+                errors.append(f"HIT_clock: unexpected size {size}")
+        if name == "HIT_dj" and not close(size, (0.36, 0.2035, 0.0424), 0.005):
+            errors.append(f"HIT_dj: unexpected size {size}")
+        if name == "HIT_betrayal" and not close(size, (0.304, 0.304, 0.076), 0.002):
+            errors.append(f"HIT_betrayal: unexpected size {size}")
+        if name.startswith("HIT_showcase_"):
+            frame = next(f for f in L.FRAMES if f["id"] == name[len("HIT_showcase_"):])
+            if not close(size, (frame["w"], frame["h"], L.FRAME_DEPTH), 0.002):
+                errors.append(f"{name}: unexpected size {size}")
+            if not close(pos, (0.019, frame["z"], -frame["y"]), 0.002):
+                errors.append(f"{name}: unexpected position {pos}")
     files = [glb, C.OUT / "poster-day.webp", C.OUT / "poster-night.webp"]
     for a in sorted(x for x in atlases if x):
         for kind in ("day", "night", "glow"):

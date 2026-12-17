@@ -161,6 +161,37 @@ def clock_face(size=2048):
     return img
 
 
+STRAP_GREEN = (46, 133, 85)   # #2e8555
+
+
+def strap_label(width=2048, height=128, repeats=3):
+    """Lanyard strap print: white letter-spaced semibold 'MR. KANNAH' repeated along the strap, dot separated.
+
+    Drawn horizontally then turned 90 degrees clockwise, so the strip is 128 x 2048 with the first
+    repeat at the hook (top) end.
+    """
+    strip = Image.new("RGB", (width, height), STRAP_GREEN)
+    d = ImageDraw.Draw(strip)
+    f = font(SANS_SB, 80)
+    track = 9
+    label = "MR. KANNAH"
+    widths = [d.textlength(ch, font=f) for ch in label]
+    text_w = sum(widths) + track * (len(label) - 1)
+    box = d.textbbox((0, 0), "H", font=f)
+    y = (height - (box[3] - box[1])) / 2 - box[1]
+    cell = width / repeats
+    for i in range(repeats):
+        x = i * cell + (cell - text_w) / 2
+        for ch, w in zip(label, widths):
+            d.text((x, y), ch, font=f, fill=(255, 255, 255))
+            x += w + track
+    cy = height / 2
+    for i in range(1, repeats):
+        cx = i * cell
+        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=(255, 255, 255))
+    return strip.transpose(Image.Transpose.ROTATE_270)
+
+
 def badge_front(size=(860, 1300)):
     img = Image.new("RGB", size, (236, 238, 236))
     d = ImageDraw.Draw(img)
@@ -308,6 +339,7 @@ def main():
     save(page_edges(), "page_edges.png")
     save(calendar_page(), "calendar.png")
     save(clock_face(), "clock_face.png")
+    save(strap_label(), "strap.png")
     save(badge_front(), "badge_front.png")
     save(screen(False), "screen_day.png")
     save(screen(True), "screen_night.png")

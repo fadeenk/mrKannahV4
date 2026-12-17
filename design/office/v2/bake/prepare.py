@@ -24,6 +24,9 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 
+sys.path.insert(0, str(C.V2))
+import layout as L  # noqa: E402
+
 CULL_AREA = 0.0004         # faces smaller than this skip the occlusion test and only need to face a camera
 BACKFACE_TOL = -0.02       # cos of the angle past edge-on that still counts as facing
 
@@ -46,13 +49,20 @@ def tris(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 
-def applied_copy(o, name):
+def applied_copy(o, name, no_custom=False):
     """New object with o's evaluated mesh in world space (identity transform), materials kept."""
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
     me.transform(o.matrix_world)
     if o.matrix_world.determinant() < 0:
         me.flip_normals()
+    if no_custom:
+        # Collapse decimation splits the scan's custom normals per face; smooth normals share vertices.
+        attr = me.attributes.get("custom_normal")
+        if attr:
+            me.attributes.remove(attr)
+        for p in me.polygons:
+            p.use_smooth = True
     me.name = name
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
@@ -142,13 +152,31 @@ def add_monitor_backlight():
     return ob
 
 
+CLOCK_HAND_SOURCES = {src for _, src in C.CLOCK_HANDS.values()}
+
+
+def weld(ob):
+    """Merge coincident vertices so collapse decimation does not crack open seams between scan chunks."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def decimate_props():
-    for o in bpy.data.objects:
+    for o in list(bpy.data.objects):
         if o.name in C.TRI_BUDGET:
-            ms = [c for c in o.children_recursive if c.type == "MESH" and not c.hide_render]
+            ms = [c for c in o.children_recursive if c.type == "MESH" and not c.hide_render
+                  and c.name not in CLOCK_HAND_SOURCES]
             total = sum(tris(c) for c in ms)
             ratio = C.TRI_BUDGET[o.name] / max(1, total)
             if ratio < 1.0:
+                if len(ms) > 1:
+                    # Multi-chunk scans (the bonsai arrives as 8 65k-vertex pieces): join and weld first.
+                    ob = join(ms, ms[0].name)
+                    weld(ob)
+                    ms = [ob]
                 for c in ms:
                     d = c.modifiers.new("WebDecimate", "DECIMATE")
                     d.decimate_type = "COLLAPSE"
@@ -191,7 +219,87 @@ def build_movers():
         if dyn == "DYN_screen":
             ob["screen"] = True
         used.update(src)
+    clock_hands(used)
+    calendar_page(used)
     return used
+
+
+# Blender rotation that makes the glTF/three local frame face the room: local +Z -> world +X,
+# local +Y -> world +Y (up), local +X -> world -Z (the viewer's right).
+WALL_FRAME = Matrix.Rotation(math.pi / 2, 4, "Z")
+
+
+def clock_hands(used):
+    """Three DYN_clock_* movers sharing the clock centre as origin, each hand pointing to 12 o'clock."""
+    body = bpy.data.objects.get("wall_clock")
+    if body is None:
+        print("clock body missing")
+        return
+    dg = bpy.context.evaluated_depsgraph_get()
+    eo = body.evaluated_get(dg)
+    pts = [body.matrix_world @ v.co for v in eo.data.vertices]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    centre = (lo + hi) / 2
+    to_local = WALL_FRAME.to_3x3().transposed().to_4x4()
+    for dyn, (which, src_name) in C.CLOCK_HANDS.items():
+        src = bpy.data.objects.get(src_name)
+        if src is None:
+            print("clock hand missing:", src_name)
+            continue
+        ob = applied_copy(src, dyn)
+        used.add(src)
+        # Point the hand at 12: rotate its face-plane vertices about the face normal (+X) through the centre.
+        rel = [v.co - centre for v in ob.data.vertices]
+        rmax = max(math.hypot(p.y, p.z) for p in rel)
+        tips = [p for p in rel if math.hypot(p.y, p.z) >= rmax * 0.995]
+        theta = math.atan2(sum(p.y for p in tips), sum(p.z for p in tips))
+        align = Matrix.Rotation(theta, 4, "X")
+        local = to_local @ align @ Matrix.Translation(-centre)
+        ob.data.transform(local)
+        # glTF quantization re-centres each mesh on its bounds; a zero-area triangle balances the
+        # bounds about the clock centre so the exported node origin stays at the pivot.
+        pts = [(v.co.x, v.co.z, -v.co.y) for v in ob.data.vertices]
+        mx = max(abs(p[0]) for p in pts)
+        my = max(abs(p[1]) for p in pts)
+        mz = max(abs(p[2]) for p in pts)
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        a = bm.verts.new((-mx, mz, -my))
+        c = bm.verts.new((0.0, 0.0, 0.0))
+        b = bm.verts.new((mx, -mz, my))
+        bm.faces.new((a, c, b))
+        bm.to_mesh(ob.data)
+        bm.free()
+        ob.matrix_world = Matrix.Translation(centre) @ WALL_FRAME
+        ob["dynamic"] = True
+        ob["zone"] = C.CLOCK_ZONE
+        ob["clockHand"] = which
+        print(f"clock hand {which}: {src_name} -> {dyn} at {tuple(round(c, 4) for c in centre)} angle {math.degrees(theta):.1f} deg")
+
+
+def calendar_page(used):
+    """The calendar sheet as one flat quad centred at its middle, UV0 0-1 with u right and v up."""
+    c = L.CALENDAR
+    hw, hh = c["w"] / 2, c["h"] / 2
+    me = bpy.data.meshes.new(C.CALENDAR_PAGE)
+    me.from_pydata([(0.0, -hw, -hh), (0.0, hw, -hh), (0.0, hw, hh), (0.0, -hw, hh)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(name=C.UV0)
+    # Blender's v is flipped on export, so author v=1 at the bottom to get glTF v=0 there.
+    for co, v in zip([(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)], [0, 1, 2, 3]):
+        uv.data[v].uv = co
+    me.materials.append(bpy.data.materials.get("CalendarPage"))
+    me.update()
+    ob = bpy.data.objects.new(C.CALENDAR_PAGE, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = (0.014, c["y"], c["z"])
+    ob["dynamic"] = True
+    ob["zone"] = C.CLOCK_ZONE
+    ob["calendar"] = True
+    ob["aspect"] = c["w"] / c["h"]
+    cal = bpy.data.objects.get("Calendar")
+    if cal is not None:
+        used.add(cal)
 
 
 # ---------------------------------------------------------------- culling
@@ -219,7 +327,10 @@ def viewpoints():
 
 
 def cull(objs, views):
-    """Delete faces that face away from every viewpoint, and large faces hidden behind other statics."""
+    """Delete faces whose both sides face away from every viewpoint or are hidden behind other statics.
+
+    Every exported material is double-sided, so a surface visible from its back counts as seen.
+    """
     verts, polys, off = [], [], 0
     for o in objs:
         me = o.data
@@ -245,8 +356,8 @@ def cull(objs, views):
         nor = np.array([tuple(f.normal) for f in bm.faces]).reshape(n, 3)
         to_p = persp[None, :, :] - cen[:, None, :]
         to_p /= np.linalg.norm(to_p, axis=2, keepdims=True) + 1e-9
-        facing_p = np.einsum("fvk,fk->fv", to_p, nor) > BACKFACE_TOL
-        facing_o = nor @ ortho.T > BACKFACE_TOL
+        facing_p = np.abs(np.einsum("fvk,fk->fv", to_p, nor)) > BACKFACE_TOL
+        facing_o = np.abs(nor @ ortho.T) > BACKFACE_TOL
         kill = []
         for i, f in enumerate(bm.faces):
             if not facing_p[i].any() and not facing_o[i].any():
@@ -261,11 +372,14 @@ def cull(objs, views):
             dirs = [Vector(ortho[j]) for j in np.nonzero(facing_o[i])[0]]
             seen = False
             for s in samples:
-                org = s + nv * 0.002
-                rays = [((p - org).normalized(), (p - org).length) for p in cams] + [(d, 40.0) for d in dirs]
-                for d, dist in rays:
-                    if bvh.ray_cast(org, d, dist)[0] is None:
-                        seen = True
+                for side in (1.0, -1.0):
+                    org = s + nv * (0.002 * side)
+                    rays = [((p - org).normalized(), (p - org).length) for p in cams] + [(d, 40.0) for d in dirs]
+                    for d, dist in rays:
+                        if bvh.ray_cast(org, d, dist)[0] is None:
+                            seen = True
+                            break
+                    if seen:
                         break
                 if seen:
                     break
@@ -319,9 +433,10 @@ def build_statics(skip):
     for o in sources:
         root = top_root(o)
         group = C.zone_of(root.name) or C.zone_of(o.name) or "room"
-        for part in split_by_material(applied_copy(o, f"tmp_{o.name}")):
+        bonsai = root.name.startswith(("PROP_bonsai", "STANDIN_bonsai"))
+        for part in split_by_material(applied_copy(o, f"tmp_{o.name}", no_custom=bonsai)):
             part["group"] = group
-            if root.name.startswith(("PROP_bonsai", "STANDIN_bonsai")):
+            if bonsai:
                 part["atlas"] = "plant"
             elif root.name.startswith(("PROP_", "STANDIN_")):
                 part["atlas"] = "props"
@@ -390,14 +505,14 @@ def lightmap_uvs(statics):
         bpy.ops.mesh.select_all(action="SELECT")
         if cfg.get("method") == "lightmap_pack":
             bpy.ops.uv.lightmap_pack(PREF_CONTEXT="ALL_FACES", PREF_PACK_IN_ONE=True, PREF_NEW_UVLAYER=False,
-                                     PREF_BOX_DIV=12, PREF_MARGIN_DIV=0.2)
+                                     PREF_BOX_DIV=12, PREF_MARGIN_DIV=cfg.get("margin_div", 0.2))
         else:
             bpy.ops.uv.smart_project(angle_limit=math.radians(cfg["angle"]), island_margin=0.0, area_weight=0.0,
                                      correct_aspect=True, scale_to_bounds=False)
             bpy.ops.uv.select_all(action="SELECT")
             bpy.ops.uv.average_islands_scale()
-            bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=cfg["pad"] / res,
-                                    shape_method="CONCAVE")
+            bpy.ops.uv.pack_islands(rotate=cfg.get("rotate", True), margin_method="FRACTION", margin=cfg["pad"] / res,
+                                    shape_method=cfg.get("shape", "CONCAVE"))
         bpy.ops.object.mode_set(mode="OBJECT")
         cover = sum(uv_area(o) for o in objs)
         density = res * math.sqrt(cover / a) if a else 0
@@ -419,6 +534,60 @@ def uv_area(ob):
     return tot
 
 
+def world_bounds(objs):
+    dg = bpy.context.evaluated_depsgraph_get()
+    pts = []
+    for o in objs:
+        eo = o.evaluated_get(dg)
+        pts += [o.matrix_world @ v.co for v in eo.data.vertices]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return lo, hi
+
+
+def hit_empty(name, loc, rot, size):
+    e = bpy.data.objects.new(name, None)
+    e.empty_display_type = "CUBE"
+    bpy.context.scene.collection.objects.link(e)
+    e.matrix_world = Matrix.Translation(loc) @ rot
+    e["hit"] = True
+    e["size"] = [float(f"{v:.4f}") for v in size]
+
+
+def add_hits():
+    """Hit empties for the runtime click targets (RUNTIME_CONTRACT.md 'Hit markers')."""
+    # Wall frames and clock: local +Z out of the desk wall (+X), +Y up, +X the viewer's right.
+    x0 = 0.005
+    body_lo, body_hi = world_bounds([bpy.data.objects["wall_clock"]])
+    hit_empty("HIT_clock", (body_lo + body_hi) / 2, WALL_FRAME,
+              (body_hi.y - body_lo.y, body_hi.z - body_lo.z, body_hi.x - body_lo.x))
+    for f in L.FRAMES:
+        depth = L.FRAME_DEPTH
+        centre = Vector((x0 + depth / 2, f["y"], f["z"]))
+        hit_empty(f"HIT_showcase_{f['id']}", centre, WALL_FRAME, (f["w"], f["h"], depth))
+    # DJ deck and Betrayal box: local +Z is their top face (+Y in three.js), +X is along the room, +Y depth.
+    up = Matrix.Rotation(-math.pi / 2, 4, "X")
+    dj = [c for c in bpy.data.objects["PROP_dj"].children_recursive if c.type == "MESH" and not c.hide_render]
+    lo, hi = world_bounds(dj)
+    hit_empty("HIT_dj", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
+    root = bpy.data.objects["PROP_boardgame"]
+    inv = root.matrix_world.inverted()
+    box = [bpy.data.objects[n] for n in ("Game_Box", "Game_Lid")]
+    dg = bpy.context.evaluated_depsgraph_get()
+    local_pts = []
+    for o in box:
+        eo = o.evaluated_get(dg)
+        local_pts += [inv @ (o.matrix_world @ v.co) for v in eo.data.vertices]
+    blo = Vector((min(p.x for p in local_pts), min(p.y for p in local_pts), min(p.z for p in local_pts)))
+    bhi = Vector((max(p.x for p in local_pts), max(p.y for p in local_pts), max(p.z for p in local_pts)))
+    centre = root.matrix_world @ ((blo + bhi) / 2)
+    rot = root.matrix_world.to_quaternion().to_matrix().to_4x4() @ up
+    hit_empty("HIT_betrayal", centre, rot, (bhi.x - blo.x, bhi.y - blo.y, bhi.z - blo.z))
+    for e in (o for o in bpy.data.objects if o.name.startswith("HIT_")):
+        print("hit", e.name, tuple(round(c, 4) for c in e.matrix_world.translation),
+              tuple(round(c, 4) for c in e["size"]))
+
+
 def main():
     sys.path.insert(0, str(C.V2))
     for o in list(bpy.data.objects):
@@ -428,10 +597,11 @@ def main():
     decimate_props()
     used = build_movers()
     pieces = build_statics(used)
+    add_hits()
     for o in used:
         bpy.data.objects.remove(o)
     # originals of the statics are now copied; remove every source mesh and empty that is not kept
-    keep = set(pieces) | {o for o in bpy.data.objects if o.name.startswith("DYN_")}
+    keep = set(pieces) | {o for o in bpy.data.objects if o.name.startswith(("DYN_", "HIT_"))}
     for o in list(bpy.data.objects):
         if o in keep or o.type in ("LIGHT", "CAMERA") or dropped(o):
             continue
