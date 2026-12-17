@@ -345,7 +345,19 @@ function HauntPanel({
 }): JSX.Element {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => focusCloseFromKeys(closeRef), []);
-  const haunt = HAUNTS[roll.value - 1] ?? HAUNTS[0];
+  const haunt = HAUNTS[roll.haunt] ?? HAUNTS[0];
+  const chip: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: "24px",
+    padding: "0 10px",
+    borderRadius: "999px",
+    background: theme.chipBg,
+    color: theme.chipInk,
+    fontSize: "0.76rem",
+    fontWeight: 700,
+    letterSpacing: "0.02em",
+  };
   return (
     <aside
       role="dialog"
@@ -355,7 +367,9 @@ function HauntPanel({
       style={{ ...panelStyle(theme), minHeight: "176px" }}
     >
       <p role="status" aria-live="polite" style={SR_ONLY}>
-        {roll.landed ? `Roll ${roll.value}. ${haunt.title}. ${haunt.teaser}` : "Rolling the die."}
+        {roll.landed
+          ? `Roll ${roll.value}. Haunt ${haunt.number}: ${haunt.name}. ${haunt.premise} This is one of my favorite board games.`
+          : "Rolling the die."}
       </p>
       <header
         style={{
@@ -369,7 +383,7 @@ function HauntPanel({
           id="pg-haunt-title"
           style={{ margin: 0, fontSize: "1.22rem", lineHeight: 1.28, fontWeight: 700, color: theme.ink }}
         >
-          {roll.landed ? haunt.title : "Rolling the die…"}
+          {roll.landed ? haunt.name : "Rolling the die…"}
         </h2>
         <PanelButton
           theme={theme}
@@ -381,43 +395,32 @@ function HauntPanel({
           Close
         </PanelButton>
       </header>
+      <p style={{ margin: "8px 0 0", fontSize: "0.9rem", lineHeight: 1.5, color: theme.muted }}>
+        This is one of my favorite board games.
+      </p>
       {roll.landed ? (
         <>
           <p
             style={{
-              margin: "12px 0 0",
+              margin: "10px 0 0",
               display: "flex",
               flexWrap: "wrap",
               alignItems: "center",
               gap: "8px",
             }}
           >
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                minHeight: "24px",
-                padding: "0 10px",
-                borderRadius: "999px",
-                background: theme.chipBg,
-                color: theme.chipInk,
-                fontSize: "0.76rem",
-                fontWeight: 700,
-                letterSpacing: "0.02em",
-              }}
-            >
-              Roll {roll.value} of 6
-            </span>
+            <span style={chip}>Haunt {haunt.number}</span>
+            <span style={chip}>Roll {roll.value} of 6</span>
             <span style={{ fontSize: "0.78rem", fontWeight: 600, color: theme.muted }}>
               Betrayal at House on the Hill
             </span>
           </p>
           <p style={{ margin: "12px 0 0", fontSize: "1rem", lineHeight: 1.5, color: theme.ink }}>
-            {haunt.teaser}
+            {haunt.premise}
           </p>
         </>
       ) : (
-        <p style={{ margin: "12px 0 0", fontSize: "0.94rem", lineHeight: 1.5, color: theme.muted }}>
+        <p style={{ margin: "10px 0 0", fontSize: "0.94rem", lineHeight: 1.5, color: theme.muted }}>
           The die is tumbling across the credenza shelf…
         </p>
       )}

@@ -1,42 +1,122 @@
 import { Mesh, Quaternion, Vector3, type Object3D } from "three";
 
 export type Haunt = {
-  value: number;
-  title: string;
-  teaser: string;
+  /** Haunt number in the 2nd Edition rulebook. */
+  number: number;
+  name: string;
+  /** One-sentence premise in our own words; sources are listed in HAUNTS.md. */
+  premise: string;
 };
 
-/** Original haunt teases, numbered by the die face (1-6). */
+/** Second-edition Betrayal at House on the Hill haunts, shown at random after each roll. */
 export const HAUNTS: readonly Haunt[] = [
   {
-    value: 1,
-    title: "The Floorboards Clear Their Throat",
-    teaser: "Every creak sounds out your name, in alphabetical order.",
+    number: 1,
+    name: "The Mummy Walks",
+    premise:
+      "An ancient mummy claws out of a hidden sarcophagus to reclaim his lost bride, and every explorer in his way is fair game.",
   },
   {
-    value: 2,
-    title: "The Conservatory Fogs Up",
-    teaser: "Something inside the mist is doing the Charleston, badly.",
+    number: 2,
+    name: "The Séance",
+    premise:
+      "A restless ghost speaks through the spirit board and demands that its bones be buried before the traitor claims it for revenge.",
   },
   {
-    value: 3,
-    title: "The Attic Door Unlatches Itself",
-    teaser: "It was locked from the inside, which raises one or two questions.",
+    number: 4,
+    name: "The Web of Destiny",
+    premise:
+      "A giant spider stalks the house and plants its eggs in the explorers, who must destroy the nest before it hatches.",
   },
   {
-    value: 4,
-    title: "The Hallway Portrait Blinks First",
-    teaser: "You lose the staring contest. It keeps the change.",
+    number: 5,
+    name: "I Was a Teenage Lycanthrope",
+    premise:
+      "One explorer turns into a werewolf under the full moon, and every wound it inflicts risks spreading the curse.",
   },
   {
-    value: 5,
-    title: "The Chandelier Swings on a Windless Night",
-    teaser: "It wants you to mind the dip, not the candles.",
+    number: 6,
+    name: "The Floating Eye",
+    premise:
+      "An alien ship descends and a giant floating eye bends the explorers' minds so they will serve its masters.",
   },
   {
-    value: 6,
-    title: "The Basement Stairs Multiply",
-    teaser: "Count them going down. Count more coming up.",
+    number: 8,
+    name: "Wail of the Banshee",
+    premise:
+      "A silver-robed banshee drifts through the walls, and her wail drains the life from anyone caught in her path.",
+  },
+  {
+    number: 9,
+    name: "The Dance of Death",
+    premise:
+      "A phantom fiddler makes every clock in the house strike midnight and compels the explorers to dance until they drop.",
+  },
+  {
+    number: 10,
+    name: "Family Gathering",
+    premise:
+      "The madman's reanimated family heaves itself up through the floorboards to adopt the explorers as its newest children.",
+  },
+  {
+    number: 11,
+    name: "Let Them In",
+    premise:
+      "Specters gather in the mist outside the windows, and the traitor is eager to throw the house open and invite them in.",
+  },
+  {
+    number: 12,
+    name: "Fleshwalkers",
+    premise:
+      "Every explorer is hunted by an evil twin with the same face and the same memories, and only one of each pair can survive.",
+  },
+  {
+    number: 13,
+    name: "Perchance to Dream",
+    premise:
+      "The explorers fall asleep and a nightmare takes control of their dreams, setting monsters loose to escape into the waking world.",
+  },
+  {
+    number: 14,
+    name: "The Stars Are Right",
+    premise:
+      "Cultists gather in the Pentagram Chamber to offer sacrifices and summon a dark god into the house.",
+  },
+  {
+    number: 15,
+    name: "Here There Be Dragons",
+    premise:
+      "A child's drawing of a dragon comes to life, and a fire-breathing dragon rampages through the house while the explorers try to bring it down.",
+  },
+  {
+    number: 20,
+    name: "Ghost Bride",
+    premise:
+      "A ghost bride in white lace glides through the walls, searching for a groom to join her in death.",
+  },
+  {
+    number: 23,
+    name: "Tentacled Horror",
+    premise:
+      "Suckered tentacles coil through the rooms and drag the explorers away one by one, growing stronger as the haunt goes on.",
+  },
+  {
+    number: 30,
+    name: "Tomb of Dracula",
+    premise:
+      "A pale girl leads the explorers to Dracula's tomb, where the count wakes thirsty and turns his victims into vampires.",
+  },
+  {
+    number: 37,
+    name: "Checkmate",
+    premise:
+      "Uncle Ebenezer's ghost challenges the explorers to a chess match against Death himself, and Death is not above cheating.",
+  },
+  {
+    number: 45,
+    name: "Tick, Tick, Tick",
+    premise:
+      "Every explorer wakes with a time bomb strapped to them, while the traitor sits calmly building an even bigger one.",
   },
 ];
 

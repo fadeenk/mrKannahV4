@@ -8,6 +8,8 @@ import {
   BETRAYAL_GLOW_BOX,
   CLICK_SLOP_PX,
   DIE_HIT_BOX,
+  MESH_RAYCAST,
+  RAYCAST_NONE,
   resolveHitBox,
   type HauntRoll,
 } from "./playground-shared";
@@ -130,6 +132,7 @@ export default function PlaygroundBetrayal({
         position={boxHit.position}
         quaternion={boxHit.quaternion}
         scale={boxHit.scale}
+        raycast={interactive ? MESH_RAYCAST : RAYCAST_NONE}
         onPointerOver={(e: ThreeEvent<PointerEvent>) => {
           if (!interactive) return;
           e.stopPropagation();
@@ -159,6 +162,7 @@ export default function PlaygroundBetrayal({
       </mesh>
       <mesh
         position={DIE_HIT_BOX.center}
+        raycast={interactive ? MESH_RAYCAST : RAYCAST_NONE}
         onPointerOver={(e: ThreeEvent<PointerEvent>) => {
           if (!interactive) return;
           e.stopPropagation();

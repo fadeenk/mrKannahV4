@@ -23,7 +23,12 @@ import {
   type Sprite,
 } from "three";
 import { setCursor } from "./primitives";
-import { CLICK_SLOP_PX, RAYCAST_NONE, type PlaygroundActions } from "./playground-shared";
+import {
+  CLICK_SLOP_PX,
+  MESH_RAYCAST,
+  RAYCAST_NONE,
+  type PlaygroundActions,
+} from "./playground-shared";
 import { spring, stepSpring } from "./spring";
 
 /** How far the orb rises off its stand, in metres. */
@@ -229,6 +234,7 @@ export default function PlaygroundDragonBall({
       <mesh
         ref={hitRef}
         position={node?.position}
+        raycast={interactive ? MESH_RAYCAST : RAYCAST_NONE}
         onPointerOver={(e: ThreeEvent<PointerEvent>) => {
           if (!allow(e)) return;
           anim.current.hovered = true;

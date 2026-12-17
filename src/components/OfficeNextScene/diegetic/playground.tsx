@@ -8,7 +8,7 @@ import React, {
 import PlaygroundBall from "./playground-ball";
 import PlaygroundBetrayal from "./playground-betrayal";
 import PlaygroundDeck from "./playground-deck";
-import { ROLL_SECONDS } from "./playground-die";
+import { HAUNTS, ROLL_SECONDS } from "./playground-die";
 import PlaygroundDragonBall from "./playground-dragonball";
 import PlaygroundPanels, { PlaygroundKeys } from "./playground-panels";
 import type { HauntRoll, PlaygroundActions } from "./playground-shared";
@@ -55,9 +55,10 @@ export default function Playground({
     if (!djOpen && !haunt) rememberTrigger();
     setDjOpen(false);
     const value = 1 + Math.floor(Math.random() * 6);
+    const hauntIndex = Math.floor(Math.random() * HAUNTS.length);
     const id = ++nonce.current;
     clearLandTimer();
-    setHaunt({ value, nonce: id, landed: reduced });
+    setHaunt({ value, haunt: hauntIndex, nonce: id, landed: reduced });
     if (!reduced) {
       landTimer.current = window.setTimeout(() => {
         landTimer.current = null;

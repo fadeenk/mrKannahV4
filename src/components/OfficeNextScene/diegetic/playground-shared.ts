@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3, type Object3D } from "three";
+import { Matrix4, Mesh, Quaternion, Vector3, type Object3D } from "three";
 
 /** In-scene triggers the DOM action list calls; each 3D component registers its own handler. */
 export type PlaygroundActions = {
@@ -18,16 +18,22 @@ export type HitBox = {
 export type HauntRoll = {
   /** Die face rolled, 1-6. */
   value: number;
+  /** Index into HAUNTS. */
+  haunt: number;
   nonce: number;
   landed: boolean;
 };
+
+export type HitName = "HIT_dj" | "HIT_headphones" | "HIT_betrayal";
 
 /** Box in metres centred on the bake empty, in the empty's local axes. */
 type HitFallback = { center: Vec3; size: Vec3 };
 
 /** Design/office/v2/layout.py + props.py bounds. */
-const HIT_FALLBACK: Record<"HIT_dj" | "HIT_betrayal", HitFallback> = {
+const HIT_FALLBACK: Record<HitName, HitFallback> = {
   HIT_dj: { center: [1.87, 0.521, -0.21], size: [0.36, 0.2035, 0.0424] },
+  // Headphone stand foot and headphones: HEADPHONES row at x 1.48, z -0.19, shelf 0.50 to top 0.76.
+  HIT_headphones: { center: [1.48, 0.62, -0.19], size: [0.21, 0.26, 0.18] },
   HIT_betrayal: { center: [1.7, 0.143, -0.21], size: [0.304, 0.304, 0.076] },
 };
 /** Extra room around a hit box so the invisible target sits just outside the baked art and is easier to hit. */
@@ -37,6 +43,10 @@ const HIT_PAD = 0.03;
 export const DJ_GLOW_BOX: { center: Vec3; size: Vec3 } = {
   center: [1.87, 0.521, -0.21],
   size: [0.385, 0.078, 0.228],
+};
+export const HEADPHONES_GLOW_BOX: { center: Vec3; size: Vec3 } = {
+  center: [1.48, 0.63, -0.19],
+  size: [0.23, 0.28, 0.19],
 };
 export const BETRAYAL_GLOW_BOX: { center: Vec3; size: Vec3 } = {
   center: [1.7, 0.143, -0.21],
@@ -58,10 +68,10 @@ export const BALL_OBSTACLES: readonly { min: Vec3; max: Vec3 }[] = [
 ];
 
 /**
- * Pose of a bake hit empty (HIT_dj, HIT_betrayal) in the GLB root frame, or the layout.py
- * fallback box while the empty is not in the GLB. `size` is in the box's local axes, metres.
+ * Pose of a bake hit empty (HIT_dj, HIT_headphones, HIT_betrayal) in the GLB root frame, or the
+ * layout.py fallback box while the empty is not in the GLB. `size` is in the box's local axes, metres.
  */
-export function resolveHitBox(scene: Object3D, name: "HIT_dj" | "HIT_betrayal"): HitBox {
+export function resolveHitBox(scene: Object3D, name: HitName): HitBox {
   const fb = HIT_FALLBACK[name];
   const pad = (s: Vec3): Vec3 => [s[0] + HIT_PAD, s[1] + HIT_PAD, s[2] + HIT_PAD];
   const empty = scene.getObjectByName(name);
@@ -92,3 +102,6 @@ export const CLICK_SLOP_PX = 6;
 
 /** Placeholder raycast for decorative meshes that must never catch a pointer click. */
 export const RAYCAST_NONE = (): null => null;
+
+/** The default mesh raycast, so a hit mesh outside its zone can pass clicks through to the baked zone meshes. */
+export const MESH_RAYCAST = Mesh.prototype.raycast;
