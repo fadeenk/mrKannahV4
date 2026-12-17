@@ -37,6 +37,7 @@ import {
   type EmitterKind,
   type LightmapKind,
 } from "./baked-material";
+import { hintPulseLevel } from "./diegetic/hint-pulse";
 import ModelFrame, { settle, zoneOf, type ModelFrameState, type PickZone } from "./model-frame";
 import MoverShadows, { MOVER_LAYER } from "./mover-shadows";
 import { mixed, type NightMix } from "./night-mix";
@@ -63,7 +64,7 @@ type Prepared = {
   shared: BakedShared;
   atlases: string[];
   byAtlas: Map<string, MeshBasicMaterial[]>;
-  highlights: Map<PickZone, { value: number }>;
+  highlights: Map<PickZone, { value: number; hover: number }>;
   realtime: RealtimeEntry[];
   shadowMovers: Object3D[];
 };
@@ -106,7 +107,7 @@ function prepare(scene: Object3D): Prepared {
   const shared = createBakedShared(lmMax);
   const byKey = new Map<string, Material>();
   const byAtlas = new Map<string, MeshBasicMaterial[]>();
-  const highlights = new Map<PickZone, { value: number }>();
+  const highlights = new Map<PickZone, { value: number; hover: number }>();
   const realtime: RealtimeEntry[] = [];
   const shadowMovers: Object3D[] = [];
 
@@ -125,7 +126,7 @@ function prepare(scene: Object3D): Prepared {
     const key = `${zone ?? "room"}|${source.uuid}|${atlas}|${emitter ?? ""}`;
     let mat = byKey.get(key);
     if (!mat) {
-      let highlight = { value: 0 };
+      let highlight: { value: number; hover: number } = { value: 0, hover: 0 };
       if (zone) {
         highlight = highlights.get(zone) ?? highlight;
         highlights.set(zone, highlight);
@@ -249,8 +250,10 @@ export default function BakedModel({
     s.uLed.value = mixed("led", m);
     s.uMonitor.value = mixed("monitor", m);
     gl.toneMappingExposure = mixed("exposure", m);
+    const pulse = hintPulseLevel(performance.now(), frame.reducedMotion);
     for (const [id, u] of model.highlights) {
-      u.value = settle(u.value, id === hovered ? 1 : 0, 10, delta);
+      u.hover = settle(u.hover, id === hovered ? 1 : 0, 10, delta);
+      u.value = Math.max(u.hover, pulse);
     }
     for (const { material, highlight } of model.realtime) {
       material.emissiveIntensity = 0.16 * highlight.value;

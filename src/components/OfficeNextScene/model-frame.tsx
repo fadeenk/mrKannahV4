@@ -1,8 +1,9 @@
 import React, { useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { MathUtils, type Group, type Object3D } from "three";
+import { MathUtils, Mesh, type Group, type Object3D } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
 import { ROOM_CENTER, ZONE_NODE_PREFIX } from "@site/src/data/office-next";
+import { triggerHintPulse } from "./diegetic/hint-pulse";
 import { frameStep, smoothStep } from "./frame-motion";
 import type { PointerOffset } from "./use-window-pointer";
 
@@ -45,6 +46,13 @@ export function zoneOf(obj: Object3D | null): PickZone | null {
     }
   }
   return null;
+}
+
+/** Baked room and zone meshes; runtime prop meshes and movers keep their own materials. */
+function isBakedStatic(obj: Object3D): boolean {
+  if (!(obj instanceof Mesh)) return false;
+  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+  return mats.some((m) => Boolean(m?.userData.baked || m?.userData.source));
 }
 
 /**
@@ -96,7 +104,12 @@ export default function ModelFrame({
     e.stopPropagation();
     if (e.delta > CLICK_SLOP_PX) return;
     const id = zoneOf(e.object);
-    if (id && id !== zone) onPick(id);
+    if (id && id !== zone) {
+      onPick(id);
+      return;
+    }
+    if (id === zone && !isBakedStatic(e.object)) return;
+    triggerHintPulse();
   };
 
   return (

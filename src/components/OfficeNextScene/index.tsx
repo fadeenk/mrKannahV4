@@ -13,6 +13,7 @@ import {
   type OfficeNextMode,
   type OfficeNextTier,
 } from "@site/src/data/office-next";
+import { triggerHintPulse } from "./diegetic/hint-pulse";
 import type { PickZone } from "./model-frame";
 import Poster from "./poster";
 import SceneBoundary from "./scene-boundary";
@@ -85,6 +86,7 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
   const pointer = useWindowPointer();
   const zoneButtons = useRef(new Map<OfficeZoneId, HTMLButtonElement>());
   const backButton = useRef<HTMLButtonElement>(null);
+  const pressAt = useRef<{ x: number; y: number } | null>(null);
   const { progress } = useProgress();
   const bookHref = useCalUrl("office");
 
@@ -133,13 +135,24 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
       />
 
       {!posterOnly ? (
-        <div className={styles.canvas}>
+        <div
+          className={styles.canvas}
+          onPointerDown={(e) => {
+            pressAt.current = { x: e.clientX, y: e.clientY };
+          }}
+        >
           <SceneBoundary onError={handleFail}>
             <Canvas
               dpr={tier === "low" ? [1, 1.25] : [1, 2]}
               gl={{ antialias: true, alpha: true, toneMapping: AgXToneMapping }}
               camera={{ fov: 20, near: 20, far: 30, position: [...CAMERA_POSES.overview.position] }}
-              onPointerMissed={() => setHovered(null)}
+              onPointerMissed={(e) => {
+                setHovered(null);
+                const start = pressAt.current;
+                pressAt.current = null;
+                if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return;
+                triggerHintPulse();
+              }}
             >
               <SceneContent
                 assets={assets}

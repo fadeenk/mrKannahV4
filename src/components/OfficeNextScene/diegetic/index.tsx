@@ -9,6 +9,8 @@ import ActionList from "./action-list";
 import { ActionRegistry } from "./actions";
 import DeskCards, { DESK_CARDS, type CardMode } from "./desk-cards";
 import DisplayScreen from "./display-screen";
+import HintAction from "./hint-action";
+import HintGlow from "./hint-glow";
 import Playground from "./playground";
 import Showcase from "./showcase";
 import WallTime from "./wall-time";
@@ -164,6 +166,8 @@ export default function OfficeDiegeticLayer({
         <WallTime {...feature} />
       </Suspense>
 
+      <HintGlow scene={scene} reduced={reduced} />
+
       <Html calculatePosition={(_, __, size) => [0, size.height]} zIndexRange={ABOVE_ALL}>
         <ActionList
           zone={zone}
@@ -178,6 +182,7 @@ export default function OfficeDiegeticLayer({
           onShareLabel={setShareLabel}
         />
       </Html>
+      <HintAction />
     </>
   );
 }
