@@ -77,12 +77,13 @@ export default function OfficeDiegeticLayer({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [cardHeld, badgeFlipped]);
 
-  /** Picks a card up showing its detail face; a held card turns over. */
+  /** Picks a card up showing its detail face; a held card turns over; a binder opens or closes. */
   const clickCard = useCallback((id: string) => {
     const card = DESK_CARDS.find((c) => c.id === id);
     if (!card) return;
     setModes((prev) => {
       const mode = prev[id] ?? "rest";
+      if (card.kind === "binder") return mode === "rest" ? { [id]: card.detailFace } : {};
       const next: CardMode = mode === "rest" ? card.detailFace : mode === "front" ? "back" : "front";
       return { [id]: next };
     });

@@ -72,19 +72,25 @@ export default function ActionList({
         <ul>
           {cards.map((card) => {
             const mode = modes[card.id] ?? "rest";
+            const open = mode !== "rest";
+            const isBinder = card.kind === "binder";
             return (
               <li key={card.id}>
-                <button type="button" aria-expanded={mode !== "rest"} onClick={() => onToggleCard(card.id)}>
-                  {mode === "rest" ? `Pick up: ${card.label}` : `Put back: ${card.label}`}
+                <button type="button" aria-expanded={open} onClick={() => onToggleCard(card.id)}>
+                  {isBinder
+                    ? open
+                      ? `Close: ${card.label}`
+                      : `Open: ${card.label}`
+                    : open
+                      ? `Put back: ${card.label}`
+                      : `Pick up: ${card.label}`}
                 </button>
-                {mode !== "rest" ? (
-                  <>
-                    <button type="button" onClick={() => onTurnCard(card.id)}>
-                      Turn over
-                    </button>
-                    <p>{card.summary}</p>
-                  </>
+                {open && !isBinder ? (
+                  <button type="button" onClick={() => onTurnCard(card.id)}>
+                    Turn over
+                  </button>
                 ) : null}
+                {open ? <p>{card.summary}</p> : null}
               </li>
             );
           })}

@@ -1,26 +1,24 @@
 import React, { useEffect, useMemo, useRef, type JSX, type ReactNode } from "react";
-import { RoundedBox, Text, useTexture } from "@react-three/drei";
+import { RoundedBox, Text } from "@react-three/drei";
 import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   MathUtils,
   Matrix4,
   Quaternion,
-  SRGBColorSpace,
   Vector3,
-  type BufferGeometry,
   type Group,
   type MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { CASE_STUDIES } from "@site/src/components/CaseStudy/registry";
+import { CASE_STUDIES, type CaseStudyEntry } from "@site/src/components/CaseStudy/registry";
 import { BOOKING } from "@site/src/data/card-contact";
 import { OFFICE_ENGAGEMENTS, PINNED_TESTIMONIALS } from "@site/src/data/office";
 import type { ActionRegistry } from "./actions";
+import BinderModel from "./clients-binder";
+import FlipHint from "./flip-hint";
 import { MOVER_LAYER, shadowCasters } from "../mover-shadows";
-import { useMover, type MoverName, type MoverPose } from "./movers";
+import { useMover, type MoverName } from "./movers";
 import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, paperGlow, setCursor, type TextBlock } from "./primitives";
 import { spring, stepSpring } from "./spring";
 
@@ -45,6 +43,8 @@ export type DeskCard = {
   /** Binder print faces, copied from design/office/v2/textures/ into static/office-next/. */
   cover?: string;
   spine?: string;
+  /** Case study binder: its logo and approved wording print on the cover and inside pages. */
+  study?: CaseStudyEntry;
   /** Fraction of the view the held card fills. */
   fill: number;
   front: (size: FaceSize, enabled: boolean, actions: ActionRegistry) => ReactNode;
@@ -53,6 +53,7 @@ export type DeskCard = {
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
+const Z = new Vector3(0, 0, 1);
 const NEG_X = new Vector3(-1, 0, 0);
 
 /** Cards face +X with +Y up; a binder lies flat, cover +Y, read with its top toward the wall (-X). */
@@ -84,21 +85,21 @@ function engagementCards(): DeskCard[] {
         id: `eng-${offer.id}`,
         mover: `DYN_engcard_${moverId}` as const,
         label: offer.title,
-        detailFace: "back" as const,
+        detailFace: "front" as const,
         kind: "card" as const,
         fill: 0.62,
         summary: [offer.title, offer.meta, offer.blurb, ...backBlocks.slice(1).map((b) => b.text)].join(" "),
         front: ({ width, height }) => (
           <>
             {offer.highlight ? (
-              <group position={[-width / 2 + 0.024, height / 2 + 0.0045, 0]}>
+              <group position={[-width / 2 + 0.026, height / 2 + 0.0048, 0]}>
                 <mesh position={[0, 0, -0.0004]}>
-                  <planeGeometry args={[0.04, 0.011]} />
+                  <planeGeometry args={[0.044, 0.012]} />
                   <meshStandardMaterial color={COLOR.forest} emissive={COLOR.forest} emissiveIntensity={0.5} roughness={0.6} />
                 </mesh>
                 <Text
                   position={[0, 0.0005, FACE_GAP]}
-                  fontSize={0.0048}
+                  fontSize={0.0054}
                   font={FONT.semibold}
                   color="#ffffff"
                   anchorX="center"
@@ -110,13 +111,13 @@ function engagementCards(): DeskCard[] {
             ) : null}
             <TextStack
               x={-width / 2 + 0.008}
-              y={height / 2 - 0.01}
+              y={height / 2 - 0.009}
               width={width - 0.016}
               blocks={[
-                { text: "Ways to Work", size: 0.0036, font: FONT.semibold, color: COLOR.forestInk, gap: 0.003 },
-                { text: offer.title, size: 0.0086, font: FONT.serif, gap: 0.0028, lineHeight: 1.15 },
-                { text: offer.meta, size: 0.0038, color: COLOR.muted, gap: 0.0045 },
-                { text: offer.blurb, size: 0.0046 },
+                { text: "Ways to Work", size: 0.0054, font: FONT.semibold, color: COLOR.forestInk, gap: 0.0024 },
+                { text: offer.title, size: 0.0102, font: FONT.serif, gap: 0.0026, lineHeight: 1.12 },
+                { text: offer.meta, size: 0.0056, font: FONT.semibold, color: COLOR.forestInk, gap: 0.0032 },
+                { text: offer.blurb, size: 0.0072, lineHeight: 1.3 },
               ]}
             />
           </>
@@ -150,57 +151,24 @@ function binders(): DeskCard[] {
   return (["agi", "portico"] as const).flatMap((moverId) => {
     const study = CASE_STUDIES.find((c) => c.slug === STUDY_BY_MOVER[moverId]);
     if (!study) return [];
-    const readLabel = `Read full ${study.client} case study`;
     return [
       {
         id: `case-${study.slug}`,
         mover: `DYN_binder_${moverId}` as const,
-        label: `${study.client} case study`,
+        label: `${study.client} case study binder`,
         detailFace: "back" as const,
         kind: "binder" as const,
-        fill: 0.6,
+        fill: 0.62,
         summary: [study.client, study.engagement, `${study.numeral} ${study.numeralLabel}`, study.outcome].join(". "),
         cover: `/office-next/binder-cover-${moverId}.png`,
-        spine: `/office-next/binder-spine-${moverId}.png`,
+        // AGI's cover hides under Portico in the stack, so its spine prints the official wordmark logo.
+        spine: moverId === "agi" ? "/office-next/clients/spine-agi.png" : `/office-next/binder-spine-${moverId}.png`,
+        study,
         front: () => null,
-        back: ({ width, height }, enabled, actions) => (
-          <>
-            <TextStack
-              x={-width / 2 + 0.022}
-              y={height / 2 - 0.022}
-              width={width - 0.044}
-              blocks={[
-                { text: study.client, size: 0.0085, font: FONT.semibold, color: COLOR.forestInk, gap: 0.008 },
-                { text: study.numeral, size: 0.026, font: FONT.serif, gap: 0.004, lineHeight: 1.1 },
-                { text: study.numeralLabel, size: 0.0105, color: COLOR.muted, gap: 0.012 },
-                { text: study.outcome, size: 0.0105, lineHeight: 1.4 },
-              ]}
-            />
-            <Button3D
-              position={[0, -height / 2 + 0.026]}
-              width={width - 0.044}
-              height={0.022}
-              fontSize={0.0085}
-              label={readLabel}
-              variant="solid"
-              enabled={enabled}
-              onPress={() => actions.run(`case-${study.slug}`)}
-            />
-          </>
-        ),
+        back: () => null,
       },
     ];
   });
-}
-
-function PinPhoto({ src, size }: { src: string; size: number }): JSX.Element {
-  const map = useTexture(src);
-  return (
-    <mesh position={[0, 0, FACE_GAP]}>
-      <circleGeometry args={[size / 2, 48]} />
-      <meshStandardMaterial map={map} roughness={0.8} />
-    </mesh>
-  );
 }
 
 function pinCards(): DeskCard[] {
@@ -213,13 +181,46 @@ function pinCards(): DeskCard[] {
         id: `quote-${moverId}`,
         mover: `DYN_pincard_${moverId}` as const,
         label: `Quote from ${t.name}`,
-        detailFace: "front" as const,
+        detailFace: "back" as const,
         kind: "card" as const,
         fill: 0.6,
         summary: `${quote} ${t.name}, ${t.title}.`,
-        front: ({ width, height }) => {
-          // Matches the 1080 x 720 placeholder art in textures/pin_*.png: the quote fills the
-          // ruled block and the name sits bottom-left at the same size as the printed line.
+        front: ({ width }) => {
+          // Clean side shown on the pinboard: name and role only, away from the pin head at top centre.
+          const left = -width / 2 + 0.014;
+          return (
+            <>
+              <mesh position={[left + 0.011, 0.018, FACE_GAP]}>
+                <planeGeometry args={[0.022, 0.0016]} />
+                <meshBasicMaterial color={COLOR.forest} toneMapped={false} />
+              </mesh>
+              <Text
+                position={[left, -0.002, FACE_GAP]}
+                anchorX="left"
+                anchorY="middle"
+                maxWidth={width - 0.024}
+                fontSize={0.0162}
+                font={FONT.serif}
+                lineHeight={1.1}
+                color={COLOR.ink}
+              >
+                {t.name}
+              </Text>
+              <Text
+                position={[left, -0.022, FACE_GAP]}
+                anchorX="left"
+                anchorY="middle"
+                fontSize={0.0088}
+                font={FONT.semibold}
+                color={COLOR.forestInk}
+              >
+                {t.title}
+              </Text>
+            </>
+          );
+        },
+        back: ({ width, height }) => {
+          // Quote side: fills the ruled block of the 1080 x 720 placeholder art in textures/pin_*.png.
           const left = -width / 2 + (90 / 1080) * width;
           const top = height / 2;
           const quoteWidth = width * (760 / 1080);
@@ -265,24 +266,6 @@ function pinCards(): DeskCard[] {
             </>
           );
         },
-        back: ({ width }) => (
-          <>
-            <group position={[0, 0.016, 0]}>
-              <React.Suspense fallback={null}>
-                <PinPhoto src={t.img} size={0.04} />
-              </React.Suspense>
-            </group>
-            <TextStack
-              x={-width / 2 + 0.01}
-              y={-0.01}
-              width={width - 0.02}
-              blocks={[
-                { text: t.name, size: 0.0075, font: FONT.serif, align: "center", gap: 0.002 },
-                { text: t.title, size: 0.0048, color: COLOR.muted, align: "center" },
-              ]}
-            />
-          </>
-        ),
       },
     ];
   });
@@ -310,95 +293,10 @@ function extent(size: Vector3, axis: Vector3): number {
   return Math.abs(size.x * axis.x) + Math.abs(size.y * axis.y) + Math.abs(size.z * axis.z);
 }
 
-const BINDER_PAGE_EDGES = "/office-next/page-edges.png";
-const BINDER_PAPER = "#f6f6f3";
-
-/** A printed plane on a face, loaded from static/office-next/ and lifted with the card. */
-function PrintedArt({
-  src,
-  width,
-  height,
-  glow,
-  roughness,
-}: {
-  src: string;
-  width: number;
-  height: number;
-  glow: number;
-  roughness: number;
-}): JSX.Element {
-  const map = useTexture(src);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  return (
-    <mesh position={[0, 0, FACE_GAP]}>
-      <planeGeometry args={[width, height]} />
-      <meshStandardMaterial
-        map={map}
-        emissive="#ffffff"
-        emissiveMap={map}
-        emissiveIntensity={glow}
-        roughness={roughness}
-      />
-    </mesh>
-  );
-}
-
-/** Two covers and the spine, merged into one paper mesh to save two draws per binder. */
-function binderPaperGeometry(pose: MoverPose): BufferGeometry {
-  const { center, size } = pose;
-  const cover = 0.004;
-  const spine = 0.006;
-  const top = new RoundedBoxGeometry(size.x, cover, size.z, 1, 0.0015);
-  top.translate(center.x, center.y + size.y / 2 - cover / 2, center.z);
-  const bottom = new RoundedBoxGeometry(size.x, cover, size.z, 1, 0.0015);
-  bottom.translate(center.x, center.y - size.y / 2 + cover / 2, center.z);
-  const spinePart = new RoundedBoxGeometry(spine, size.y, size.z, 1, 0.002);
-  spinePart.translate(center.x + size.x / 2 - spine / 2, center.y, center.z);
-  const merged = mergeGeometries([top, bottom, spinePart], false);
-  if (!merged) return top;
-  top.dispose();
-  bottom.dispose();
-  spinePart.dispose();
-  return merged;
-}
-
 /** Puts a replacement mesh on the layer the contact-shadow cameras render. */
 const castContactShadow = (m: Object3D | null): void => {
   m?.layers.enable(MOVER_LAYER);
 };
-
-/** Two covers, the page block and the spine of a ring binder lying in the mover frame. */
-function BinderBody({ pose, glow }: { pose: MoverPose; glow: number }): JSX.Element {
-  const pages = useTexture(BINDER_PAGE_EDGES);
-  pages.colorSpace = SRGBColorSpace;
-  pages.anisotropy = 8;
-  const { center, size } = pose;
-  const paper = useMemo(() => binderPaperGeometry(pose), [pose]);
-  useEffect(() => () => paper.dispose(), [paper]);
-  return (
-    <>
-      <mesh ref={castContactShadow} geometry={paper}>
-        <meshStandardMaterial
-          color={BINDER_PAPER}
-          emissive={BINDER_PAPER}
-          emissiveIntensity={glow}
-          roughness={0.5}
-        />
-      </mesh>
-      <mesh ref={castContactShadow} position={[center.x - 0.006, center.y, center.z]}>
-        <boxGeometry args={[size.x - 0.028, size.y - 0.012, size.z - 0.02]} />
-        <meshStandardMaterial
-          map={pages}
-          emissive="#ffffff"
-          emissiveMap={pages}
-          emissiveIntensity={glow}
-          roughness={0.85}
-        />
-      </mesh>
-    </>
-  );
-}
 
 function Card({
   card,
@@ -416,9 +314,10 @@ function Card({
 }: CardProps): JSX.Element {
   // Outside Clients a resting card keeps its baked print: the runtime faces only mount where they are legible.
   const replaced = card.kind === "binder" || showPrint || mode !== "rest";
-  const pose: MoverPose = useMover(scene, card.mover, replaced);
+  const pose = useMover(scene, card.mover, replaced);
   const gl = useThree((s) => s.gl);
   const group = useRef<Group>(null);
+  const hinge = useRef<Group>(null);
   useEffect(() => {
     const g = group.current;
     if (!g) return;
@@ -427,13 +326,16 @@ function Card({
       shadowCasters.delete(g);
     };
   }, []);
-  const springs = useRef({ hover: spring(), focus: spring(), flip: spring() });
+  const springs = useRef({ hover: spring(), focus: spring(), flip: spring(), open: spring() });
   const paper = useRef<MeshStandardMaterial>(null);
+  const isBinder = card.kind === "binder";
   const frame = FRAMES[card.kind];
 
   const geo = useMemo(() => {
     const right = new Vector3().crossVectors(frame.up, frame.normal);
     const depth = extent(pose.size, frame.normal);
+    const sx = extent(pose.size, X);
+    const sz = extent(pose.size, Z);
     return {
       right,
       depth,
@@ -444,6 +346,12 @@ function Card({
       /** Mover frame (right, up, normal) as columns; transposed, it maps the mover frame to that basis. */
       basisT: new Matrix4().makeBasis(right, frame.up, frame.normal).transpose(),
       centerScaled: pose.center.clone().multiply(pose.scale),
+      /** Open binder spread: both covers lie side by side around the spine hinge. */
+      openBook: {
+        width: 2 * sx,
+        height: sz,
+        pivot: new Vector3(pose.center.x + sx / 2, pose.center.y, pose.center.z),
+      },
     };
   }, [pose, frame]);
 
@@ -456,6 +364,7 @@ function Card({
       r: new Vector3(),
       u: new Vector3(),
       b: new Vector3(),
+      negR: new Vector3(),
       face: new Quaternion(),
       m: new Matrix4(),
       q: new Quaternion(),
@@ -475,7 +384,13 @@ function Card({
     const s = springs.current;
     const h = stepSpring(s.hover, hovered && mode === "rest" ? 1 : 0, delta, 260, 22, reduced);
     const f = stepSpring(s.focus, mode === "rest" ? 0 : 1, delta, 110, 19, reduced);
-    const fl = stepSpring(s.flip, mode === "back" ? 1 : 0, delta, 120, 15, reduced);
+    const fl = stepSpring(s.flip, !isBinder && mode === "back" ? 1 : 0, delta, 120, 15, reduced);
+    // The cover waits until the binder is mostly lifted, then closes fast before the binder lands.
+    const opening = mode !== "rest" && f > 0.55;
+    const op = isBinder
+      ? stepSpring(s.open, opening ? 1 : 0, delta, opening ? 55 : 220, opening ? 15 : 28, reduced)
+      : 0;
+    if (hinge.current) hinge.current.rotation.z = -Math.PI * op;
     // A held card turns away from the room lights; a soft self-light keeps its print readable.
     if (paper.current) paper.current.emissiveIntensity = Math.max(paperGlow(nightMix), HELD_GLOW * MathUtils.clamp(f, 0, 1));
 
@@ -496,35 +411,62 @@ function Card({
     tmp.u.set(0, 1, 0).applyQuaternion(tmp.camQ);
     tmp.b.set(0, 0, 1).applyQuaternion(tmp.camQ);
 
-    // Orientation that shows the card's face square to the camera, upright.
-    tmp.m.makeBasis(tmp.r, tmp.u, tmp.b).multiply(geo.basisT);
+    // Orientation that shows the card's face square to the camera, upright. An open binder puts its
+    // spine on the left: local +Z up, local +Y to the camera, local +X to the left.
+    if (isBinder) {
+      tmp.negR.copy(tmp.r).negate();
+      tmp.m.makeBasis(tmp.negR, tmp.b, tmp.u);
+    } else {
+      tmp.m.makeBasis(tmp.r, tmp.u, tmp.b).multiply(geo.basisT);
+    }
     tmp.face.setFromRotationMatrix(tmp.m);
 
     // Distance at which the card fills `fill` of the view.
     const tanV = Math.tan(MathUtils.degToRad(cam.fov) / 2);
-    const w = geo.face.width * pose.scale.x;
-    const hgt = geo.face.height * pose.scale.y;
+    const w = isBinder ? geo.openBook.width : geo.face.width * pose.scale.x;
+    const hgt = isBinder ? geo.openBook.height : geo.face.height * pose.scale.y;
     const dist = Math.max(hgt / (2 * tanV * card.fill), w / (2 * tanV * cam.aspect * card.fill));
     tmp.focus.copy(tmp.camPos).addScaledVector(tmp.b, -dist);
 
     tmp.restCentre.copy(geo.centerScaled).applyQuaternion(pose.quaternion).add(pose.position);
     tmp.scratch.copy(frame.normal).applyQuaternion(pose.quaternion);
-    tmp.centre.copy(tmp.restCentre).addScaledVector(tmp.scratch, 0.012 * h);
+    tmp.centre.copy(tmp.restCentre).addScaledVector(tmp.scratch, (isBinder ? 0.004 : 0.012) * h);
     tmp.centre.lerp(tmp.focus, f);
 
-    tmp.q.copy(pose.quaternion).slerp(tmp.face, 0.22 * h);
+    tmp.q.copy(pose.quaternion);
+    if (!isBinder) tmp.q.slerp(tmp.face, 0.22 * h);
     tmp.q.slerp(tmp.face, MathUtils.clamp(f, 0, 1.1));
-    tmp.flip.setFromAxisAngle(frame.up, Math.PI * fl);
-    tmp.q.multiply(tmp.flip);
+    if (!isBinder) {
+      tmp.flip.setFromAxisAngle(frame.up, Math.PI * fl);
+      tmp.q.multiply(tmp.flip);
+    }
 
     g.quaternion.copy(tmp.q);
-    g.position.copy(tmp.centre).sub(tmp.offset.copy(geo.centerScaled).applyQuaternion(tmp.q));
+    if (isBinder) {
+      tmp.offset.copy(geo.openBook.pivot).applyQuaternion(tmp.q).multiplyScalar(MathUtils.clamp(f, 0, 1));
+      g.position.copy(tmp.centre).sub(tmp.offset);
+    } else {
+      g.position.copy(tmp.centre).sub(tmp.offset.copy(geo.centerScaled).applyQuaternion(tmp.q));
+    }
   });
 
   const frontEnabled = interactive && mode === "front";
   const backEnabled = interactive && mode === "back";
-  const isBinder = card.kind === "binder";
   const glow = Math.max(paperGlow(nightMix), mode !== "rest" ? HELD_GLOW : 0);
+  // A subtle arrow on the resting front face, top-right where the stand lip and pin head do not cover it;
+  // a clear, labelled hint sits under the face while held.
+  const restHintSize = 0.010;
+  const heldHintSize = geo.face.height * 0.115;
+  const restHintAt: [number, number, number] = [
+    geo.face.width / 2 - 0.011,
+    geo.face.height / 2 - 0.010,
+    FACE_GAP * 1.5,
+  ];
+  const heldHintAt: [number, number, number] = [
+    0,
+    geo.face.height / 2 + heldHintSize * 1.1,
+    FACE_GAP * 1.5,
+  ];
 
   return createPortal(
     <group
@@ -555,51 +497,66 @@ function Card({
       onPointerMissed={() => onMissed(card.id)}
     >
       {isBinder ? (
-        <React.Suspense fallback={null}>
-          <BinderBody pose={pose} glow={glow} />
-        </React.Suspense>
+        card.study && card.cover && card.spine ? (
+          <React.Suspense fallback={null}>
+            <BinderModel
+              pose={pose}
+              study={card.study}
+              cover={card.cover}
+              spine={card.spine}
+              glow={glow}
+              pageEnabled={interactive && mode !== "rest"}
+              hingeRef={hinge}
+              actions={actions}
+              showPrint={showPrint}
+            />
+          </React.Suspense>
+        ) : null
       ) : (
-        <RoundedBox
-          ref={castContactShadow}
-          position={pose.center}
-          args={[pose.size.x, pose.size.y, pose.size.z]}
-          radius={Math.min(0.0012, geo.depth / 2.01)}
-          smoothness={2}
-        >
-          <meshStandardMaterial
-            ref={paper}
-            color={COLOR.paper}
-            emissive={COLOR.paper}
-            emissiveIntensity={0}
-            roughness={0.82}
-          />
-        </RoundedBox>
-      )}
-      {isBinder && card.cover && card.spine ? (
         <>
-          <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
-            <React.Suspense fallback={null}>
-              <PrintedArt src={card.cover} width={geo.face.width} height={geo.face.height} glow={glow} roughness={0.5} />
-            </React.Suspense>
-          </Face>
-          <Face
-            normal={X}
-            up={Y}
-            position={new Vector3(pose.center.x + pose.size.x / 2 + FACE_GAP, pose.center.y, pose.center.z)}
+          <RoundedBox
+            ref={castContactShadow}
+            position={pose.center}
+            args={[pose.size.x, pose.size.y, pose.size.z]}
+            radius={Math.min(0.0012, geo.depth / 2.01)}
+            smoothness={2}
           >
-            <React.Suspense fallback={null}>
-              <PrintedArt src={card.spine} width={pose.size.z} height={pose.size.y} glow={glow} roughness={0.5} />
-            </React.Suspense>
+            <meshStandardMaterial
+              ref={paper}
+              color={COLOR.paper}
+              emissive={COLOR.paper}
+              emissiveIntensity={0}
+              roughness={0.82}
+            />
+          </RoundedBox>
+          <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
+            {showPrint ? card.front(geo.face, frontEnabled, actions) : null}
+            {showPrint ? (
+              <FlipHint
+                position={mode === "rest" ? restHintAt : heldHintAt}
+                size={mode === "rest" ? restHintSize : heldHintSize}
+                label={mode === "front" ? "Tap to turn over" : ""}
+                backing={mode !== "rest"}
+                visible={mode === "rest" || mode === "front"}
+                reduced={reduced}
+              />
+            ) : null}
+          </Face>
+          <Face normal={geo.back} up={frame.up} position={geo.backAt}>
+            {showPrint && mode !== "rest" ? card.back(geo.face, backEnabled, actions) : null}
+            {showPrint ? (
+              <FlipHint
+                position={heldHintAt}
+                size={heldHintSize}
+                label={mode === "back" ? "Tap to turn over" : ""}
+                backing
+                visible={mode === "back"}
+                reduced={reduced}
+              />
+            ) : null}
           </Face>
         </>
-      ) : (
-        <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
-          {showPrint ? card.front(geo.face, frontEnabled, actions) : null}
-        </Face>
       )}
-      <Face normal={geo.back} up={frame.up} position={geo.backAt}>
-        {showPrint && mode !== "rest" ? card.back(geo.face, backEnabled, actions) : null}
-      </Face>
     </group>,
     pose.parent,
   );
