@@ -1,8 +1,9 @@
 import { faGlobe } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/free-brands-svg-icons";
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, Color, LinearSRGBColorSpace, SRGBColorSpace } from "three";
 import { CARD_LINE, CARD_PHOTO_SRC, CARD_QR_CAPTION, CARD_QR_SRC } from "@site/src/lib/contact-actions";
 import {
+  BOOKING,
   CARD_NAME,
   CARD_ROLE,
   EMAIL,
@@ -60,9 +61,34 @@ export const PERSONAL_LINKS = PERSONAL_PROFILES.map((p) => ({
 const SANS = "OfficeNextInter";
 const SERIF = "OfficeNextBesley";
 
+/** Linear light on the printed card: warm day, then slightly dimmer and cooler night. */
+const PRINT_LIGHT = {
+  day: [0.945, 0.936, 0.912],
+  night: [0.8075, 0.833, 0.85],
+} as const;
+
+const work = new Color();
+
+/** Linear RGB multiplier for the printed card at a given nightMix (0 = day, 1 = night). */
+export function printLight(nightMix: number, out = new Color()): Color {
+  const t = Math.min(1, Math.max(0, nightMix));
+  return out.setRGB(
+    PRINT_LIGHT.day[0] + (PRINT_LIGHT.night[0] - PRINT_LIGHT.day[0]) * t,
+    PRINT_LIGHT.day[1] + (PRINT_LIGHT.night[1] - PRINT_LIGHT.day[1]) * t,
+    PRINT_LIGHT.day[2] + (PRINT_LIGHT.night[2] - PRINT_LIGHT.day[2]) * t,
+    LinearSRGBColorSpace,
+  );
+}
+
+/** A source sRGB colour as it reads on screen under the card's print light. */
+export function litPrint(hex: string, nightMix: number): string {
+  work.set(hex).multiply(printLight(nightMix));
+  return `#${work.getHexString()}`;
+}
+
 let fontsReady: Promise<void> | null = null;
 
-function loadFonts(): Promise<void> {
+export function loadFonts(): Promise<void> {
   fontsReady ??= Promise.all(
     [
       new FontFace(SANS, `url(${FONT.regular})`, { weight: "400" }),
@@ -168,6 +194,48 @@ function contactRow(ctx: CanvasRenderingContext2D, r: Rect, label: string, value
   ctx.fillText(value, r.x + 10, r.y + 8);
 }
 
+type ButtonKind = "solid" | "outline" | "quiet";
+
+/** A printed button, matching the /card actions: forest solid, green outline, quiet rule. */
+function printedButton(
+  ctx: CanvasRenderingContext2D,
+  r: Rect,
+  label: string,
+  kind: ButtonKind,
+  fontSize: number,
+): void {
+  const radius = 1.5;
+  ctx.save();
+  ctx.font = `600 ${fontSize}px ${SANS}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  if (kind === "solid") {
+    ctx.fillStyle = COLOR.forest;
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.w, r.h, radius);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+  } else if (kind === "outline") {
+    ctx.strokeStyle = COLOR.forestInk;
+    ctx.lineWidth = 0.45;
+    ctx.beginPath();
+    ctx.roundRect(r.x + 0.225, r.y + 0.225, r.w - 0.45, r.h - 0.45, radius - 0.15);
+    ctx.stroke();
+    ctx.fillStyle = COLOR.forestInk;
+  } else {
+    ctx.fillStyle = "#fbfcfb";
+    ctx.strokeStyle = COLOR.line;
+    ctx.lineWidth = 0.2;
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.w, r.h, radius);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = COLOR.ink;
+  }
+  ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 - fontSize * 0.03);
+  ctx.restore();
+}
+
 function texture(el: HTMLCanvasElement): CanvasTexture {
   const t = new CanvasTexture(el);
   t.colorSpace = SRGBColorSpace;
@@ -175,7 +243,7 @@ function texture(el: HTMLCanvasElement): CanvasTexture {
   return t;
 }
 
-export async function drawBadgeFaces(): Promise<{ front: CanvasTexture; back: CanvasTexture }> {
+export async function drawBadgeFaces(shareLabel: string): Promise<{ front: CanvasTexture; back: CanvasTexture }> {
   const [, photo, qr] = await Promise.all([loadFonts(), loadImage(CARD_PHOTO_SRC), loadImage(CARD_QR_SRC)]);
 
   const f = canvas();
@@ -222,6 +290,10 @@ export async function drawBadgeFaces(): Promise<{ front: CanvasTexture; back: Ca
     c.stroke();
     brandIcon(c, link.icon, r.x + r.w / 2, r.y + r.h / 2, 2.4, COLOR.muted);
   });
+  printedButton(c, FRONT.save, "Save contact", "solid", 3.1);
+  printedButton(c, FRONT.book, BOOKING.label, "outline", 3.1);
+  printedButton(c, FRONT.share, shareLabel, "quiet", 3);
+  printedButton(c, FRONT.qr, "QR code", "quiet", 3);
 
   const b = canvas();
   card(b.ctx);
@@ -236,6 +308,76 @@ export async function drawBadgeFaces(): Promise<{ front: CanvasTexture; back: Ca
   k.drawImage(qr, 16, 23, 54, 54);
   centred(k, CARD_NAME, 92, `700 5.4px ${SERIF}`, COLOR.ink);
   centred(k, CARD_QR_CAPTION, 98.2, `400 3.1px ${SANS}`, COLOR.muted);
+  printedButton(k, BACK.back, "Back to contact details", "quiet", 3);
 
   return { front: texture(f.el), back: texture(b.el) };
+}
+
+export const STRAP_GREEN = "#2e8555";
+/** Ribbon texture: the strap is 21 mm wide and about 345 mm long (layout.py and the rope joints). */
+export const STRAP_TEX = { width: 4096, height: 256 } as const;
+
+export function createStrapCanvas(): HTMLCanvasElement {
+  const el = document.createElement("canvas");
+  el.width = STRAP_TEX.width;
+  el.height = STRAP_TEX.height;
+  const ctx = el.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = STRAP_GREEN;
+    ctx.fillRect(0, 0, el.width, el.height);
+  }
+  return el;
+}
+
+function spacedWidth(ctx: CanvasRenderingContext2D, glyphs: readonly string[], spacing: number): number {
+  return glyphs.reduce((sum, g) => sum + ctx.measureText(g).width, 0) + spacing * Math.max(0, glyphs.length - 1);
+}
+
+/** Writes MR. KANNAH along the strap, repeated every ~28 mm; the Contact view frames u = 0.075..0.158. */
+export async function drawStrapLabel(el: HTMLCanvasElement): Promise<void> {
+  await loadFonts();
+  const ctx = el.getContext("2d");
+  if (!ctx || !el.width || !el.height) return;
+  const W = el.width;
+  const H = el.height;
+  const glyphs = [..."MR. KANNAH"];
+  ctx.save();
+  ctx.fillStyle = STRAP_GREEN;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  // Target text length as a share of the ribbon length (~345 mm): 0.066 is about 23 mm.
+  const target = W * 0.066;
+  let size = W * 0.012;
+  let spacing = size * 0.085;
+  ctx.font = `600 ${size}px ${SANS}`;
+  for (let i = 0; i < 3; i++) {
+    spacing = size * 0.085;
+    const measured = spacedWidth(ctx, glyphs, spacing);
+    if (measured <= 0) break;
+    size *= target / measured;
+    ctx.font = `600 ${size}px ${SANS}`;
+  }
+  spacing = size * 0.085;
+  const textWidth = spacedWidth(ctx, glyphs, spacing);
+  const dotR = size * 0.15;
+  const gap = size * 0.7;
+  const period = textWidth + 2 * gap + 2 * dotR;
+  const centre0 = W * 0.114;
+  const y = H / 2 - size * 0.03;
+  const first = centre0 - Math.ceil(centre0 / period) * period;
+  for (let cx = first; cx <= W + period; cx += period) {
+    if (cx < -textWidth || cx > W + textWidth) continue;
+    let x = cx - textWidth / 2;
+    for (const g of glyphs) {
+      ctx.fillText(g, x, y);
+      x += ctx.measureText(g).width + spacing;
+    }
+    const dotX = cx + textWidth / 2 + gap + dotR;
+    ctx.beginPath();
+    ctx.arc(dotX, H / 2, dotR, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }

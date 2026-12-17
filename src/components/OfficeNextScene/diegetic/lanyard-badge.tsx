@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
 import { RoundedBox } from "@react-three/drei";
 import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
@@ -29,9 +29,20 @@ import {
   type Texture,
 } from "three";
 import type { ActionRegistry } from "./actions";
-import { BACK, FRONT, PERSONAL_LINKS, WORK_LINKS, drawBadgeFaces, faceCenter } from "./badge-face";
+import {
+  BACK,
+  FRONT,
+  PERSONAL_LINKS,
+  WORK_LINKS,
+  createStrapCanvas,
+  drawBadgeFaces,
+  drawStrapLabel,
+  faceCenter,
+  litPrint,
+} from "./badge-face";
+import FlipHint from "./flip-hint";
 import { resolveHook, useMover } from "./movers";
-import { Button3D, FACE_GAP, HitArea, paperGlow, setCursor } from "./primitives";
+import { FACE_GAP, HitArea, setCursor } from "./primitives";
 import { spring, stepSpring } from "./spring";
 
 /**
@@ -94,24 +105,8 @@ function printedMap(nodes: readonly Object3D[]): Texture | null {
   return null;
 }
 
-function bandTexture(): CanvasTexture {
-  const el = document.createElement("canvas");
-  el.width = 8;
-  el.height = 64;
-  const ctx = el.getContext("2d");
-  if (ctx) {
-    const g = ctx.createLinearGradient(0, 0, 0, el.height);
-    g.addColorStop(0, "#3d9366");
-    g.addColorStop(0.5, "#2e7d52");
-    g.addColorStop(1, "#226342");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, el.width, el.height);
-  }
-  const t = new CanvasTexture(el);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
+/** Edge colour of the card body; the face print covers everything inside the rounded corners. */
+const CARD_EDGE = "#f1f2f1";
 
 type DragState = { offset: Vector3; plane: Plane; x: number; y: number; moved: boolean };
 
@@ -224,6 +219,7 @@ export default function LanyardBadge({
   ]);
 
   const [faces, setFaces] = useState<{ front: Texture; back: Texture } | null>(null);
+  const facesRef = useRef<{ front: Texture; back: Texture } | null>(null);
   const [wanted, setWanted] = useState(false);
   useEffect(() => {
     if (interactive) setWanted(true);
@@ -231,23 +227,32 @@ export default function LanyardBadge({
   useEffect(() => {
     if (!wanted) return;
     let live = true;
-    let made: { front: Texture; back: Texture } | null = null;
-    drawBadgeFaces()
+    drawBadgeFaces(shareLabel)
       .then((t) => {
-        made = t;
-        if (live) setFaces(t);
-        else {
+        if (!live) {
           t.front.dispose();
           t.back.dispose();
+          return;
         }
+        const old = facesRef.current;
+        facesRef.current = t;
+        setFaces(t);
+        old?.front.dispose();
+        old?.back.dispose();
       })
       .catch(() => undefined);
     return () => {
       live = false;
-      made?.front.dispose();
-      made?.back.dispose();
     };
-  }, [wanted]);
+  }, [wanted, shareLabel]);
+  useEffect(
+    () => () => {
+      facesRef.current?.front.dispose();
+      facesRef.current?.back.dispose();
+      facesRef.current = null;
+    },
+    [],
+  );
 
   const restMap = useMemo(() => printedMap(badge.nodes), [badge.nodes]);
   const restFace = useMemo(() => {
@@ -281,16 +286,25 @@ export default function LanyardBadge({
     geometry.setAttribute("position", position);
     geometry.setAttribute("uv", new BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
-    const map = bandTexture();
-    return { geometry, positions, position, map };
+    const el = createStrapCanvas();
+    const map = new CanvasTexture(el);
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 8;
+    return { geometry, positions, position, map, el };
   }, []);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    let live = true;
+    drawStrapLabel(strap.el)
+      .then(() => {
+        if (live) strap.map.needsUpdate = true;
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
       strap.geometry.dispose();
       strap.map.dispose();
-    },
-    [strap],
-  );
+    };
+  }, [strap]);
 
   const [curve] = useState(() => {
     const c = new CatmullRomCurve3([new Vector3(), new Vector3(), new Vector3(), new Vector3()]);
@@ -492,32 +506,32 @@ export default function LanyardBadge({
               if (!drag.current) setCursor(gl.domElement, "");
             }}
           >
-            <meshPhysicalMaterial color="#f4f6f5" roughness={0.35} clearcoat={0.4} clearcoatRoughness={0.25} />
+            <meshBasicMaterial color={litPrint(CARD_EDGE, nightMix)} toneMapped={false} />
           </RoundedBox>
           {faces ? (
             <>
               <mesh position={[0, 0, rig.d / 2 + FACE_GAP]} raycast={() => null}>
                 <planeGeometry args={[rig.w, rig.h]} />
-                <meshStandardMaterial map={faces.front} emissive="#ffffff" emissiveMap={faces.front} emissiveIntensity={paperGlow(nightMix)} roughness={0.4} alphaTest={0.5} transparent />
+                <meshBasicMaterial map={faces.front} color={litPrint("#ffffff", nightMix)} toneMapped={false} alphaTest={0.5} transparent />
               </mesh>
               <mesh position={[0, 0, -rig.d / 2 - FACE_GAP]} rotation={[0, Math.PI, 0]} raycast={() => null}>
                 <planeGeometry args={[rig.w, rig.h]} />
-                <meshStandardMaterial map={faces.back} emissive="#ffffff" emissiveMap={faces.back} emissiveIntensity={paperGlow(nightMix)} roughness={0.4} alphaTest={0.5} transparent />
+                <meshBasicMaterial map={faces.back} color={litPrint("#ffffff", nightMix)} toneMapped={false} alphaTest={0.5} transparent />
               </mesh>
             </>
           ) : restFace && restMap ? (
             <mesh geometry={restFace} position={[0, 0, rig.d / 2 + FACE_GAP]} raycast={() => null}>
-              <meshStandardMaterial map={restMap} emissive="#ffffff" emissiveMap={restMap} emissiveIntensity={paperGlow(nightMix)} roughness={0.4} />
+              <meshBasicMaterial map={restMap} color={litPrint("#ffffff", nightMix)} toneMapped={false} />
             </mesh>
           ) : null}
           {front ? (
             <group position={[0, 0, rig.d / 2 + FACE_GAP]}>
               <HitArea position={faceCenter(FRONT.phone)} width={0.072} height={0.01} enabled={front} onPress={() => actions.run("phone")} />
               <HitArea position={faceCenter(FRONT.email)} width={0.072} height={0.01} enabled={front} onPress={() => actions.run("email")} />
-              <Button3D position={faceCenter(FRONT.save)} width={0.072} height={0.007} fontSize={0.0031} label="Save contact" variant="solid" enabled={front} onPress={() => actions.run("save")} />
-              <Button3D position={faceCenter(FRONT.book)} width={0.072} height={0.007} fontSize={0.0031} label="Book a free 30-min call" variant="outline" enabled={front} onPress={() => actions.run("book")} />
-              <Button3D position={faceCenter(FRONT.share)} width={0.0352} height={0.0066} fontSize={0.003} label={shareLabel} enabled={front} onPress={() => actions.run("share")} />
-              <Button3D position={faceCenter(FRONT.qr)} width={0.0352} height={0.0066} fontSize={0.003} label="QR code" enabled={front} onPress={onFlip} />
+              <HitArea position={faceCenter(FRONT.save)} width={0.072} height={0.007} enabled={front} onPress={() => actions.run("save")} />
+              <HitArea position={faceCenter(FRONT.book)} width={0.072} height={0.007} enabled={front} onPress={() => actions.run("book")} />
+              <HitArea position={faceCenter(FRONT.share)} width={0.0352} height={0.0066} enabled={front} onPress={() => actions.run("share")} />
+              <HitArea position={faceCenter(FRONT.qr)} width={0.0352} height={0.0066} enabled={front} onPress={onFlip} />
               {WORK_LINKS.map((link, i) => {
                 const r = FRONT.work[i];
                 return r ? (
@@ -534,13 +548,22 @@ export default function LanyardBadge({
           ) : null}
           {back ? (
             <group position={[0, 0, -rig.d / 2 - FACE_GAP]} rotation={[0, Math.PI, 0]}>
-              <Button3D position={faceCenter(BACK.back)} width={0.06} height={0.007} fontSize={0.003} label="Back to contact details" enabled={back} onPress={onFlip} />
+              <HitArea position={faceCenter(BACK.back)} width={0.06} height={0.007} enabled={back} onPress={onFlip} />
             </group>
           ) : null}
         </group>
+        <Suspense fallback={null}>
+          <FlipHint
+            position={[rig.w / 2 + 0.046, -rig.h / 2 + 0.04, rig.d / 2 + FACE_GAP]}
+            size={0.018}
+            label="Tap to turn over"
+            visible={interactive && !flipped && !dragged}
+            reduced={reduced}
+          />
+        </Suspense>
       </RigidBody>
       <mesh geometry={strap.geometry} frustumCulled={false} raycast={() => null}>
-        <meshBasicMaterial map={strap.map} side={DoubleSide} />
+        <meshBasicMaterial map={strap.map} color={litPrint("#ffffff", nightMix)} side={DoubleSide} toneMapped={false} />
       </mesh>
     </group>,
     badge.parent,
