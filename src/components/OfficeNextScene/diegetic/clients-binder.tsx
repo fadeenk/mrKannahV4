@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, type JSX, type RefObject } from "react";
-import { RoundedBox, Text, useTexture } from "@react-three/drei";
+import { RoundedBox, useTexture } from "@react-three/drei";
 import {
   SRGBColorSpace,
   Vector3,

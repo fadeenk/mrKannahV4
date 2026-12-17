@@ -51,7 +51,6 @@ type BallSim = {
   accumulated: number;
   grounded: boolean;
   resting: boolean;
-  kicked: boolean;
 };
 
 const spinAxis = new Vector3();
@@ -254,7 +253,6 @@ export default function PlaygroundBall({ scene, reduced, actions }: PlaygroundBa
       accumulated: 0,
       grounded: true,
       resting: true,
-      kicked: false,
     };
     if (hitRef.current) hitRef.current.position.copy(scratch.copy(origin).applyMatrix4(toScene));
     return () => {
@@ -293,7 +291,6 @@ export default function PlaygroundBall({ scene, reduced, actions }: PlaygroundBa
       s.vel.set(dir.x * speed, up, dir.z * speed);
       s.grounded = false;
       s.resting = false;
-      s.kicked = true;
       s.accumulated = 0;
     },
     [camera, reduced],
@@ -328,14 +325,12 @@ export default function PlaygroundBall({ scene, reduced, actions }: PlaygroundBa
     if (hitRef.current) hitRef.current.position.copy(scratch);
     const height = Math.max(0, s.pos.y - s.radius);
     if (shadowRef.current) {
-      shadowRef.current.visible = s.kicked;
-      if (s.kicked) {
-        shadowRef.current.position.set(scratch.x, SHADOW_Y, scratch.z);
-        shadowRef.current.scale.setScalar(0.92 + height * 1.6);
-      }
+      shadowRef.current.visible = true;
+      shadowRef.current.position.set(scratch.x, SHADOW_Y, scratch.z);
+      shadowRef.current.scale.setScalar(0.92 + height * 1.6);
     }
     if (shadowMatRef.current) {
-      shadowMatRef.current.opacity = s.kicked ? Math.max(0.34, 0.92 - height * 2.0) : 0;
+      shadowMatRef.current.opacity = Math.max(0.34, 0.92 - height * 2.0);
     }
   });
 

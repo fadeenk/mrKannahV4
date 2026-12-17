@@ -3,7 +3,9 @@ import { Html } from "@react-three/drei";
 import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   CanvasTexture,
+  Color,
   DoubleSide,
+  LinearSRGBColorSpace,
   Quaternion,
   SRGBColorSpace,
   Vector3,
@@ -15,7 +17,7 @@ import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
 import { BOOKING } from "@site/src/data/card-contact";
 import { modeFromHour, type OfficeNextMode } from "@site/src/data/office-next";
 import { ActionRegistry } from "./actions";
-import { paperGlow, setCursor } from "./primitives";
+import { setCursor } from "./primitives";
 import { poseInParent, WALL_QUATERNION } from "./showcase-frames";
 import listStyles from "./styles.module.css";
 import { drawCalendar, dayKey } from "./wall-time-calendar";
@@ -25,6 +27,11 @@ const ABOVE_ALL: [number, number] = [16777271, 16777271];
 const CLICK_SLOP_PX = 6;
 const TAU = Math.PI * 2;
 const SWEEP_SECONDS = 0.9;
+/**
+ * Linear tint on the unlit calendar page, matched to the Cycles references (review/renders,
+ * CAM_Showcase and CAM_Overview): the page has no lightmap, so it carries the room light itself.
+ */
+const CALENDAR_LIGHT = { day: [0.91, 0.88, 0.84], night: [0.273, 0.305, 0.35] } as const;
 
 /** Fallback clock centre from design/office/v2/layout.py CLOCK (three.js x, y, z). */
 const CLOCK_CENTRE = new Vector3(0.069, 2.13, -1.79);
@@ -54,9 +61,8 @@ const handAxis = new Vector3();
 const handTurn = new Quaternion();
 
 /**
- * Turns a hand about the clock centre by `angle`, in radians. The exported hand node origin is
- * its bounding-box centre (gltfpack re-centres quantized meshes), so orbit that origin round
- * the pivot while adding the same rotation to the node's wall frame.
+ * Turns a hand about the clock centre by `angle`, in radians. The contract puts the hand node's
+ * origin on the clock centre; orbiting the origin round the pivot keeps this correct if it drifts.
  */
 function turnHand(node: Object3D, base: HandBase, pivot: Vector3, angle: number): void {
   handAxis.set(0, 0, 1).applyQuaternion(base.quaternion);
@@ -349,7 +355,17 @@ export default function WallTime({
   });
 
   const night = nightMix >= 0.5;
-  const calendarGlow = paperGlow(nightMix) + (calendarHovered ? 0.1 : 0);
+  const calendarTint = useMemo(() => {
+    const t = Math.min(1, Math.max(0, nightMix));
+    const lift = calendarHovered ? 1.12 : 1;
+    const mix = (day: number, night: number) => (day + (night - day) * t) * lift;
+    return new Color().setRGB(
+      mix(CALENDAR_LIGHT.day[0], CALENDAR_LIGHT.night[0]),
+      mix(CALENDAR_LIGHT.day[1], CALENDAR_LIGHT.night[1]),
+      mix(CALENDAR_LIGHT.day[2], CALENDAR_LIGHT.night[2]),
+      LinearSRGBColorSpace,
+    );
+  }, [nightMix, calendarHovered]);
 
   const calendarHandlers = {
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
@@ -475,14 +491,7 @@ export default function WallTime({
               scale={calendarSource.mesh.scale}
               {...calendarHandlers}
             >
-              <meshStandardMaterial
-                map={calendarTexture}
-                emissive="#ffffff"
-                emissiveMap={calendarTexture}
-                emissiveIntensity={calendarGlow}
-                roughness={0.78}
-                side={DoubleSide}
-              />
+              <meshBasicMaterial map={calendarTexture} color={calendarTint} side={DoubleSide} toneMapped={false} />
             </mesh>,
             calendarSource.parent,
           )
@@ -491,14 +500,7 @@ export default function WallTime({
               <group position={fallbackCalendar.position} quaternion={fallbackCalendar.quaternion}>
                 <mesh {...calendarHandlers}>
                   <planeGeometry args={[0.43, 0.4]} />
-                  <meshStandardMaterial
-                    map={calendarTexture}
-                    emissive="#ffffff"
-                    emissiveMap={calendarTexture}
-                    emissiveIntensity={calendarGlow}
-                    roughness={0.78}
-                    side={DoubleSide}
-                  />
+                  <meshBasicMaterial map={calendarTexture} color={calendarTint} side={DoubleSide} toneMapped={false} />
                 </mesh>
               </group>,
               fallbackCalendar.parent,

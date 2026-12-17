@@ -220,7 +220,7 @@ function pinCards(): DeskCard[] {
           );
         },
         back: ({ width, height }) => {
-          // Quote side: fills the ruled block of the 1080 x 720 placeholder art in textures/pin_*.png.
+          // Quote side: the text block sits where the 1080 x 720 card art (textures/pin_*.png) is laid out.
           const left = -width / 2 + (90 / 1080) * width;
           const top = height / 2;
           const quoteWidth = width * (760 / 1080);

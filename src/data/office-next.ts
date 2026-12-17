@@ -61,7 +61,8 @@ export const MINT_HEX = "#25c2a0";
 export const MONITOR_TINT_LINEAR = [0.165, 0.621, 0.462] as const;
 
 /** Movers that rest on the floor, desk or credenza and get a contact shadow; wall-hung ones do not. */
-export const CONTACT_SHADOW_MOVER = /^DYN_(ball|die|dragonball|binder_|engcard_)/;
+/** The ball draws its own blob shadow, which follows it when kicked. */
+export const CONTACT_SHADOW_MOVER = /^DYN_(die|dragonball|binder_|engcard_)/;
 
 /** Drag-to-rotate limits around the overview pose, in degrees. */
 export const OVERVIEW_DRAG = { azimuthDeg: 16, polarUpDeg: 8, polarDownDeg: 5 } as const;

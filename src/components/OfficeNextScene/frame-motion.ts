@@ -2,7 +2,7 @@
  * Longest frame step the camera glide, zoom and parallax advance by. A click re-renders the
  * page once, and that frame's delta would otherwise jump the zoom and the parallax release.
  */
-export const MAX_FRAME_STEP = 1 / 50;
+export const MAX_FRAME_STEP = 1 / 20;
 
 export function frameStep(delta: number): number {
   return Math.min(Math.max(delta, 0), MAX_FRAME_STEP);

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, type JSX } from "react";
+import React, { Suspense, useEffect, useLayoutEffect, type JSX } from "react";
 import { Physics } from "@react-three/rapier";
 import { CanvasTexture, Color, Mesh, MeshStandardMaterial, SRGBColorSpace, type Object3D, type Texture } from "three";
 import { bakedStrapCanvas, createStrapCanvas, drawStrapLabel, printLight } from "./badge-face";
@@ -105,9 +105,12 @@ function useBakedStrapLabel(scene: Object3D): void {
 export default function LanyardStage({ paused, live, scene, nightMix, ...badge }: LanyardStageProps): JSX.Element {
   useLayoutEffect(() => dressBaked(scene, nightMix), [scene, nightMix]);
   useBakedStrapLabel(scene);
+  // Physics suspends on the Rapier wasm; its own boundary lets the baked dressing above apply first.
   return (
-    <Physics paused={paused} timeStep={1 / 60} numSolverIterations={8}>
-      {live ? <LanyardBadge scene={scene} nightMix={nightMix} {...badge} /> : null}
-    </Physics>
+    <Suspense fallback={null}>
+      <Physics paused={paused} timeStep={1 / 60} numSolverIterations={8}>
+        {live ? <LanyardBadge scene={scene} nightMix={nightMix} {...badge} /> : null}
+      </Physics>
+    </Suspense>
   );
 }
