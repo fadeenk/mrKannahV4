@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
 import { CAMERA_POSES, OVERVIEW_DRAG, ROOM_CENTER, ROOM_RADIUS } from "@site/src/data/office-next";
+import { frameStep, smoothStep } from "./frame-motion";
 
 type CameraRigProps = {
   zone: OfficeZoneId;
@@ -19,6 +20,7 @@ type CameraRigProps = {
 const { ACTION } = CameraControlsImpl;
 const CENTER = new Vector3(...ROOM_CENTER);
 const NEAR_MIN = 0.03;
+const HFOV_SMOOTH_TIME = 0.55;
 
 /** Vertical FOV that keeps a 16:9 framing of the given horizontal FOV inside any viewport. */
 function verticalFov(hfovDeg: number, aspect: number): number {
@@ -59,12 +61,14 @@ export default function CameraRig({
 }: CameraRigProps): JSX.Element {
   const controls = useRef<CameraControlsImpl>(null);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
-  const hfov = useRef(CAMERA_POSES.overview.hfovDeg);
+  const hfov = useRef({ value: CAMERA_POSES.overview.hfovDeg, velocity: { value: 0 } });
   const placed = useRef(false);
 
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
+    const ownUpdate = c.update;
+    c.update = (delta: number) => ownUpdate.call(c, frameStep(delta));
     c.mouseButtons.middle = ACTION.NONE;
     c.mouseButtons.right = ACTION.NONE;
     c.mouseButtons.wheel = ACTION.NONE;
@@ -85,6 +89,7 @@ export default function CameraRig({
     c.addEventListener("controlstart", start);
     c.addEventListener("controlend", end);
     return () => {
+      c.update = ownUpdate;
       c.removeEventListener("controlstart", start);
       c.removeEventListener("controlend", end);
     };
@@ -101,7 +106,10 @@ export default function CameraRig({
     dragging.current = false;
     transitioning.current = animate;
     onRest(false);
-    if (!animate) hfov.current = pose.hfovDeg;
+    if (!animate) {
+      hfov.current.value = pose.hfovDeg;
+      hfov.current.velocity.value = 0;
+    }
     void c.setLookAt(...pose.position, ...pose.target, animate).then(() => {
       if (!current) return;
       transitioning.current = false;
@@ -113,11 +121,16 @@ export default function CameraRig({
     };
   }, [zone, reducedMotion, transitioning, dragging, onRest]);
 
-  useFrame((state, delta) => {
-    const goal = CAMERA_POSES[zone].hfovDeg;
-    const damped = MathUtils.damp(hfov.current, goal, 5, delta);
-    hfov.current = reducedMotion || Math.abs(damped - goal) < 1e-3 ? goal : damped;
-    const fov = verticalFov(hfov.current, state.size.width / state.size.height);
+  useFrame((state, rawDelta) => {
+    const delta = frameStep(rawDelta);
+    const h = hfov.current;
+    if (reducedMotion) {
+      h.value = CAMERA_POSES[zone].hfovDeg;
+      h.velocity.value = 0;
+    } else {
+      h.value = smoothStep(h.value, CAMERA_POSES[zone].hfovDeg, h.velocity, HFOV_SMOOTH_TIME, delta);
+    }
+    const fov = verticalFov(h.value, state.size.width / state.size.height);
     // Tight clip planes around the room keep depth precision high at both distances.
     const dist = camera.position.distanceTo(CENTER);
     const near = Math.max(NEAR_MIN, dist - ROOM_RADIUS);

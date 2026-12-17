@@ -82,7 +82,8 @@ export default function OfficePage(): JSX.Element {
     const reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) {
+    const plainRequested = new URLSearchParams(window.location.search).get("view") === "plain";
+    if (reducedMotion || plainRequested) {
       setPlainView(true);
     }
   }, []);

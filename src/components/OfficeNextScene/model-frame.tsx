@@ -3,6 +3,7 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { MathUtils, type Group, type Object3D } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
 import { ROOM_CENTER, ZONE_NODE_PREFIX } from "@site/src/data/office-next";
+import { frameStep, smoothStep } from "./frame-motion";
 import type { PointerOffset } from "./use-window-pointer";
 
 export type PickZone = Exclude<OfficeZoneId, "overview">;
@@ -63,15 +64,21 @@ export default function ModelFrame({
   children,
 }: ModelFrameProps): JSX.Element {
   const pivot = useRef<Group>(null);
-  const motion = useRef({ weight: 0, x: 0, y: 0 });
+  const motion = useRef({ weight: 0, weightVelocity: { value: 0 }, x: 0, y: 0 });
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
     const g = pivot.current;
     if (!g) return;
+    const delta = frameStep(rawDelta);
     const m = motion.current;
     const active =
       zone === "overview" && !transitioning.current && !dragging.current && !reducedMotion;
-    m.weight = reducedMotion ? 0 : settle(m.weight, active ? 1 : 0, active ? 2.5 : 8, delta);
+    if (reducedMotion) {
+      m.weight = 0;
+      m.weightVelocity.value = 0;
+    } else {
+      m.weight = smoothStep(m.weight, active ? 1 : 0, m.weightVelocity, active ? 0.45 : 0.5, delta);
+    }
     m.x = settle(m.x, pointer.current.x, 3, delta);
     m.y = settle(m.y, pointer.current.y, 3, delta);
     g.rotation.y = m.x * PARALLAX_YAW * m.weight;

@@ -3,10 +3,13 @@
   --office-green-hover: #277148;
   --office-on-green: #ffffff;
   --office-bar-bottom: max(0.85rem, env(safe-area-inset-bottom));
+  /* Above drei Html's live display layers, which restyle the canvas with z-index in the millions. */
+  --office-chrome-z: 16777272;
 
   position: relative;
   width: 100%;
   height: 100svh;
+  isolation: isolate;
   overflow: hidden;
   background: radial-gradient(ellipse 85% 80% at 50% 48%, #f6f5f0 0%, #e9e6de 100%);
   transition: background 500ms ease;
@@ -121,7 +124,7 @@
 .corner {
   position: absolute;
   top: clamp(0.65rem, 2vw, 1rem);
-  z-index: 2;
+  z-index: var(--office-chrome-z);
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
@@ -207,7 +210,7 @@
   position: absolute;
   left: 50%;
   bottom: calc(var(--office-bar-bottom) + 3.6rem);
-  z-index: 2;
+  z-index: var(--office-chrome-z);
   margin: 0;
   padding: 0.4rem 0.9rem;
   border-radius: 999px;
@@ -223,7 +226,7 @@
   position: absolute;
   left: 50%;
   bottom: var(--office-bar-bottom);
-  z-index: 3;
+  z-index: var(--office-chrome-z);
   max-width: calc(100vw - 1.25rem);
   transform: translateX(-50%);
 }
@@ -303,7 +306,7 @@
   position: absolute;
   right: clamp(0.75rem, 2.5vw, 1.25rem);
   bottom: var(--office-bar-bottom);
-  z-index: 2;
+  z-index: var(--office-chrome-z);
   padding: 0.6rem 0.3rem;
   color: #4a4d52;
   font-size: 0.75rem;

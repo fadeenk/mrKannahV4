@@ -1,9 +1,9 @@
 import type { OfficeZoneId } from "@site/src/data/office";
 
 /**
- * Camera poses for /office-next, copied from the Blender scene:
- * design/office/v2/camera_zones.json and camera_overview.json (Z-up, metres).
- * The GLB exporter converts Blender (x, y, z) to three.js (x, z, -y), so these do the same.
+ * Camera poses for /office-next, from the Blender scene:
+ * design/office/v2/camera_zones.json and camera_overview.json (Z-up, metres); apps is re-aimed
+ * at the live display. The GLB exporter converts Blender (x, y, z) to three.js (x, z, -y).
  */
 
 export type Vec3 = readonly [number, number, number];
@@ -38,8 +38,8 @@ export function lightmapUrl(
   return `${LIGHTMAP_DIR}${atlas}_${kind}${tier === "low" ? "_lo" : ""}.ktx2`;
 }
 
-/** /office has no URL for its plain view: it opens in 3D with a "Plain view" toggle. */
-export const PLAIN_VIEW_HREF = "/office";
+/** /office opens its plain view straight away; without the query it opens in 3D. */
+export const PLAIN_VIEW_HREF = "/office?view=plain";
 export const CREDITS_HREF = "/office-next/credits";
 
 /** Day (0) and night (1) values; the runtime interpolates them by uNightMix. */
@@ -103,12 +103,14 @@ function poseFromBlender(location: Vec3, rotation: Mat3, hfovDeg: number): Camer
 type BlenderZoneCamera = { location: Vec3; rotation: Mat3; hfovDeg: number };
 
 const BLENDER_ZONE_CAMERAS: Record<Exclude<OfficeZoneId, "overview">, BlenderZoneCamera> = {
+  // Aimed at the display centre and closer than camera_zones.json so the live screen sits
+  // centred and clear of the top chrome and zone bar.
   apps: {
-    location: [2.25, 1.52, 1.12],
+    location: [1.51, 1.44, 1.1],
     rotation: [
-      [0.0, -0.058436553627645535, 0.9982911244722769],
+      [0.0, -0.06477480015659555, 0.997899907437952],
       [1.0, 0.0, 0.0],
-      [0.0, 0.9982911244722769, 0.058436553627645535],
+      [0.0, 0.997899907437952, 0.06477480015659555],
     ],
     hfovDeg: 34,
   },
