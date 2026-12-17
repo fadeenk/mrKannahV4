@@ -20,6 +20,7 @@ export default function ShowcasePanel({ frame, night, onClose }: ShowcasePanelPr
       className={styles.panel}
       data-night={night ? "true" : "false"}
       role="dialog"
+      aria-modal="true"
       aria-label={frame.title}
     >
       <button ref={close} type="button" className={styles.close} onClick={onClose}>
