@@ -35,6 +35,9 @@ export function paperGlow(nightMix: number): number {
 
 export function setCursor(el: HTMLElement, cursor: string): void {
   el.style.cursor = cursor;
+  // CursorSync rewrites the canvas cursor every frame; this flag keeps a prop's pointer.
+  if (cursor) el.dataset.propCursor = cursor;
+  else delete el.dataset.propCursor;
   if (el.parentElement) el.parentElement.style.cursor = cursor;
 }
 

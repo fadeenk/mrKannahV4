@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useRef, useState, type JSX, type RefObject } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { PerformanceMonitor } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { Object3D } from "three";
@@ -82,14 +82,18 @@ function CursorSync({
   dragging: RefObject<boolean>;
 }): null {
   const el = useThree((s) => s.gl.domElement);
+  // A prop that unmounts on a zone change never sees its pointer-out.
+  useEffect(() => {
+    delete el.dataset.propCursor;
+  }, [el, zone]);
   useFrame(() => {
     const cursor = dragging.current
       ? "grabbing"
-      : hovered
+      : (el.dataset.propCursor ?? (hovered
         ? "pointer"
         : zone === "overview" && atRest
           ? "grab"
-          : "";
+          : ""));
     if (el.style.cursor !== cursor) el.style.cursor = cursor;
   });
   return null;

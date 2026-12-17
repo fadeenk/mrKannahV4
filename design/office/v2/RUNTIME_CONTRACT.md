@@ -81,7 +81,8 @@ colour  = albedo * (lm + glow) + emissive
 - `MINT` is `#25c2a0` in linear RGB: `(0.0185, 0.539, 0.352)`.
 - `MONITOR_TINT` is `(0.165, 0.621, 0.462)` linear: the power-weighted mix of `Monitor_Backlight` (mint, 12 W) and `Monitor_Spill` (`(0.75, 0.95, 0.9)`, 3 W).
 - Tone mapping exposure: day `2^0.45`, night `2^0.55`, interpolated by `uNightMix`. These match `render_lookdev.py`.
-- Tone mapping curve: the browser uses three's `AgXToneMapping`, which has no look. The Cycles references and the posters use AgX with the "Medium High Contrast" look, so the browser is a little flatter. The gate sheets show the difference; matching it needs a custom tone-mapping chunk or references rendered with look "None". This is an open decision.
+- Tone mapping curve: three's `AgXToneMapping` plus the "AgX - Medium High Contrast" look that the Cycles references and posters use. `src/components/OfficeNextScene/tone-mapping.ts` patches the shader chunk: contrast 1.2 in AgX Log space before the sigmoid, around Blender's pivot 0.4 scaled to three's 16.5-stop log range.
+- Printed surfaces that must keep their source colours (the live badge face, its buttons and the strap) are unlit and `toneMapped: false`, with a day/night print-light tint. The baked `DYN_badge` and `DYN_lanyard` use the same model, so the baked-to-live swap does not change brightness.
 - The renderer's pixel ratio is the quality tier's cap; nothing else changes it.
 
 ## Quality tiers

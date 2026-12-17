@@ -12,7 +12,8 @@ import numpy as np
 
 ZONES = [
     # name, concept, eye, target, hfov_deg
-    ("CAM_Apps", "zone-monitor-concept-v2.jpg", (2.25, 1.52, 1.12), (0.20, 1.52, 1.00), 34.0),
+    # Apps frames the display, centred: target is the screen centre.
+    ("CAM_Apps", "zone-monitor-concept-v2.jpg", (1.51, 1.44, 1.10), (0.188, 1.44, 1.0141875), 34.0),
     ("CAM_Showcase", "zone-patents-wall-concept-v2.jpg", (2.70, 1.10, 1.78), (0.0, 1.40, 1.85), 50.0),
     ("CAM_Contact", "zone-lanyard-concept-v2.jpg", (0.68, 2.595, 1.40), (0.0, 2.595, 1.37), 34.0),
     ("CAM_Clients", "zone-consulting-concept-v2.jpg", (1.50, 1.02, 1.45), (0.25, 0.55, 0.93), 50.0),
@@ -34,7 +35,7 @@ def main():
     out = [{"name": n, "concept": c, "location": list(e), "rotation_matrix": look_rotation(e, t).tolist(), "hfov_deg": f}
            for n, c, e, t, f in ZONES]
     path = pathlib.Path(__file__).with_name("camera_zones.json")
-    path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8", newline="\n")
     print("wrote", path)
 
 
