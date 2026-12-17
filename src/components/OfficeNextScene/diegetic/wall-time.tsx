@@ -1,7 +1,491 @@
-import type { JSX } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
+import { Html } from "@react-three/drei";
+import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import {
+  CanvasTexture,
+  DoubleSide,
+  SRGBColorSpace,
+  Vector3,
+  type Group,
+  type Mesh,
+  type Object3D,
+  type Quaternion,
+} from "three";
+import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
+import { BOOKING } from "@site/src/data/card-contact";
+import { modeFromHour, type OfficeNextMode } from "@site/src/data/office-next";
+import { ActionRegistry } from "./actions";
+import { paperGlow, setCursor } from "./primitives";
+import { poseInParent, WALL_QUATERNION } from "./showcase-frames";
+import listStyles from "./styles.module.css";
+import { drawCalendar, dayKey } from "./wall-time-calendar";
 import type { DiegeticFeatureProps } from "./zone-props";
 
+const ABOVE_ALL: [number, number] = [16777271, 16777271];
+const CLICK_SLOP_PX = 6;
+const TAU = Math.PI * 2;
+const SWEEP_SECONDS = 0.9;
+
+/** Fallback clock centre from design/office/v2/layout.py CLOCK (three.js x, y, z). */
+const CLOCK_CENTRE = new Vector3(0.069, 2.13, -1.79);
+/** Fallback calendar centre from layout.py CALENDAR (w 0.43, h 0.40). */
+const CALENDAR_CENTRE = new Vector3(0.0145, 2.1, -2.36);
+
+type HandTurns = { hour: number; minute: number; second: number };
+
+function turnsOf(hours: number): HandTurns {
+  const h12 = ((hours % 12) + 12) % 12;
+  return {
+    hour: h12 / 12,
+    minute: ((((hours * 60) % 60) + 60) % 60) / 60,
+    second: ((((hours * 3600) % 60) + 60) % 60) / 60,
+  };
+}
+
+/** Interpolates a turn angle along the shorter arc so a sweep never spins more than half a turn. */
+function circularLerp(from: number, to: number, t: number): number {
+  const delta = ((((to - from + 0.5) % 1) + 1) % 1) - 0.5;
+  return ((((from + delta * t) % 1) + 1) % 1);
+}
+
+function readSize(node: Object3D, fallback: Vector3): Vector3 {
+  const raw = node.userData.size as unknown;
+  if (Array.isArray(raw) && raw.length === 3 && raw.every((v) => typeof v === "number")) {
+    return new Vector3(raw[0], raw[1], raw[2]);
+  }
+  return fallback;
+}
+
+function firstMesh(node: Object3D): Mesh | null {
+  let found: Mesh | null = null;
+  node.traverse((o) => {
+    if (!found && (o as Mesh).isMesh) found = o as Mesh;
+  });
+  return found;
+}
+
+type ClockHit = {
+  parent: Object3D;
+  position: Vector3;
+  quaternion: Quaternion;
+  size: Vector3;
+};
+
+type CalendarSource = {
+  mesh: Mesh;
+  parent: Object3D;
+  /** The baked DYN page uses v-up UVs; the placeholder mesh uses glTF's top-down UVs. */
+  fromBake: boolean;
+};
+
+type CalendarFallback = {
+  parent: Object3D;
+  position: Vector3;
+  quaternion: Quaternion;
+};
+
+type HandRefs = { hour: Group | null; minute: Group | null; second: Group | null };
+
 /** The wall clock (real local time; click toggles day and night) and the calendar (today; click books a call). */
-export default function WallTime(_props: DiegeticFeatureProps): JSX.Element | null {
-  return null;
+export default function WallTime({
+  scene,
+  zone,
+  nightMix,
+  reduced,
+  mode,
+  onSetMode,
+  onRequestZone,
+}: DiegeticFeatureProps): JSX.Element | null {
+  /** Clock and calendar are clickable in any zone that shows the wall; in the overview a click still picks the zone. */
+  const interactive = zone !== "overview";
+  const gl = useThree((s) => s.gl);
+  const actions = useMemo(() => new ActionRegistry(), []);
+  const bookHref = useCalUrl("office");
+  const toggleMode = useCallback(() => {
+    onSetMode(mode === "day" ? "night" : "day");
+  }, [mode, onSetMode]);
+
+  const [calendarHovered, setCalendarHovered] = useState(false);
+  const [today, setToday] = useState(() => new Date());
+
+  // Keep the wall calendar on the visitor's local date across midnight.
+  useEffect(() => {
+    let timer = 0;
+    const schedule = () => {
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 80);
+      timer = window.setTimeout(() => {
+        setToday(new Date());
+        schedule();
+      }, Math.max(1000, next.getTime() - now.getTime()));
+    };
+    schedule();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const now = new Date();
+      setToday((prev) => (dayKey(prev) === dayKey(now) ? prev : now));
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
+  // HIT_clock, or the layout.py box until the bake writes the empty.
+  const clockHit = useMemo<ClockHit>(() => {
+    scene.updateWorldMatrix(true, true);
+    const node = scene.getObjectByName("HIT_clock");
+    if (node?.parent) {
+      return {
+        parent: node.parent,
+        position: node.position.clone(),
+        quaternion: node.quaternion.clone(),
+        size: readSize(node, new Vector3(0.4, 0.4, 0.06)),
+      };
+    }
+    const parent = scene.getObjectByName("ZONE_showcase") ?? scene;
+    const pose = poseInParent(scene, parent, new Vector3(0.096, 2.13, -1.79), WALL_QUATERNION);
+    return {
+      parent,
+      position: pose.position,
+      quaternion: pose.quaternion,
+      // Zero depth: the press plane sits on the clock glass at X = 0.098.
+      size: new Vector3(0.4, 0.4, 0),
+    };
+  }, [scene]);
+
+  // DYN_clock_* movers, or own hands on the placeholder clock until the bake writes them.
+  const dynamicHands = useMemo(() => {
+    const hour = scene.getObjectByName("DYN_clock_hour");
+    const minute = scene.getObjectByName("DYN_clock_minute");
+    const second = scene.getObjectByName("DYN_clock_second");
+    return hour && minute && second ? { hour, minute, second } : null;
+  }, [scene]);
+
+  const placeholderHands = useMemo(() => {
+    const found: Object3D[] = [];
+    for (const name of ["S_showcase_ClockHands", "S_showcase_ClockSecond"]) {
+      const node = scene.getObjectByName(name);
+      if (node) found.push(node);
+    }
+    return found;
+  }, [scene]);
+  useLayoutEffect(() => {
+    if (!placeholderHands.length) return;
+    const before = placeholderHands.map((node) => node.visible);
+    for (const node of placeholderHands) node.visible = false;
+    return () => {
+      placeholderHands.forEach((node, i) => {
+        node.visible = before[i] ?? true;
+      });
+    };
+  }, [placeholderHands]);
+
+  const fallbackClock = useMemo(() => {
+    const parent = scene.getObjectByName("ZONE_showcase") ?? scene;
+    return { parent, ...poseInParent(scene, parent, CLOCK_CENTRE, WALL_QUATERNION) };
+  }, [scene]);
+  const fallbackRefs = useRef<HandRefs>({ hour: null, minute: null, second: null });
+
+  // Calendar page: reuse the baked/replacement quad's geometry and transform, with our live canvas.
+  const calendarSource = useMemo<CalendarSource | null>(() => {
+    scene.updateWorldMatrix(true, true);
+    const dyn = scene.getObjectByName("DYN_calendar_page");
+    let mesh: Mesh | null = dyn ? firstMesh(dyn) : null;
+    const fromBake = Boolean(mesh);
+    if (!mesh) {
+      const placeholder = scene.getObjectByName("S_showcase_CalendarPage");
+      if (placeholder && (placeholder as Mesh).isMesh) mesh = placeholder as Mesh;
+    }
+    if (!mesh?.parent) return null;
+    return { mesh, parent: mesh.parent, fromBake };
+  }, [scene]);
+
+  const dateKey = dayKey(today);
+  const calendarTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    drawCalendar(canvas, today);
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    if (calendarSource && !calendarSource.fromBake) texture.flipY = false;
+    return texture;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateKey, calendarSource]);
+  useEffect(() => () => calendarTexture.dispose(), [calendarTexture]);
+
+  useLayoutEffect(() => {
+    const mesh = calendarSource?.mesh;
+    if (!mesh) return;
+    const before = mesh.visible;
+    mesh.visible = false;
+    return () => {
+      mesh.visible = before;
+    };
+  }, [calendarSource]);
+
+  const fallbackCalendar = useMemo<CalendarFallback | null>(() => {
+    if (calendarSource) return null;
+    const parent = scene.getObjectByName("ZONE_showcase") ?? scene;
+    return { parent, ...poseInParent(scene, parent, CALENDAR_CENTRE, WALL_QUATERNION) };
+  }, [scene, calendarSource]);
+
+  // Smooth second hand at real time; a short sweep to 10:00 / 22:00 while the mode differs from the real hour.
+  const clock = useRef<{
+    turns: HandTurns;
+    lastMode: OfficeNextMode | null;
+    lastNatural: OfficeNextMode | null;
+    anim: { started: number; from: HandTurns; fixedHours: number; toReal: boolean } | null;
+  }>({
+    turns: { hour: 0, minute: 0, second: 0 },
+    lastMode: null,
+    lastNatural: null,
+    anim: null,
+  });
+
+  useFrame(() => {
+    const now = new Date();
+    const realHours =
+      now.getHours() +
+      now.getMinutes() / 60 +
+      now.getSeconds() / 3600 +
+      now.getMilliseconds() / 3_600_000;
+    const natural = modeFromHour(now.getHours());
+    const toReal = mode === natural;
+    const fixedHours = mode === "day" ? 10 : 22;
+    const dest = turnsOf(toReal ? realHours : fixedHours);
+    const s = clock.current;
+    const first = s.lastMode === null;
+    const changed = first || s.lastMode !== mode || s.lastNatural !== natural;
+    const stamp = performance.now();
+
+    if (changed) {
+      s.lastMode = mode;
+      s.lastNatural = natural;
+      if (first || reduced) {
+        s.anim = null;
+        s.turns = dest;
+      } else {
+        s.anim = { started: stamp, from: { ...s.turns }, fixedHours, toReal };
+      }
+    }
+
+    let turns: HandTurns;
+    if (reduced && s.anim) {
+      s.anim = null;
+      s.turns = dest;
+    }
+    if (s.anim) {
+      const t = Math.min(1, Math.max(0, (stamp - s.anim.started) / (SWEEP_SECONDS * 1000)));
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const target = turnsOf(s.anim.toReal ? realHours : s.anim.fixedHours);
+      turns = {
+        hour: circularLerp(s.anim.from.hour, target.hour, eased),
+        minute: circularLerp(s.anim.from.minute, target.minute, eased),
+        second: circularLerp(s.anim.from.second, target.second, eased),
+      };
+      if (t >= 1) {
+        s.anim = null;
+        turns = target;
+      }
+    } else {
+      turns = dest;
+    }
+    s.turns = turns;
+
+    if (dynamicHands) {
+      dynamicHands.hour.rotation.z = -turns.hour * TAU;
+      dynamicHands.minute.rotation.z = -turns.minute * TAU;
+      dynamicHands.second.rotation.z = -turns.second * TAU;
+    }
+    const refs = fallbackRefs.current;
+    if (refs.hour) refs.hour.rotation.z = -turns.hour * TAU;
+    if (refs.minute) refs.minute.rotation.z = -turns.minute * TAU;
+    if (refs.second) refs.second.rotation.z = -turns.second * TAU;
+  });
+
+  const night = nightMix >= 0.5;
+  const calendarGlow = paperGlow(nightMix) + (calendarHovered ? 0.1 : 0);
+
+  const calendarHandlers = {
+    onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+      if (!interactive) return;
+      e.stopPropagation();
+      setCalendarHovered(true);
+      setCursor(gl.domElement, "pointer");
+    },
+    onPointerOut: (e: ThreeEvent<PointerEvent>) => {
+      if (!interactive) return;
+      e.stopPropagation();
+      setCalendarHovered(false);
+      setCursor(gl.domElement, "");
+    },
+    onPointerDown: (e: ThreeEvent<PointerEvent>) => {
+      if (interactive) e.stopPropagation();
+    },
+    onPointerMove: (e: ThreeEvent<PointerEvent>) => {
+      if (interactive) e.stopPropagation();
+    },
+    onClick: (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      if (!interactive) {
+        onRequestZone("showcase");
+        return;
+      }
+      if (e.delta > CLICK_SLOP_PX) return;
+      actions.run("book");
+    },
+  };
+
+  return (
+    <>
+      {/* Clock press target; in the overview events pass through and pick the Showcase zone. */}
+      {createPortal(
+        <group position={clockHit.position} quaternion={clockHit.quaternion}>
+          <mesh
+            position={[0, 0, clockHit.size.z / 2 + 0.002]}
+            onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+              if (!interactive) return;
+              e.stopPropagation();
+              setCursor(gl.domElement, "pointer");
+            }}
+            onPointerOut={(e: ThreeEvent<PointerEvent>) => {
+              if (!interactive) return;
+              e.stopPropagation();
+              setCursor(gl.domElement, "");
+            }}
+            onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+              if (interactive) e.stopPropagation();
+            }}
+            onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+              if (interactive) e.stopPropagation();
+            }}
+            onClick={(e: ThreeEvent<MouseEvent>) => {
+              e.stopPropagation();
+              if (!interactive) {
+                onRequestZone("showcase");
+                return;
+              }
+              if (e.delta > CLICK_SLOP_PX) return;
+              actions.run("clock");
+            }}
+          >
+            <planeGeometry args={[clockHit.size.x, clockHit.size.y]} />
+            <meshBasicMaterial
+              color="#25c2a0"
+              transparent
+              opacity={0}
+              depthWrite={false}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>,
+        clockHit.parent,
+      )}
+
+      {dynamicHands
+        ? null
+        : createPortal(
+            <group position={fallbackClock.position} quaternion={fallbackClock.quaternion}>
+              <group
+                ref={(el) => {
+                  fallbackRefs.current.hour = el;
+                }}
+              >
+                <mesh position={[0, 0.042, 0.0002]}>
+                  <boxGeometry args={[0.012, 0.084, 0.0008]} />
+                  <meshStandardMaterial color="#1a1a1a" emissive="#1a1a1a" emissiveIntensity={0.2} roughness={0.4} />
+                </mesh>
+              </group>
+              <group
+                ref={(el) => {
+                  fallbackRefs.current.minute = el;
+                }}
+              >
+                <mesh position={[0, 0.06, 0.0005]}>
+                  <boxGeometry args={[0.008, 0.12, 0.0008]} />
+                  <meshStandardMaterial color="#1a1a1a" emissive="#1a1a1a" emissiveIntensity={0.2} roughness={0.4} />
+                </mesh>
+              </group>
+              <group
+                ref={(el) => {
+                  fallbackRefs.current.second = el;
+                }}
+              >
+                <mesh position={[0, 0.073, 0.0008]}>
+                  <boxGeometry args={[0.003, 0.146, 0.0006]} />
+                  <meshStandardMaterial color="#2e8555" emissive="#2e8555" emissiveIntensity={0.2} roughness={0.4} />
+                </mesh>
+              </group>
+            </group>,
+            fallbackClock.parent,
+          )}
+
+      {calendarSource
+        ? createPortal(
+            <mesh
+              key={calendarSource.mesh.uuid}
+              geometry={calendarSource.mesh.geometry}
+              position={calendarSource.mesh.position}
+              quaternion={calendarSource.mesh.quaternion}
+              scale={calendarSource.mesh.scale}
+              {...calendarHandlers}
+            >
+              <meshStandardMaterial
+                map={calendarTexture}
+                emissive="#ffffff"
+                emissiveMap={calendarTexture}
+                emissiveIntensity={calendarGlow}
+                roughness={0.78}
+                side={DoubleSide}
+              />
+            </mesh>,
+            calendarSource.parent,
+          )
+        : fallbackCalendar
+          ? createPortal(
+              <group position={fallbackCalendar.position} quaternion={fallbackCalendar.quaternion}>
+                <mesh {...calendarHandlers}>
+                  <planeGeometry args={[0.43, 0.4]} />
+                  <meshStandardMaterial
+                    map={calendarTexture}
+                    emissive="#ffffff"
+                    emissiveMap={calendarTexture}
+                    emissiveIntensity={calendarGlow}
+                    roughness={0.78}
+                    side={DoubleSide}
+                  />
+                </mesh>
+              </group>,
+              fallbackCalendar.parent,
+            )
+          : null}
+
+      {interactive ? (
+        <Html calculatePosition={(_, __, size) => [0, size.height]} zIndexRange={ABOVE_ALL}>
+          <section className={listStyles.actions} aria-label="Wall clock and calendar actions">
+            <ul>
+              <li>
+                <button ref={actions.ref("clock")} type="button" onClick={toggleMode}>
+                  {mode === "day" ? "Switch the clock to night" : "Switch the clock to day"}
+                </button>
+              </li>
+              <li>
+                <a
+                  ref={actions.ref("book")}
+                  href={bookHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {BOOKING.label}
+                  <span className={listStyles.srOnly}> (opens in a new tab)</span>
+                </a>
+              </li>
+            </ul>
+          </section>
+        </Html>
+      ) : null}
+    </>
+  );
 }

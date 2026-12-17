@@ -1,0 +1,173 @@
+/* Detail panel and keyboard controls for the Showcase wall frames. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: transparent;
+}
+
+.panel {
+  position: fixed;
+  top: 50%;
+  right: clamp(16px, 3.2vw, 48px);
+  z-index: 901;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  transform: translateY(-50%);
+  padding: 20px 22px 22px;
+  border: 1px solid rgba(28, 30, 33, 0.14);
+  border-left: 4px solid #2e8555;
+  border-radius: 14px;
+  background: rgba(252, 251, 248, 0.97);
+  box-shadow: 0 20px 48px rgba(12, 16, 14, 0.28);
+  color: #1b211e;
+  font-family: var(
+    --ifm-font-family-base,
+    system-ui,
+    -apple-system,
+    sans-serif
+  );
+  -webkit-font-smoothing: antialiased;
+}
+
+.panel * {
+  box-sizing: border-box;
+}
+
+.panel[data-night="true"] {
+  border-color: rgba(255, 255, 255, 0.14);
+  border-left-color: #25c2a0;
+  background: rgba(16, 23, 28, 0.96);
+  color: #eaf3f0;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 12px;
+  border: 1px solid rgba(28, 30, 33, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #2f3834;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #1b211e;
+  border-color: #1b211e;
+  color: #ffffff;
+}
+
+.panel[data-night="true"] .close {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e6f2ee;
+}
+
+.panel[data-night="true"] .close:hover {
+  background: #25c2a0;
+  border-color: #25c2a0;
+  color: #081813;
+}
+
+.panel :focus-visible {
+  outline: 2px solid #1f6f5c;
+  outline-offset: 2px;
+}
+
+.panel[data-night="true"] :focus-visible {
+  outline-color: #25c2a0;
+}
+
+.year {
+  margin: 0 0 6px;
+  color: #2e8555;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.panel[data-night="true"] .year {
+  color: #25c2a0;
+}
+
+.title {
+  margin: 0 0 10px;
+  padding-right: 46px;
+  font-family: "Besley Variable", "Besley Fallback", Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.text {
+  margin: 0 0 18px;
+  color: #46504b;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.panel[data-night="true"] .text {
+  color: #cbe0d9;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #2e8555;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  background: #277148;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.panel[data-night="true"] .link {
+  background: #25c2a0;
+  color: #081813;
+}
+
+.panel[data-night="true"] .link:hover {
+  background: #4fddbf;
+  color: #081813;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .panel {
+    top: auto;
+    right: 14px;
+    bottom: 14px;
+    left: 14px;
+    width: auto;
+    max-height: 42vh;
+    transform: none;
+    padding: 16px 18px 18px;
+  }
+}
