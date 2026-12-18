@@ -22,7 +22,7 @@ Transcoders are served from `static/basis/` (three's `examples/jsm/libs/basis/`)
 
 Day and night maps store `sqrt(clamp(irradiance / lmMax, 0, 1))`, so the runtime decodes `irradiance = stored² × lmMax`. Glow maps store a cube root, `cbrt(clamp(irradiance / (lmMax × glowLmScale), 0, 1))`, and decode as `stored³ × lmMax × glowLmScale` (`GLOW_LM_POWER = 3` in `bake/common.py`): most glow texels sit in the bottom 2% of the wide glow range, where a square root leaves only a few 8-bit steps and UASTC shows them as 4×4 blocks.
 
-`lmMax` is the scene-level glTF extra `lmMax` (one float): the 99.8th percentile of the day bake's brightest channel, so the top of the sun patch clips. `glowLmScale` is the scene-level glTF extra `glowLmScale` (one float, `5` from `bake/common.py`); it keeps emitter peaks unclipped while preserving smooth gradient steps. Glow maps use light UASTC RDO (`rdo_l = 0.5` full, `2.2` `_lo`) so 4×4 blocks never band on the wall wash while staying within the phone budget. The night map uses the same `lmMax` as day and carries the warm architectural gallery wash, recessed credenza shelf lighting, Dragon Ball accent and moonlight.
+`lmMax` is the scene-level glTF extra `lmMax` (one float): the 99.8th percentile of the day bake's brightest channel, so the top of the sun patch clips. `glowLmScale` is the scene-level glTF extra `glowLmScale` (one float, `5` from `bake/common.py`); it keeps emitter peaks unclipped while preserving smooth gradient steps. Glow maps use light UASTC RDO (`rdo_l = 0.5` full; `2.2` on `room_glow_lo` and `3.8` on the other `_lo` glow atlases; `4.8` on day/night `_lo`) so 4×4 blocks never band on the wall wash while staying within the phone budget. The night map uses the same `lmMax` as day and carries the warm architectural gallery wash, recessed credenza shelf lighting, Dragon Ball accent and moonlight.
 
 - Orientation: the lightmaps follow the glTF UV convention (texel row 0 is v = 0). Load them with `flipY = false`, the `KTX2Loader` default, like the GLB's own textures.
 - Glow channels hold the irradiance of the emitter lit in white, so the runtime tint gives the colour:
@@ -92,7 +92,7 @@ colour  = albedo * (lm + glow) + emissive
 ```
 
 - `uNightMix` animates from 0 to 1. The LED and monitor levels follow it, with no thresholds. The env map intensity stays at 1; the env map's day and night light sources cross-fade instead.
-- The emitter meshes have an emission strength of 6 (LED) and 2 (monitor) at level 1 (`EMITTER_STRENGTH` in `src/data/office-next.ts`).
+- The emitter meshes have an emission strength of 6 (LED), 2 (monitor) and 1.6 (inlay) at level 1 (`EMITTER_STRENGTH` in `src/data/office-next.ts`).
 - `MINT` is `#25c2a0` in linear RGB: `(0.0185, 0.539, 0.352)`, the colour of the LED bar and `Monitor_Backlight`.
 - `MONITOR_SPILL` is `(0.75, 0.95, 0.9)` linear, the colour of `Monitor_Spill` (`MONITOR_SPILL_LINEAR` in `src/data/office-next.ts`).
 - Glow decode is `glow = stored³ × lmMax × glowLmScale`; day and night decode as `stored² × lmMax`.

@@ -103,7 +103,7 @@ function prepare(scene: Object3D): Prepared {
   if (cached) return cached;
 
   const lmMax = typeof scene.userData.lmMax === "number" ? scene.userData.lmMax : 1;
-  const glowLmScale = typeof scene.userData.glowLmScale === "number" ? scene.userData.glowLmScale : 8;
+  const glowLmScale = typeof scene.userData.glowLmScale === "number" ? scene.userData.glowLmScale : 5;
   const shared = createBakedShared(lmMax, glowLmScale);
   const byKey = new Map<string, Material>();
   const byAtlas = new Map<string, MeshBasicMaterial[]>();

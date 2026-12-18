@@ -61,7 +61,7 @@ function blankLightmap(): Texture {
 
 let blank: Texture | null = null;
 
-export function createBakedShared(lmMax: number, glowLmScale = 8): BakedShared {
+export function createBakedShared(lmMax: number, glowLmScale = 5): BakedShared {
   return {
     uNightMix: { value: 0 },
     uLed: { value: 0 },

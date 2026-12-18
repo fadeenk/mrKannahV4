@@ -61,7 +61,7 @@ const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
 const NEG_X = new Vector3(-1, 0, 0);
 
-/** Cards face +X with +Y up; a binder lies flat, cover +Y, read with its top toward the wall (-X). */
+/** Cards face +X with +Y up; a binder's local book frame has cover +Y and top toward -X (upright via pose quaternion). */
 const FRAMES = {
   card: { normal: X, up: Y },
   binder: { normal: Y, up: NEG_X },

@@ -391,6 +391,8 @@ def cull(objs, views):
             continue  # faces the wall on purpose; the runtime needs the emitter surface
         if o.get("spin"):
             continue  # the bonsai rotates in the browser, so all of its faces must stay
+        if o.name.startswith("tmp_Desk_PanelL"):
+            continue  # left desk leg blocks the corner LED bar during the bake; keep its side/back faces closed
         bm = bmesh.new()
         bm.from_mesh(o.data)
         bm.faces.ensure_lookup_table()

@@ -441,5 +441,5 @@ export function resolveHook(scene: Object3D, badge: MoverPose): Vector3 {
     return new Vector3(c.x, box.max.y, c.z);
   }
   const badgeScene = badge.position.clone().applyMatrix4(badge.parent.matrixWorld).applyMatrix4(toScene);
-  return badgeScene.add(new Vector3(0, 0.46, 0));
+  return badgeScene.add(new Vector3(0, 0.43, 0));
 }

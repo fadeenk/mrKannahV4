@@ -110,25 +110,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .root {
-    transition: none;
-  }
-
-  .loaderDot {
-    animation: none;
-  }
-
-  .poster {
-    transition: none;
-  }
-
-  .modeToggle button,
-  .zoneBar button {
-    transition: none;
-  }
-}
-
 .chrome,
 .corner {
   position: absolute;
@@ -450,20 +431,8 @@
   }
 }
 
-/* Under 720px the bar spans the bottom edge; Credits moves under the top-right buttons. */
-@media (max-width: 720px) {
-  .credits {
-    top: calc(clamp(0.65rem, 2vw, 1rem) + 48px);
-    bottom: auto;
-  }
-
-  .hoverHint {
-    display: none;
-  }
-}
-
-/* On phones the two top groups stack into columns, each held to its half, so they never meet. */
-@media (max-width: 640px) {
+/* Below 760px the two top groups stack into columns, each held to its half, so active zones never collide. */
+@media (max-width: 760px) {
   .pill {
     min-height: 40px;
     padding: 0.38rem 0.75rem;
@@ -480,7 +449,7 @@
   }
 
   .modeToggle button {
-    min-height: 34px;
+    min-height: 36px;
     padding: 0.25rem 0.55rem;
     font-size: 0.8rem;
   }
@@ -501,7 +470,12 @@
   }
 
   .credits {
-    top: calc(clamp(0.65rem, 2vw, 1rem) + 3 * 40px + 3 * 0.45rem);
+    top: calc(clamp(0.65rem, 2vw, 1rem) + 3 * 40px + 3 * 0.45rem + 4px);
+    bottom: auto;
+  }
+
+  .hoverHint {
+    display: none;
   }
 }
 
@@ -512,4 +486,17 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .poster,
+  .modeToggle button,
+  .zoneBar button {
+    transition: none;
+  }
+
+  .loaderDot {
+    animation: none;
+  }
 }

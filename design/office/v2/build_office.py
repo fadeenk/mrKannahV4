@@ -303,7 +303,7 @@ def build_desk(M, coll):
     box("Desk_TopUpper", x0, x1, y0, y1, h - 0.026, h, M["desk"], coll, bevel=0.004)
     box("Desk_Inlay", x0 + 0.002, x1 - 0.0015, y0 + 0.0015, y1 - 0.0015, h - 0.033, h - 0.026, M["desk_inlay"], coll, bevel=0.0005)
     box("Desk_TopLower", x0, x1, y0, y1, h - d["top"], h - 0.033, M["desk"], coll, bevel=0.004)
-    box("Desk_PanelL", x0, x1, y0, y0 + p, 0.0, h - d["top"], M["desk"], coll, bevel=0.004)
+    box("Desk_PanelL", 0.0, x1, y0, y0 + p, 0.0, h - d["top"], M["desk"], coll, bevel=0.004)
     box("Desk_PanelR", x0, x1, y1 - p, y1, 0.0, h - d["top"], M["desk"], coll, bevel=0.004)
     # Warm oak under-desk modesty/apron panel recessed visibly beneath the desktop (ball clears underneath).
     box("Desk_Modesty", 0.44, 0.465, y0 + p, y1 - p, 0.50, h - d["top"], M["oak"], coll, bevel=0.003)

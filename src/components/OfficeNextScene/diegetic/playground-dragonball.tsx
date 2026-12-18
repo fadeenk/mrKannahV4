@@ -192,8 +192,8 @@ export default function PlaygroundDragonBall({
     if (!node) return;
     const active = s.clock < s.activeUntil;
     const targetLift = active ? 1 : 0;
-    const hoverGlow = s.hovered && interactive ? 0.35 : 0;
-    const nightRestGlow = Math.max(0, Math.min(1, nightMix)) * 0.28;
+    const hoverGlow = s.hovered && interactive ? 0.5 : 0;
+    const nightRestGlow = Math.max(0, Math.min(1, nightMix)) * 0.6;
     const targetGlow = active ? 1 : Math.max(hoverGlow, nightRestGlow);
     const lift = stepSpring(s.lift, targetLift, dt, active ? 40 : 26, active ? 14 : 15, reduced);
     const glow = stepSpring(s.glow, targetGlow, dt, 80, 16, reduced);
@@ -208,7 +208,8 @@ export default function PlaygroundDragonBall({
       if (s.angle > Math.PI * 2) s.angle -= Math.PI * 2;
     }
 
-    const pulse = reduced ? 1 : 0.88 + 0.12 * Math.sin(s.clock * 5.4);
+    const pulsing = active || (s.hovered && interactive);
+    const pulse = reduced || !pulsing ? 1 : 0.88 + 0.12 * Math.sin(s.clock * 5.4);
     const bob = reduced ? 0 : Math.sin(s.clock * 2.2) * 0.008 * lift;
     node.position.copy(origin.current.pos);
     node.position.y += RISE * lift + bob;
@@ -216,10 +217,17 @@ export default function PlaygroundDragonBall({
 
     const mat = orbRef.current;
     if (mat) {
-      mat.emissive.copy(s.baseEmissive).lerp(AMBER, glow);
-      mat.emissiveIntensity = glow * 0.75 * pulse;
+      if (glow > 0.001) {
+        mat.emissive.copy(AMBER);
+        // 0.6 * 0.75 = 0.45 at night rest, matching render_lookdev.py db_emit = 0.45.
+        mat.emissiveIntensity = glow * 0.75 * pulse;
+      } else {
+        mat.emissive.copy(s.baseEmissive);
+        mat.emissiveIntensity = 0;
+      }
     }
-    halo.material.opacity = glow * 0.72 * (reduced ? 1 : 0.86 + 0.14 * Math.sin(s.clock * 4.6));
+    const haloFactor = pulsing ? 0.72 : 0.28;
+    halo.material.opacity = glow * haloFactor * (reduced || !pulsing ? 1 : 0.86 + 0.14 * Math.sin(s.clock * 4.6));
     halo.material.visible = glow > 0.012;
     scratch.copy(node.position).applyMatrix4(toScene);
     if (haloRef.current) {
