@@ -6,6 +6,7 @@ import React, {
   type JSX,
   type ReactNode,
   type RefObject,
+  type SyntheticEvent,
 } from "react";
 import { Html } from "@react-three/drei";
 import { PLAYGROUND_ITEMS, type OfficeZoneId, type PlaygroundItem } from "@site/src/data/office";
@@ -447,6 +448,8 @@ const ROOM_CENTER: [number, number, number] = [1.245, 1.35, -1.46];
  * The DJ app and haunt cards, drawn by drei Html as an anchor at the canvas's right edge,
  * vertically centred beside the credenza props (R3F's reconciler has no DOM portal).
  */
+const stop = (e: SyntheticEvent): void => e.stopPropagation();
+
 export default function PlaygroundPanels({
   djOpen,
   haunt,
@@ -464,8 +467,11 @@ export default function PlaygroundPanels({
         zIndexRange={[60, 60]}
         style={{ pointerEvents: "none" }}
       >
-        {djOpen && dj ? <DjPanel theme={theme} item={dj} onClose={onClose} /> : null}
-        {haunt ? <HauntPanel theme={theme} roll={haunt} onClose={onClose} onRollAgain={onRollAgain} /> : null}
+        {/* Html sits inside R3F's event source; stopping here keeps panel clicks off the props behind it. */}
+        <div onPointerDown={stop} onPointerUp={stop} onClick={stop}>
+          {djOpen && dj ? <DjPanel theme={theme} item={dj} onClose={onClose} /> : null}
+          {haunt ? <HauntPanel theme={theme} roll={haunt} onClose={onClose} onRollAgain={onRollAgain} /> : null}
+        </div>
       </Html>
     </group>
   );

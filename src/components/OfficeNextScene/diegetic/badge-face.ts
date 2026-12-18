@@ -251,7 +251,7 @@ export async function drawBadgeFaces(shareLabel: string): Promise<{ front: Canva
   return { front, back };
 }
 
-/** The contact side only: the baked badge in the overview needs no QR image. */
+/** The front (contact) face; the baked badge in the overview uses it alone, so it needs no QR image. */
 export async function drawBadgeFront(shareLabel: string): Promise<CanvasTexture> {
   const [, photo] = await Promise.all([loadFonts(), loadImage(CARD_PHOTO_SRC)]);
 
