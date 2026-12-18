@@ -247,7 +247,13 @@ function texture(el: HTMLCanvasElement): CanvasTexture {
 }
 
 export async function drawBadgeFaces(shareLabel: string): Promise<{ front: CanvasTexture; back: CanvasTexture }> {
-  const [, photo, qr] = await Promise.all([loadFonts(), loadImage(CARD_PHOTO_SRC), loadImage(CARD_QR_SRC)]);
+  const [front, back] = await Promise.all([drawBadgeFront(shareLabel), drawBadgeBack()]);
+  return { front, back };
+}
+
+/** The contact side only: the baked badge in the overview needs no QR image. */
+export async function drawBadgeFront(shareLabel: string): Promise<CanvasTexture> {
+  const [, photo] = await Promise.all([loadFonts(), loadImage(CARD_PHOTO_SRC)]);
 
   const f = canvas();
   card(f.ctx);
@@ -297,7 +303,11 @@ export async function drawBadgeFaces(shareLabel: string): Promise<{ front: Canva
   printedButton(c, FRONT.book, BOOKING.label, "outline", 3.1);
   printedButton(c, FRONT.share, shareLabel, "quiet", 3);
   printedButton(c, FRONT.qr, "QR code", "quiet", 3);
+  return texture(f.el);
+}
 
+async function drawBadgeBack(): Promise<CanvasTexture> {
+  const [, qr] = await Promise.all([loadFonts(), loadImage(CARD_QR_SRC)]);
   const b = canvas();
   card(b.ctx);
   const k = b.ctx;
@@ -312,8 +322,7 @@ export async function drawBadgeFaces(shareLabel: string): Promise<{ front: Canva
   centred(k, CARD_NAME, 92, `700 5.4px ${SERIF}`, COLOR.ink);
   centred(k, CARD_QR_CAPTION, 98.2, `400 3.1px ${SANS}`, COLOR.muted);
   printedButton(k, BACK.back, "Back to contact details", "quiet", 3);
-
-  return { front: texture(f.el), back: texture(b.el) };
+  return texture(b.el);
 }
 
 export const STRAP_GREEN = "#2e8555";

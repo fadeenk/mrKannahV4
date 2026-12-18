@@ -103,6 +103,8 @@ export default function ModelFrame({
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     if (e.delta > CLICK_SLOP_PX) return;
+    // drei Html panels sit inside R3F's event source: their DOM clicks bubble here and raycast the room.
+    if (!(e.nativeEvent.target instanceof HTMLCanvasElement)) return;
     const id = zoneOf(e.object);
     if (id && id !== zone) {
       onPick(id);

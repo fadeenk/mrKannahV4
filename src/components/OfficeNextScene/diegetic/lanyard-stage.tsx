@@ -11,7 +11,7 @@ import {
 } from "three";
 import {
   bakedStrapCanvas,
-  drawBadgeFaces,
+  drawBadgeFront,
   litPrint,
   liveStrapCanvas,
   liveStrapReady,
@@ -104,9 +104,8 @@ function useBakedFace(scene: Object3D, shareLabel: string): void {
     let cancelled = false;
     let texture: CanvasTexture | null = null;
     const restore: Array<[MeshBasicMaterial, Texture | null]> = [];
-    drawBadgeFaces(shareLabel)
-      .then(({ front, back }) => {
-        back.dispose();
+    drawBadgeFront(shareLabel)
+      .then((front) => {
         if (cancelled) {
           front.dispose();
           return;
