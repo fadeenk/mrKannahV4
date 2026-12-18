@@ -87,8 +87,8 @@ def toktx(png, ktx2, rdo_l=1.0):
     subprocess.run(cmd, check=True)
 
 
-def encode(irr, lm_max):
-    return np.sqrt(np.clip(irr / lm_max, 0.0, 1.0))
+def encode(irr, lm_max, power=2.0):
+    return np.clip(irr / lm_max, 0.0, 1.0) ** (1.0 / power)
 
 
 def main():
@@ -115,12 +115,13 @@ def main():
         print(f"{atlas} glow peaks led {maps[atlas, 'led'][..., :3].max():.2f} "
               f"backlight {maps[atlas, 'backlight'][..., :3].max():.2f} "
               f"spill {maps[atlas, 'spill'][..., :3].max():.2f}")
-        for kind, irr, scale in (("day", maps[atlas, "day"][..., :3], lm_max),
-                                 ("night", maps[atlas, "night"][..., :3], lm_max),
-                                 ("glow", glow, glow_max)):
+        # Glow sits mostly in the bottom 2% of its wide range; a cube root keeps 8-bit steps there.
+        for kind, irr, scale, power in (("day", maps[atlas, "day"][..., :3], lm_max, 2.0),
+                                        ("night", maps[atlas, "night"][..., :3], lm_max, 2.0),
+                                        ("glow", glow, glow_max, C.GLOW_LM_POWER)):
             for suffix, data in (("", irr), ("_lo", half(irr))):
                 png = C.PNG / f"{atlas}_{kind}{suffix}.png"
-                write_png(encode(data, scale), png)
+                write_png(encode(data, scale, power), png)
                 ktx2 = out_dir / f"{atlas}_{kind}{suffix}.ktx2"
                 # The _lo maps are phone-only; stronger RDO keeps the low-tier first load inside its budget.
                 toktx(png, ktx2, rdo_l=4.0 if suffix else 1.0)

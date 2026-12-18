@@ -20,7 +20,7 @@ Transcoders are served from `static/basis/` (three's `examples/jsm/libs/basis/`)
 
 ## Lightmap encoding
 
-`stored = sqrt(clamp(irradiance / scale, 0, 1))`, so the runtime decodes `irradiance = stored² × scale`. For the day and night maps `scale = lmMax`; for the glow maps `scale = lmMax × glowLmScale`.
+Day and night maps store `sqrt(clamp(irradiance / lmMax, 0, 1))`, so the runtime decodes `irradiance = stored² × lmMax`. Glow maps store a cube root, `cbrt(clamp(irradiance / (lmMax × glowLmScale), 0, 1))`, and decode as `stored³ × lmMax × glowLmScale` (`GLOW_LM_POWER = 3` in `bake/common.py`): most glow texels sit in the bottom 2% of the wide glow range, where a square root leaves only a few 8-bit steps and UASTC shows them as 4×4 blocks.
 
 `lmMax` is the scene-level glTF extra `lmMax` (one float): the 99.8th percentile of the day bake's brightest channel, so the top of the sun patch clips. `glowLmScale` is the scene-level glTF extra `glowLmScale` (one float, `8` from `bake/common.py`); it lifts the glow range to about 35.25 so the emitter peaks (up to about 28.3) do not clip. The night map uses the same `lmMax` as day.
 
@@ -85,9 +85,9 @@ colour  = albedo * (lm + glow) + emissive
 - The emitter meshes have an emission strength of 6 (LED) and 2 (monitor) at level 1 (`EMITTER_STRENGTH` in `src/data/office-next.ts`).
 - `MINT` is `#25c2a0` in linear RGB: `(0.0185, 0.539, 0.352)`, the colour of the LED bar and `Monitor_Backlight`.
 - `MONITOR_SPILL` is `(0.75, 0.95, 0.9)` linear, the colour of `Monitor_Spill` (`MONITOR_SPILL_LINEAR` in `src/data/office-next.ts`).
-- Glow decode is `glow = stored² × lmMax × glowLmScale`; day and night decode as `stored² × lmMax`.
+- Glow decode is `glow = stored³ × lmMax × glowLmScale`; day and night decode as `stored² × lmMax`.
 - Tone mapping exposure: day `2^0.45`, night `2^0.55`, interpolated by `uNightMix`. These match `render_lookdev.py`.
-- Tone mapping curve: three's `AgXToneMapping` plus the "AgX - Medium High Contrast" look that the Cycles references and posters use. `src/components/OfficeNextScene/tone-mapping.ts` patches the shader chunk: contrast 1.2 in AgX Log space before the sigmoid, around Blender's pivot 0.4 scaled to three's 16.5-stop log range.
+- Tone mapping curve: Blender 5.3's "AgX Base sRGB" with the "AgX - Medium High Contrast" look, the chain the Cycles references and posters use. `src/components/OfficeNextScene/tone-mapping.ts` replaces three's `AgXToneMapping` shader chunk with a GLSL port of that OCIO chain.
 - Printed surfaces that must keep their source colours (the live badge face, its buttons and the strap) are unlit and `toneMapped: false`, with a day/night print-light tint. The baked `DYN_badge` and `DYN_lanyard` use the same model, so the baked-to-live swap does not change brightness.
 - The renderer's pixel ratio is the quality tier's cap; nothing else changes it.
 

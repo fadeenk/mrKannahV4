@@ -18,7 +18,7 @@ import { EMITTER_STRENGTH, MINT_HEX, MONITOR_SPILL_LINEAR } from "@site/src/data
  *   lm     = mix(day, night, uNightMix)
  *   glow   = glow.r * uLed * MINT + glow.g * uMonitor * MINT + glow.b * uMonitor * MONITOR_SPILL
  *   colour = albedo * (lm + glow) + emissive
- * Day/night lightmaps decode as stored² × lmMax; the glow map as stored² × lmMax × uGlowScale.
+ * Day/night lightmaps decode as stored² × lmMax; the glow map as stored³ × lmMax × uGlowScale.
  * Every instance shares one program; per-mesh state is only the albedo, the atlas textures and
  * the zone's highlight uniform.
  */
@@ -94,7 +94,7 @@ const LIGHTMAP_BLOCK = /* glsl */ `
 	vec3 lmNight = texture2D( tNight, vLightMapUv ).rgb;
 	vec3 lmGlow = texture2D( tGlow, vLightMapUv ).rgb;
 	vec3 bakedLm = mix( lmDay * lmDay, lmNight * lmNight, uNightMix ) * uLmMax;
-	vec3 bakedGlow = lmGlow * lmGlow * uLmMax * uGlowScale;
+	vec3 bakedGlow = lmGlow * lmGlow * lmGlow * uLmMax * uGlowScale;
 	reflectedLight.indirectDiffuse += bakedLm + bakedGlow.r * uLed * uMint + bakedGlow.g * uMonitor * uMint + bakedGlow.b * uMonitor * uSpill;
 `;
 
@@ -177,7 +177,7 @@ export function createBakedMaterial(
       .replace(LIGHTMAP_PATTERN, LIGHTMAP_BLOCK)
       .replace(OUTGOING, EMISSION);
   };
-  mat.customProgramCacheKey = () => "office-baked-v3";
+  mat.customProgramCacheKey = () => "office-baked-v4";
   return mat;
 }
 

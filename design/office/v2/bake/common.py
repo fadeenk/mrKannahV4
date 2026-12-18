@@ -131,6 +131,8 @@ EMITTER_LIGHTS = {"led": ["LED_WallWash"], "backlight": ["Monitor_Backlight"], "
 LED_EMISSION_NIGHT = 6.0   # render_lookdev.py night LEDDiffuser strength; glow R is baked at this level
 # Glow maps encode against lmMax * GLOW_LM_SCALE so the emitter peaks (up to ~28.3) do not clip.
 GLOW_LM_SCALE = 8
+# Glow maps store a cube root (day and night a square root); baked-material.ts cubes it back.
+GLOW_LM_POWER = 3.0
 
 
 def load_meta():

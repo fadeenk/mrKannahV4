@@ -20,7 +20,7 @@ MONITOR_SPILL = (0.75, 0.95, 0.9)
 EXPOSURE = {"day": 0.45, "night": 0.55}
 
 
-def lm_node(nt, atlas, kind, scale):
+def lm_node(nt, atlas, kind, scale, power=2.0):
     img = bpy.data.images.load(str(C.PNG / f"{atlas}_{kind}.png"), check_existing=True)
     img.colorspace_settings.name = "Non-Color"
     uv = nt.nodes.new("ShaderNodeUVMap")
@@ -29,9 +29,9 @@ def lm_node(nt, atlas, kind, scale):
     tex.image = img
     nt.links.new(uv.outputs["UV"], tex.inputs["Vector"])
     sq = nt.nodes.new("ShaderNodeVectorMath")
-    sq.operation = "MULTIPLY"
+    sq.operation = "POWER"
     nt.links.new(tex.outputs["Color"], sq.inputs[0])
-    nt.links.new(tex.outputs["Color"], sq.inputs[1])
+    sq.inputs[1].default_value = (power, power, power)
     sc = nt.nodes.new("ShaderNodeVectorMath")
     sc.operation = "SCALE"
     sc.inputs["Scale"].default_value = scale
@@ -48,7 +48,7 @@ def shade(o, mode, lm_max):
     out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
     lm = lm_node(nt, o["lm"], mode, lm_max)
     if mode == "night":
-        glow = lm_node(nt, o["lm"], "glow", lm_max * C.GLOW_LM_SCALE)
+        glow = lm_node(nt, o["lm"], "glow", lm_max * C.GLOW_LM_SCALE, C.GLOW_LM_POWER)
         sep = nt.nodes.new("ShaderNodeSeparateXYZ")
         nt.links.new(glow, sep.inputs[0])
         acc = lm
