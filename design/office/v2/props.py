@@ -171,7 +171,7 @@ def _lift_base_color(mat, factor):
     sock = b.inputs["Base Color"]
     if not sock.links:
         rgb = sock.default_value[:3]
-        sock.default_value = (*(min(1.0, c * factor[0]) for c in rgb), 1.0)
+        sock.default_value = (*(min(1.0, c * f) for c, f in zip(rgb, factor)), 1.0)
         return
     src = sock.links[0].from_socket
     mix = nt.nodes.new("ShaderNodeMix")
@@ -228,17 +228,17 @@ def _brighten_dj(root):
     plastic = mats.get("Plastic03")
     # Packed print (Main + metallic jog discs share Image_0): lift dark labels and knobs.
     if main:
-        _scale_image(_base_image(main), 1.55)
+        _scale_image(_base_image(main), 1.9)
     # Rubber (body and knobs share Image_5): lift enough for the small knobs to read; keep the
     # body itself closer to charcoal with a sub-1 base-colour factor.
     if plastic:
-        _scale_image(_base_image(plastic), 3.4)
+        _scale_image(_base_image(plastic), 4.2)
         _lift_base_color(plastic, (0.5, 0.5, 0.5))
     for name, mat in mats.items():
         if name == "Black":
             b = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             if b:
-                b.inputs["Base Color"].default_value = (0.06, 0.064, 0.072, 1.0)
+                b.inputs["Base Color"].default_value = (0.07, 0.074, 0.082, 1.0)
 
 
 def postfix(B, M, prop, root):

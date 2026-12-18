@@ -29,6 +29,8 @@ import layout as L  # noqa: E402
 
 CULL_AREA = 0.0004         # faces smaller than this skip the occlusion test and only need to face a camera
 BACKFACE_TOL = -0.02       # cos of the angle past edge-on that still counts as facing
+CULL_GRID_AREA = 0.02      # faces larger than this get a grid of occlusion samples, not 5 corner points
+CULL_GRID_N = 96           # approximate number of grid samples over a face of any size
 
 
 # ---------------------------------------------------------------- helpers
@@ -331,6 +333,37 @@ def viewpoints():
     return pts
 
 
+def room_shell_face(f):
+    """Interior wall surface face (on x=0 facing +X or y=0 facing +Y); props must never hide it."""
+    c = f.calc_center_median()
+    n = f.normal
+    if not (0.0 <= c.z <= L.H + 0.002):
+        return False
+    on_desk = abs(c.x) <= 0.003 and n.x > 0.95 and -0.003 <= c.y <= L.W + 0.003
+    on_window = abs(c.y) <= 0.003 and n.y > 0.95 and -0.003 <= c.x <= L.D + 0.003
+    return on_desk or on_window
+
+
+def face_samples(f, area):
+    """Occlusion sample points. Small faces keep centre+corners; larger faces get a grid so
+    a big wall face partly hidden by furniture cannot lose its visible sliver."""
+    c = f.calc_center_median()
+    verts = [v.co.copy() for v in f.verts]
+    if area < CULL_GRID_AREA:
+        return [c] + [c.lerp(v, 0.85) for v in verts[:8]]
+    pts = [c]
+    step = math.sqrt(area / CULL_GRID_N)
+    for i, a in enumerate(verts):
+        b = verts[(i + 1) % len(verts)]
+        tri_area = (a - c).cross(b - c).length * 0.5
+        k = max(2, int(math.ceil(math.sqrt(max(tri_area, 1e-9) * 2.0) / step)))
+        for u in range(1, k):
+            for v in range(1, k - u):
+                w = k - u - v
+                pts.append((c * w + a * u + b * v) / k)
+    return pts
+
+
 def cull(objs, views):
     """Delete faces whose both sides face away from every viewpoint or are hidden behind other statics.
 
@@ -351,7 +384,7 @@ def cull(objs, views):
     bvh = BVHTree.FromPolygons(verts, polys, epsilon=0.0)
     persp = np.array([tuple(v) for v in views if not isinstance(v, tuple)])
     ortho = np.array([tuple(v[1]) for v in views if isinstance(v, tuple)])
-    removed = kept = 0
+    removed = kept = shell = 0
     for o in objs:
         mat = o.data.materials[0] if o.data.materials else None
         if mat and mat.name == "MonitorBacklight":
@@ -375,9 +408,12 @@ def cull(objs, views):
                 continue
             if f.calc_area() < CULL_AREA:
                 continue
+            if room_shell_face(f):
+                shell += 1
+                continue  # interior wall face: keep even where furniture hides it from all cameras
             nv = Vector(nor[i])
             c = Vector(cen[i])
-            samples = [c] + [c.lerp(v.co, 0.85) for v in f.verts[:8]]
+            samples = face_samples(f, f.calc_area())
             cams = [Vector(persp[j]) for j in np.nonzero(facing_p[i])[0]]
             dirs = [Vector(ortho[j]) for j in np.nonzero(facing_o[i])[0]]
             seen = False
@@ -400,7 +436,9 @@ def cull(objs, views):
         kept += len(bm.faces)
         bm.to_mesh(o.data)
         bm.free()
-    print(f"cull: removed {removed} faces, kept {kept}")
+    if shell < 2:
+        raise RuntimeError(f"cull: expected room wall surface faces, found {shell}")
+    print(f"cull: removed {removed} faces, kept {kept} (room wall faces kept {shell})")
 
 
 # ---------------------------------------------------------------- statics
@@ -677,6 +715,54 @@ def add_hits():
               tuple(round(c, 4) for c in e["size"]))
 
 
+def validate_room(statics):
+    """Fail prepare if the visible plaster shell lost faces or kept smoothed flat-box normals."""
+    plaster = next((o for o in statics if o.name == "S_room_Plaster"), None)
+    if plaster is None:
+        raise RuntimeError("validate_room: S_room_Plaster missing")
+    me = plaster.data
+    me.update()
+    faces = []
+    for p in me.polygons:
+        if len(p.vertices) < 3:
+            continue
+        vs = [plaster.matrix_world @ me.vertices[i].co for i in p.vertices]
+        lo = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
+        hi = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
+        faces.append((Vector(p.normal), lo, hi))
+    w = L.WINDOW
+    points = [(0.0, y, z, "x") for y in (0.25, L.W * 0.5, L.W - 0.25) for z in (0.4, 1.35, 2.2)]
+    points += [
+        (w["x0"] * 0.5, 0.0, 1.4, "y"),
+        ((w["x1"] + L.D) * 0.5, 0.0, 1.4, "y"),
+        ((w["x0"] + w["x1"]) * 0.5, 0.0, w["z0"] * 0.5, "y"),
+        ((w["x0"] + w["x1"]) * 0.5, 0.0, (w["z1"] + L.H) * 0.5, "y"),
+    ]
+    for x, y, z, axis in points:
+        covered = False
+        for n, lo, hi in faces:
+            if axis == "x":
+                ok = n.x > 0.99 and abs(lo.x) < 0.003 and abs(hi.x) < 0.003 and lo.y <= y <= hi.y and lo.z <= z <= hi.z
+            else:
+                ok = n.y > 0.99 and abs(lo.y) < 0.003 and abs(hi.y) < 0.003 and lo.x <= x <= hi.x and lo.z <= z <= hi.z
+            if ok:
+                covered = True
+                break
+        if not covered:
+            raise RuntimeError(f"validate_room: missing plaster wall face at {(x, y, z)} facing {axis}")
+    for o in statics:
+        mat = o.data.materials[0] if o.data.materials else None
+        if o.get("group") != "room" or mat is None or mat.name not in ("Plaster", "WallCore", "WallSkin"):
+            continue
+        m = o.data
+        m.update()
+        for p in m.polygons:
+            if p.area < 0.05:
+                continue
+            if any(p.normal.dot(m.corner_normals[li].vector) < 0.999 for li in p.loop_indices):
+                raise RuntimeError(f"validate_room: {o.name} face {p.index} has a smoothed corner normal")
+
+
 def main():
     sys.path.insert(0, str(C.V2))
     for o in list(bpy.data.objects):
@@ -697,6 +783,7 @@ def main():
         bpy.data.objects.remove(o)
     cull([p for p in pieces], viewpoints())
     statics = merge(pieces)
+    validate_room(statics)
     meta = lightmap_uvs(statics)
     movers = [o.name for o in bpy.data.objects if o.name.startswith("DYN_")]
     tri = {o.name: tris(o) for o in statics + [bpy.data.objects[m] for m in movers]}

@@ -63,7 +63,9 @@ def finish(obj, bevel, coll, smooth=True):
         m.angle_limit = math.radians(40)
         m.harden_normals = True
         m.miter_outer = "MITER_ARC"
-    if smooth:
+    if smooth and bevel > 0:
+        # Smooth shading relies on the Bevel modifier's hardened normals; a plain box with
+        # smooth shading averages its face normals at the corners and shades/bakes wrong.
         for p in obj.data.polygons:
             p.use_smooth = True
     return link(obj, coll)
