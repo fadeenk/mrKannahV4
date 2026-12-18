@@ -13,6 +13,11 @@ import struct
 import subprocess
 import sys
 
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 
@@ -58,6 +63,14 @@ def tex_image_name(gl, mat):
     return gl["images"][src].get("name") if src is not None else None
 
 
+def ktx2_channel_info(path):
+    """DFD of a KTX2 UASTC map: (colorModel, channelType, plane bytes). Channel type 0 is RGB."""
+    data = path.read_bytes()
+    dfd_off, dfd_len = struct.unpack_from("<II", data, 48)
+    dfd = data[dfd_off:dfd_off + dfd_len]
+    return dfd[12], dfd[31], dfd[20]
+
+
 def main():
     glb = C.OUT / "office.glb"
     gl = glb_json(glb)
@@ -71,6 +84,9 @@ def main():
     lm_max = gl["scenes"][0].get("extras", {}).get("lmMax")
     if not lm_max:
         errors.append("scene extra lmMax missing")
+    glow_scale = gl["scenes"][0].get("extras", {}).get("glowLmScale")
+    if not isinstance(glow_scale, (int, float)) or glow_scale <= 1:
+        errors.append("scene extra glowLmScale missing or not above 1")
     nodes = gl["nodes"]
     meshes = gl["meshes"]
     atlases, statics, movers, emitters = set(), [], [], {}
@@ -278,6 +294,24 @@ def main():
                 files.append(C.OUT / "lm" / f"{a}_{kind}{suffix}.ktx2")
     missing = [f for f in files if not f.exists()]
     errors += [f"missing file {f.name}" for f in missing]
+    # Glow maps carry three channels: R LED, G backlight, B spill. The UASTC DFD must be RGB, and the
+    # encoded source PNG (when present) must have non-zero peaks in all three channels.
+    for a in sorted(x for x in atlases if x):
+        for suffix in ("", "_lo"):
+            glow_ktx = C.OUT / "lm" / f"{a}_glow{suffix}.ktx2"
+            if glow_ktx.exists():
+                model, channel, plane = ktx2_channel_info(glow_ktx)
+                if (model, channel, plane) != (166, 0, 16):
+                    errors.append(f"{glow_ktx.name}: glow map is not three-channel UASTC RGB (model {model}, channel {channel})")
+        glow_png = C.PNG / f"{a}_glow.png"
+        if Image is not None and glow_png.exists():
+            im = Image.open(glow_png)
+            if im.mode != "RGB":
+                errors.append(f"{glow_png.name}: glow map is {im.mode}, expected RGB")
+            else:
+                peaks = [hi for _, hi in im.getextrema()]
+                if min(peaks) == 0:
+                    errors.append(f"{glow_png.name}: one glow channel is empty (peaks {peaks})")
 
     cmd = f'{C.GLTF_TRANSFORM} inspect "{glb}" --format md'
     res = subprocess.run(cmd, shell=True, capture_output=True, text=True, encoding="utf-8",
@@ -309,7 +343,7 @@ def main():
     prim_movers = sum(p for _, p in movers)
     print(f"triangles {tris:,}; meshes {len(statics)} static + {len(movers)} movers; "
           f"draw calls ~{len(statics) + prim_movers} ({len(statics)} static + {prim_movers} mover primitives)")
-    print(f"lmMax {lm_max}; atlases {sorted(a for a in atlases if a)}; emitters {emitters}")
+    print(f"lmMax {lm_max}; glowLmScale {glow_scale}; atlases {sorted(a for a in atlases if a)}; emitters {emitters}")
     # design/office/RESEARCH.md sets phones (the low tier) at 5 MB first load. The bonsai needs its
     # 30k-triangle budget to hold together, which leaves the low tier just over it: warn there, and
     # fail past 5.25 MB so a re-bake cannot grow it unnoticed.

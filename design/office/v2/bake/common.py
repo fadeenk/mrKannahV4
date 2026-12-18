@@ -127,8 +127,10 @@ def zone_of(name):
 
 # Bake modes. The day and night bakes leave out the LED bar and the monitor: the glow bake carries those,
 # so the runtime can scale them live. Light names are from lighting.py.
-EMITTER_LIGHTS = {"led": ["LED_WallWash"], "monitor": ["Monitor_Backlight", "Monitor_Spill"]}
+EMITTER_LIGHTS = {"led": ["LED_WallWash"], "backlight": ["Monitor_Backlight"], "spill": ["Monitor_Spill"]}
 LED_EMISSION_NIGHT = 6.0   # render_lookdev.py night LEDDiffuser strength; glow R is baked at this level
+# Glow maps encode against lmMax * GLOW_LM_SCALE so the emitter peaks (up to ~28.3) do not clip.
+GLOW_LM_SCALE = 8
 
 
 def load_meta():

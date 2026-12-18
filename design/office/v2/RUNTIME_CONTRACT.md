@@ -10,7 +10,7 @@ Colour chain: `RESEARCH.md` §3.3 option B. Lightmaps hold linear irradiance; th
 | --- | --- |
 | `office.glb` | Every static and moving mesh. Geometry is meshopt-compressed (`EXT_meshopt_compression`). Textures are KTX2 (`KHR_texture_basisu`): UASTC for text-heavy art (frames, cards, binders, calendar, badge, clock face, screen snapshots), ETC1S for flat or tiled albedo, premade prop textures and the board-game box art. |
 | `lm/<atlas>_day.ktx2`, `lm/<atlas>_night.ktx2` | Baked diffuse lighting (direct + indirect, colour off), UASTC, non-sRGB, encoded as below. They leave out the LED bar and the monitor lights: the glow map holds those. |
-| `lm/<atlas>_glow.ktx2` | Emitter-only bakes, encoded the same way: R = LED bar, G = monitor backlight and spill. B is unused. |
+| `lm/<atlas>_glow.ktx2` | Emitter-only bakes: R = LED bar, G = monitor backlight, B = monitor spill. Encoded against `lmMax × glowLmScale`. |
 | `lm/<atlas>_<day\|night\|glow>_lo.ktx2` | The same at half resolution, for the low quality tier. |
 | `poster-day.webp`, `poster-night.webp` | Cycles render from CAM_Overview at 1600 × 900 px, transparent background composited on the page colour: day `#f6f5f0`, night `#181e27` (the centre colours of the stage gradients in `OfficeNextScene/styles.module.css`). These are the loading and fallback posters. |
 
@@ -20,14 +20,15 @@ Transcoders are served from `static/basis/` (three's `examples/jsm/libs/basis/`)
 
 ## Lightmap encoding
 
-`stored = sqrt(clamp(irradiance / lmMax, 0, 1))`, so the runtime decodes `irradiance = stored² × lmMax`.
+`stored = sqrt(clamp(irradiance / scale, 0, 1))`, so the runtime decodes `irradiance = stored² × scale`. For the day and night maps `scale = lmMax`; for the glow maps `scale = lmMax × glowLmScale`.
 
-`lmMax` is the scene-level glTF extra `lmMax` (one float). The night and glow bakes use the same `lmMax` as day. It is the 99.8th percentile of the day bake's brightest channel, so the top of the sun patch clips.
+`lmMax` is the scene-level glTF extra `lmMax` (one float): the 99.8th percentile of the day bake's brightest channel, so the top of the sun patch clips. `glowLmScale` is the scene-level glTF extra `glowLmScale` (one float, `8` from `bake/common.py`); it lifts the glow range to about 35.25 so the emitter peaks (up to about 28.3) do not clip. The night map uses the same `lmMax` as day.
 
 - Orientation: the lightmaps follow the glTF UV convention (texel row 0 is v = 0). Load them with `flipY = false`, the `KTX2Loader` default, like the GLB's own textures.
 - Glow channels hold the irradiance of the emitter lit in white, so the runtime tint gives the colour:
   - R: the LED bar (`LED_WallWash` and the diffuser's emission) at the `render_lookdev.py` night level. `uLed = 1` with `MINT` reproduces the night render.
-  - G: `Monitor_Backlight` and `Monitor_Spill` at their night power. `uMonitor = 1` with `MONITOR_TINT` reproduces the night render.
+  - G: `Monitor_Backlight` (12 W, mint) at its night power. `uMonitor = 1` with `MINT` reproduces the backlight wash.
+  - B: `Monitor_Spill` (3 W, `(0.75, 0.95, 0.9)` linear) at its night power. `uMonitor = 1` with `MONITOR_SPILL` reproduces the spill wash.
 
 ## Nodes and extras in `office.glb`
 
@@ -76,14 +77,15 @@ Transcoders are served from `static/basis/` (three's `examples/jsm/libs/basis/`)
 
 ```
 lm      = mix(day, night, uNightMix)
-glow    = glowTex.r * uLed * MINT + glowTex.g * uMonitor * MONITOR_TINT
+glow    = glowTex.r * uLed * MINT + glowTex.g * uMonitor * MINT + glowTex.b * uMonitor * MONITOR_SPILL
 colour  = albedo * (lm + glow) + emissive
 ```
 
 - `uNightMix` animates from 0 to 1. The LED and monitor levels follow it, with no thresholds. The env map intensity stays at 1; the env map's day and night light sources cross-fade instead.
 - The emitter meshes have an emission strength of 6 (LED) and 2 (monitor) at level 1 (`EMITTER_STRENGTH` in `src/data/office-next.ts`).
-- `MINT` is `#25c2a0` in linear RGB: `(0.0185, 0.539, 0.352)`.
-- `MONITOR_TINT` is `(0.165, 0.621, 0.462)` linear: the power-weighted mix of `Monitor_Backlight` (mint, 12 W) and `Monitor_Spill` (`(0.75, 0.95, 0.9)`, 3 W).
+- `MINT` is `#25c2a0` in linear RGB: `(0.0185, 0.539, 0.352)`, the colour of the LED bar and `Monitor_Backlight`.
+- `MONITOR_SPILL` is `(0.75, 0.95, 0.9)` linear, the colour of `Monitor_Spill` (`MONITOR_SPILL_LINEAR` in `src/data/office-next.ts`).
+- Glow decode is `glow = stored² × lmMax × glowLmScale`; day and night decode as `stored² × lmMax`.
 - Tone mapping exposure: day `2^0.45`, night `2^0.55`, interpolated by `uNightMix`. These match `render_lookdev.py`.
 - Tone mapping curve: three's `AgXToneMapping` plus the "AgX - Medium High Contrast" look that the Cycles references and posters use. `src/components/OfficeNextScene/tone-mapping.ts` patches the shader chunk: contrast 1.2 in AgX Log space before the sigmoid, around Blender's pivot 0.4 scaled to three's 16.5-stop log range.
 - Printed surfaces that must keep their source colours (the live badge face, its buttons and the strap) are unlit and `toneMapped: false`, with a day/night print-light tint. The baked `DYN_badge` and `DYN_lanyard` use the same model, so the baked-to-live swap does not change brightness.

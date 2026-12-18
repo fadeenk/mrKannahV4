@@ -1,8 +1,9 @@
 """Denoise the baked EXRs and encode them as the runtime's lightmaps (RUNTIME_CONTRACT.md "Lightmap encoding").
 
   blender -b --factory-startup --python design/office/v2/bake/encode.py
-Reads <work>/exr/<atlas>_<day|night|led|monitor>.exr. Writes <work>/png/*.png and
-static/models/office-next/lm/<atlas>_<day|night|glow>[_lo].ktx2, and lmMax into <work>/bake_meta.json.
+Reads <work>/exr/<atlas>_<day|night|led|backlight|spill>.exr. Writes <work>/png/*.png and
+static/models/office-next/lm/<atlas>_<day|night|glow>[_lo].ktx2, and lmMax and glowLmScale into
+<work>/bake_meta.json.
 """
 
 import pathlib
@@ -95,30 +96,37 @@ def main():
     atlases = list(meta["atlases"])
     maps = {}
     for atlas in atlases:
-        for mode in ("day", "night", "led", "monitor"):
+        for mode in ("day", "night", "led", "backlight", "spill"):
             maps[atlas, mode] = denoise(C.EXR / f"{atlas}_{mode}.exr")
             print("denoised", atlas, mode)
     day = np.concatenate([maps[a, "day"][maps[a, "day"][..., 3] > 0][:, :3].max(axis=1) for a in atlases])
     lm_max = float(f"{np.percentile(day, LM_PERCENTILE):.4g}")
-    print("lmMax", lm_max)
+    glow_max = lm_max * C.GLOW_LM_SCALE
+    print("lmMax", lm_max, "glowLmScale", C.GLOW_LM_SCALE, "glow max", glow_max)
     C.PNG.mkdir(parents=True, exist_ok=True)
     out_dir = C.OUT / "lm"
     out_dir.mkdir(parents=True, exist_ok=True)
     stats = {}
     for atlas in atlases:
         glow = np.zeros_like(maps[atlas, "day"][..., :3])
-        glow[..., 0] = maps[atlas, "led"][..., :3].mean(axis=2)
-        glow[..., 1] = maps[atlas, "monitor"][..., :3].mean(axis=2)
-        for kind, irr in (("day", maps[atlas, "day"][..., :3]), ("night", maps[atlas, "night"][..., :3]), ("glow", glow)):
+        glow[..., 0] = maps[atlas, "led"][..., :3].mean(axis=2)   # R: LED bar
+        glow[..., 1] = maps[atlas, "backlight"][..., :3].mean(axis=2)  # G: monitor backlight
+        glow[..., 2] = maps[atlas, "spill"][..., :3].mean(axis=2)  # B: monitor spill
+        print(f"{atlas} glow peaks led {maps[atlas, 'led'][..., :3].max():.2f} "
+              f"backlight {maps[atlas, 'backlight'][..., :3].max():.2f} "
+              f"spill {maps[atlas, 'spill'][..., :3].max():.2f}")
+        for kind, irr, scale in (("day", maps[atlas, "day"][..., :3], lm_max),
+                                 ("night", maps[atlas, "night"][..., :3], lm_max),
+                                 ("glow", glow, glow_max)):
             for suffix, data in (("", irr), ("_lo", half(irr))):
                 png = C.PNG / f"{atlas}_{kind}{suffix}.png"
-                write_png(encode(data, lm_max), png)
+                write_png(encode(data, scale), png)
                 ktx2 = out_dir / f"{atlas}_{kind}{suffix}.ktx2"
                 # The _lo maps are phone-only; stronger RDO keeps the low-tier first load inside its budget.
                 toktx(png, ktx2, rdo_l=4.0 if suffix else 1.0)
                 stats[ktx2.name] = ktx2.stat().st_size
                 print("wrote", ktx2, ktx2.stat().st_size)
-    C.save_meta({"lmMax": lm_max, "lightmap_bytes": stats})
+    C.save_meta({"lmMax": lm_max, "glowLmScale": C.GLOW_LM_SCALE, "lightmap_bytes": stats})
 
 
 if __name__ == "__main__":

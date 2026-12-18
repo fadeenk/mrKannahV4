@@ -104,7 +104,8 @@ function prepare(scene: Object3D): Prepared {
   if (cached) return cached;
 
   const lmMax = typeof scene.userData.lmMax === "number" ? scene.userData.lmMax : 1;
-  const shared = createBakedShared(lmMax);
+  const glowLmScale = typeof scene.userData.glowLmScale === "number" ? scene.userData.glowLmScale : 8;
+  const shared = createBakedShared(lmMax, glowLmScale);
   const byKey = new Map<string, Material>();
   const byAtlas = new Map<string, MeshBasicMaterial[]>();
   const highlights = new Map<PickZone, { value: number; hover: number }>();

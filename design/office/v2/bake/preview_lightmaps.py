@@ -16,11 +16,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 
 MINT = (0.0185, 0.539, 0.352)
-MONITOR_TINT = (0.165, 0.621, 0.462)
+MONITOR_SPILL = (0.75, 0.95, 0.9)
 EXPOSURE = {"day": 0.45, "night": 0.55}
 
 
-def lm_node(nt, atlas, kind, lm_max):
+def lm_node(nt, atlas, kind, scale):
     img = bpy.data.images.load(str(C.PNG / f"{atlas}_{kind}.png"), check_existing=True)
     img.colorspace_settings.name = "Non-Color"
     uv = nt.nodes.new("ShaderNodeUVMap")
@@ -34,7 +34,7 @@ def lm_node(nt, atlas, kind, lm_max):
     nt.links.new(tex.outputs["Color"], sq.inputs[1])
     sc = nt.nodes.new("ShaderNodeVectorMath")
     sc.operation = "SCALE"
-    sc.inputs["Scale"].default_value = lm_max
+    sc.inputs["Scale"].default_value = scale
     nt.links.new(sq.outputs["Vector"], sc.inputs[0])
     return sc.outputs["Vector"]
 
@@ -48,11 +48,11 @@ def shade(o, mode, lm_max):
     out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
     lm = lm_node(nt, o["lm"], mode, lm_max)
     if mode == "night":
-        glow = lm_node(nt, o["lm"], "glow", lm_max)
+        glow = lm_node(nt, o["lm"], "glow", lm_max * C.GLOW_LM_SCALE)
         sep = nt.nodes.new("ShaderNodeSeparateXYZ")
         nt.links.new(glow, sep.inputs[0])
         acc = lm
-        for ch, tint in (("X", MINT), ("Y", MONITOR_TINT)):
+        for ch, tint in (("X", MINT), ("Y", MINT), ("Z", MONITOR_SPILL)):
             t = nt.nodes.new("ShaderNodeVectorMath")
             t.operation = "SCALE"
             t.inputs[0].default_value = tint
@@ -92,7 +92,8 @@ def main():
     ap.add_argument("--cam", default="CAM_Overview")
     ap.add_argument("--out", default="")
     a = ap.parse_args(argv)
-    lm_max = C.load_meta()["lmMax"]
+    meta = C.load_meta()
+    lm_max = meta["lmMax"]
     sc = bpy.context.scene
     for o in bpy.data.objects:
         if o.type == "LIGHT" or o.name.startswith(("DYN_", "Outside_", "Ground")) or o.get("ghost"):

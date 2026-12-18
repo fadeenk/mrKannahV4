@@ -1,11 +1,12 @@
 """Bake diffuse lighting (direct + indirect, colour off) into each lightmap atlas, as 32-bit float EXR.
 
   blender -b <work>/prepared.blend --python design/office/v2/bake/bake.py -- [--samples 1024] [--atlases room,wall]
-      [--modes day,night,led,monitor]
+      [--modes day,night,led,backlight,spill]
 Writes <work>/exr/<atlas>_<mode>.exr. Modes:
   day, night  the render_lookdev.py rigs without the LED bar and monitor lights (the glow bake holds those)
   led         only the LED bar (LED_WallWash and the diffuser's emission), lit white at its night level
-  monitor     only Monitor_Backlight and Monitor_Spill, lit white
+  backlight   only Monitor_Backlight, lit white
+  spill       only Monitor_Spill, lit white
 Movers (DYN_*) are hidden. Transparent surfaces get a stand-in diffuse material and are invisible to
 other rays, so they are lit without blocking light.
 """
@@ -135,7 +136,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--samples", type=int, default=1024)
     ap.add_argument("--atlases", default="")
-    ap.add_argument("--modes", default="day,night,led,monitor")
+    ap.add_argument("--modes", default="day,night,led,backlight,spill")
     a = ap.parse_args(argv)
     sc = bpy.context.scene
     gpu(sc)

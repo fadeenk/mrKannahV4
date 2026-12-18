@@ -385,6 +385,7 @@ def main():
     for k in list(sc.keys()):
         del sc[k]
     sc["lmMax"] = float(meta["lmMax"])
+    sc["glowLmScale"] = float(meta.get("glowLmScale", C.GLOW_LM_SCALE))
     raw = C.WORK / "office_raw.glb"
     export(raw)
     if "--raw-only" not in argv:

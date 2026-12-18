@@ -11,15 +11,16 @@ import {
   type Material,
   type Texture,
 } from "three";
-import { EMITTER_STRENGTH, MINT_HEX, MONITOR_TINT_LINEAR } from "@site/src/data/office-next";
+import { EMITTER_STRENGTH, MINT_HEX, MONITOR_SPILL_LINEAR } from "@site/src/data/office-next";
 
 /**
  * The one blended Day/Night material for static meshes (design/office/v2/RUNTIME_CONTRACT.md):
  *   lm     = mix(day, night, uNightMix)
- *   glow   = glow.r * uLed * MINT + glow.g * uMonitor * MONITOR_TINT
+ *   glow   = glow.r * uLed * MINT + glow.g * uMonitor * MINT + glow.b * uMonitor * MONITOR_SPILL
  *   colour = albedo * (lm + glow) + emissive
- * Lightmaps decode as stored² × lmMax. Every instance shares one program; per-mesh state is
- * only the albedo, the atlas textures and the zone's highlight uniform.
+ * Day/night lightmaps decode as stored² × lmMax; the glow map as stored² × lmMax × uGlowScale.
+ * Every instance shares one program; per-mesh state is only the albedo, the atlas textures and
+ * the zone's highlight uniform.
  */
 
 type Uniform<T> = { value: T };
@@ -29,6 +30,7 @@ export type BakedShared = {
   uLed: Uniform<number>;
   uMonitor: Uniform<number>;
   uLmMax: Uniform<number>;
+  uGlowScale: Uniform<number>;
 };
 
 export type LightmapKind = "day" | "night" | "glow";
@@ -45,7 +47,7 @@ type BakedUniforms = {
 };
 
 const MINT = new Color(MINT_HEX);
-const MONITOR_TINT = new Color(...MONITOR_TINT_LINEAR);
+const MONITOR_SPILL = new Color(...MONITOR_SPILL_LINEAR);
 const ONE: Uniform<number> = { value: 1 };
 
 /** 1×1 black stand-in: it compiles USE_LIGHTMAP and the uv1 attribute in, and holds a slot until its atlas loads. */
@@ -59,12 +61,13 @@ function blankLightmap(): Texture {
 
 let blank: Texture | null = null;
 
-export function createBakedShared(lmMax: number): BakedShared {
+export function createBakedShared(lmMax: number, glowLmScale = 8): BakedShared {
   return {
     uNightMix: { value: 0 },
     uLed: { value: 0 },
     uMonitor: { value: 0 },
     uLmMax: { value: lmMax },
+    uGlowScale: { value: glowLmScale },
   };
 }
 
@@ -75,9 +78,10 @@ uniform float uNightMix;
 uniform float uLed;
 uniform float uMonitor;
 uniform float uLmMax;
+uniform float uGlowScale;
 uniform float uHighlight;
 uniform vec3 uMint;
-uniform vec3 uMonitorTint;
+uniform vec3 uSpill;
 uniform vec3 uEmissive;
 uniform float uEmissiveLevel;
 #ifdef BAKED_EMISSIVE_MAP
@@ -90,8 +94,8 @@ const LIGHTMAP_BLOCK = /* glsl */ `
 	vec3 lmNight = texture2D( tNight, vLightMapUv ).rgb;
 	vec3 lmGlow = texture2D( tGlow, vLightMapUv ).rgb;
 	vec3 bakedLm = mix( lmDay * lmDay, lmNight * lmNight, uNightMix ) * uLmMax;
-	vec3 bakedGlow = lmGlow * lmGlow * uLmMax;
-	reflectedLight.indirectDiffuse += bakedLm + bakedGlow.r * uLed * uMint + bakedGlow.g * uMonitor * uMonitorTint;
+	vec3 bakedGlow = lmGlow * lmGlow * uLmMax * uGlowScale;
+	reflectedLight.indirectDiffuse += bakedLm + bakedGlow.r * uLed * uMint + bakedGlow.g * uMonitor * uMint + bakedGlow.b * uMonitor * uSpill;
 `;
 
 const OUTGOING = "vec3 outgoingLight = reflectedLight.indirectDiffuse;";
@@ -144,7 +148,7 @@ export function createBakedMaterial(
     emissive.copy(MINT).multiplyScalar(EMITTER_STRENGTH.led);
     level = shared.uLed;
   } else if (emitter === "monitor") {
-    emissive.copy(MONITOR_TINT).multiplyScalar(EMITTER_STRENGTH.monitor);
+    emissive.copy(MINT).multiplyScalar(EMITTER_STRENGTH.monitor);
     level = shared.uMonitor;
     // The backlight panel faces the wall behind the display; its back would show above the display as a slab.
     mat.side = FrontSide;
@@ -166,14 +170,14 @@ export function createBakedMaterial(
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared, uniforms, {
       uMint: { value: MINT },
-      uMonitorTint: { value: MONITOR_TINT },
+      uSpill: { value: MONITOR_SPILL },
     });
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", FRAGMENT_PARS)
       .replace(LIGHTMAP_PATTERN, LIGHTMAP_BLOCK)
       .replace(OUTGOING, EMISSION);
   };
-  mat.customProgramCacheKey = () => "office-baked-v2";
+  mat.customProgramCacheKey = () => "office-baked-v3";
   return mat;
 }
 

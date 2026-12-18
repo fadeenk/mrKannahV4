@@ -48,7 +48,7 @@ export const NIGHT_MIX = {
   exposure: [2 ** 0.45, 2 ** 0.55],
   /** Scale on the glow lightmap's LED (R) channel; render_lookdev.py has the LED off by day. */
   led: [0, 1],
-  /** Scale on the glow lightmap's monitor (G) channel; the backlight is in the night rig only. */
+  /** Scale on the glow lightmap's monitor channels (G backlight, B spill); both are in the night rig only. */
   monitor: [0, 1],
   /** scene.environmentIntensity for the movers. */
   env: [1, 1],
@@ -57,8 +57,8 @@ export const NIGHT_MIX = {
 /** Emission strength of the `emitter` meshes at level 1 (LEDDiffuser night strength in render_lookdev.py). */
 export const EMITTER_STRENGTH = { led: 6, monitor: 2 } as const;
 export const MINT_HEX = "#25c2a0";
-/** Linear RGB from the contract: the power-weighted mix of Monitor_Backlight (mint) and Monitor_Spill. */
-export const MONITOR_TINT_LINEAR = [0.165, 0.621, 0.462] as const;
+/** Monitor_Spill light colour in linear RGB (lighting.py); Monitor_Backlight uses MINT. */
+export const MONITOR_SPILL_LINEAR = [0.75, 0.95, 0.9] as const;
 
 /** Movers that rest on the floor, desk or credenza and get a contact shadow; wall-hung ones do not. The ball draws its own blob shadow, which follows it when kicked. */
 export const CONTACT_SHADOW_MOVER = /^DYN_(die|dragonball|binder_|engcard_)/;
