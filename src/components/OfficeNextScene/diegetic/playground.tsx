@@ -55,7 +55,10 @@ export default function Playground({
     if (!djOpen && !haunt) rememberTrigger();
     setDjOpen(false);
     const value = 1 + Math.floor(Math.random() * 6);
-    const hauntIndex = Math.floor(Math.random() * HAUNTS.length);
+    // Roll again always shows a different haunt.
+    const previous = haunt?.haunt;
+    let hauntIndex = Math.floor(Math.random() * (previous === undefined ? HAUNTS.length : HAUNTS.length - 1));
+    if (previous !== undefined && hauntIndex >= previous) hauntIndex += 1;
     const id = ++nonce.current;
     clearLandTimer();
     setHaunt({ value, haunt: hauntIndex, nonce: id, landed: reduced });
