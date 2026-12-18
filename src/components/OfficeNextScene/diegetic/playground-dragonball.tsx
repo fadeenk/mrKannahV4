@@ -33,6 +33,10 @@ import { spring, stepSpring } from "./spring";
 
 /** How far the orb rises off its stand, in metres. */
 const RISE = 0.055;
+/** Idle turntable speed in radians per second, matching the bonsai's plinth. */
+const IDLE_SPIN_RATE = 0.22;
+/** Faster spin while the power-up glow holds. */
+const ACTIVE_SPIN_RATE = 1.4;
 const HOLD_ACTIVE = 3.2;
 const HOLD_REDUCED = 1;
 const HIT_RADIUS = 0.092;
@@ -67,7 +71,7 @@ type PlaygroundDragonBallProps = {
   actions: RefObject<PlaygroundActions>;
 };
 
-/** The 4-star Dragon Ball: click to make it glow amber, rise off its stand, spin and settle back. */
+/** The 4-star Dragon Ball: idle slow spin on its stand; click to glow amber, rise, spin fast and settle back. */
 export default function PlaygroundDragonBall({
   scene,
   interactive,
@@ -193,13 +197,12 @@ export default function PlaygroundDragonBall({
     if (reduced) {
       s.spinSpeed = 0;
       s.angle = 0;
-    } else if (active) {
-      s.spinSpeed = MathUtils.damp(s.spinSpeed, 1.4, 5, dt);
-      s.angle += s.spinSpeed * dt;
     } else {
-      s.spinSpeed = MathUtils.damp(s.spinSpeed, 0, 6, dt);
-      const target = Math.round(s.angle / (Math.PI * 2)) * Math.PI * 2;
-      s.angle = MathUtils.damp(s.angle, target, 7, dt);
+      // Idle: a slow turntable turn like the bonsai. Hold: faster spin, then ease back down.
+      const targetSpeed = active ? ACTIVE_SPIN_RATE : IDLE_SPIN_RATE;
+      s.spinSpeed = MathUtils.damp(s.spinSpeed, targetSpeed, active ? 5 : 3, dt);
+      s.angle += s.spinSpeed * dt;
+      if (s.angle > Math.PI * 2) s.angle -= Math.PI * 2;
     }
 
     const pulse = reduced ? 1 : 0.88 + 0.12 * Math.sin(s.clock * 5.4);

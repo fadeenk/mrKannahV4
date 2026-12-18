@@ -160,6 +160,87 @@ def bonsai_base(B, M, coll, L):
     B.cylinder("Bonsai_BaseTrim", r + 0.0008, 0.0016, (x, y, h + bh * 0.58), M["inlay"], coll, verts=64, bevel=0.0004)
 
 
+def _lift_base_color(mat, factor):
+    """Multiply a Principled Base Color (texture or flat) by factor, in Blender and the GLB export."""
+    if not mat or not mat.use_nodes:
+        return
+    b = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not b:
+        return
+    nt = mat.node_tree
+    sock = b.inputs["Base Color"]
+    if not sock.links:
+        rgb = sock.default_value[:3]
+        sock.default_value = (*(min(1.0, c * factor[0]) for c in rgb), 1.0)
+        return
+    src = sock.links[0].from_socket
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    nt.links.new(src, mix.inputs["A"])
+    mix.inputs["B"].default_value = (*factor, 1.0)
+    nt.links.new(mix.outputs["Result"], sock)
+
+
+def _base_image(mat):
+    b = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if mat and mat.use_nodes else None
+    if not b:
+        return None
+    todo = [lk.from_node for lk in b.inputs["Base Color"].links]
+    seen = set()
+    while todo:
+        n = todo.pop()
+        if n in seen:
+            continue
+        seen.add(n)
+        if n.type == "TEX_IMAGE" and n.image:
+            return n.image
+        for inp in n.inputs:
+            todo += [lk.from_node for lk in inp.links]
+    return None
+
+
+def _scale_image(img, gain):
+    """Lift an sRGB texture's midtones/darks by gain (clamped to white); used before repacking."""
+    import numpy as np
+
+    w, h = img.size
+    if not w or not h:
+        return
+    a = np.empty(w * h * img.channels, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    a = a.reshape(-1, img.channels)
+    a[:, :3] = np.clip(a[:, :3] * gain, 0.0, 1.0)
+    img.pixels.foreach_set(a.ravel())
+    img.update()
+    img.pack()  # persist the edited pixels so later build/prepare processes and the GLB export see them
+
+
+def _brighten_dj(root):
+    """Lift the dark DDJ-SB3 print and rubber in daylight so the knobs and labels read."""
+    mats = {}
+    for o in meshes(root):
+        for m in o.data.materials:
+            if m:
+                mats[m.name] = m
+    main = mats.get("Main")
+    plastic = mats.get("Plastic03")
+    # Packed print (Main + metallic jog discs share Image_0): lift dark labels and knobs.
+    if main:
+        _scale_image(_base_image(main), 1.55)
+    # Rubber (body and knobs share Image_5): lift enough for the small knobs to read; keep the
+    # body itself closer to charcoal with a sub-1 base-colour factor.
+    if plastic:
+        _scale_image(_base_image(plastic), 3.4)
+        _lift_base_color(plastic, (0.5, 0.5, 0.5))
+    for name, mat in mats.items():
+        if name == "Black":
+            b = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if b:
+                b.inputs["Base Color"].default_value = (0.06, 0.064, 0.072, 1.0)
+
+
 def postfix(B, M, prop, root):
     """Per-prop material fixes so the premade models match the concepts."""
     if prop == "dragonball":
@@ -192,6 +273,8 @@ def postfix(B, M, prop, root):
         root.location.z += stand_h * 0.75
     elif prop == "headphones":
         headphone_stand(B, M, root)
+    elif prop == "dj":
+        _brighten_dj(root)
     elif prop == "pi":
         pi_on_stand(B, root)
     elif prop == "die":

@@ -246,10 +246,14 @@ def wall_layers(axis, along0, along1, z0, z1, coll, M, name):
     out = []
     for lname, t0, t1, mat in layers:
         a0, a1 = along0[lname], along1
+        # The plaster inner layers meet at the room corner with no bevel; extending or
+        # bevelling them baked hidden lit texels beside the corner, which lightmap bilinear
+        # filtering showed as a white line.
+        bevel = 0.0 if lname == "Inner" else 0.002
         if axis == "x":
-            out.append(box(f"{name}_{lname}", t0, t1, a0, a1, z0, z1, mat, coll, bevel=0.002))
+            out.append(box(f"{name}_{lname}", t0, t1, a0, a1, z0, z1, mat, coll, bevel=bevel))
         else:
-            out.append(box(f"{name}_{lname}", a0, a1, t0, t1, z0, z1, mat, coll, bevel=0.002))
+            out.append(box(f"{name}_{lname}", a0, a1, t0, t1, z0, z1, mat, coll, bevel=bevel))
     return out
 
 
@@ -259,7 +263,7 @@ def build_room(M, coll):
     box("Slab", -T, L.D, -T, L.W, L.GROUND_Z, zb, M["slab"], coll, bevel=0.004)
     box("Planks", 0.0, L.D, 0.0, L.W, zb, 0.0, M["oak_floor"], coll, bevel=0.0015)
     # desk wall (thickness along X), full length incl. the corner
-    wall_layers("x", {"Skin": -T, "Core": -T + To, "Inner": -Ti}, L.W, zb, H, coll, M, "DeskWall")
+    wall_layers("x", {"Skin": -T, "Core": -T + To, "Inner": 0.0}, L.W, zb, H, coll, M, "DeskWall")
     # window wall (thickness along Y), split around the window opening
     w = L.WINDOW
     starts = {"Skin": -T + To, "Core": -Ti, "Inner": 0.0}
