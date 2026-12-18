@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
 import { RoundedBox } from "@react-three/drei";
 import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
@@ -19,6 +19,7 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  type MeshBasicMaterial,
   Plane,
   PlaneGeometry,
   Quaternion,
@@ -34,13 +35,14 @@ import {
   FRONT,
   PERSONAL_LINKS,
   WORK_LINKS,
-  createStrapCanvas,
   drawBadgeFaces,
-  drawStrapLabel,
   faceCenter,
   litPrint,
+  liveStrapCanvas,
+  liveStrapReady,
 } from "./badge-face";
-import FlipHint from "./flip-hint";
+import DragHint from "./badge-hint";
+import { applyPrintShading } from "./badge-shading";
 import { resolveHook, useMover } from "./movers";
 import { FACE_GAP, HitArea, setCursor } from "./primitives";
 import { spring, stepSpring } from "./spring";
@@ -137,10 +139,10 @@ export default function LanyardBadge({
     () =>
       new MeshStandardMaterial({
         name: "badge-clip-steel",
-        color: "#c8cdd1",
+        color: "#e7e7ea",
         metalness: 1,
-        roughness: 0.12,
-        envMapIntensity: 1.1,
+        roughness: 0.22,
+        envMapIntensity: 1,
         side: DoubleSide,
       }),
     [],
@@ -159,15 +161,16 @@ export default function LanyardBadge({
     const d = cardOnly ? Math.max(badge.size.x * badge.scale.x, 0.003) : CARD_SIZE.d;
     const quaternion = badge.quaternion.clone().multiply(FACE_ROOM);
 
-    // The band ties on at the top of the clip; the clip rides on the card.
-    let anchor = h / 2 + CLIP;
+    // The band ties on at the clip's strap anchor, in the card rig's local frame.
+    const anchor = new Vector3(0, h / 2 + CLIP, 0);
     let clip: Object3D | null = null;
     if (clipParts.length) {
       const toParentFromWorld = badge.parent.matrixWorld.clone().invert();
       const box = new Box3();
       for (const part of clipParts) box.expandByObject(part);
       box.applyMatrix4(toParentFromWorld);
-      anchor = box.max.y - centre.y;
+      const topCentre = new Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
+      anchor.copy(topCentre.sub(centre).applyQuaternion(quaternion.clone().invert()));
       const fromCard = badge.parent.matrixWorld
         .clone()
         .multiply(new Matrix4().compose(centre, quaternion, new Vector3(1, 1, 1)))
@@ -185,7 +188,16 @@ export default function LanyardBadge({
         clip.add(copy);
       }
     }
-    const segment = Math.max((hook.y - centre.y - anchor) / 3, 0.03);
+    // DYN_badge carries the strap's attachment point on the clip in node extras.
+    const badgeNode = scene.getObjectByName("DYN_badge");
+    const strapAnchor = badgeNode?.userData?.strapAnchor;
+    if (Array.isArray(strapAnchor) && strapAnchor.length === 3 && strapAnchor.every((v) => typeof v === "number")) {
+      const point = new Vector3(strapAnchor[0], strapAnchor[1], strapAnchor[2])
+        .applyQuaternion(badgeNode!.quaternion)
+        .add(badgeNode!.position);
+      anchor.copy(point.sub(centre).applyQuaternion(quaternion.clone().invert()));
+    }
+    const segment = Math.max((hook.y - centre.y - anchor.y) / 3, 0.03);
     const hookScene = hook.clone().applyMatrix4(toParent.clone().invert());
     return { hook, quaternion, w, h, d, anchor, clip, segment, wallZ: WALL_X - hookScene.x };
   }, [scene, badge, clipParts, clipMaterial]);
@@ -209,17 +221,28 @@ export default function LanyardBadge({
 
   const seg = rig.segment;
   const top = -seg * 3;
-  const cardY = top - rig.anchor;
+  const anchorX = rig.anchor.x;
+  const anchorY = rig.anchor.y;
+  const anchorZ = rig.anchor.z;
+  const cardY = top - anchorY;
+  /** Rest position of the card body: its strap anchor sits at the bottom rope joint. */
+  const cardRest = useMemo<[number, number, number]>(
+    () => [-anchorX, cardY, -anchorZ],
+    [anchorX, cardY, anchorZ],
+  );
   useRopeJoint(fixed as React.RefObject<RapierRigidBody>, j1 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
   useRopeJoint(j1 as React.RefObject<RapierRigidBody>, j2 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
   useRopeJoint(j2 as React.RefObject<RapierRigidBody>, j3 as React.RefObject<RapierRigidBody>, [[0, 0, 0], [0, 0, 0], seg]);
   useSphericalJoint(j3 as React.RefObject<RapierRigidBody>, card as React.RefObject<RapierRigidBody>, [
     [0, 0, 0],
-    [0, rig.anchor, 0],
+    [anchorX, anchorY, anchorZ],
   ]);
 
   const [faces, setFaces] = useState<{ front: Texture; back: Texture } | null>(null);
   const facesRef = useRef<{ front: Texture; back: Texture } | null>(null);
+  const frontMat = useRef<MeshBasicMaterial>(null);
+  const backMat = useRef<MeshBasicMaterial>(null);
+  const restMat = useRef<MeshBasicMaterial>(null);
   const [wanted, setWanted] = useState(false);
   useEffect(() => {
     if (interactive) setWanted(true);
@@ -266,6 +289,13 @@ export default function LanyardBadge({
   }, [restMap, rig.w, rig.h]);
   useEffect(() => () => restFace?.dispose(), [restFace]);
 
+  useLayoutEffect(() => {
+    if (frontMat.current) applyPrintShading(frontMat.current, false);
+    if (backMat.current) applyPrintShading(backMat.current, false);
+    // The baked map keeps glTF's v = 0 at the top of the card.
+    if (restMat.current) applyPrintShading(restMat.current, true);
+  }, [faces, restMap]);
+
   const strap = useMemo(() => {
     const positions = new Float32Array((STRAP_SEGMENTS + 1) * 2 * 3);
     const uvs = new Float32Array((STRAP_SEGMENTS + 1) * 2 * 2);
@@ -281,24 +311,35 @@ export default function LanyardBadge({
         indices.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
       }
     }
+    // A straight rest ribbon is on screen from the first frame, before Rapier places the bodies.
+    const halfWidth = STRAP_WIDTH / 2;
+    for (let i = 0; i <= STRAP_SEGMENTS; i++) {
+      const u = i / STRAP_SEGMENTS;
+      const y = top * (1 - u);
+      const k = i * 6;
+      positions[k] = halfWidth;
+      positions[k + 1] = y;
+      positions[k + 2] = 0;
+      positions[k + 3] = -halfWidth;
+      positions[k + 4] = y;
+      positions[k + 5] = 0;
+    }
     const position = new BufferAttribute(positions, 3);
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", position);
     geometry.setAttribute("uv", new BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
-    const el = createStrapCanvas();
+    const el = liveStrapCanvas();
     const map = new CanvasTexture(el);
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = 8;
     return { geometry, positions, position, map, el };
-  }, []);
+  }, [top]);
   useEffect(() => {
     let live = true;
-    drawStrapLabel(strap.el)
-      .then(() => {
-        if (live) strap.map.needsUpdate = true;
-      })
-      .catch(() => undefined);
+    liveStrapReady().then(() => {
+      if (live) strap.map.needsUpdate = true;
+    });
     return () => {
       live = false;
       strap.geometry.dispose();
@@ -313,6 +354,7 @@ export default function LanyardBadge({
   });
   const lerped = useRef(new Map<RapierRigidBody, Vector3>());
   const [dragged, setDragged] = useState(false);
+  const [hasDragged, setHasDragged] = useState(false);
   const drag = useRef<DragState | null>(null);
   const flip = useRef(spring(0));
   const tmp = useMemo(
@@ -339,7 +381,7 @@ export default function LanyardBadge({
       { body: j1.current, local: [0, -seg, 0] },
       { body: j2.current, local: [0, -seg * 2, 0] },
       { body: j3.current, local: [0, top, 0] },
-      { body: card.current, local: [0, cardY, 0] },
+      { body: card.current, local: cardRest },
     ];
     if (bodies.some(({ body }) => !body)) return;
     g.updateWorldMatrix(true, false);
@@ -354,7 +396,7 @@ export default function LanyardBadge({
       body.wakeUp();
     }
     lerped.current.clear();
-  }, [running, seg, top, cardY]);
+  }, [running, seg, top, anchorX, cardY, anchorZ]);
 
   useFrame((state, delta) => {
     if (flipGroup.current) {
@@ -466,6 +508,7 @@ export default function LanyardBadge({
     setCursor(gl.domElement, interactive ? "grab" : "");
     // A tap without a drag turns the badge over.
     if (!d.moved) onFlip();
+    else setHasDragged(true);
   };
 
   const front = interactive && !flipped;
@@ -486,7 +529,7 @@ export default function LanyardBadge({
       <RigidBody type="fixed" colliders={false} position={[0, -0.3, rig.wallZ - 0.02]}>
         <CuboidCollider args={[0.4, 0.5, 0.02]} />
       </RigidBody>
-      <RigidBody ref={card} {...SEGMENT} position={[0, cardY, 0]} type={dragged ? "kinematicPosition" : "dynamic"}>
+      <RigidBody ref={card} {...SEGMENT} position={cardRest} type={dragged ? "kinematicPosition" : "dynamic"}>
         <CuboidCollider args={[rig.w / 2, rig.h / 2, rig.d / 2]} />
         {rig.clip ? <primitive object={rig.clip} /> : null}
         <group ref={flipGroup}>
@@ -512,16 +555,16 @@ export default function LanyardBadge({
             <>
               <mesh position={[0, 0, rig.d / 2 + FACE_GAP]} raycast={() => null}>
                 <planeGeometry args={[rig.w, rig.h]} />
-                <meshBasicMaterial map={faces.front} color={litPrint("#ffffff", nightMix)} toneMapped={false} alphaTest={0.5} transparent />
+                <meshBasicMaterial ref={frontMat} map={faces.front} color={litPrint("#ffffff", nightMix)} toneMapped={false} alphaTest={0.5} transparent />
               </mesh>
               <mesh position={[0, 0, -rig.d / 2 - FACE_GAP]} rotation={[0, Math.PI, 0]} raycast={() => null}>
                 <planeGeometry args={[rig.w, rig.h]} />
-                <meshBasicMaterial map={faces.back} color={litPrint("#ffffff", nightMix)} toneMapped={false} alphaTest={0.5} transparent />
+                <meshBasicMaterial ref={backMat} map={faces.back} color={litPrint("#ffffff", nightMix)} toneMapped={false} alphaTest={0.5} transparent />
               </mesh>
             </>
           ) : restFace && restMap ? (
             <mesh geometry={restFace} position={[0, 0, rig.d / 2 + FACE_GAP]} raycast={() => null}>
-              <meshBasicMaterial map={restMap} color={litPrint("#ffffff", nightMix)} toneMapped={false} />
+              <meshBasicMaterial ref={restMat} map={restMap} color={litPrint("#ffffff", nightMix)} toneMapped={false} alphaTest={0.5} transparent />
             </mesh>
           ) : null}
           {front ? (
@@ -552,15 +595,13 @@ export default function LanyardBadge({
             </group>
           ) : null}
         </group>
-        <Suspense fallback={null}>
-          <FlipHint
-            position={[rig.w / 2 + 0.046, -rig.h / 2 + 0.04, rig.d / 2 + FACE_GAP]}
-            size={0.018}
-            label="Tap to turn over"
-            visible={interactive && !flipped && !dragged}
-            reduced={reduced}
-          />
-        </Suspense>
+        <DragHint
+          position={[rig.w / 2 + 0.032, -rig.h / 2 + 0.05, rig.d / 2 + FACE_GAP]}
+          size={0.026}
+          active={interactive && !dragged && !hasDragged}
+          reduced={reduced}
+          nightMix={nightMix}
+        />
       </RigidBody>
       <mesh geometry={strap.geometry} frustumCulled={false} raycast={() => null}>
         <meshBasicMaterial map={strap.map} color={litPrint("#ffffff", nightMix)} side={DoubleSide} toneMapped={false} />

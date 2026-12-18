@@ -61,10 +61,13 @@ export const PERSONAL_LINKS = PERSONAL_PROFILES.map((p) => ({
 const SANS = "OfficeNextInter";
 const SERIF = "OfficeNextBesley";
 
-/** Linear light on the printed card: warm day, then slightly dimmer and cooler night. */
+/**
+ * Linear light on the printed card, calibrated to the Cycles Contact renders' card background:
+ * warm off-white by day (about sRGB 227, 224, 220), dim cool blue-grey by night (123, 133, 143).
+ */
 const PRINT_LIGHT = {
-  day: [0.945, 0.936, 0.912],
-  night: [0.8075, 0.833, 0.85],
+  day: [0.83, 0.8, 0.77],
+  night: [0.215, 0.251, 0.296],
 } as const;
 
 const work = new Color();
@@ -124,7 +127,7 @@ function canvas(): { el: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
 function card(ctx: CanvasRenderingContext2D): void {
   const g = ctx.createLinearGradient(0, 0, BADGE_MM.width, BADGE_MM.height);
   g.addColorStop(0, "#f7f8f7");
-  g.addColorStop(1, "#eceeed");
+  g.addColorStop(1, "#f5f6f5");
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.roundRect(0, 0, BADGE_MM.width, BADGE_MM.height, BADGE_MM.radius);
@@ -327,6 +330,24 @@ export function createStrapCanvas(): HTMLCanvasElement {
     ctx.fillRect(0, 0, el.width, el.height);
   }
   return el;
+}
+
+let liveStrap: HTMLCanvasElement | null = null;
+let liveStrapLabel: Promise<void> | null = null;
+
+/** The live ribbon's canvas, shared so the baked strap and the live rig draw the same label. */
+export function liveStrapCanvas(): HTMLCanvasElement {
+  if (!liveStrap) {
+    liveStrap = createStrapCanvas();
+    liveStrapLabel = drawStrapLabel(liveStrap).catch(() => undefined);
+  }
+  return liveStrap;
+}
+
+/** Resolves once the shared ribbon canvas carries its label. */
+export function liveStrapReady(): Promise<void> {
+  liveStrapCanvas();
+  return liveStrapLabel ?? Promise.resolve();
 }
 
 /**
