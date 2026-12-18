@@ -15,7 +15,7 @@
   zoom: 1.391304; /* 1280 / 920 */
 }
 
-/* Mint hint tint over the live page while the screen is highlighted (pulse or hover). */
+/* Mint hint tint over the live page while the screen is highlighted by the pulse. */
 .hintTint {
   position: absolute;
   inset: 0;

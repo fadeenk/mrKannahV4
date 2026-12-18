@@ -115,6 +115,10 @@ def build(M, coll, L, B):
                 seat_root(root, h + L.BONSAI_BASE["h"])
         elif standin:
             standin(B, M, coll, Vector(loc), prop)
+            if prop == "bonsai":
+                root = bpy.data.objects.get("STANDIN_bonsai")
+                if root is not None:
+                    seat_root(root, h + L.BONSAI_BASE["h"])
     bonsai_base(B, M, coll, L)
     badge_clip(B, M, coll, L)
     boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)))

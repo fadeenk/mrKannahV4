@@ -42,8 +42,9 @@ export type DeskCard = {
   /** Plain text of both faces, read out by the DOM action list. */
   summary: string;
   kind: "card" | "binder";
-  /** Binder print faces, copied from design/office/v2/textures/ into static/office-next/. */
+  /** Runtime binder cover (copied from design/office/v2/textures/ into static/office-next/). */
   cover?: string;
+  /** Runtime binder spine (written directly to static/office-next/clients/ by make_textures.py). */
   spine?: string;
   /** Headshot shown in a circle on the resting side of a quote card. */
   photo?: string;

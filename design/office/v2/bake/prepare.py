@@ -338,6 +338,9 @@ def cull(objs, views):
     """
     verts, polys, off = [], [], 0
     for o in objs:
+        # A spinning prop moves in the browser, so it must not hide other faces from culling.
+        if o.get("spin"):
+            continue
         me = o.data
         mat = me.materials[0] if me.materials else None
         if mat and (is_ghost(mat) or mat.name == "MonitorBacklight"):

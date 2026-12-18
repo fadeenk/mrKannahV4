@@ -87,7 +87,7 @@ def pin_card(name, role, photo=None, size=(1080, 720)):
     else:
         text_x = 93
     d.rectangle([text_x, 248, text_x + 120, 258], fill=(46, 133, 85))
-    fs = 72
+    fs = 82
     while d.textlength(name, font=font(SERIF_B, fs)) > size[0] - text_x - 67:
         fs -= 3
     d.text((text_x, 347), name, font=font(SERIF_B, fs), fill=(26, 26, 26), anchor="lm")
@@ -133,36 +133,39 @@ def wrap_text(d, text, fnt, max_w):
     return lines
 
 
-def binder_cover(logo_path, number, headline, engagement, outcome, size=(1240, 1600)):
-    """Client case-study binder cover: green series band, client logo, serif headline and result."""
+def binder_cover(logo_path, number, headline, engagement, outcome, size=(1600, 1350)):
+    """Client case-study binder cover (matches the 0.32 x 0.27 m cover plane).
+
+    Green series band, client logo, serif headline and result on off-white.
+    """
     W, H = size
     img = Image.new("RGB", (W, H), (246, 246, 243))
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, W, 330], fill=(46, 133, 85))
-    d.text((100, 105), "CLIENT CASE STUDY", font=font(SANS_SB, 54), fill=(255, 255, 255))
-    d.text((W - 100, 92), number, font=font(SERIF_B, 120), fill=(255, 255, 255), anchor="ra")
-    d.rectangle([100, 258, 580, 266], fill=(255, 255, 255))
+    d.rectangle([0, 0, W, 246], fill=(46, 133, 85))
+    d.text((100, 72), "CLIENT CASE STUDY", font=font(SANS_SB, 58), fill=(255, 255, 255))
+    d.text((W - 100, 56), number, font=font(SERIF_B, 132), fill=(255, 255, 255), anchor="ra")
+    d.rectangle([100, 190, 760, 198], fill=(255, 255, 255))
     # Client logo, fitted into the upper white area.
     logo = Image.open(logo_path).convert("RGBA")
-    max_w, max_h = 1040, 360
+    max_w, max_h = 1400, 250
     s = min(max_w / logo.width, max_h / logo.height)
     lw, lh = round(logo.width * s), round(logo.height * s)
     logo = logo.resize((lw, lh), Image.LANCZOS)
-    img.paste(logo, (100, 430 + (max_h - lh) // 2), logo)
+    img.paste(logo, (100, 295 + (max_h - lh) // 2), logo)
     # Headline in the display serif, wrapped to the cover measure.
-    y = 850
-    f_head = font(SERIF_B, 86)
+    y = 605
+    f_head = font(SERIF_B, 92)
     for line in wrap_text(d, headline, f_head, W - 200):
         d.text((100, y), line, font=f_head, fill=INK)
-        y += 104
+        y += 108
     # Footer: engagement and lead result.
-    d.rectangle([100, 1330, W - 100, 1334], fill=(197, 205, 198))
-    d.text((100, 1385), engagement.upper(), font=font(SANS_SB, 42), fill=(41, 120, 76))
-    d.text((100, 1455), outcome, font=font(SANS_SB, 50), fill=INK)
+    d.rectangle([100, 1134, W - 100, 1138], fill=(197, 205, 198))
+    d.text((100, 1176), engagement.upper(), font=font(SANS_SB, 44), fill=(41, 120, 76))
+    d.text((100, 1246), outcome, font=font(SANS_SB, 52), fill=INK)
     return img
 
 
-def binder_cover_portico(size=(1240, 1600)):
+def binder_cover_portico(size=(1600, 1350)):
     return binder_cover(
         REPO / "static" / "img" / "logos" / "portico.png",
         "01",
@@ -173,7 +176,7 @@ def binder_cover_portico(size=(1240, 1600)):
     )
 
 
-def binder_cover_agi(size=(1240, 1600)):
+def binder_cover_agi(size=(1600, 1350)):
     return binder_cover(
         REPO / "static" / "office-next" / "clients" / "agi-logo.png",
         "02",

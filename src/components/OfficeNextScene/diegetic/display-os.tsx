@@ -46,7 +46,7 @@ function useHintTint(key: string, reduced: boolean): number {
         last = rounded;
         setLevel(rounded);
       }
-      if (pulse > 0 || hintTargetStrength(key) > 0) raf = requestAnimationFrame(read);
+      if (hintPulseActive(now) || hintTargetStrength(key) > 0) raf = requestAnimationFrame(read);
     };
     read();
     const unsubscribe = subscribeHint(() => {

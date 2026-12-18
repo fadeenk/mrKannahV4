@@ -51,7 +51,7 @@ export default function PlaygroundBetrayal({
   const die = useMemo(() => scene.getObjectByName("DYN_die") ?? null, [scene]);
   const faces = useMemo(() => (die ? readDieFaces(die) : []), [die]);
 
-  const restPos = useRef(new Vector3(1.12, 0.116, -0.26));
+  const restPos = useRef(new Vector3(1.12, 0.116, -0.34));
   const origin = useRef({ pos: new Vector3(), quat: new Quaternion() });
   const anim = useRef<DieAnim | null>(null);
   const clockRef = useRef(0);

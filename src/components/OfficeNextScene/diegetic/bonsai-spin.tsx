@@ -40,7 +40,7 @@ export default function BonsaiSpin({ scene, reduced }: BonsaiSpinProps): JSX.Ele
         ? (raw as [number, number, number])
         : FALLBACK_PIVOT;
 
-    scene.updateMatrixWorld(true);
+    scene.updateWorldMatrix(true, true);
     parent.updateWorldMatrix(true, false);
     const group = new Group();
     group.name = "BonsaiTurntable";

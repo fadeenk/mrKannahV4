@@ -167,9 +167,20 @@ def main():
             errors.append(f"{name}: local +Z is not the wall normal (+X)")
         if not close(quat_rotate(rot, (0, 1, 0)), (0, 1, 0)):
             errors.append(f"{name}: local +Y is not up")
+    die = by_name.get("DYN_die")
+    if die:
+        want_die = (L.DIE["x"], 0.105 + 0.011, -L.DIE["y"])
+        if not close(die.get("translation", [0, 0, 0]), want_die, 0.003):
+            errors.append(f"DYN_die: unexpected rest translation {die.get('translation')}, expected {want_die}")
+        if die.get("translation", [0, 0, 0])[2] > -(0.292 + 0.014):
+            errors.append(f"DYN_die: rest pose {die.get('translation')} still overlaps the Advent Calendar box")
     for gone in ("S_showcase_ClockHands", "S_showcase_ClockSecond"):
         if gone in statics:
             errors.append(f"{gone}: still baked; the hands are movers now")
+    if "HIT_exit_gate" in by_name:
+        errors.append("HIT_exit_gate: obsolete EXIT marker is still in the GLB")
+    if any("ExitGateBox" in n for n in statics):
+        errors.append("ExitGateBox: obsolete EXIT box mesh is still baked")
 
     # Calendar page: one flat quad, v-up UV0 0-1, aspect extra; sheet and hanger stay static.
     cal = by_name.get(C.CALENDAR_PAGE)

@@ -52,7 +52,7 @@ HEADPHONES = {"x": 1.48, "y": 0.19}
 PI = {"x": 1.27, "y": 0.20}
 DRAGONBALL = {"x": 1.06, "y": 0.20}
 BOARDGAME = {"x": 1.80, "y": 0.21}
-DIE = {"x": 1.12, "y": 0.26}
+DIE = {"x": 1.12, "y": 0.34}
 # Bottom shelf, left to right: EXIT stack, Advent Calendar (wider, scaled to shelf), Tsuro, Betrayal.
 TSORU = {"x": 1.51, "y": 0.19, "rot": 4.0}
 EXIT_STACK = {"x": 1.03, "y": 0.145, "rot": 5.0}

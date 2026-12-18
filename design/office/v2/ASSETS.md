@@ -87,7 +87,7 @@ The photos are shown as circular avatars next to each person's name and role on 
 
 ## Live Clients-zone print art
 
-`make_textures.py` also writes the live runtime print assets into `static/office-next/`: `binder-cover-{portico,agi}.png` and `clients/spine-{portico,agi}.png` (client logo, green number band and, for Portico, the practice label). The covers are designed in that script from the Repo's existing client logos (`static/img/logos/portico.png`, `static/office-next/clients/agi-logo.png`); `clients-binder.tsx` prints them as-is and keeps the logo overlay only on the inside cover.
+`make_textures.py` also writes the live runtime print assets into `static/office-next/`: `binder-cover-{portico,agi}.png` (1600 x 1350, matching the 0.32 x 0.27 m cover plane) and `clients/spine-{portico,agi}.png` (2480 x 280; client logo, green number band and, for Portico, the practice label). The covers are designed in that script from the Repo's existing client logos (`static/img/logos/portico.png`, `static/office-next/clients/agi-logo.png`); `clients-binder.tsx` prints them as-is and keeps the logo overlay only on the inside cover. `export_glb.py` caps the baked overview binder covers at 128 px and both spines at 256 px to stay within the low-tier first-load budget.
 
 ## Video links
 

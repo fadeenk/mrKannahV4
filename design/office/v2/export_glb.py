@@ -42,7 +42,8 @@ TEXT_ART = ("Art_", "Pin_", "Eng_", "BinderCover_", "BinderSpine_", "CalendarPag
 ART_PX = {
     "Strap": 2048,
     "Pinluke": 128, "Pinanthony": 128, "Pincathy": 128,
-    "BinderCoveragi": 128, "BinderCoverportico": 128, "BinderSpineagi": 256,
+    "BinderCoveragi": 128, "BinderCoverportico": 128,
+    "BinderSpineagi": 256, "BinderSpineportico": 256,
 }
 EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor"}
 KEEP_PROPS = ("lm", "dynamic", "screen", "emitter", "clockHand", "calendar", "aspect", "hit", "size",

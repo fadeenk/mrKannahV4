@@ -58,7 +58,7 @@ const SHELF_UP = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.P
 
 /** Die click target around DYN_die's rest pose on the credenza shelf (the die is only ~2.8 cm wide). */
 export const DIE_HIT_BOX: { center: Vec3; size: Vec3 } = {
-  center: [1.12, 0.14, -0.26],
+  center: [1.12, 0.14, -0.34],
   size: [0.085, 0.075, 0.085],
 };
 
