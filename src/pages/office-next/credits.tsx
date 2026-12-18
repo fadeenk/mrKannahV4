@@ -76,15 +76,22 @@ export default function OfficeCreditsPage(): JSX.Element {
 
         <h2>Third-party marks</h2>
         <p>
-          The board-game box in the studio shows the cover art of{" "}
-          <a href={TRADEMARK_ART.sourceUrl} {...EXTERNAL}>
-            {TRADEMARK_ART.title}
-          </a>
-          . The art and the name belong to {TRADEMARK_ART.publisher}. It is
-          not under a Creative Commons licence, and it appears here as part of
-          my own shelf. This site is not affiliated with or endorsed by its
-          owners.
+          The board-game boxes in the studio show the cover art of these
+          games. Each name and its art belong to the publisher named. None of
+          it is under a Creative Commons licence, and it appears here as part
+          of my own shelf. This site is not affiliated with or endorsed by
+          their owners.
         </p>
+        <ul>
+          {TRADEMARK_ART.map((t) => (
+            <li key={t.sourceUrl}>
+              <a href={t.sourceUrl} {...EXTERNAL}>
+                {t.title}
+              </a>{" "}
+              by {t.publisher}
+            </li>
+          ))}
+        </ul>
       </main>
     </Layout>
   );

@@ -1,9 +1,25 @@
+import type { Object3D } from "three";
+
 /** How long the "show what is interactive" pulse lasts, in milliseconds. */
 export const HINT_PULSE_MS = 1500;
 const FADE_IN_MS = 260;
 const FADE_OUT_MS = 420;
 
 let startedAt = -Infinity;
+
+/** Live rigs that replace a baked mover, by the mover's node name; the pulse outlines these instead. */
+const liveTargets = new Map<string, Object3D>();
+
+export function registerHintTarget(node: string, object: Object3D): () => void {
+  liveTargets.set(node, object);
+  return () => {
+    if (liveTargets.get(node) === object) liveTargets.delete(node);
+  };
+}
+
+export function liveHintTarget(node: string): Object3D | undefined {
+  return liveTargets.get(node);
+}
 
 /** Starts the pulse, or restarts it from full strength when one is already running. */
 export function triggerHintPulse(now: number = performance.now()): void {

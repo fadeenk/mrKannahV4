@@ -14,7 +14,7 @@ import {
   type Group,
   type Object3D,
 } from "three";
-import { hintPulseActive, hintPulseLevel } from "./hint-pulse";
+import { hintPulseActive, hintPulseLevel, liveHintTarget } from "./hint-pulse";
 import { RAYCAST_NONE } from "./playground-shared";
 
 type HintTarget = {
@@ -28,8 +28,9 @@ type HintTarget = {
 /**
  * The clickable movers: they keep their own materials and never take a zone highlight, so during
  * the pulse each gets a mint additive box around its world bounds. The clock uses HIT_clock so its
- * hands and body share one steady outline; the rest measure their DYN_* nodes, which stay at the
- * same pose when a runtime replacement hides them.
+ * hands and body share one steady outline; the rest measure their DYN_* nodes, or the live rig
+ * registered for the node (registerHintTarget) when one replaces it, so a held card or a swung
+ * badge is outlined where it is.
  */
 const TARGETS: readonly HintTarget[] = [
   {
@@ -39,6 +40,7 @@ const TARGETS: readonly HintTarget[] = [
     pad: 0.006,
   },
   { key: "calendar", nodes: ["DYN_calendar_page"], pad: 0.006 },
+  { key: "screen", nodes: ["DYN_screen"], pad: 0.006 },
   { key: "lanyard", nodes: ["DYN_lanyard"], pad: 0.006 },
   { key: "badge", nodes: ["DYN_badge"], pad: 0.006 },
   { key: "ball", nodes: ["DYN_ball"], pad: 0.012 },
@@ -72,36 +74,51 @@ type Scratch = {
   scale: Vector3;
   hitSize: Vector3;
   zeroQuaternion: Quaternion;
+  frame: Matrix4;
+  frameInverse: Matrix4;
 };
 
 const HIT_CLOCK_SIZE: readonly [number, number, number] = [0.4, 0.4, 0.0589];
 
-function nodesOf(scene: Object3D, names: readonly string[]): Object3D[] {
-  const found: Object3D[] = [];
-  for (const name of names) {
-    const node = scene.getObjectByName(name);
-    if (node) found.push(node);
-  }
-  return found;
+/** Bounds of meshes in the frame whose inverse world matrix is `toFrame`. */
+function addMeshBounds(o: Object3D, toFrame: Matrix4, scratch: Scratch): void {
+  if (!(o instanceof Mesh)) return;
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+  const bb = o.geometry.boundingBox;
+  if (!bb) return;
+  scratch.localMatrix.multiplyMatrices(toFrame, o.matrixWorld);
+  scratch.part.copy(bb).applyMatrix4(scratch.localMatrix);
+  scratch.box.union(scratch.part);
 }
 
-/** World bounds of the nodes, expressed in the scene root's frame. */
-function boundsInScene(scene: Object3D, nodes: readonly Object3D[], scratch: Scratch): Box3 {
-  const { inverse, localMatrix, part, box } = scratch;
-  inverse.copy(scene.matrixWorld).invert();
-  box.makeEmpty();
-  for (const node of nodes) {
-    node.traverse((o) => {
-      if (!(o instanceof Mesh)) return;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      const bb = o.geometry.boundingBox;
-      if (!bb) return;
-      localMatrix.multiplyMatrices(inverse, o.matrixWorld);
-      part.copy(bb).applyMatrix4(localMatrix);
-      box.union(part);
-    });
+/** World bounds of the named baked nodes in the scene root's frame; a hidden node still counts. */
+function boundsInScene(scene: Object3D, names: readonly string[], scratch: Scratch): Box3 {
+  scratch.box.makeEmpty();
+  for (const name of names) {
+    scene.getObjectByName(name)?.traverse((o) => addMeshBounds(o, scratch.inverse, scratch));
   }
-  return box;
+  return scratch.box;
+}
+
+/**
+ * A live rig that replaces a baked mover (registerHintTarget): its visible meshes, boxed in the
+ * rig's own frame so the outline turns with a held card or a swinging badge.
+ */
+function measureLive(live: Object3D, pad: number, scratch: Scratch, pose: BoxPose): boolean {
+  const { frame, frameInverse, box, center, size, position, quaternion, scale } = scratch;
+  live.updateWorldMatrix(true, true);
+  frameInverse.copy(live.matrixWorld).invert();
+  box.makeEmpty();
+  live.traverseVisible((o) => addMeshBounds(o, frameInverse, scratch));
+  if (box.isEmpty()) return false;
+  frame.multiplyMatrices(scratch.inverse, live.matrixWorld);
+  frame.decompose(position, quaternion, scale);
+  box.getCenter(center).applyMatrix4(frame);
+  box.getSize(size);
+  pose.position.copy(center);
+  pose.quaternion.copy(quaternion);
+  pose.scale.set(size.x * scale.x + pad * 2, size.y * scale.y + pad * 2, size.z * scale.z + pad * 2);
+  return true;
 }
 
 function measureTarget(
@@ -132,9 +149,9 @@ function measureTarget(
       return true;
     }
   }
-  const nodes = nodesOf(scene, target.nodes);
-  if (nodes.length === 0) return false;
-  const box = boundsInScene(scene, nodes, scratch);
+  const live = target.nodes.length === 1 ? liveHintTarget(target.nodes[0]) : undefined;
+  if (live) return measureLive(live, target.pad, scratch, pose);
+  const box = boundsInScene(scene, target.nodes, scratch);
   if (box.isEmpty()) return false;
   box.getCenter(center);
   box.getSize(size);
@@ -206,6 +223,8 @@ export default function HintGlow({ scene, reduced }: HintGlowProps): JSX.Element
       scale: new Vector3(),
       hitSize: new Vector3(),
       zeroQuaternion: new Quaternion(),
+      frame: new Matrix4(),
+      frameInverse: new Matrix4(),
     }),
     [],
   );

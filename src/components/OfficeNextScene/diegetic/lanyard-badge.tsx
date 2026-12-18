@@ -42,6 +42,7 @@ import {
   liveStrapReady,
 } from "./badge-face";
 import DragHint from "./badge-hint";
+import { registerHintTarget } from "./hint-pulse";
 import { applyPrintShading } from "./badge-shading";
 import { resolveHook, useMover } from "./movers";
 import { FACE_GAP, HitArea, setCursor } from "./primitives";
@@ -53,6 +54,9 @@ import { spring, stepSpring } from "./spring";
  * kinematic card while it is dragged. The rig is authored facing +Z and turned to face the room
  * (+X); the visual card turns a real 180° inside its body to show the QR side.
  */
+
+/** The rig remounts on every camera move, so the "dragged once" flag lives for the page visit. */
+let badgeDraggedOnce = false;
 
 export type LanyardBadgeProps = {
   scene: Object3D;
@@ -218,6 +222,10 @@ export default function LanyardBadge({
   const card = useRef<RapierRigidBody>(null);
   const rigGroup = useRef<Group>(null);
   const flipGroup = useRef<Group>(null);
+  useEffect(() => {
+    const g = flipGroup.current;
+    return g ? registerHintTarget("DYN_badge", g) : undefined;
+  }, []);
 
   const seg = rig.segment;
   const top = -seg * 3;
@@ -354,7 +362,7 @@ export default function LanyardBadge({
   });
   const lerped = useRef(new Map<RapierRigidBody, Vector3>());
   const [dragged, setDragged] = useState(false);
-  const [hasDragged, setHasDragged] = useState(false);
+  const [hasDragged, setHasDragged] = useState(badgeDraggedOnce);
   const drag = useRef<DragState | null>(null);
   const flip = useRef(spring(0));
   const tmp = useMemo(
@@ -508,7 +516,10 @@ export default function LanyardBadge({
     setCursor(gl.domElement, interactive ? "grab" : "");
     // A tap without a drag turns the badge over.
     if (!d.moved) onFlip();
-    else setHasDragged(true);
+    else {
+      badgeDraggedOnce = true;
+      setHasDragged(true);
+    }
   };
 
   const front = interactive && !flipped;

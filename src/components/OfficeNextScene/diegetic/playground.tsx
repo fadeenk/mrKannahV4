@@ -26,6 +26,7 @@ export default function Playground({
   const actions = useRef<PlaygroundActions>({ kick: null, powerUp: null });
   const landTimer = useRef<number | null>(null);
   const nonce = useRef(0);
+  const lastHaunt = useRef<number | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const inPlayground = zone === "playground";
 
@@ -55,10 +56,11 @@ export default function Playground({
     if (!djOpen && !haunt) rememberTrigger();
     setDjOpen(false);
     const value = 1 + Math.floor(Math.random() * 6);
-    // Roll again always shows a different haunt.
-    const previous = haunt?.haunt;
-    let hauntIndex = Math.floor(Math.random() * (previous === undefined ? HAUNTS.length : HAUNTS.length - 1));
-    if (previous !== undefined && hauntIndex >= previous) hauntIndex += 1;
+    // A roll never repeats the last haunt, even after the card was closed.
+    const previous = lastHaunt.current;
+    let hauntIndex = Math.floor(Math.random() * (previous === null ? HAUNTS.length : HAUNTS.length - 1));
+    if (previous !== null && hauntIndex >= previous) hauntIndex += 1;
+    lastHaunt.current = hauntIndex;
     const id = ++nonce.current;
     clearLandTimer();
     setHaunt({ value, haunt: hauntIndex, nonce: id, landed: reduced });

@@ -59,11 +59,38 @@ export const CC0_CREDITS: OfficeCredit[] = [
   polyHaven("Football", "Amal Kumar", "football", false),
 ];
 
-/** Third-party trademark art kept on purpose. It is not under a Creative Commons licence. */
-export const TRADEMARK_ART = {
-  title: "Betrayal at House on the Hill (3rd Edition) box art",
-  publisher: "Avalon Hill, a Hasbro brand",
-  sourceUrl:
-    "https://consumercare.hasbro.com/en-au/product/avalon-hill-betrayal-at-house-on-the-hill-3-rd-edition-cooperative-board-game-for-ages-12-and-up-for-3-6-players/ED896E92-3AFB-45C9-A7B6-95CF37579449",
-  used: true,
-} as const;
+export type TrademarkArt = {
+  title: string;
+  publisher: string;
+  sourceUrl: string;
+};
+
+/** Third-party board-game box art kept on purpose. None of it is under a Creative Commons licence. */
+export const TRADEMARK_ART: readonly TrademarkArt[] = [
+  {
+    title: "Betrayal at House on the Hill (3rd Edition)",
+    publisher: "Avalon Hill, a Hasbro brand",
+    sourceUrl:
+      "https://consumercare.hasbro.com/en-au/product/avalon-hill-betrayal-at-house-on-the-hill-3-rd-edition-cooperative-board-game-for-ages-12-and-up-for-3-6-players/ED896E92-3AFB-45C9-A7B6-95CF37579449",
+  },
+  {
+    title: "Tsuro: The Game of the Path",
+    publisher: "Calliope Games",
+    sourceUrl: "https://calliopegames.com/shop/tsuro-the-game-of-the-path",
+  },
+  {
+    title: "EXIT: The Game – The Abandoned Cabin",
+    publisher: "KOSMOS and Thames & Kosmos",
+    sourceUrl: "https://thamesandkosmos.com/products/exit-abandoned-cabin",
+  },
+  {
+    title: "EXIT: The Game – The Pharaoh's Tomb",
+    publisher: "KOSMOS and Thames & Kosmos",
+    sourceUrl: "https://thamesandkosmos.com/products/exit-pharaohs-tomb",
+  },
+  {
+    title: "EXIT: The Game – The Gate Between Worlds",
+    publisher: "KOSMOS and Thames & Kosmos",
+    sourceUrl: "https://thamesandkosmos.co.uk/product/exit-gate-between-worlds",
+  },
+];

@@ -150,7 +150,9 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
                 setHovered(null);
                 const start = pressAt.current;
                 pressAt.current = null;
-                if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return;
+                // R3F also routes contextmenu and dblclick misses here; only a plain click that began on the canvas pulses.
+                if (e.type !== "click" || e.button !== 0 || !start) return;
+                if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return;
                 triggerHintPulse();
               }}
             >

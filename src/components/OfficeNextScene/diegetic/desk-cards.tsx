@@ -17,6 +17,7 @@ import { OFFICE_ENGAGEMENTS, PINNED_TESTIMONIALS } from "@site/src/data/office";
 import type { ActionRegistry } from "./actions";
 import BinderModel from "./clients-binder";
 import FlipHint from "./flip-hint";
+import { registerHintTarget } from "./hint-pulse";
 import { MOVER_LAYER, shadowCasters } from "../mover-shadows";
 import { useMover, type MoverName } from "./movers";
 import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, paperGlow, setCursor, type TextBlock } from "./primitives";
@@ -326,6 +327,10 @@ function Card({
       shadowCasters.delete(g);
     };
   }, []);
+  useEffect(() => {
+    const g = group.current;
+    return replaced && g ? registerHintTarget(card.mover, g) : undefined;
+  }, [replaced, card.mover]);
   const springs = useRef({ hover: spring(), focus: spring(), flip: spring(), open: spring() });
   const paper = useRef<MeshStandardMaterial>(null);
   const isBinder = card.kind === "binder";

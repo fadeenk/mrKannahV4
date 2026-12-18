@@ -62,6 +62,7 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - Image: https://calliopegames.com/wp-content/uploads/2016/09/Tsuro-cover.jpg (750 x 750 px, flat box front).
 - Note: "The Path of the Dragon" is not a separate Calliope Games product and is not Tsuro's subtitle (Tsuro's subtitle is "The Game of the Path"; BoardGameGeek lists no board game by that name). One Tsuro box is added, not two.
 - `make_textures.py` downloads it to `assets/tsuro/box_front.jpg` (gitignored) and crops the lid art and a side band into `textures/TsuroBox.png`.
+- The `/office-next/credits` page names it as third-party trademark art.
 
 - EXIT: The Game box art, three titles: The Abandoned Cabin, The Pharaoh's Tomb and The Gate Between Worlds. They are trademarks and copyrights of Franckh-Kosmos Verlags-GmbH & Co. KG (KOSMOS) and Thames & Kosmos. They have no Creative Commons licence. Fadee decided to keep them.
 - Publisher: KOSMOS / Thames & Kosmos. Date: 2026-12-17.
@@ -69,6 +70,7 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - The Pharaoh's Tomb: page https://thamesandkosmos.com/products/exit-pharaohs-tomb ; image https://store.thamesandkosmos.com/cdn/shop/products/Web__0000_Exit-pt-3d-box.jpg?v=1679951039 (1000 x 1000 px 3D box shot, front face cropped).
 - The Gate Between Worlds: page https://thamesandkosmos.co.uk/product/exit-gate-between-worlds ; image https://thamesandkosmos.co.uk/wp-content/uploads/2021/02/EXIT_Gate_3DBox.jpg (1000 x 1000 px 3D box shot, front face cropped).
 - `make_textures.py` downloads them to `assets/exit/` (gitignored), warps the front face upright and packs the lid and a logo/title side band into `textures/ExitCabinBox.png`, `textures/ExitPharaohBox.png` and `textures/ExitGateBox.png`.
+- The `/office-next/credits` page names all three as third-party trademark art.
 - Box size: the publisher lists the EXIT boxes at 18 x 13 x 4 cm, and the cover art is portrait (13 wide x 18 tall); the modelled boxes are 18 x 13 x 4.2 cm, not 18 x 18 x 5 cm.
 
 ## Made in this repo
@@ -84,7 +86,7 @@ These are modelled or drawn by the scripts here, not premade:
 | Prop | What is used now | Best candidates seen |
 | --- | --- | --- |
 | Betrayal at House on the Hill box | A modelled box. The lid and side textures come from the publisher's box photo (see "Third-party art" above). | No CC BY or CC0 model of the box was found. Fadee decided to keep the mark and use the publisher's image. |
-| Tsuro and EXIT boxes | Modelled boxes. One 512 px atlas per box carries the lid art and a side band from the publisher's box image (see "Third-party art"). | No CC BY or CC0 box models were looked for; the modelled boxes match the shelf. |
+| Tsuro and EXIT boxes | Modelled boxes. One 256 px atlas per box carries the lid art and a side band from the publisher's box image (see "Third-party art"). | No CC BY or CC0 box models were looked for; the modelled boxes match the shelf. |
 | Lanyard clip | A modelled steel crimp sleeve and clasp J-hook, under 2,000 triangles, matching the 21 mm strap and the 86 x 130 mm badge slot. Replaces the Sketchfab swivel snap hook, which was out of scale with the badge. | No CC BY or CC0 conference-lanyard crimp and J-hook was found; the Sketchfab clasp is no longer used. |
 | Dragon Ball stars and stand | The Sketchfab sphere has flat material. The amber glass, stars and black stand are modelled. | The modelled version is close to the concept. |
 | Acrylic Raspberry Pi stand | A modelled clear easel: base plate, front lip and a back plate tilted 18°. The Pi stands upright against it. | None found. The modelled easel matches the concept. |
