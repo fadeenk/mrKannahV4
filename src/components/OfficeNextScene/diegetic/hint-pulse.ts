@@ -2,6 +2,9 @@ import type { Object3D } from "three";
 
 /** How long the "show what is interactive" pulse lasts, in milliseconds. */
 export const HINT_PULSE_MS = 1500;
+/** Mint tint shared by the WebGL object overlays and the live display DOM overlay. */
+export const HINT_TINT_COLOR = "#25c2a0";
+export const HINT_TINT_OPACITY = 0.42;
 const FADE_IN_MS = 260;
 const FADE_OUT_MS = 420;
 
@@ -17,8 +20,11 @@ const liveTargets = new Map<string, Object3D>();
 const targetStrengths = new Map<string, number>();
 
 export function setHintTargetStrength(key: string, value: number): void {
-  if (value > 0) targetStrengths.set(key, Math.min(1, value));
-  else targetStrengths.delete(key);
+  const next = value > 0 ? Math.min(1, value) : 0;
+  const prev = targetStrengths.get(key) ?? 0;
+  if (next === 0) targetStrengths.delete(key);
+  else targetStrengths.set(key, next);
+  if (next !== prev) notifyHintListeners();
 }
 
 export function hintTargetStrength(key: string): number {
@@ -39,6 +45,21 @@ export function liveHintTarget(node: string): Object3D | undefined {
 /** Starts the pulse, or restarts it from full strength when one is already running. */
 export function triggerHintPulse(now: number = performance.now()): void {
   startedAt = now;
+  notifyHintListeners();
+}
+
+/** DOM overlays (the live display) listen so they tint in step with the WebGL overlays. */
+const hintListeners = new Set<() => void>();
+
+export function subscribeHint(listener: () => void): () => void {
+  hintListeners.add(listener);
+  return () => {
+    hintListeners.delete(listener);
+  };
+}
+
+function notifyHintListeners(): void {
+  for (const listener of hintListeners) listener();
 }
 
 export function hintPulseActive(now: number = performance.now()): boolean {

@@ -338,7 +338,7 @@ export const FAVORITE_BOARD_GAMES: readonly string[] = [
   "Tsuro: The Game of the Path",
   "EXIT: The Abandoned Cabin",
   "EXIT: The Pharaoh's Tomb",
-  "EXIT: The Gate Between Worlds",
+  "EXIT: The Game - Advent Calendar",
 ];
 
 export function timeModeFromHour(hour: number): TimeMode {

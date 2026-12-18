@@ -89,8 +89,8 @@ export const TRADEMARK_ART: readonly TrademarkArt[] = [
     sourceUrl: "https://thamesandkosmos.com/products/exit-pharaohs-tomb",
   },
   {
-    title: "EXIT: The Game – The Gate Between Worlds",
+    title: "EXIT: The Game - Advent Calendar - The Missing Hollywood Star",
     publisher: "KOSMOS and Thames & Kosmos",
-    sourceUrl: "https://thamesandkosmos.co.uk/product/exit-gate-between-worlds",
+    sourceUrl: "https://thamesandkosmos.com/products/exit-the-game-advent-calendar-the-missing-hollywood-star",
   },
 ];

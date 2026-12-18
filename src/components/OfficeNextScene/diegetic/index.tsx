@@ -7,6 +7,7 @@ import type { OfficeZoneId } from "@site/src/data/office";
 import { cardShareData } from "@site/src/lib/contact-actions";
 import ActionList from "./action-list";
 import { ActionRegistry } from "./actions";
+import BonsaiSpin from "./bonsai-spin";
 import DeskCards, { DESK_CARDS, type CardMode } from "./desk-cards";
 import DisplayScreen from "./display-screen";
 import HintAction from "./hint-action";
@@ -119,6 +120,7 @@ export default function OfficeDiegeticLayer({
           scene={scene}
           live={zone === "apps" && atRest}
           nightMix={nightMix}
+          reduced={reduced}
           onRequestZone={onRequestZone}
         />
       </Suspense>
@@ -166,6 +168,7 @@ export default function OfficeDiegeticLayer({
         <WallTime {...feature} />
       </Suspense>
 
+      <BonsaiSpin scene={scene} reduced={reduced} />
       <HintGlow scene={scene} reduced={reduced} />
 
       <Html calculatePosition={(_, __, size) => [0, size.height]} zIndexRange={ABOVE_ALL}>

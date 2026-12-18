@@ -51,7 +51,7 @@ export type DeskCard = {
   study?: CaseStudyEntry;
   /** Fraction of the view the held card fills. */
   fill: number;
-  front: (size: FaceSize, enabled: boolean, actions: ActionRegistry) => ReactNode;
+  front: (size: FaceSize, enabled: boolean, actions: ActionRegistry, mode: CardMode) => ReactNode;
   back: (size: FaceSize, enabled: boolean, actions: ActionRegistry) => ReactNode;
 };
 
@@ -93,9 +93,9 @@ function engagementCards(): DeskCard[] {
         kind: "card" as const,
         fill: 0.62,
         summary: [offer.title, offer.meta, offer.blurb, ...backBlocks.slice(1).map((b) => b.text)].join(" "),
-        front: ({ width, height }) => (
+        front: ({ width, height }, _enabled, _actions, mode) => (
           <>
-            {offer.highlight ? (
+            {offer.highlight && mode === "rest" ? (
               <group position={[-width / 2 + 0.026, height / 2 + 0.0048, 0]}>
                 <mesh position={[0, 0, -0.0004]}>
                   <planeGeometry args={[0.044, 0.012]} />
@@ -165,8 +165,8 @@ function binders(): DeskCard[] {
         fill: 0.62,
         summary: [study.client, study.engagement, `${study.numeral} ${study.numeralLabel}`, study.outcome].join(". "),
         cover: `/office-next/binder-cover-${moverId}.png`,
-        // AGI's cover hides under Portico in the stack, so its spine prints the official wordmark logo.
-        spine: moverId === "agi" ? "/office-next/clients/spine-agi.png" : `/office-next/binder-spine-${moverId}.png`,
+        // Both live spines print the official client wordmark logo and number band.
+        spine: `/office-next/clients/spine-${moverId}.png`,
         study,
         front: () => null,
         back: () => null,
@@ -567,7 +567,7 @@ function Card({
             />
           </RoundedBox>
           <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
-            {showPrint ? card.front(geo.face, frontEnabled, actions) : null}
+            {showPrint ? card.front(geo.face, frontEnabled, actions, mode) : null}
             {showPrint && mode === "front" ? (
               <FlipHint
                 position={heldHintAt}

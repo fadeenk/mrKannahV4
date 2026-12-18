@@ -32,6 +32,7 @@ type DisplayScreenProps = {
   scene: Object3D;
   live: boolean;
   nightMix: number;
+  reduced: boolean;
   onRequestZone: (zone: OfficeZoneId) => void;
 };
 
@@ -42,7 +43,7 @@ type CanvasStyle = { zIndex: string; position: string; pointerEvents: string };
  * Html transform with blending occlusion while `live`. Both share one layout and scale, so the
  * swap shows no jump. The snapshot is not tone-mapped, so it matches the DOM's colours.
  */
-export default function DisplayScreen({ scene, live, nightMix, onRequestZone }: DisplayScreenProps): JSX.Element {
+export default function DisplayScreen({ scene, live, nightMix, reduced, onRequestZone }: DisplayScreenProps): JSX.Element {
   const pose = useMover(scene, "DYN_screen");
   const day = useTexture(SNAPSHOT.day) as Texture;
   const gl = useThree((s) => s.gl);
@@ -129,7 +130,7 @@ export default function DisplayScreen({ scene, live, nightMix, onRequestZone }: 
             position={[0, 0, LIVE_LIFT]}
             scale={width / DISPLAY_PX.width}
           >
-            <DisplayOS night={nightMix >= 0.5} onRequestZone={onRequestZone} />
+            <DisplayOS night={nightMix >= 0.5} reduced={reduced} onRequestZone={onRequestZone} />
           </Html>
         ) : null}
       </group>

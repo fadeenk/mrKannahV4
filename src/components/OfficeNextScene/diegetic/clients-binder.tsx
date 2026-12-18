@@ -129,8 +129,6 @@ export default function BinderModel({
   logo.anisotropy = 8;
 
   const aspect = study.logo.width / study.logo.height;
-  const coverLogoW = study.logo.wide ? sz * 0.46 : sz * 0.22;
-  const coverLogoH = coverLogoW / aspect;
   const insideLogoW = study.logo.wide ? 0.19 : 0.085;
   const insideLogoH = insideLogoW / aspect;
 
@@ -160,9 +158,6 @@ export default function BinderModel({
     { text: study.outcome, size: 0.0104, lineHeight: 1.42 },
   ];
   const readLabel = `Read full ${study.client} case study`;
-
-  const coverLogoX = sz / 2 - 0.026 - coverLogoW / 2;
-  const coverLogoY = -sx / 2 + 0.024 + coverLogoH / 2;
 
   return (
     <>
@@ -200,19 +195,6 @@ export default function BinderModel({
           <React.Suspense fallback={null}>
             <PrintedArt src={cover} width={sz} height={sx} glow={glow} roughness={0.5} />
           </React.Suspense>
-          <mesh position={[coverLogoX, coverLogoY, FACE_GAP * 2]} raycast={() => null}>
-            <planeGeometry args={[coverLogoW, coverLogoH]} />
-            <meshStandardMaterial
-              map={logo}
-              transparent
-              opacity={0.78}
-              depthWrite={false}
-              emissive="#ffffff"
-              emissiveMap={logo}
-              emissiveIntensity={glow}
-              roughness={0.6}
-            />
-          </mesh>
         </Face>
 
         <Face normal={NEG_Y} up={Z} position={innerCoverAt}>

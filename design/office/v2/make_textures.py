@@ -87,7 +87,7 @@ def pin_card(name, role, photo=None, size=(1080, 720)):
     else:
         text_x = 93
     d.rectangle([text_x, 248, text_x + 120, 258], fill=(46, 133, 85))
-    fs = 82
+    fs = 72
     while d.textlength(name, font=font(SERIF_B, fs)) > size[0] - text_x - 67:
         fs -= 3
     d.text((text_x, 347), name, font=font(SERIF_B, fs), fill=(26, 26, 26), anchor="lm")
@@ -118,11 +118,70 @@ def tab_label(size=(600, 180)):
     return img
 
 
-def binder_cover(title, size=(1240, 1600)):
-    img = Image.new("RGB", size, (246, 246, 243))
+def wrap_text(d, text, fnt, max_w):
+    words = text.split()
+    lines, cur = [], ""
+    for w in words:
+        trial = f"{cur} {w}".strip()
+        if d.textlength(trial, font=fnt) <= max_w or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def binder_cover(logo_path, number, headline, engagement, outcome, size=(1240, 1600)):
+    """Client case-study binder cover: green series band, client logo, serif headline and result."""
+    W, H = size
+    img = Image.new("RGB", (W, H), (246, 246, 243))
     d = ImageDraw.Draw(img)
-    d.text((110, 140), title, font=font(SANS_SB, 150), fill=INK)
+    d.rectangle([0, 0, W, 330], fill=(46, 133, 85))
+    d.text((100, 105), "CLIENT CASE STUDY", font=font(SANS_SB, 54), fill=(255, 255, 255))
+    d.text((W - 100, 92), number, font=font(SERIF_B, 120), fill=(255, 255, 255), anchor="ra")
+    d.rectangle([100, 258, 580, 266], fill=(255, 255, 255))
+    # Client logo, fitted into the upper white area.
+    logo = Image.open(logo_path).convert("RGBA")
+    max_w, max_h = 1040, 360
+    s = min(max_w / logo.width, max_h / logo.height)
+    lw, lh = round(logo.width * s), round(logo.height * s)
+    logo = logo.resize((lw, lh), Image.LANCZOS)
+    img.paste(logo, (100, 430 + (max_h - lh) // 2), logo)
+    # Headline in the display serif, wrapped to the cover measure.
+    y = 850
+    f_head = font(SERIF_B, 86)
+    for line in wrap_text(d, headline, f_head, W - 200):
+        d.text((100, y), line, font=f_head, fill=INK)
+        y += 104
+    # Footer: engagement and lead result.
+    d.rectangle([100, 1330, W - 100, 1334], fill=(197, 205, 198))
+    d.text((100, 1385), engagement.upper(), font=font(SANS_SB, 42), fill=(41, 120, 76))
+    d.text((100, 1455), outcome, font=font(SANS_SB, 50), fill=INK)
     return img
+
+
+def binder_cover_portico(size=(1240, 1600)):
+    return binder_cover(
+        REPO / "static" / "img" / "logos" / "portico.png",
+        "01",
+        "Two years embedded with Portico's Success team",
+        "Embedded Delivery Partner",
+        "24 initiatives in 9 months",
+        size,
+    )
+
+
+def binder_cover_agi(size=(1240, 1600)):
+    return binder_cover(
+        REPO / "static" / "office-next" / "clients" / "agi-logo.png",
+        "02",
+        "A product American Growth Insurance could demo in stealth",
+        "Fixed-Scope Project",
+        "4 weeks to a working AI assistant",
+        size,
+    )
 
 
 def binder_spine(title, number, size=(2480, 280)):
@@ -141,20 +200,32 @@ def binder_spine(title, number, size=(2480, 280)):
     return img
 
 
-def binder_spine_agi_runtime(size=(2480, 280)):
-    """Runtime Clients-zone AGI spine: official wordmark lockup and the 02 band, for the slim binder."""
+def binder_spine_runtime(logo_path, number, label=None, size=(2480, 280)):
+    """Runtime Clients-zone spine: official client wordmark lockup and the numbered green band."""
     img = Image.new("RGB", size, (246, 246, 243))
-    logo = Image.open(REPO / "static" / "office-next" / "clients" / "agi-logo.png").convert("RGBA")
-    lh = 104
-    lw = round(logo.width * lh / logo.height)
+    logo = Image.open(logo_path).convert("RGBA")
+    s = min(1620 / logo.width, 130 / logo.height)
+    lw, lh = round(logo.width * s), round(logo.height * s)
     logo = logo.resize((lw, lh), Image.LANCZOS)
     img.paste(logo, (110, (size[1] - lh) // 2), logo)
     d = ImageDraw.Draw(img)
+    if label:
+        lf = font(SANS_SB, 76)
+        d.text((110 + lw + 70, size[1] // 2), label, font=lf, fill=(41, 120, 76), anchor="lm")
     d.rectangle([size[0] - 560, 0, size[0] - 260, size[1]], fill=GREEN)
     f = font(SANS_SB, 132)
-    tw = d.textlength("02", font=f)
-    d.text((size[0] - 410 - tw / 2, size[1] / 2 - 132 * 0.62), "02", font=f, fill=(255, 255, 255))
+    tw = d.textlength(number, font=f)
+    d.text((size[0] - 410 - tw / 2, size[1] / 2 - 132 * 0.62), number, font=f, fill=(255, 255, 255))
     return img
+
+
+def binder_spine_agi_runtime(size=(2480, 280)):
+    return binder_spine_runtime(REPO / "static" / "office-next" / "clients" / "agi-logo.png", "02", None, size)
+
+
+def binder_spine_portico_runtime(size=(2480, 280)):
+    return binder_spine_runtime(REPO / "static" / "img" / "logos" / "portico.png", "01",
+                                "Embedded Delivery Partner", size)
 
 
 def page_edges(size=(512, 512)):
@@ -374,9 +445,14 @@ EXIT_SOURCES = {
                   "https://thamesandkosmos.com/cdn/shop/products/Web_0002_692681_exitac_3dbox.jpg?v=1679950213"),
     "ExitPharaoh": ("exit/pharaoh.jpg",
                     "https://store.thamesandkosmos.com/cdn/shop/products/Web__0000_Exit-pt-3d-box.jpg?v=1679951039"),
-    "ExitGate": ("exit/gate.jpg",
-                 "https://thamesandkosmos.co.uk/wp-content/uploads/2021/02/EXIT_Gate_3DBox.jpg"),
 }
+# EXIT: The Game - Advent Calendar (Missing Hollywood Star): official 1000 px box shot.
+EXIT_ADVENT_URL = ("https://thamesandkosmos.com/cdn/shop/files/HollywoodAdvent_A_Artboard1.jpg"
+                   "?v=1727123167&width=1000")
+EXIT_ADVENT_SRC = HERE / "assets" / "exit" / "advent.jpg"
+# Front face of the landscape Advent Calendar box shot: UL, LL, LR, UR.
+EXIT_ADVENT_QUAD = (22, 150, 18, 802, 903, 846, 900, 156)
+EXIT_ADVENT_UV = {"lid": (0.0, 0.0, 1.0, 376 / 512), "side": (0.0, 384 / 512, 1.0, 1.0)}
 # Front face of the 1000 px 3D box shot: UL, LL, LR, UR.
 EXIT_QUAD = (146, 45, 157, 952, 794, 997, 806, 55)
 
@@ -448,6 +524,26 @@ def exit_atlas(name):
     return tex
 
 
+def exit_advent_atlas():
+    """Landscape Advent Calendar box: lid art 512 x 376 and a dark side band with the title."""
+    im = Image.open(fetch(EXIT_ADVENT_URL, EXIT_ADVENT_SRC)).convert("RGB")
+    lid = im.transform((1024, 752), Image.Transform.QUAD, EXIT_ADVENT_QUAD,
+                       resample=Image.Resampling.BICUBIC)
+    import numpy as np
+
+    a = np.asarray(lid).astype(int)
+    bg = tuple(int(v) for v in np.median(a[700:740, 40:80].reshape(-1, 3), axis=0))
+    tex = Image.new("RGB", (512, 512), bg)
+    tex.paste(lid.resize((512, 376), Image.LANCZOS), (0, 0))
+    band = Image.new("RGB", (512, 128), bg)
+    logo = _fit(lid.crop((12, 6, 308, 154)), 220, 72)
+    title = _fit(_bright_crop(lid, (140, 575, 940, 690), threshold=170, pad=4), 250, 60)
+    band.paste(logo, (16, (128 - logo.height) // 2))
+    band.paste(title, (250, (128 - title.height) // 2))
+    tex.paste(band, (0, 384))
+    return tex
+
+
 def main():
     save(betrayal(), "betrayal_lid.png")
     save(betrayal(True), "betrayal_side.png")
@@ -455,6 +551,7 @@ def main():
     save(tsuro_atlas().resize((256, 256), Image.LANCZOS), "TsuroBox.png")
     for name in EXIT_SOURCES:
         save(exit_atlas(name).resize((256, 256), Image.LANCZOS), f"{name}Box.png")
+    save(exit_advent_atlas().resize((256, 256), Image.LANCZOS), "ExitAdventBox.png")
     # frames: mat sizes in metres (outer frame minus 2 x 0.025 profile); see build_office.FRAMES
     from layout import FRAMES
     for f in FRAMES:
@@ -466,8 +563,8 @@ def main():
     save(engagement_card("Fixed-Scope\nProject"), "eng_fixed.png")
     save(engagement_card("Embedded\nDelivery\nPartner"), "eng_embedded.png")
     save(tab_label(), "eng_tab.png")
-    save(binder_cover("Portico"), "binder_cover_portico.png")
-    save(binder_cover("American Growth Insurance"), "binder_cover_agi.png")
+    save(binder_cover_portico(), "binder_cover_portico.png")
+    save(binder_cover_agi(), "binder_cover_agi.png")
     save(binder_spine("Portico", "01"), "binder_spine_portico.png")
     save(binder_spine("American Growth Insurance", "02"), "binder_spine_agi.png")
     save(page_edges(), "page_edges.png")
@@ -485,11 +582,10 @@ def main():
     for src, dst in (
         ("binder_cover_agi.png", "binder-cover-agi.png"),
         ("binder_cover_portico.png", "binder-cover-portico.png"),
-        ("binder_spine_agi.png", "binder-spine-agi.png"),
-        ("binder_spine_portico.png", "binder-spine-portico.png"),
     ):
         shutil.copyfile(OUT / src, runtime / dst)
     binder_spine_agi_runtime().save(runtime / "clients" / "spine-agi.png")
+    binder_spine_portico_runtime().save(runtime / "clients" / "spine-portico.png")
 
 
 if __name__ == "__main__":

@@ -340,6 +340,8 @@ function DjPanel({
 
 const YOUTUBE_ID =
   /(?:youtube\.com\/watch\?[^#]*\bv=|youtu\.be\/|youtube(?:-nocookie)?\.com\/embed\/)([A-Za-z0-9_-]{6,})/;
+/** YouTube's own title for the Repo's Arduino/Pi projects video (id 8vLEkw8au64). */
+const ARDUINO_VIDEO_TITLE = "Wireless Arduino LED Piano";
 
 function youtubeIdFromHref(href: string | undefined): string | null {
   const match = href?.match(YOUTUBE_ID);
@@ -414,7 +416,7 @@ function ArduinoPanel({
         >
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
-            title="Wireless Arduino LED Piano"
+            title={ARDUINO_VIDEO_TITLE}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
@@ -497,7 +499,7 @@ function BoardGamesPanel({
     >
       <p role="status" aria-live="polite" style={SR_ONLY}>
         {landed && roll && haunt
-          ? `Roll ${roll.value}. Haunt ${haunt.number}: ${haunt.name}. ${haunt.premise} This is one of my favorite board games.`
+          ? `Roll ${roll.value}. Haunt ${haunt.number}: ${haunt.name}. ${haunt.premise}`
           : "Rolling the die."}
       </p>
       <header
@@ -524,9 +526,6 @@ function BoardGamesPanel({
           Close
         </PanelButton>
       </header>
-      <p style={{ margin: "8px 0 0", fontSize: "0.9rem", lineHeight: 1.5, color: theme.muted }}>
-        This is one of my favorite board games.
-      </p>
       <h3
         style={{
           margin: "14px 0 0",

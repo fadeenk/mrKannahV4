@@ -353,6 +353,8 @@ def cull(objs, views):
         mat = o.data.materials[0] if o.data.materials else None
         if mat and mat.name == "MonitorBacklight":
             continue  # faces the wall on purpose; the runtime needs the emitter surface
+        if o.get("spin"):
+            continue  # the bonsai rotates in the browser, so all of its faces must stay
         bm = bmesh.new()
         bm.from_mesh(o.data)
         bm.faces.ensure_lookup_table()
@@ -439,7 +441,7 @@ HL_KEYS = {
     "Game_Tsuro": "tsuro",
     "Game_ExitCabin": "exit_cabin",
     "Game_ExitPharaoh": "exit_pharaoh",
-    "Game_ExitGate": "exit_gate",
+    "Game_ExitAdvent": "exit_advent",
 }
 
 
@@ -473,10 +475,13 @@ def build_statics(skip):
         group = C.zone_of(root.name) or C.zone_of(o.name) or "room"
         bonsai = root.name.startswith(("PROP_bonsai", "STANDIN_bonsai"))
         hl = highlight_key(root, o)
+        spin = "bonsai" if bonsai else ""
         for part in split_by_material(applied_copy(o, f"tmp_{o.name}", no_custom=bonsai)):
             part["group"] = group
             if hl:
                 part["hl"] = hl
+            if spin:
+                part["spin"] = spin
             if bonsai:
                 part["atlas"] = "plant"
             elif root.name.startswith(("PROP_", "STANDIN_")):
@@ -493,10 +498,12 @@ def merge(pieces):
             continue
         mat = p.data.materials[0]
         hl = p.get("hl") or ""
-        buckets.setdefault((p["group"], mat.name if mat else "None", hl), []).append(p)
+        spin = p.get("spin") or ""
+        buckets.setdefault((p["group"], mat.name if mat else "None", hl, spin), []).append(p)
     out, names = [], set()
-    for (group, mname, hl), objs in sorted(buckets.items()):
-        name = f"S_{group}_{'HL' + C.safe(hl) + '_' if hl else ''}{C.safe(mname)}"
+    for (group, mname, hl, spin), objs in sorted(buckets.items()):
+        prefix = ("HL" + C.safe(hl) + "_" if hl else "") + ("SPIN" + C.safe(spin) + "_" if spin else "")
+        name = f"S_{group}_{prefix}{C.safe(mname)}"
         while name in names:
             name += "x"
         names.add(name)
@@ -509,6 +516,11 @@ def merge(pieces):
         ob["group"] = group
         if hl:
             ob["hl"] = hl
+        if spin:
+            ob["spin"] = spin
+            # Pivot in the three.js scene frame: base centre on the plinth top.
+            ob["pivot"] = [round(L.BONSAI["x"], 4), round(L.DESK["h"] + L.BONSAI_BASE["h"], 4),
+                           round(-L.BONSAI["y"], 4)]
         ob["lm"] = C.atlas_for(group, mname) if group != "room" or not hint else hint
         if is_ghost(mat) or mname == "MonitorBacklight":
             ob["ghost"] = True
@@ -645,12 +657,12 @@ def add_hits():
         pi.append(pi_root)
     lo, hi = world_bounds(pi)
     hit_empty("HIT_pi", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
-    # Shelf board-game boxes (Tsuro and the three EXIT boxes): local +Z up, size along each box axis.
+    # Shelf board-game boxes (Tsuro, the two small EXIT boxes, the Advent Calendar): local +Z up.
     for hit_name, obj_name in (("HIT_tsuro", "Game_Tsuro"), ("HIT_exit_cabin", "Game_ExitCabin"),
-                               ("HIT_exit_pharaoh", "Game_ExitPharaoh"), ("HIT_exit_gate", "Game_ExitGate")):
+                               ("HIT_exit_pharaoh", "Game_ExitPharaoh"),
+                               ("HIT_exit_advent", "Game_ExitAdvent")):
         obj = bpy.data.objects[obj_name]
         bpy.context.view_layer.update()
-        inv = obj.matrix_world.inverted()
         pts = [v.co.copy() for v in obj.data.vertices]
         blo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         bhi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))

@@ -64,16 +64,16 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - `make_textures.py` downloads it to `assets/tsuro/box_front.jpg` (gitignored) and crops the lid art and a side band into `textures/TsuroBox.png`.
 - The `/office-next/credits` page names it as third-party trademark art.
 
-- EXIT: The Game box art, three titles: The Abandoned Cabin, The Pharaoh's Tomb and The Gate Between Worlds. They are trademarks and copyrights of Franckh-Kosmos Verlags-GmbH & Co. KG (KOSMOS) and Thames & Kosmos. They have no Creative Commons licence. Fadee decided to keep them.
+- EXIT: The Game box art, three titles: The Abandoned Cabin, The Pharaoh's Tomb and Advent Calendar - The Missing Hollywood Star. They are trademarks and copyrights of Franckh-Kosmos Verlags-GmbH & Co. KG (KOSMOS) and Thames & Kosmos. They have no Creative Commons licence. Fadee decided to keep them.
 - Publisher: KOSMOS / Thames & Kosmos. Date: 2026-12-17.
 - The Abandoned Cabin: page https://thamesandkosmos.com/products/exit-abandoned-cabin ; image https://thamesandkosmos.com/cdn/shop/products/Web_0002_692681_exitac_3dbox.jpg?v=1679950213 (1000 x 1000 px 3D box shot, front face cropped).
 - The Pharaoh's Tomb: page https://thamesandkosmos.com/products/exit-pharaohs-tomb ; image https://store.thamesandkosmos.com/cdn/shop/products/Web__0000_Exit-pt-3d-box.jpg?v=1679951039 (1000 x 1000 px 3D box shot, front face cropped).
-- The Gate Between Worlds: page https://thamesandkosmos.co.uk/product/exit-gate-between-worlds ; image https://thamesandkosmos.co.uk/wp-content/uploads/2021/02/EXIT_Gate_3DBox.jpg (1000 x 1000 px 3D box shot, front face cropped).
-- `make_textures.py` downloads them to `assets/exit/` (gitignored), warps the front face upright and packs the lid and a logo/title side band into `textures/ExitCabinBox.png`, `textures/ExitPharaohBox.png` and `textures/ExitGateBox.png`.
+- Advent Calendar - The Missing Hollywood Star: page https://thamesandkosmos.com/products/exit-the-game-advent-calendar-the-missing-hollywood-star ; image https://thamesandkosmos.com/cdn/shop/files/HollywoodAdvent_A_Artboard1.jpg?v=1727123167&width=1000 (1000 x 1000 px 3D box shot, landscape front face cropped).
+- `make_textures.py` downloads them to `assets/exit/` (gitignored), warps the front face upright and packs the lid and a logo/title side band into `textures/ExitCabinBox.png`, `textures/ExitPharaohBox.png` and `textures/ExitAdventBox.png`.
 - The `/office-next/credits` page names all three as third-party trademark art.
-- Box size: the publisher lists the EXIT boxes at 18 x 13 x 4 cm, and the cover art is portrait (13 wide x 18 tall); the modelled boxes are 18 x 13 x 4.2 cm, not 18 x 18 x 5 cm.
+- Box size: the publisher lists the small EXIT boxes at 18 x 13 x 4 cm, and their portrait cover is modelled at 18 x 13 x 4.2 cm. The Advent Calendar is a 45 x 33 x 5 cm calendar in reality (17 3/4 x 13 x 2 in); it is scaled to 24 x 17.6 x 3.6 cm on the shelf to sit beside the other games and lead the bottom-shelf row.
 
-## Existing site portraits (Fadee's own assets)
+## Existing site portraits (already in the Repo)
 
 The pinned testimonial cards in the 3D office use the same portraits as the site's Testimonials component. They were already in this Repo from the original site build; no new download was made.
 
@@ -84,6 +84,10 @@ The pinned testimonial cards in the 3D office use the same portraits as the site
 | Cathy Pucher | `static/img/testimonials/cathy.jpg` (200 x 200) | Pin card resting side | Existing Repo asset, added in `ac77d78c Fix broken images`; no third-party licence recorded. |
 
 The photos are shown as circular avatars next to each person's name and role on the resting face of the card; the quote face has no photo. `make_textures.py` draws the same circle crop into `textures/pin_{luke,anthony,cathy}.png` for the baked overview cards, and `desk-cards.tsx` uses the original `/img/testimonials/*.jpg` files for the live Clients-zone cards.
+
+## Live Clients-zone print art
+
+`make_textures.py` also writes the live runtime print assets into `static/office-next/`: `binder-cover-{portico,agi}.png` and `clients/spine-{portico,agi}.png` (client logo, green number band and, for Portico, the practice label). The covers are designed in that script from the Repo's existing client logos (`static/img/logos/portico.png`, `static/office-next/clients/agi-logo.png`); `clients-binder.tsx` prints them as-is and keeps the logo overlay only on the inside cover.
 
 ## Video links
 

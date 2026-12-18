@@ -35,7 +35,6 @@ type PlaygroundBetrayalProps = {
   interactive: boolean;
   reduced: boolean;
   roll: HauntRoll | null;
-  onRoll: () => void;
   onOpenGames: () => void;
 };
 
@@ -45,7 +44,6 @@ export default function PlaygroundBetrayal({
   interactive,
   reduced,
   roll,
-  onRoll,
   onOpenGames,
 }: PlaygroundBetrayalProps): JSX.Element {
   const gl = useThree((s) => s.gl);
@@ -105,10 +103,20 @@ export default function PlaygroundBetrayal({
   useEffect(() => () => setCursor(gl.domElement, ""), [gl]);
 
   const boxStrength = interactive && hovered === "box" ? 0.45 : 0;
+  const dieStrength = interactive && hovered === "die" ? 0.45 : 0;
   useEffect(() => {
     setHintTargetStrength("betrayal", boxStrength);
   }, [boxStrength]);
-  useEffect(() => () => setHintTargetStrength("betrayal", 0), []);
+  useEffect(() => {
+    setHintTargetStrength("die", dieStrength);
+  }, [dieStrength]);
+  useEffect(
+    () => () => {
+      setHintTargetStrength("betrayal", 0);
+      setHintTargetStrength("die", 0);
+    },
+    [],
+  );
 
   useFrame((state) => {
     clockRef.current = state.clock.elapsedTime;
@@ -191,7 +199,7 @@ export default function PlaygroundBetrayal({
           if (!interactive) return;
           e.stopPropagation();
           if (e.delta > CLICK_SLOP_PX) return;
-          onRoll();
+          onOpenGames();
         }}
       >
         <boxGeometry args={DIE_HIT_BOX.size} />

@@ -44,13 +44,16 @@ BINDERS = {"x": 0.30, "y": 0.42}
 CARD_STAND = {"x": 0.25, "y": 0.78}
 
 BALL = {"x": 1.48, "y": 1.31, "r": 0.11}
+# Bonsai turntable base on the desk: a low dark plinth with a forest-green side band.
+BONSAI_BASE = {"h": 0.018, "r": 0.140}
 # Top-shelf row, from the viewer's end: DJ deck (1.69-2.05), headphone stand, Pi easel, Dragon Ball.
 DJ = {"x": 1.87, "y": 0.21}
 HEADPHONES = {"x": 1.48, "y": 0.19}
 PI = {"x": 1.27, "y": 0.20}
 DRAGONBALL = {"x": 1.06, "y": 0.20}
-BOARDGAME = {"x": 1.70, "y": 0.21}
+BOARDGAME = {"x": 1.80, "y": 0.21}
 DIE = {"x": 1.12, "y": 0.26}
-# Bottom shelf beside Betrayal (x 1.55..1.85): EXIT stack at the desk end, Tsuro toward the middle.
-TSORU = {"x": 1.40, "y": 0.19, "rot": 4.0}
+# Bottom shelf, left to right: EXIT stack, Advent Calendar (wider, scaled to shelf), Tsuro, Betrayal.
+TSORU = {"x": 1.51, "y": 0.19, "rot": 4.0}
 EXIT_STACK = {"x": 1.03, "y": 0.145, "rot": 5.0}
+EXIT_ADVENT = {"x": 1.25, "y": 0.20, "rot": 2.0}

@@ -109,13 +109,18 @@ def build(M, coll, L, B):
     for prop, (loc, rot, standin) in place.items():
         path = find(prop)
         if path:
-            postfix(B, M, prop, import_fit(path, prop, coll, loc, rot))
+            root = import_fit(path, prop, coll, loc, rot)
+            postfix(B, M, prop, root)
+            if prop == "bonsai":
+                seat_root(root, h + L.BONSAI_BASE["h"])
         elif standin:
             standin(B, M, coll, Vector(loc), prop)
+    bonsai_base(B, M, coll, L)
     badge_clip(B, M, coll, L)
     boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)))
     tsuro_box(B, M, coll, Vector((L.TSORU["x"], L.TSORU["y"], lower)), L.TSORU["rot"])
     exit_stack(B, M, coll, Vector((L.EXIT_STACK["x"], L.EXIT_STACK["y"], lower)), L.EXIT_STACK["rot"])
+    exit_advent_box(B, coll, Vector((L.EXIT_ADVENT["x"], L.EXIT_ADVENT["y"], lower)), L.EXIT_ADVENT["rot"])
     clock(B, M, coll, L)
     if not find("ball"):
         ball_standin(B, M, coll, Vector((L.BALL["x"], L.BALL["y"], L.BALL["r"])), "ball", L.BALL["r"])
@@ -123,6 +128,32 @@ def build(M, coll, L, B):
 
 def meshes(root):
     return [o for o in root.children_recursive if o.type == "MESH"]
+
+
+def seat_root(root, z_top):
+    """Lower a prop so the lowest evaluated vertex sits exactly on z_top (the strip step leaves a gap)."""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    min_z = float("inf")
+    for o in meshes(root):
+        if o.hide_render:
+            continue
+        eo = o.evaluated_get(dg)
+        mw = eo.matrix_world
+        for v in eo.data.vertices:
+            z = (mw @ v.co).z
+            if z < min_z:
+                min_z = z
+    if min_z < float("inf"):
+        root.location.z += z_top - min_z
+
+
+def bonsai_base(B, M, coll, L):
+    """Low dark turntable plinth under the bonsai pot, with a thin forest-green side band."""
+    x, y, h = L.BONSAI["x"], L.BONSAI["y"], L.DESK["h"]
+    r, bh = L.BONSAI_BASE["r"], L.BONSAI_BASE["h"]
+    B.cylinder("Bonsai_Base", r, bh, (x, y, h + bh / 2), M["alu_black"], coll, verts=64, bevel=0.004)
+    B.cylinder("Bonsai_BaseTrim", r + 0.0008, 0.0016, (x, y, h + bh * 0.58), M["inlay"], coll, verts=64, bevel=0.0004)
 
 
 def postfix(B, M, prop, root):
@@ -453,6 +484,7 @@ def badge_clip(B, M, coll, L):
 # Normalised top-left pixel rects matching make_textures.py's box atlases.
 TSORU_UV = {"lid": (0.0, 0.0, 384 / 512, 384 / 512), "side": (0.0, 400 / 512, 1.0, 1.0)}
 EXIT_UV = {"lid": (0.0, 0.0, 256 / 512, 354 / 512), "side": (0.0, 370 / 512, 1.0, 1.0)}
+EXIT_ADVENT_UV = {"lid": (0.0, 0.0, 1.0, 376 / 512), "side": (0.0, 384 / 512, 1.0, 1.0)}
 
 
 def game_box(B, coll, name, mat, hx, hy, h, rects, loc, rot_deg=0.0, bevel=0.002):
@@ -505,8 +537,7 @@ def game_box(B, coll, name, mat, hx, hy, h, rects, loc, rot_deg=0.0, bevel=0.002
     return obj
 
 
-EXIT_TITLES = [("ExitCabin", 0.002, -0.002, -2.0), ("ExitPharaoh", -0.002, 0.001, 1.5),
-               ("ExitGate", 0.001, 0.002, -1.0)]
+EXIT_TITLES = [("ExitCabin", 0.002, -0.002, -2.0), ("ExitPharaoh", -0.002, 0.001, 1.5)]
 
 
 def tsuro_box(B, M, coll, loc, rot):
@@ -515,12 +546,18 @@ def tsuro_box(B, M, coll, loc, rot):
 
 
 def exit_stack(B, M, coll, loc, rot):
-    # Three EXIT titles stacked on the shelf; the box is 18 x 13 cm, portrait cover 13 wide x 18 deep.
+    # Two EXIT titles stacked on the shelf; the box is 18 x 13 cm, portrait cover 13 wide x 18 deep.
     hx, hy, h = 0.065, 0.09, 0.042
     for i, (name, dx, dy, dr) in enumerate(EXIT_TITLES):
         mat = B.printed(f"{name}Box", B.TEX / f"{name}Box.png", rough=0.5)
         p = Vector((loc.x + dx, loc.y + dy, loc.z + i * h))
         game_box(B, coll, f"Game_{name}", mat, hx, hy, h, EXIT_UV, p, rot + dr)
+
+
+def exit_advent_box(B, coll, loc, rot):
+    # EXIT: The Game - Advent Calendar, scaled to shelf size beside the other games (landscape lid).
+    mat = B.printed("ExitAdventBox", B.TEX / "ExitAdventBox.png", rough=0.5)
+    game_box(B, coll, "Game_ExitAdvent", mat, 0.12, 0.088, 0.036, EXIT_ADVENT_UV, loc, rot)
 
 
 # ---------------------------------------------------------------- modelled: display, headphone stand, Pi easel

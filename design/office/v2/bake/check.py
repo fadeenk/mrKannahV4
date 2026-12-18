@@ -27,13 +27,24 @@ import layout as L  # noqa: E402
 KB = 1024
 WALL_ITEMS = [f"HIT_showcase_{f['id']}" for f in L.FRAMES] + ["HIT_clock"]
 SHELF_ITEMS = ["HIT_dj", "HIT_betrayal", "HIT_headphones", "HIT_playground_shelf", "HIT_pi",
-               "HIT_tsuro", "HIT_exit_cabin", "HIT_exit_pharaoh", "HIT_exit_gate"]
-HL_KEYS = ("dj", "headphones", "betrayal", "tsuro", "exit_cabin", "exit_pharaoh", "exit_gate", "pi", "shelf",
+               "HIT_tsuro", "HIT_exit_cabin", "HIT_exit_pharaoh", "HIT_exit_advent"]
+HL_KEYS = ("dj", "headphones", "betrayal", "tsuro", "exit_cabin", "exit_pharaoh", "exit_advent", "pi", "shelf",
            "clock", "calendar", *(f"frame_{f['id']}" for f in L.FRAMES))
+HL_ZONES = {**{k: "playground" for k in ("dj", "headphones", "betrayal", "tsuro", "exit_cabin",
+                                         "exit_pharaoh", "exit_advent", "pi", "shelf")},
+            "clock": "showcase", "calendar": "showcase",
+            **{f"frame_{f['id']}": "showcase" for f in L.FRAMES}}
+HL_EXACT = {
+    "shelf": "S_playground_HLshelf_CredenzaGrey",
+    "tsuro": "S_playground_HLtsuro_TsuroBox",
+    "exit_cabin": "S_playground_HLexitcabin_ExitCabinBox",
+    "exit_pharaoh": "S_playground_HLexitpharaoh_ExitPharaohBox",
+    "exit_advent": "S_playground_HLexitadvent_ExitAdventBox",
+}
 # Credenza volume in three.js axes: x along the shelf, y up, z out of the window wall (Blender -Y).
 CRED = L.CREDENZA
 CRED_BOX = ((CRED["x0"], 0.0, -CRED["y1"]), (CRED["x1"], CRED["h"], -CRED["y0"]))
-GAME_MATS = ["TsuroBox", "ExitCabinBox", "ExitPharaohBox", "ExitGateBox"]
+GAME_MATS = ["TsuroBox", "ExitCabinBox", "ExitPharaohBox", "ExitAdventBox"]
 
 
 def glb_json(path):
@@ -94,6 +105,7 @@ def main():
     meshes = gl["meshes"]
     atlases, statics, movers, emitters = set(), [], [], {}
     hl_nodes = {}
+    spin_nodes = []
     for n in nodes:
         ex = n.get("extras", {})
         name = n.get("name", "")
@@ -106,7 +118,11 @@ def main():
             if not ex.get("lm") or any("TEXCOORD_1" not in p["attributes"] for p in prims):
                 errors.append(f"{name}: no lm extra or TEXCOORD_1")
             if ex.get("hl"):
+                if ex["hl"] not in HL_KEYS:
+                    errors.append(f"{name}: unknown hl key {ex['hl']!r}")
                 hl_nodes.setdefault(ex["hl"], []).append(name)
+            if ex.get("spin"):
+                spin_nodes.append(n)
         elif name.startswith("DYN_"):
             movers.append((name, len(prims)))
             if not ex.get("dynamic"):
@@ -237,8 +253,33 @@ def main():
                 errors.append(f"HIT_clock: unexpected size {size}")
         if name == "HIT_dj" and not close(size, (0.36, 0.2035, 0.0424), 0.005):
             errors.append(f"HIT_dj: unexpected size {size}")
-        if name == "HIT_betrayal" and not close(size, (0.304, 0.304, 0.076), 0.002):
-            errors.append(f"HIT_betrayal: unexpected size {size}")
+        if name == "HIT_betrayal":
+            if not close(size, (0.304, 0.304, 0.076), 0.002):
+                errors.append(f"HIT_betrayal: unexpected size {size}")
+            if not close(pos, (L.BOARDGAME["x"], 0.105 + 0.038, -L.BOARDGAME["y"]), 0.004):
+                errors.append(f"HIT_betrayal: unexpected position {pos}")
+        if name == "HIT_tsuro":
+            if not close(size, (0.22, 0.22, 0.05), 0.002):
+                errors.append(f"HIT_tsuro: unexpected size {size}")
+            if not close(pos, (L.TSORU["x"], 0.105 + 0.025, -L.TSORU["y"]), 0.004):
+                errors.append(f"HIT_tsuro: unexpected position {pos}")
+        if name in ("HIT_exit_cabin", "HIT_exit_pharaoh"):
+            if not close(size, (0.13, 0.18, 0.042), 0.002):
+                errors.append(f"{name}: unexpected size {size}")
+            want = {"HIT_exit_cabin": (L.EXIT_STACK["x"] + 0.002, 0.126, -(L.EXIT_STACK["y"] - 0.002)),
+                    "HIT_exit_pharaoh": (L.EXIT_STACK["x"] - 0.002, 0.168, -(L.EXIT_STACK["y"] + 0.001))}[name]
+            if not close(pos, want, 0.004):
+                errors.append(f"{name}: unexpected position {pos}")
+        if name == "HIT_exit_advent":
+            if not close(size, (0.24, 0.176, 0.036), 0.002):
+                errors.append(f"HIT_exit_advent: unexpected size {size}")
+            if not close(pos, (L.EXIT_ADVENT["x"], 0.105 + 0.018, -L.EXIT_ADVENT["y"]), 0.004):
+                errors.append(f"HIT_exit_advent: unexpected position {pos}")
+        if name == "HIT_pi":
+            if not close(size, (0.1738, 0.1456, 0.0952), 0.004):
+                errors.append(f"HIT_pi: unexpected size {size}")
+            if not close(pos, (1.2672, 0.5476, -0.1952), 0.004):
+                errors.append(f"HIT_pi: unexpected position {pos}")
         if name == "HIT_headphones":
             if not close(size, (0.1267, 0.1268, 0.2599), 0.003):
                 errors.append(f"HIT_headphones: unexpected size {size}")
@@ -261,20 +302,36 @@ def main():
     for key in HL_KEYS:
         if key not in hl_nodes:
             errors.append(f"hl:{key}: no static meshes carry the hl extra")
-    for name in hl_nodes.get("shelf", []):
-        if "CredenzaGrey" not in name:
-            errors.append(f"{name}: unexpected shelf highlight mesh")
-    if not any("TsuroBox" in n for n in hl_nodes.get("tsuro", [])):
-        errors.append("hl:tsuro: Tsuro box mesh missing from the tsuro highlight group")
-    for key, mat in (("exit_cabin", "ExitCabinBox"), ("exit_pharaoh", "ExitPharaohBox"), ("exit_gate", "ExitGateBox")):
-        if not any(mat in n for n in hl_nodes.get(key, [])):
-            errors.append(f"hl:{key}: {mat} mesh missing from the highlight group")
+    for key, names in hl_nodes.items():
+        want_zone = HL_ZONES.get(key)
+        if want_zone is None:
+            continue
+        for name in names:
+            if parents.get(name) != f"ZONE_{want_zone}":
+                errors.append(f"{name}: hl:{key} is under {parents.get(name)}, not ZONE_{want_zone}")
+    for key, want_name in HL_EXACT.items():
+        if want_name not in statics:
+            errors.append(f"hl:{key}: expected exact mesh {want_name}")
+    for key in ("clock", "calendar"):
+        if not hl_nodes.get(key):
+            errors.append(f"hl:{key}: missing showcase static parts")
+    # The bonsai on its turntable plinth: all faces kept, pivot on the base centre at three.js coords.
+    if not spin_nodes:
+        errors.append("spin:bonsai: no static meshes carry the spin extra")
+    for n in spin_nodes:
+        ex = n.get("extras", {})
+        if ex.get("spin") != "bonsai" or not str(n.get("name", "")).startswith("S_room_SPINbonsai_"):
+            errors.append(f"spin:bonsai: unexpected node {n.get('name')} spin {ex.get('spin')!r}")
+        pivot = ex.get("pivot")
+        want = (L.BONSAI["x"], L.DESK["h"] + L.BONSAI_BASE["h"], -L.BONSAI["y"])
+        if not (isinstance(pivot, list) and len(pivot) == 3 and close(pivot, want, 0.002)):
+            errors.append(f"spin:bonsai: pivot {pivot!r} is not {want}")
     # Whole Playground shelf is in ZONE_playground: the credenza body and every static inside its volume.
-    if not hl_nodes.get("shelf"):
-        errors.append("S_playground_CredenzaGrey: credenza body is not in the playground zone")
+    if "S_playground_HLshelf_CredenzaGrey" not in statics:
+        errors.append("S_playground_HLshelf_CredenzaGrey: credenza body is not in the playground zone")
     for m in GAME_MATS:
-        if not any(m in n for n in statics):
-            errors.append(f"S_playground_{m}: new game box is not in the playground zone")
+        if not any(n.startswith("S_playground_HL") and n.endswith("_" + m) for n in statics):
+            errors.append(f"S_playground_HL..._{m}: new game box is not in the playground zone")
     margin = 0.005
     lo_c = [CRED_BOX[0][0] - margin, -margin, CRED_BOX[0][2] - margin]
     hi_c = [CRED_BOX[1][0] + margin, 1.0, CRED_BOX[1][2] + margin]

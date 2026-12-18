@@ -1,4 +1,4 @@
-import React, { useState, type JSX } from "react";
+import React, { useEffect, useState, type JSX } from "react";
 import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
 import {
   ABOUT_CHAPTERS,
@@ -8,6 +8,14 @@ import {
   type MonitorAppId,
   type OfficeZoneId,
 } from "@site/src/data/office";
+import {
+  HINT_TINT_COLOR,
+  HINT_TINT_OPACITY,
+  hintPulseActive,
+  hintPulseLevel,
+  hintTargetStrength,
+  subscribeHint,
+} from "./hint-pulse";
 import styles from "./display-os.module.css";
 
 /** Size of the layout drei Html maps onto DYN_screen, in CSS px. */
@@ -15,20 +23,55 @@ export const DISPLAY_PX = { width: 1280, height: 720 } as const;
 
 type DisplayOSProps = {
   night: boolean;
+  reduced: boolean;
   onRequestZone: (zone: OfficeZoneId) => void;
 };
+
+/**
+ * Strength of the mint hint tint for one key, in step with the WebGL HintGlow. The live page
+ * sits over the screen's 3D plane, so it needs its own DOM overlay.
+ */
+function useHintTint(key: string, reduced: boolean): number {
+  const [level, setLevel] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    let last = -1;
+    const read = () => {
+      raf = 0;
+      const now = performance.now();
+      const pulse = hintPulseActive(now) ? hintPulseLevel(now, reduced) : 0;
+      const strength = Math.max(pulse, hintTargetStrength(key));
+      const rounded = Math.round(strength * 100) / 100;
+      if (rounded !== last) {
+        last = rounded;
+        setLevel(rounded);
+      }
+      if (pulse > 0 || hintTargetStrength(key) > 0) raf = requestAnimationFrame(read);
+    };
+    read();
+    const unsubscribe = subscribeHint(() => {
+      if (!raf) raf = requestAnimationFrame(read);
+    });
+    return () => {
+      unsubscribe();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [key, reduced]);
+  return level;
+}
 
 /**
  * The live display: dock apps, demo players and the Cal.com booking, ported from /office's
  * MonitorOS. It renders in drei Html's own React root, which has no Docusaurus router, so
  * internal links are plain anchors.
  */
-export default function DisplayOS({ night, onRequestZone }: DisplayOSProps): JSX.Element {
+export default function DisplayOS({ night, reduced, onRequestZone }: DisplayOSProps): JSX.Element {
   const bookHref = useCalUrl("office");
   const stats = getTrackStats(yearsBuildingSoftware(new Date()));
   const [activeApp, setActiveApp] = useState<MonitorAppId>("about");
   const [playYoutube, setPlayYoutube] = useState(false);
   const currentApp = MONITOR_APPS.find((a) => a.id === activeApp) ?? MONITOR_APPS[0];
+  const tint = useHintTint("screen", reduced);
 
   return (
     <div className={styles.frame}>
@@ -197,6 +240,12 @@ export default function DisplayOS({ night, onRequestZone }: DisplayOSProps): JSX
           </section>
         </div>
       </div>
+      <div
+        className={styles.hintTint}
+        data-hint-tint="screen"
+        aria-hidden="true"
+        style={{ backgroundColor: HINT_TINT_COLOR, opacity: tint * HINT_TINT_OPACITY }}
+      />
     </div>
   );
 }

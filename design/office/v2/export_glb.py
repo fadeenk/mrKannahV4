@@ -29,7 +29,7 @@ SCREEN_MAX_PX = 1024
 # Other image-mapped materials (premade prop textures): small on screen, except the deck top and box art.
 TEX_MAX_PX = 256
 TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 512, "Material0": 512,
-          "TsuroBox": 256, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitGateBox": 256}
+          "TsuroBox": 256, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitAdventBox": 256}
 # Tiled albedo size: the floor fills close-ups; plaster is faint noise; the rest is small or far.
 TILE_PX = {"OakPlanks": 1024, "Slab": 256, "WallCore": 256, "WallSkin": 256}
 TILE_DEFAULT_PX = 512
@@ -37,11 +37,16 @@ TILE_DEFAULT_PX = 512
 TEXT_ART = ("Art_", "Pin_", "Eng_", "BinderCover_", "BinderSpine_", "CalendarPage", "BadgeFront", "ScreenDay",
             "ClockFace", "Strap")
 # Text-art cap: the strap label is a long strip (128 x 2048) that fills the Contact close-up.
-# Pinned quote cards are only baked in the overview (small); the Clients close-up draws live text and photos.
-ART_PX = {"Strap": 2048, "Pinluke": 256, "Pinanthony": 256, "Pincathy": 256}
+# Pinned quote cards and the baked overview binder covers/spine are small on screen; the Clients
+# close-up draws live text, photos and the full-resolution runtime binder covers/spines.
+ART_PX = {
+    "Strap": 2048,
+    "Pinluke": 128, "Pinanthony": 128, "Pincathy": 128,
+    "BinderCoveragi": 128, "BinderCoverportico": 128, "BinderSpineagi": 256,
+}
 EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor"}
 KEEP_PROPS = ("lm", "dynamic", "screen", "emitter", "clockHand", "calendar", "aspect", "hit", "size",
-              "strapAnchor", "hl")
+              "strapAnchor", "hl", "spin", "pivot")
 
 
 # ---------------------------------------------------------------- colour helpers
@@ -318,7 +323,7 @@ def hit_zone(name):
     if name.startswith(("HIT_showcase_", "HIT_clock")):
         return "showcase"
     if name in ("HIT_dj", "HIT_betrayal", "HIT_headphones", "HIT_playground_shelf", "HIT_pi",
-                "HIT_tsuro", "HIT_exit_cabin", "HIT_exit_pharaoh", "HIT_exit_gate"):
+                "HIT_tsuro", "HIT_exit_cabin", "HIT_exit_pharaoh", "HIT_exit_advent"):
         return "playground"
     return None
 

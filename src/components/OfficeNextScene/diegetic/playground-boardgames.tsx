@@ -21,7 +21,7 @@ const TARGETS: readonly BoardGameTarget[] = [
   { key: "tsuro", hit: "HIT_tsuro" },
   { key: "exit_cabin", hit: "HIT_exit_cabin" },
   { key: "exit_pharaoh", hit: "HIT_exit_pharaoh" },
-  { key: "exit_gate", hit: "HIT_exit_gate" },
+  { key: "exit_advent", hit: "HIT_exit_advent" },
 ];
 
 type PlaygroundBoardGamesProps = {

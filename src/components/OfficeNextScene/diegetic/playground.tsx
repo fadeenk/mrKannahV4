@@ -151,7 +151,6 @@ export default function Playground({
         interactive={inPlayground}
         reduced={reduced}
         roll={haunt}
-        onRoll={rollHaunt}
         onOpenGames={rollHaunt}
       />
       <PlaygroundBoardGames

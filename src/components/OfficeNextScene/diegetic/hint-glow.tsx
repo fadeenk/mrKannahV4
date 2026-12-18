@@ -10,7 +10,14 @@ import {
   type Material,
   type Object3D,
 } from "three";
-import { hintPulseActive, hintPulseLevel, hintTargetStrength, liveHintTarget } from "./hint-pulse";
+import {
+  HINT_TINT_COLOR,
+  HINT_TINT_OPACITY,
+  hintPulseActive,
+  hintPulseLevel,
+  hintTargetStrength,
+  liveHintTarget,
+} from "./hint-pulse";
 
 /** Interactive movers and live-rendered props, grouped by the same keys as the static `hl` extras. */
 const MOVER_TARGETS: readonly { key: string; nodes: readonly string[] }[] = [
@@ -32,9 +39,6 @@ const MOVER_TARGETS: readonly { key: string; nodes: readonly string[] }[] = [
   { key: "pincard-cathy", nodes: ["DYN_pincard_cathy"] },
 ];
 
-/** Full-strength opacity of the mint tint; hover uses 0.45 of it. */
-const TINT_OPACITY = 0.42;
-const TINT_COLOR = "#25c2a0";
 const RAYCAST_NONE = (): null => null;
 
 type HelperMaterial = Material & {
@@ -85,29 +89,13 @@ type HintGlowProps = {
  * their geometry without a second copy in the GLB.
  */
 export default function HintGlow({ scene, reduced }: HintGlowProps): JSX.Element | null {
-  const material = useMemo(
-    () =>
-      new MeshBasicMaterial({
-        name: "HintTargetMint",
-        color: TINT_COLOR,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        depthTest: true,
-        side: DoubleSide,
-        blending: NormalBlending,
-        toneMapped: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      }),
-    [],
-  );
+  const material = useRef<MeshBasicMaterial | null>(null);
   const root = useRef<Group | null>(null);
-  const overlays = useRef(new WeakMap<Mesh, Mesh>());
+  const overlays = useRef<WeakMap<Mesh, Mesh>>(new WeakMap());
   const created = useRef<Set<Mesh>>(new Set());
   const lit = useRef<Mesh[]>([]);
   const sources = useRef<Mesh[]>([]);
+  const frame = useRef(0);
   const tmp = useMemo(() => ({ inverse: new Matrix4() }), []);
 
   const staticTargets = useMemo(() => {
@@ -123,29 +111,67 @@ export default function HintGlow({ scene, reduced }: HintGlowProps): JSX.Element
   }, [scene]);
 
   useEffect(() => {
+    const mat = new MeshBasicMaterial({
+      name: "HintTargetMint",
+      color: HINT_TINT_COLOR,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      depthTest: true,
+      side: DoubleSide,
+      blending: NormalBlending,
+      toneMapped: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
     const group = new Group();
     group.name = "HintTintRoot";
     scene.add(group);
     root.current = group;
+    material.current = mat;
+    overlays.current = new WeakMap();
+    created.current = new Set();
     return () => {
       for (const overlay of created.current) overlay.removeFromParent();
       created.current.clear();
       lit.current.length = 0;
       scene.remove(group);
       root.current = null;
-      material.dispose();
+      material.current = null;
+      mat.dispose();
     };
-  }, [scene, material]);
+  }, [scene]);
 
   useFrame(() => {
     const group = root.current;
-    if (!group) return;
+    const mat = material.current;
+    if (!group || !mat) return;
     const now = performance.now();
     const pulse = hintPulseActive(now) ? hintPulseLevel(now, reduced) : 0;
     const active = lit.current;
     for (const overlay of active) overlay.visible = false;
     active.length = 0;
     let maxStrength = 0;
+
+    // Overlays on transient live rigs (held cards, binders, flip hints) must not outlive their source.
+    if (created.current.size > 0 && (frame.current++ & 15) === 0) {
+      for (const overlay of [...created.current]) {
+        const source = overlay.userData.hintSource as Mesh | undefined;
+        let attached = false;
+        for (let p: Object3D | null = source ?? null; p; p = p.parent) {
+          if (p === scene) {
+            attached = true;
+            break;
+          }
+        }
+        if (attached) continue;
+        if (source) overlays.current.delete(source);
+        overlay.removeFromParent();
+        created.current.delete(overlay);
+        delete overlay.userData.hintSource;
+      }
+    }
 
     const light = (key: string, strength: number): void => {
       if (strength <= 0.002) return;
@@ -167,7 +193,7 @@ export default function HintGlow({ scene, reduced }: HintGlowProps): JSX.Element
       for (const source of meshes) {
         let overlay = overlays.current.get(source);
         if (!overlay) {
-          overlay = new Mesh(source.geometry, material);
+          overlay = new Mesh(source.geometry, mat);
           overlay.name = `HintTint[${key}]:${source.name || "mesh"}`;
           overlay.userData.hintOverlay = true;
           overlay.userData.hintKey = key;
@@ -207,7 +233,7 @@ export default function HintGlow({ scene, reduced }: HintGlowProps): JSX.Element
         overlay.matrixWorldNeedsUpdate = true;
       }
     }
-    material.opacity = maxStrength * TINT_OPACITY;
+    mat.opacity = maxStrength * HINT_TINT_OPACITY;
   });
 
   return null;

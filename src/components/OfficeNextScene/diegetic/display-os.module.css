@@ -4,6 +4,7 @@
  * The snapshots static/office-next/screen-{day,night}.webp are screenshots of this layout.
  */
 .frame {
+  position: relative;
   width: 1280px;
   height: 720px;
   overflow: hidden;
@@ -12,6 +13,14 @@
 
 .frame > .osRoot {
   zoom: 1.391304; /* 1280 / 920 */
+}
+
+/* Mint hint tint over the live page while the screen is highlighted (pulse or hover). */
+.hintTint {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
 }
 
 .surface {

@@ -31,7 +31,7 @@ export type HitName =
   | "HIT_tsuro"
   | "HIT_exit_cabin"
   | "HIT_exit_pharaoh"
-  | "HIT_exit_gate"
+  | "HIT_exit_advent"
   | "HIT_pi";
 
 /** Box in metres centred on the bake empty, in the empty's local axes. */
@@ -42,14 +42,13 @@ const HIT_FALLBACK: Record<HitName, HitFallback> = {
   HIT_dj: { center: [1.87, 0.521, -0.21], size: [0.36, 0.2035, 0.0424] },
   // Headphone stand foot and headphones: HEADPHONES row at x 1.48, z -0.19, shelf 0.50 to top 0.76.
   HIT_headphones: { center: [1.48, 0.63, -0.19], size: [0.13, 0.26, 0.13] },
-  HIT_betrayal: { center: [1.7, 0.143, -0.21], size: [0.304, 0.304, 0.076] },
+  HIT_betrayal: { center: [1.8, 0.143, -0.21], size: [0.304, 0.304, 0.076] },
   // Shelf props use the bake empty frame: local +Z up, local +X width, local +Y depth.
-  HIT_tsuro: { center: [1.4, 0.13, -0.19], size: [0.22, 0.22, 0.05], shelfUp: true },
-  // The EXIT boxes are stacked 42 mm thick: pad across and towards the room, not up into the box above,
-  // so the lower boxes keep their own target on the stack front.
+  HIT_tsuro: { center: [1.51, 0.13, -0.19], size: [0.22, 0.22, 0.05], shelfUp: true },
+  // The small EXIT boxes are stacked 42 mm thick: pad across and towards the room, not up into the box above.
   HIT_exit_cabin: { center: [1.032, 0.126, -0.143], size: [0.13, 0.18, 0.042], shelfUp: true, pad: [0.03, 0.03, 0.002] },
   HIT_exit_pharaoh: { center: [1.028, 0.168, -0.146], size: [0.13, 0.18, 0.042], shelfUp: true, pad: [0.03, 0.03, 0.002] },
-  HIT_exit_gate: { center: [1.031, 0.21, -0.147], size: [0.13, 0.18, 0.042], shelfUp: true, pad: [0.03, 0.03, 0.002] },
+  HIT_exit_advent: { center: [1.25, 0.123, -0.20], size: [0.24, 0.176, 0.036], shelfUp: true },
   HIT_pi: { center: [1.2672, 0.5476, -0.1952], size: [0.1738, 0.1456, 0.0952], shelfUp: true },
 };
 /** Extra room around a hit box so the invisible target sits just outside the baked art and is easier to hit. */
@@ -65,10 +64,16 @@ export const DIE_HIT_BOX: { center: Vec3; size: Vec3 } = {
 
 /** Room inner bounds in the GLB's three.js frame: X 0..2.49, Y 0..2.70, Z -2.92..0. */
 export const BALL_ROOM = { minX: 0, maxX: 2.49, minZ: -2.92, maxZ: 0 };
-/** Desk and credenza as solid boxes for the ball to bounce off: min/max in metres. */
+/**
+ * Desk parts and the credenza as boxes for the ball to bounce off: min/max in metres.
+ * The desk is top slab, two end panels and the modesty panel, so the ball can roll underneath.
+ */
 export const BALL_OBSTACLES: readonly { min: Vec3; max: Vec3 }[] = [
-  { min: [0.012, 0, -2.66], max: [0.78, 0.73, -0.18] },
-  { min: [0.9, 0, -0.4], max: [2.08, 0.5, -0.012] },
+  { min: [0.012, 0.685, -2.66], max: [0.78, 0.73, -0.18] }, // Desk top
+  { min: [0.012, 0, -0.24], max: [0.78, 0.685, -0.18] }, // Desk_PanelL
+  { min: [0.012, 0, -2.66], max: [0.78, 0.685, -2.6] }, // Desk_PanelR
+  { min: [0.07, 0.32, -2.6], max: [0.09, 0.685, -0.24] }, // Desk_Modesty
+  { min: [0.9, 0, -0.4], max: [2.08, 0.5, -0.012] }, // Credenza
 ];
 
 /**
