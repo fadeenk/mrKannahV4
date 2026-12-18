@@ -431,6 +431,39 @@ def split_by_material(ob):
     return out
 
 
+HL_KEYS = {
+    "PROP_dj": "dj", "STANDIN_dj": "dj",
+    "PROP_headphones": "headphones", "STANDIN_headphones": "headphones", "HP_Stand": "headphones",
+    "PROP_pi": "pi", "STANDIN_pi": "pi", "PI_Easel": "pi",
+    "PROP_boardgame": "betrayal",
+    "Game_Tsuro": "tsuro",
+    "Game_ExitCabin": "exit_cabin",
+    "Game_ExitPharaoh": "exit_pharaoh",
+    "Game_ExitGate": "exit_gate",
+}
+
+
+def highlight_key(root, ob):
+    """Interactive static prop group driven by the runtime's hover/pulse green tint, or None."""
+    if ob.name.startswith("Cred_") or root.name.startswith("Cred_"):
+        return "shelf"
+    if root.name.startswith("Frame_"):
+        rest = root.name[len("Frame_"):]
+        for suffix in ("_Mat", "_Back", "_L", "_R", "_T", "_B"):
+            if rest.endswith(suffix):
+                rest = rest[:-len(suffix)]
+                break
+        return f"frame_{rest}"
+    if root.name == "PROP_clock" or root.name.startswith("PROP_clock."):
+        return "clock"
+    if ob.name.startswith("Calendar_") or root.name.startswith("Calendar_"):
+        return "calendar"
+    for prefix, key in HL_KEYS.items():
+        if root.name == prefix or root.name.startswith(prefix + "."):
+            return key
+    return None
+
+
 def build_statics(skip):
     sources = [o for o in bpy.data.objects if o.type == "MESH" and o not in skip and not dropped(o)
                and not o.name.startswith("DYN_") and not o.hide_render and len(o.data.polygons)]
@@ -439,8 +472,11 @@ def build_statics(skip):
         root = top_root(o)
         group = C.zone_of(root.name) or C.zone_of(o.name) or "room"
         bonsai = root.name.startswith(("PROP_bonsai", "STANDIN_bonsai"))
+        hl = highlight_key(root, o)
         for part in split_by_material(applied_copy(o, f"tmp_{o.name}", no_custom=bonsai)):
             part["group"] = group
+            if hl:
+                part["hl"] = hl
             if bonsai:
                 part["atlas"] = "plant"
             elif root.name.startswith(("PROP_", "STANDIN_")):
@@ -456,10 +492,11 @@ def merge(pieces):
             bpy.data.objects.remove(p)
             continue
         mat = p.data.materials[0]
-        buckets.setdefault((p["group"], mat.name if mat else "None"), []).append(p)
+        hl = p.get("hl") or ""
+        buckets.setdefault((p["group"], mat.name if mat else "None", hl), []).append(p)
     out, names = [], set()
-    for (group, mname), objs in sorted(buckets.items()):
-        name = f"S_{group}_{C.safe(mname)}"
+    for (group, mname, hl), objs in sorted(buckets.items()):
+        name = f"S_{group}_{'HL' + C.safe(hl) + '_' if hl else ''}{C.safe(mname)}"
         while name in names:
             name += "x"
         names.add(name)
@@ -470,6 +507,8 @@ def merge(pieces):
         if spec:
             box_uv(ob, *spec)
         ob["group"] = group
+        if hl:
+            ob["hl"] = hl
         ob["lm"] = C.atlas_for(group, mname) if group != "room" or not hint else hint
         if is_ghost(mat) or mname == "MonitorBacklight":
             ob["ghost"] = True
@@ -599,6 +638,25 @@ def add_hits():
     creds = [o for o in bpy.data.objects if o.name.startswith("Cred_") and o.type == "MESH" and not o.hide_render]
     lo, hi = world_bounds(creds)
     hit_empty("HIT_playground_shelf", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
+    # Raspberry Pi on its acrylic easel (the easel root contains the Pi prop).
+    pi_root = bpy.data.objects.get("PI_Easel") or bpy.data.objects.get("PROP_pi")
+    pi = [c for c in pi_root.children_recursive if c.type == "MESH" and not c.hide_render]
+    if pi_root.type == "MESH":
+        pi.append(pi_root)
+    lo, hi = world_bounds(pi)
+    hit_empty("HIT_pi", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
+    # Shelf board-game boxes (Tsuro and the three EXIT boxes): local +Z up, size along each box axis.
+    for hit_name, obj_name in (("HIT_tsuro", "Game_Tsuro"), ("HIT_exit_cabin", "Game_ExitCabin"),
+                               ("HIT_exit_pharaoh", "Game_ExitPharaoh"), ("HIT_exit_gate", "Game_ExitGate")):
+        obj = bpy.data.objects[obj_name]
+        bpy.context.view_layer.update()
+        inv = obj.matrix_world.inverted()
+        pts = [v.co.copy() for v in obj.data.vertices]
+        blo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        bhi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        centre = obj.matrix_world @ ((blo + bhi) / 2)
+        rot = obj.matrix_world.to_quaternion().to_matrix().to_4x4() @ up
+        hit_empty(hit_name, centre, rot, (bhi.x - blo.x, bhi.y - blo.y, bhi.z - blo.z))
     for e in (o for o in bpy.data.objects if o.name.startswith("HIT_")):
         print("hit", e.name, tuple(round(c, 4) for c in e.matrix_world.translation),
               tuple(round(c, 4) for c in e["size"]))

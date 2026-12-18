@@ -10,6 +10,7 @@ import {
   type FrameAnchor,
   type ShowcaseFrame,
 } from "./showcase-frames";
+import { setHintTargetStrength } from "./hint-pulse";
 import { setCursor } from "./primitives";
 import listStyles from "./styles.module.css";
 import styles from "./showcase-panel.module.css";
@@ -22,13 +23,12 @@ type FrameEntry = { frame: ShowcaseFrame; anchor: FrameAnchor };
 
 type FrameHitProps = {
   entry: FrameEntry;
-  hovered: boolean;
   onHover: (id: string | null) => void;
   onOpen: (id: string) => void;
 };
 
-/** Invisible press target on the wall frame; hover glows mint. Portalled under the zone node. */
-function FrameHit({ entry, hovered, onHover, onOpen }: FrameHitProps): JSX.Element {
+/** Invisible press target on the wall frame; hover lights the frame via HintGlow. Portalled under the zone node. */
+function FrameHit({ entry, onHover, onOpen }: FrameHitProps): JSX.Element {
   const gl = useThree((s) => s.gl);
   const { frame, anchor } = entry;
   return createPortal(
@@ -53,13 +53,7 @@ function FrameHit({ entry, hovered, onHover, onOpen }: FrameHitProps): JSX.Eleme
         }}
       >
         <planeGeometry args={[anchor.size.x, anchor.size.y]} />
-        <meshBasicMaterial
-          color="#25c2a0"
-          transparent
-          opacity={hovered ? 0.12 : 0}
-          depthWrite={false}
-          toneMapped={false}
-        />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
     </group>,
     anchor.parent,
@@ -84,6 +78,16 @@ export default function Showcase({ scene, zone, nightMix, reduced }: DiegeticFea
     setActiveId(null);
     setHovered(null);
   }, [interactive]);
+
+  useEffect(() => {
+    for (const entry of entries) {
+      const key = `frame_${entry.frame.id}`;
+      setHintTargetStrength(key, interactive && hovered === entry.frame.id ? 0.45 : 0);
+    }
+    return () => {
+      for (const entry of entries) setHintTargetStrength(`frame_${entry.frame.id}`, 0);
+    };
+  }, [entries, hovered, interactive]);
 
   const open = useCallback((id: string) => {
     setActiveId(id);
@@ -114,7 +118,6 @@ export default function Showcase({ scene, zone, nightMix, reduced }: DiegeticFea
             <FrameHit
               key={entry.frame.id}
               entry={entry}
-              hovered={hovered === entry.frame.id}
               onHover={setHovered}
               onOpen={open}
             />

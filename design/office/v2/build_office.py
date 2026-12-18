@@ -370,13 +370,14 @@ def build_wall_items(M, coll):
 
 def build_desk_items(M, coll):
     h = L.DESK["h"]
-    # binders: two thick white ring binders, stacked, spine facing the room (+X)
+    # binders: two slim white ring binders, stacked, spine facing the room (+X)
     bx, by = L.BINDERS["x"], L.BINDERS["y"]
-    stack = [("agi", 0.0, -2.0), ("portico", 0.062, 3.0)]
+    bt = 0.036  # X depth, Y length, thickness
+    stack = [("agi", 0.0, -2.0), ("portico", bt + 0.003, 3.0)]
     for name, dz, rot in stack:
         cover = printed(f"BinderCover_{name}", TEX / f"binder_cover_{name}.png", rough=0.5)
         spine = printed(f"BinderSpine_{name}", TEX / f"binder_spine_{name}.png", rough=0.5)
-        bw, bl, bt = 0.27, 0.32, 0.058  # X depth, Y length, thickness
+        bw, bl = 0.27, 0.32
         z0 = h + dz
         parts = [
             box(f"Binder_{name}_Bottom", -bw / 2, bw / 2, -bl / 2, bl / 2, 0.0, 0.004, cover, coll, bevel=0.0015),

@@ -185,6 +185,12 @@ export default function LanyardBadge({
         copy.visible = true;
         copy.matrixAutoUpdate = false;
         copy.matrix.copy(fromCard.clone().multiply(part.matrixWorld));
+        // Hint overlays can be attached to the baked clip meshes; never clone them into the live badge.
+        copy.traverse((o) => {
+          for (const child of [...o.children]) {
+            if (child.userData?.hintOverlay === true) o.remove(child);
+          }
+        });
         copy.traverse((o) => {
           o.raycast = () => undefined;
           if (o instanceof Mesh) o.material = clipMaterial;
@@ -222,9 +228,17 @@ export default function LanyardBadge({
   const card = useRef<RapierRigidBody>(null);
   const rigGroup = useRef<Group>(null);
   const flipGroup = useRef<Group>(null);
+  const badgeTarget = useRef<Group>(null);
+  const strapTarget = useRef<Mesh>(null);
   useEffect(() => {
-    const g = flipGroup.current;
-    return g ? registerHintTarget("DYN_badge", g) : undefined;
+    const badgeNode = badgeTarget.current;
+    const strapNode = strapTarget.current;
+    const clearBadge = badgeNode ? registerHintTarget("DYN_badge", badgeNode) : undefined;
+    const clearStrap = strapNode ? registerHintTarget("DYN_lanyard", strapNode) : undefined;
+    return () => {
+      clearBadge?.();
+      clearStrap?.();
+    };
   }, []);
 
   const seg = rig.segment;
@@ -542,8 +556,9 @@ export default function LanyardBadge({
       </RigidBody>
       <RigidBody ref={card} {...SEGMENT} position={cardRest} type={dragged ? "kinematicPosition" : "dynamic"}>
         <CuboidCollider args={[rig.w / 2, rig.h / 2, rig.d / 2]} />
-        {rig.clip ? <primitive object={rig.clip} /> : null}
-        <group ref={flipGroup}>
+        <group ref={badgeTarget}>
+          {rig.clip ? <primitive object={rig.clip} /> : null}
+          <group ref={flipGroup}>
           <RoundedBox
             args={[rig.w, rig.h, rig.d]}
             radius={Math.min(0.003, rig.d / 2.01)}
@@ -605,6 +620,7 @@ export default function LanyardBadge({
               <HitArea position={faceCenter(BACK.back)} width={0.06} height={0.007} enabled={back} onPress={onFlip} />
             </group>
           ) : null}
+          </group>
         </group>
         <DragHint
           position={[rig.w / 2 + 0.032, -rig.h / 2 + 0.05, rig.d / 2 + FACE_GAP]}
@@ -614,7 +630,7 @@ export default function LanyardBadge({
           nightMix={nightMix}
         />
       </RigidBody>
-      <mesh geometry={strap.geometry} frustumCulled={false} raycast={() => null}>
+      <mesh ref={strapTarget} geometry={strap.geometry} frustumCulled={false} raycast={() => null}>
         <meshBasicMaterial map={strap.map} color={litPrint("#ffffff", nightMix)} side={DoubleSide} toneMapped={false} />
       </mesh>
     </group>,

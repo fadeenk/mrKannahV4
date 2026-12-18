@@ -37,7 +37,6 @@ import {
   type EmitterKind,
   type LightmapKind,
 } from "./baked-material";
-import { hintPulseLevel } from "./diegetic/hint-pulse";
 import ModelFrame, { settle, zoneOf, type ModelFrameState, type PickZone } from "./model-frame";
 import MoverShadows, { MOVER_LAYER } from "./mover-shadows";
 import { mixed, type NightMix } from "./night-mix";
@@ -251,10 +250,9 @@ export default function BakedModel({
     s.uLed.value = mixed("led", m);
     s.uMonitor.value = mixed("monitor", m);
     gl.toneMappingExposure = mixed("exposure", m);
-    const pulse = hintPulseLevel(performance.now(), frame.reducedMotion);
     for (const [id, u] of model.highlights) {
       u.hover = settle(u.hover, id === hovered ? 1 : 0, 10, delta);
-      u.value = Math.max(u.hover, pulse);
+      u.value = u.hover;
     }
     for (const { material, highlight } of model.realtime) {
       material.emissiveIntensity = 0.16 * highlight.value;

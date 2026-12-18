@@ -24,10 +24,18 @@ export type HauntRoll = {
   landed: boolean;
 };
 
-export type HitName = "HIT_dj" | "HIT_headphones" | "HIT_betrayal";
+export type HitName =
+  | "HIT_dj"
+  | "HIT_headphones"
+  | "HIT_betrayal"
+  | "HIT_tsuro"
+  | "HIT_exit_cabin"
+  | "HIT_exit_pharaoh"
+  | "HIT_exit_gate"
+  | "HIT_pi";
 
 /** Box in metres centred on the bake empty, in the empty's local axes. */
-type HitFallback = { center: Vec3; size: Vec3 };
+type HitFallback = { center: Vec3; size: Vec3; shelfUp?: boolean; pad?: number | Vec3 };
 
 /** Design/office/v2/layout.py + props.py bounds. */
 const HIT_FALLBACK: Record<HitName, HitFallback> = {
@@ -35,23 +43,19 @@ const HIT_FALLBACK: Record<HitName, HitFallback> = {
   // Headphone stand foot and headphones: HEADPHONES row at x 1.48, z -0.19, shelf 0.50 to top 0.76.
   HIT_headphones: { center: [1.48, 0.63, -0.19], size: [0.13, 0.26, 0.13] },
   HIT_betrayal: { center: [1.7, 0.143, -0.21], size: [0.304, 0.304, 0.076] },
+  // Shelf props use the bake empty frame: local +Z up, local +X width, local +Y depth.
+  HIT_tsuro: { center: [1.4, 0.13, -0.19], size: [0.22, 0.22, 0.05], shelfUp: true },
+  // The EXIT boxes are stacked 42 mm thick: pad across and towards the room, not up into the box above,
+  // so the lower boxes keep their own target on the stack front.
+  HIT_exit_cabin: { center: [1.032, 0.126, -0.143], size: [0.13, 0.18, 0.042], shelfUp: true, pad: [0.03, 0.03, 0.002] },
+  HIT_exit_pharaoh: { center: [1.028, 0.168, -0.146], size: [0.13, 0.18, 0.042], shelfUp: true, pad: [0.03, 0.03, 0.002] },
+  HIT_exit_gate: { center: [1.031, 0.21, -0.147], size: [0.13, 0.18, 0.042], shelfUp: true, pad: [0.03, 0.03, 0.002] },
+  HIT_pi: { center: [1.2672, 0.5476, -0.1952], size: [0.1738, 0.1456, 0.0952], shelfUp: true },
 };
 /** Extra room around a hit box so the invisible target sits just outside the baked art and is easier to hit. */
 const HIT_PAD = 0.03;
-
-/** Visual bounds of the props (props.py fit sizes on layout.py positions), padded 1 cm for the glow. */
-export const DJ_GLOW_BOX: { center: Vec3; size: Vec3 } = {
-  center: [1.87, 0.521, -0.21],
-  size: [0.385, 0.078, 0.228],
-};
-export const HEADPHONES_GLOW_BOX: { center: Vec3; size: Vec3 } = {
-  center: [1.48, 0.63, -0.19],
-  size: [0.152, 0.285, 0.152],
-};
-export const BETRAYAL_GLOW_BOX: { center: Vec3; size: Vec3 } = {
-  center: [1.7, 0.143, -0.21],
-  size: [0.345, 0.095, 0.345],
-};
+/** Same rotation as the shelf hit empties: local +Z points up in the room (+Y in three.js). */
+const SHELF_UP = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
 /** Die click target around DYN_die's rest pose on the credenza shelf (the die is only ~2.8 cm wide). */
 export const DIE_HIT_BOX: { center: Vec3; size: Vec3 } = {
@@ -68,17 +72,20 @@ export const BALL_OBSTACLES: readonly { min: Vec3; max: Vec3 }[] = [
 ];
 
 /**
- * Pose of a bake hit empty (HIT_dj, HIT_headphones, HIT_betrayal) in the GLB root frame, or the
- * layout.py fallback box while the empty is not in the GLB. `size` is in the box's local axes, metres.
+ * Pose of a bake hit empty (HIT_dj, HIT_headphones, HIT_betrayal, board-game and Pi hits) in the
+ * GLB root frame, or the fallback box while the empty is not in the GLB. `size` is in the box's
+ * local axes, metres.
  */
 export function resolveHitBox(scene: Object3D, name: HitName): HitBox {
   const fb = HIT_FALLBACK[name];
-  const pad = (s: Vec3): Vec3 => [s[0] + HIT_PAD, s[1] + HIT_PAD, s[2] + HIT_PAD];
+  const extra = fb.pad ?? HIT_PAD;
+  const e: Vec3 = typeof extra === "number" ? [extra, extra, extra] : extra;
+  const pad = (s: Vec3): Vec3 => [s[0] + e[0], s[1] + e[1], s[2] + e[2]];
   const empty = scene.getObjectByName(name);
   if (!empty) {
     return {
       position: new Vector3(...fb.center),
-      quaternion: new Quaternion(),
+      quaternion: fb.shelfUp ? SHELF_UP.clone() : new Quaternion(),
       scale: new Vector3(1, 1, 1),
       size: pad(fb.size),
     };

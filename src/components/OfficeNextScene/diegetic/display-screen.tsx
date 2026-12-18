@@ -1,9 +1,10 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
 import { Html, useTexture } from "@react-three/drei";
 import { createPortal, useThree } from "@react-three/fiber";
-import { SRGBColorSpace, ShaderMaterial, type Object3D, type Texture } from "three";
+import { SRGBColorSpace, ShaderMaterial, type Group, type Object3D, type Texture } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
 import DisplayOS, { DISPLAY_PX } from "./display-os";
+import { registerHintTarget } from "./hint-pulse";
 import { useMover } from "./movers";
 
 /** Screenshots of DisplayOS at its default app (About), day and night. */
@@ -47,6 +48,11 @@ export default function DisplayScreen({ scene, live, nightMix, onRequestZone }: 
   const gl = useThree((s) => s.gl);
   const [nightMap, setNightMap] = useState<Texture | null>(null);
   const [armed, setArmed] = useState(false);
+  const target = useRef<Group>(null);
+  useEffect(() => {
+    const g = target.current;
+    return g ? registerHintTarget("DYN_screen", g) : undefined;
+  }, []);
 
   useEffect(() => {
     if (nightMix > 0) setArmed(true);
@@ -110,7 +116,7 @@ export default function DisplayScreen({ scene, live, nightMix, onRequestZone }: 
   const front = pose.center.x + pose.size.x / 2;
 
   return createPortal(
-    <group position={pose.position} quaternion={pose.quaternion} scale={pose.scale}>
+    <group ref={target} position={pose.position} quaternion={pose.quaternion} scale={pose.scale}>
       <group position={[front, pose.center.y, pose.center.z]} rotation={[0, Math.PI / 2, 0]}>
         <mesh material={material} position={[0, 0, 0.0002]}>
           <planeGeometry args={[width, height]} />

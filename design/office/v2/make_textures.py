@@ -59,13 +59,39 @@ def lines(d, x, y, w, n, gap, thick, colour=GREY_LINE, last_frac=0.6):
         d.rounded_rectangle([x, y + i * gap, x + ww, y + i * gap + thick], radius=thick // 2, fill=colour)
 
 
-def pin_card(name, role, size=(1080, 720)):
-    """Clean side of a pinned quote card: the runtime's resting face (desk-cards.tsx) at 6,667 px/m."""
+def circular_photo(path, diameter):
+    """Square portrait cropped to a circle with a smooth alpha edge (4x supersampled mask)."""
+    src = Image.open(path).convert("RGB")
+    s = min(src.width, src.height)
+    x0, y0 = (src.width - s) // 2, (src.height - s) // 2
+    photo = src.crop((x0, y0, x0 + s, y0 + s)).resize((diameter, diameter), Image.LANCZOS)
+    mask = Image.new("L", (diameter * 4, diameter * 4), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, diameter * 4 - 1, diameter * 4 - 1], fill=255)
+    mask = mask.resize((diameter, diameter), Image.LANCZOS)
+    out = Image.new("RGBA", (diameter, diameter), (0, 0, 0, 0))
+    out.paste(photo, (0, 0), mask)
+    return out
+
+
+def pin_card(name, role, photo=None, size=(1080, 720)):
+    """Clean side of a pinned quote card: photo with name and role, matching desk-cards.tsx."""
     img = Image.new("RGB", size, PAPER)
     d = ImageDraw.Draw(img)
-    d.rectangle([93, 235, 240, 245], fill=(46, 133, 85))
-    d.text((93, 373), name, font=font(SERIF_B, 100), fill=(26, 26, 26), anchor="lm")
-    d.text((93, 507), role, font=font(SANS_SB, 58), fill=(41, 120, 76), anchor="lm")
+    text_x = round(0.3642 * size[0])
+    if photo:
+        src = REPO / "static" / "img" / "testimonials" / photo
+        diameter = round(0.247 * size[0])
+        avatar = circular_photo(src, diameter)
+        cx, cy = round(0.1975 * size[0]), round(0.5278 * size[1])
+        img.paste(avatar, (cx - diameter // 2, cy - diameter // 2), avatar)
+    else:
+        text_x = 93
+    d.rectangle([text_x, 248, text_x + 120, 258], fill=(46, 133, 85))
+    fs = 82
+    while d.textlength(name, font=font(SERIF_B, fs)) > size[0] - text_x - 67:
+        fs -= 3
+    d.text((text_x, 347), name, font=font(SERIF_B, fs), fill=(26, 26, 26), anchor="lm")
+    d.text((text_x, 453), role, font=font(SANS_SB, 52), fill=(41, 120, 76), anchor="lm")
     return img
 
 
@@ -99,18 +125,35 @@ def binder_cover(title, size=(1240, 1600)):
     return img
 
 
-def binder_spine(title, number, size=(2480, 480)):
-    """Spine strip, long axis horizontal: title at left, green band with the number at right."""
+def binder_spine(title, number, size=(2480, 280)):
+    """Spine strip for a 0.32 m long x 0.036 m thick binder: title left, green number band right."""
     img = Image.new("RGB", size, (246, 246, 243))
     d = ImageDraw.Draw(img)
-    fs = 150
+    fs = 132
     while d.textlength(title, font=font(SANS_SB, fs)) > size[0] - 800:
         fs -= 6
-    d.text((110, 240 - fs * 0.62), title, font=font(SANS_SB, fs), fill=INK)
+    cy = size[1] / 2
+    d.text((110, cy - fs * 0.62), title, font=font(SANS_SB, fs), fill=INK)
     d.rectangle([size[0] - 560, 0, size[0] - 260, size[1]], fill=GREEN)
-    f = font(SANS_SB, 150)
+    f = font(SANS_SB, 132)
     tw = d.textlength(number, font=f)
-    d.text((size[0] - 410 - tw / 2, 140), number, font=f, fill=(255, 255, 255))
+    d.text((size[0] - 410 - tw / 2, cy - 132 * 0.62), number, font=f, fill=(255, 255, 255))
+    return img
+
+
+def binder_spine_agi_runtime(size=(2480, 280)):
+    """Runtime Clients-zone AGI spine: official wordmark lockup and the 02 band, for the slim binder."""
+    img = Image.new("RGB", size, (246, 246, 243))
+    logo = Image.open(REPO / "static" / "office-next" / "clients" / "agi-logo.png").convert("RGBA")
+    lh = 104
+    lw = round(logo.width * lh / logo.height)
+    logo = logo.resize((lw, lh), Image.LANCZOS)
+    img.paste(logo, (110, (size[1] - lh) // 2), logo)
+    d = ImageDraw.Draw(img)
+    d.rectangle([size[0] - 560, 0, size[0] - 260, size[1]], fill=GREEN)
+    f = font(SANS_SB, 132)
+    tw = d.textlength("02", font=f)
+    d.text((size[0] - 410 - tw / 2, size[1] / 2 - 132 * 0.62), "02", font=f, fill=(255, 255, 255))
     return img
 
 
@@ -290,13 +333,13 @@ def screen(night=False, size=(2400, 1350)):
     return img
 
 
-BETRAYAL_SRC = HERE / "assets" / "betrayal" / "box_front.jpg"
+BETRAYAL_SRC = HERE / "assets" / "betrayal" / "box_front_2nd.jpg"
 BETRAYAL_URL = (
-    "https://www.hasbro.com/common/productimages/en_AU/ED896E923AFB45C9A7B695CF37579449/"
-    "37888812ab6a1097da16aeb79738e8c0e5ad34b3.jpg"
+    "https://www.hasbro.com/common/productimages/en_US/8450F69A05BE4BB28146EBCE86E4C868/"
+    "b469c6daed09e4d0de30cdf55538d1eed689be9e.jpg"
 )
-# Front face of the box inside the 1000 px product photo (the photo adds a white margin and the top edge).
-BETRAYAL_FACE = (108, 150, 893, 885)
+# Front face of the 2nd Edition box inside the 1000 px product photo: UL, LL, LR, UR.
+BETRAYAL_FACE = (258, 76, 252, 930, 890, 810, 921, 44)
 
 
 def betrayal_source():
@@ -310,13 +353,15 @@ def betrayal_source():
 
 
 def betrayal(side=False):
-    """Lid: the publisher's box photo, cropped to the front face. Side: a dark band with the title cropped from it."""
-    face = betrayal_source().crop(BETRAYAL_FACE)
+    """Lid: the publisher's 2nd Edition box photo, warped to the front face. Side: title band cropped from it."""
+    face = betrayal_source().transform((1600, 1600), Image.Transform.QUAD, BETRAYAL_FACE,
+                                       resample=Image.Resampling.BICUBIC)
     if not side:
-        return face.resize((1600, 1600), Image.LANCZOS)
-    img = Image.new("RGB", (1600, 520), (14, 13, 12))
-    title = face.crop((50, 440, 535, 645)).resize((1164, 492), Image.LANCZOS)
-    img.paste(title, (60, 14))
+        return face
+    img = Image.new("RGB", (1600, 520), (14, 22, 14))
+    title = face.crop((120, 130, 1300, 405))
+    title = title.resize((1164, round(title.height * 1164 / title.width)), Image.LANCZOS)
+    img.paste(title, (60, (520 - title.height) // 2))
     return img
 
 
@@ -414,9 +459,9 @@ def main():
     from layout import FRAMES
     for f in FRAMES:
         save(matted(SHOW / f["art"], f["w"] - 0.05, f["h"] - 0.05, f["margin"]), f"frame_{f['id']}.png")
-    save(pin_card("Luke Sophinos", "CEO & Founder"), "pin_luke.png")
-    save(pin_card("Anthony Bull", "VP of Engineering"), "pin_anthony.png")
-    save(pin_card("Cathy Pucher", "Executive Director"), "pin_cathy.png")
+    save(pin_card("Luke Sophinos", "CEO & Founder", "luke.jpg"), "pin_luke.png")
+    save(pin_card("Anthony Bull", "VP of Engineering", "anthony.jpg"), "pin_anthony.png")
+    save(pin_card("Cathy Pucher", "Executive Director", "cathy.jpg"), "pin_cathy.png")
     save(engagement_card("Delivery\nAssessment", "1\u20132 weeks"), "eng_assessment.png")
     save(engagement_card("Fixed-Scope\nProject"), "eng_fixed.png")
     save(engagement_card("Embedded\nDelivery\nPartner"), "eng_embedded.png")
@@ -432,6 +477,19 @@ def main():
     save(badge_front(), "badge_front.png")
     save(screen(False), "screen_day.png")
     save(screen(True), "screen_night.png")
+    # Runtime print art used by the live 3D cards (Clients zone) reads from static/office-next/.
+    import shutil
+
+    runtime = REPO / "static" / "office-next"
+    (runtime / "clients").mkdir(parents=True, exist_ok=True)
+    for src, dst in (
+        ("binder_cover_agi.png", "binder-cover-agi.png"),
+        ("binder_cover_portico.png", "binder-cover-portico.png"),
+        ("binder_spine_agi.png", "binder-spine-agi.png"),
+        ("binder_spine_portico.png", "binder-spine-portico.png"),
+    ):
+        shutil.copyfile(OUT / src, runtime / dst)
+    binder_spine_agi_runtime().save(runtime / "clients" / "spine-agi.png")
 
 
 if __name__ == "__main__":

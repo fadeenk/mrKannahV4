@@ -17,6 +17,7 @@ import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
 import { BOOKING } from "@site/src/data/card-contact";
 import { modeFromHour, type OfficeNextMode } from "@site/src/data/office-next";
 import { ActionRegistry } from "./actions";
+import { registerHintTarget } from "./hint-pulse";
 import { setCursor } from "./primitives";
 import { poseInParent, WALL_QUATERNION } from "./showcase-frames";
 import listStyles from "./styles.module.css";
@@ -280,6 +281,12 @@ export default function WallTime({
     return { parent, ...poseInParent(scene, parent, CALENDAR_CENTRE, WALL_QUATERNION) };
   }, [scene, calendarSource]);
 
+  const calendarMesh = useRef<Mesh>(null);
+  useEffect(() => {
+    const mesh = calendarMesh.current;
+    return mesh ? registerHintTarget("DYN_calendar_page", mesh) : undefined;
+  }, [calendarSource, fallbackCalendar]);
+
   // Smooth second hand at real time; a short sweep to 10:00 / 22:00 while the mode differs from the real hour.
   const clock = useRef<{
     turns: HandTurns;
@@ -485,6 +492,7 @@ export default function WallTime({
         ? createPortal(
             <mesh
               key={calendarSource.mesh.uuid}
+              ref={calendarMesh}
               geometry={calendarSource.mesh.geometry}
               position={calendarSource.mesh.position}
               quaternion={calendarSource.mesh.quaternion}
@@ -498,7 +506,7 @@ export default function WallTime({
         : fallbackCalendar
           ? createPortal(
               <group position={fallbackCalendar.position} quaternion={fallbackCalendar.quaternion}>
-                <mesh {...calendarHandlers}>
+                <mesh ref={calendarMesh} {...calendarHandlers}>
                   <planeGeometry args={[0.43, 0.4]} />
                   <meshBasicMaterial map={calendarTexture} color={calendarTint} side={DoubleSide} toneMapped={false} />
                 </mesh>

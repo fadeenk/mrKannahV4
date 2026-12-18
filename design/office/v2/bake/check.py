@@ -26,7 +26,10 @@ import layout as L  # noqa: E402
 
 KB = 1024
 WALL_ITEMS = [f"HIT_showcase_{f['id']}" for f in L.FRAMES] + ["HIT_clock"]
-SHELF_ITEMS = ["HIT_dj", "HIT_betrayal", "HIT_headphones", "HIT_playground_shelf"]
+SHELF_ITEMS = ["HIT_dj", "HIT_betrayal", "HIT_headphones", "HIT_playground_shelf", "HIT_pi",
+               "HIT_tsuro", "HIT_exit_cabin", "HIT_exit_pharaoh", "HIT_exit_gate"]
+HL_KEYS = ("dj", "headphones", "betrayal", "tsuro", "exit_cabin", "exit_pharaoh", "exit_gate", "pi", "shelf",
+           "clock", "calendar", *(f"frame_{f['id']}" for f in L.FRAMES))
 # Credenza volume in three.js axes: x along the shelf, y up, z out of the window wall (Blender -Y).
 CRED = L.CREDENZA
 CRED_BOX = ((CRED["x0"], 0.0, -CRED["y1"]), (CRED["x1"], CRED["h"], -CRED["y0"]))
@@ -90,6 +93,7 @@ def main():
     nodes = gl["nodes"]
     meshes = gl["meshes"]
     atlases, statics, movers, emitters = set(), [], [], {}
+    hl_nodes = {}
     for n in nodes:
         ex = n.get("extras", {})
         name = n.get("name", "")
@@ -101,6 +105,8 @@ def main():
             atlases.add(ex.get("lm"))
             if not ex.get("lm") or any("TEXCOORD_1" not in p["attributes"] for p in prims):
                 errors.append(f"{name}: no lm extra or TEXCOORD_1")
+            if ex.get("hl"):
+                hl_nodes.setdefault(ex["hl"], []).append(name)
         elif name.startswith("DYN_"):
             movers.append((name, len(prims)))
             if not ex.get("dynamic"):
@@ -251,11 +257,23 @@ def main():
                 errors.append(f"{name}: unexpected size {size}")
             if not close(pos, (0.019, frame["z"], -frame["y"]), 0.002):
                 errors.append(f"{name}: unexpected position {pos}")
+    # Interactive static props carry the hl extra so the runtime can tint their own geometry.
+    for key in HL_KEYS:
+        if key not in hl_nodes:
+            errors.append(f"hl:{key}: no static meshes carry the hl extra")
+    for name in hl_nodes.get("shelf", []):
+        if "CredenzaGrey" not in name:
+            errors.append(f"{name}: unexpected shelf highlight mesh")
+    if not any("TsuroBox" in n for n in hl_nodes.get("tsuro", [])):
+        errors.append("hl:tsuro: Tsuro box mesh missing from the tsuro highlight group")
+    for key, mat in (("exit_cabin", "ExitCabinBox"), ("exit_pharaoh", "ExitPharaohBox"), ("exit_gate", "ExitGateBox")):
+        if not any(mat in n for n in hl_nodes.get(key, [])):
+            errors.append(f"hl:{key}: {mat} mesh missing from the highlight group")
     # Whole Playground shelf is in ZONE_playground: the credenza body and every static inside its volume.
-    if "S_playground_CredenzaGrey" not in statics:
+    if not hl_nodes.get("shelf"):
         errors.append("S_playground_CredenzaGrey: credenza body is not in the playground zone")
     for m in GAME_MATS:
-        if f"S_playground_{m}" not in statics:
+        if not any(m in n for n in statics):
             errors.append(f"S_playground_{m}: new game box is not in the playground zone")
     margin = 0.005
     lo_c = [CRED_BOX[0][0] - margin, -margin, CRED_BOX[0][2] - margin]

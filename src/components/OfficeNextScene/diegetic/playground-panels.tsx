@@ -9,7 +9,12 @@ import React, {
   type SyntheticEvent,
 } from "react";
 import { Html } from "@react-three/drei";
-import { PLAYGROUND_ITEMS, type OfficeZoneId, type PlaygroundItem } from "@site/src/data/office";
+import {
+  FAVORITE_BOARD_GAMES,
+  PLAYGROUND_ITEMS,
+  type OfficeZoneId,
+  type PlaygroundItem,
+} from "@site/src/data/office";
 import { HAUNTS } from "./playground-die";
 import type { HauntRoll } from "./playground-shared";
 
@@ -333,20 +338,126 @@ function DjPanel({
   );
 }
 
-function HauntPanel({
+const YOUTUBE_ID =
+  /(?:youtube\.com\/watch\?[^#]*\bv=|youtu\.be\/|youtube(?:-nocookie)?\.com\/embed\/)([A-Za-z0-9_-]{6,})/;
+
+function youtubeIdFromHref(href: string | undefined): string | null {
+  const match = href?.match(YOUTUBE_ID);
+  return match ? match[1] : null;
+}
+
+function ArduinoPanel({
+  theme,
+  item,
+  onClose,
+}: {
+  theme: Theme;
+  item: PlaygroundItem;
+  onClose: () => void;
+}): JSX.Element {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => focusCloseFromKeys(closeRef), []);
+  const videoId = youtubeIdFromHref(item.externalLink?.href);
+  return (
+    <aside
+      role="dialog"
+      aria-modal="false"
+      id="pg-arduino-panel"
+      aria-labelledby="pg-arduino-title"
+      style={panelStyle(theme)}
+    >
+      <header
+        style={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: "12px",
+        }}
+      >
+        <div>
+          <h2
+            id="pg-arduino-title"
+            style={{ margin: 0, fontSize: "1.22rem", lineHeight: 1.25, fontWeight: 700, color: theme.ink }}
+          >
+            {item.title}
+          </h2>
+          <p
+            style={{
+              margin: "4px 0 0",
+              fontSize: "0.76rem",
+              fontWeight: 600,
+              letterSpacing: "0.02em",
+              color: theme.muted,
+            }}
+          >
+            {item.category}
+          </p>
+        </div>
+        <PanelButton
+          theme={theme}
+          variant="quiet"
+          buttonRef={closeRef}
+          ariaLabel="Close the Arduino and Raspberry Pi panel"
+          onClick={onClose}
+        >
+          Close
+        </PanelButton>
+      </header>
+      {videoId ? (
+        <div
+          style={{
+            marginTop: "14px",
+            borderRadius: "8px",
+            overflow: "hidden",
+            background: theme.stage,
+          }}
+        >
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
+            title="Wireless Arduino LED Piano"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            style={{ display: "block", width: "100%", aspectRatio: "16 / 9", border: 0 }}
+          />
+        </div>
+      ) : null}
+      <p style={{ margin: "14px 0 0", fontSize: "0.94rem", lineHeight: 1.55, color: theme.ink }}>
+        {item.description}
+      </p>
+      {item.externalLink || item.internalLink ? (
+        <p style={{ margin: "14px 0 0", display: "flex", flexWrap: "wrap", gap: "8px 14px" }}>
+          {item.externalLink ? (
+            <PanelLink theme={theme} href={item.externalLink.href}>
+              Watch on YouTube
+            </PanelLink>
+          ) : null}
+          {item.internalLink ? (
+            <PanelLink theme={theme} to={item.internalLink.to}>
+              {item.internalLink.label}
+            </PanelLink>
+          ) : null}
+        </p>
+      ) : null}
+    </aside>
+  );
+}
+
+function BoardGamesPanel({
   theme,
   roll,
   onClose,
   onRollAgain,
 }: {
   theme: Theme;
-  roll: HauntRoll;
+  roll: HauntRoll | null;
   onClose: () => void;
   onRollAgain: () => void;
 }): JSX.Element {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => focusCloseFromKeys(closeRef), []);
-  const haunt = HAUNTS[roll.haunt] ?? HAUNTS[0];
+  const landed = roll?.landed ?? false;
+  const haunt = roll ? (HAUNTS[roll.haunt] ?? HAUNTS[0]) : null;
   const chip: CSSProperties = {
     display: "inline-flex",
     alignItems: "center",
@@ -359,16 +470,33 @@ function HauntPanel({
     fontWeight: 700,
     letterSpacing: "0.02em",
   };
+  const sectionHeading: CSSProperties = {
+    margin: "16px 0 0",
+    paddingTop: "14px",
+    borderTop: `1px solid ${theme.hairline}`,
+    fontSize: "0.78rem",
+    fontWeight: 700,
+    letterSpacing: "0.04em",
+    textTransform: "uppercase",
+    color: theme.muted,
+  };
+  const resultHeading: CSSProperties = {
+    margin: "10px 0 0",
+    fontSize: "1.02rem",
+    lineHeight: 1.3,
+    fontWeight: 700,
+    color: theme.ink,
+  };
   return (
     <aside
       role="dialog"
       aria-modal="false"
-      id="pg-haunt-panel"
-      aria-labelledby="pg-haunt-title"
-      style={{ ...panelStyle(theme), minHeight: "176px" }}
+      id="pg-games-panel"
+      aria-labelledby="pg-games-title"
+      style={panelStyle(theme)}
     >
       <p role="status" aria-live="polite" style={SR_ONLY}>
-        {roll.landed
+        {landed && roll && haunt
           ? `Roll ${roll.value}. Haunt ${haunt.number}: ${haunt.name}. ${haunt.premise} This is one of my favorite board games.`
           : "Rolling the die."}
       </p>
@@ -381,16 +509,16 @@ function HauntPanel({
         }}
       >
         <h2
-          id="pg-haunt-title"
+          id="pg-games-title"
           style={{ margin: 0, fontSize: "1.22rem", lineHeight: 1.28, fontWeight: 700, color: theme.ink }}
         >
-          {roll.landed ? haunt.name : "Rolling the die…"}
+          Board games
         </h2>
         <PanelButton
           theme={theme}
           variant="quiet"
           buttonRef={closeRef}
-          ariaLabel="Close the haunt card"
+          ariaLabel="Close the board games panel"
           onClick={onClose}
         >
           Close
@@ -399,7 +527,32 @@ function HauntPanel({
       <p style={{ margin: "8px 0 0", fontSize: "0.9rem", lineHeight: 1.5, color: theme.muted }}>
         This is one of my favorite board games.
       </p>
-      {roll.landed ? (
+      <h3
+        style={{
+          margin: "14px 0 0",
+          fontSize: "0.98rem",
+          lineHeight: 1.3,
+          fontWeight: 700,
+          color: theme.ink,
+        }}
+      >
+        My favorite board games
+      </h3>
+      <ul
+        style={{
+          margin: "6px 0 0",
+          paddingLeft: "1.15rem",
+          fontSize: "0.9rem",
+          lineHeight: 1.45,
+          color: theme.ink,
+        }}
+      >
+        {FAVORITE_BOARD_GAMES.map((game) => (
+          <li key={game}>{game}</li>
+        ))}
+      </ul>
+      <h3 style={sectionHeading}>Haunt die</h3>
+      {landed && roll && haunt ? (
         <>
           <p
             style={{
@@ -410,20 +563,21 @@ function HauntPanel({
               gap: "8px",
             }}
           >
-            <span style={chip}>Haunt {haunt.number}</span>
             <span style={chip}>Roll {roll.value} of 6</span>
-            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: theme.muted }}>
-              Betrayal at House on the Hill
-            </span>
+            <span style={chip}>Haunt {haunt.number}</span>
           </p>
-          <p style={{ margin: "12px 0 0", fontSize: "1rem", lineHeight: 1.5, color: theme.ink }}>
+          <h4 style={resultHeading}>{haunt.name}</h4>
+          <p style={{ margin: "8px 0 0", fontSize: "0.96rem", lineHeight: 1.5, color: theme.ink }}>
             {haunt.premise}
           </p>
         </>
       ) : (
-        <p style={{ margin: "10px 0 0", fontSize: "0.94rem", lineHeight: 1.5, color: theme.muted }}>
-          The die is tumbling across the credenza shelf…
-        </p>
+        <>
+          <h4 style={resultHeading}>Rolling the die…</h4>
+          <p style={{ margin: "8px 0 0", fontSize: "0.94rem", lineHeight: 1.5, color: theme.muted }}>
+            The die is tumbling across the credenza shelf…
+          </p>
+        </>
       )}
       <div style={{ marginTop: "16px" }}>
         <PanelButton theme={theme} variant="solid" onClick={onRollAgain}>
@@ -436,6 +590,8 @@ function HauntPanel({
 
 type PlaygroundPanelsProps = {
   djOpen: boolean;
+  gamesOpen: boolean;
+  arduinoOpen: boolean;
   haunt: HauntRoll | null;
   night: boolean;
   onClose: () => void;
@@ -445,21 +601,24 @@ type PlaygroundPanelsProps = {
 const ROOM_CENTER: [number, number, number] = [1.245, 1.35, -1.46];
 
 /**
- * The DJ app and haunt cards, drawn by drei Html as an anchor at the canvas's right edge,
- * vertically centred beside the credenza props (R3F's reconciler has no DOM portal).
+ * The DJ app, board games and Arduino cards, drawn by drei Html as an anchor at the canvas's
+ * right edge, vertically centred beside the credenza props (R3F's reconciler has no DOM portal).
  */
 const stop = (e: SyntheticEvent): void => e.stopPropagation();
 
 export default function PlaygroundPanels({
   djOpen,
+  gamesOpen,
+  arduinoOpen,
   haunt,
   night,
   onClose,
   onRollAgain,
 }: PlaygroundPanelsProps): JSX.Element | null {
-  if (!djOpen && !haunt) return null;
+  if (!djOpen && !gamesOpen && !arduinoOpen) return null;
   const theme = panelTheme(night);
   const dj = PLAYGROUND_ITEMS.find((item) => item.id === "dj");
+  const arduino = PLAYGROUND_ITEMS.find((item) => item.id === "arduino");
   return (
     <group position={ROOM_CENTER}>
       <Html
@@ -470,7 +629,10 @@ export default function PlaygroundPanels({
         {/* Html sits inside R3F's event source; stopping here keeps panel clicks off the props behind it. */}
         <div onPointerDown={stop} onPointerUp={stop} onClick={stop}>
           {djOpen && dj ? <DjPanel theme={theme} item={dj} onClose={onClose} /> : null}
-          {haunt ? <HauntPanel theme={theme} roll={haunt} onClose={onClose} onRollAgain={onRollAgain} /> : null}
+          {gamesOpen ? (
+            <BoardGamesPanel theme={theme} roll={haunt} onClose={onClose} onRollAgain={onRollAgain} />
+          ) : null}
+          {arduinoOpen && arduino ? <ArduinoPanel theme={theme} item={arduino} onClose={onClose} /> : null}
         </div>
       </Html>
     </group>
@@ -481,11 +643,13 @@ type PlaygroundKeysProps = {
   zone: OfficeZoneId;
   night: boolean;
   djOpen: boolean;
-  hauntOpen: boolean;
+  gamesOpen: boolean;
+  arduinoOpen: boolean;
   onKick: () => void;
   onPowerUp: () => void;
   onOpenDj: () => void;
-  onRoll: () => void;
+  onOpenGames: () => void;
+  onOpenArduino: () => void;
 };
 
 /**
@@ -496,11 +660,13 @@ export function PlaygroundKeys({
   zone,
   night,
   djOpen,
-  hauntOpen,
+  gamesOpen,
+  arduinoOpen,
   onKick,
   onPowerUp,
   onOpenDj,
-  onRoll,
+  onOpenGames,
+  onOpenArduino,
 }: PlaygroundKeysProps): JSX.Element | null {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -591,11 +757,22 @@ export function PlaygroundKeys({
                 <PanelButton
                   theme={theme}
                   variant="quiet"
-                  ariaExpanded={hauntOpen}
-                  ariaControls="pg-haunt-panel"
-                  onClick={onRoll}
+                  ariaExpanded={gamesOpen}
+                  ariaControls="pg-games-panel"
+                  onClick={onOpenGames}
                 >
-                  Roll the haunt die
+                  Open board games and roll the haunt die
+                </PanelButton>
+              </li>
+              <li>
+                <PanelButton
+                  theme={theme}
+                  variant="quiet"
+                  ariaExpanded={arduinoOpen}
+                  ariaControls="pg-arduino-panel"
+                  onClick={onOpenArduino}
+                >
+                  Play the Arduino and Raspberry Pi video
                 </PanelButton>
               </li>
             </>

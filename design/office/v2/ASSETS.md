@@ -49,11 +49,11 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 
 ## Third-party art (not CC, kept by Fadee's decision)
 
-- Betrayal at House on the Hill (3rd Edition) box art. It is a trademark and copyright of Avalon Hill (Hasbro). It has no Creative Commons licence. Fadee decided to keep it.
-- Publisher: Avalon Hill, a Hasbro brand. Date: 2026-12-15.
-- Source page: https://consumercare.hasbro.com/en-au/product/avalon-hill-betrayal-at-house-on-the-hill-3-rd-edition-cooperative-board-game-for-ages-12-and-up-for-3-6-players/ED896E92-3AFB-45C9-A7B6-95CF37579449
-- Image: https://www.hasbro.com/common/productimages/en_AU/ED896E923AFB45C9A7B695CF37579449/37888812ab6a1097da16aeb79738e8c0e5ad34b3.jpg (1000 x 1000 px, front of the box).
-- `make_textures.py` downloads it to `assets/betrayal/box_front.jpg` (gitignored), crops the front face to `textures/betrayal_lid.png`, and crops the title onto a dark band for `textures/betrayal_side.png`.
+- Betrayal at House on the Hill (2nd Edition) box art. It is a trademark and copyright of Avalon Hill (Hasbro). It has no Creative Commons licence. Fadee owns the 2nd edition and decided to keep the mark; the shelf uses the 2nd-edition cover to match the 2nd-edition haunts.
+- Publisher: Avalon Hill, a Hasbro brand. Date: 2026-12-17.
+- Source page: https://instructions.hasbro.com/en-us/instruction/avalon-hill-betrayal-at-house-on-the-hill-second-edition-cooperative-board-game
+- Image: https://www.hasbro.com/common/productimages/en_US/8450F69A05BE4BB28146EBCE86E4C868/b469c6daed09e4d0de30cdf55538d1eed689be9e.jpg (1000 x 1000 px, 3D box shot).
+- `make_textures.py` downloads it to `assets/betrayal/box_front_2nd.jpg` (gitignored), warps the front face (`BETRAYAL_FACE` quad) to `textures/betrayal_lid.png`, and crops the title onto a dark band for `textures/betrayal_side.png`.
 - The `/office-next/credits` page names it as third-party trademark art.
 
 - Tsuro: The Game of the Path box art. It is a trademark and copyright of Calliope Games. It has no Creative Commons licence. Fadee decided to keep it.
@@ -72,6 +72,22 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - `make_textures.py` downloads them to `assets/exit/` (gitignored), warps the front face upright and packs the lid and a logo/title side band into `textures/ExitCabinBox.png`, `textures/ExitPharaohBox.png` and `textures/ExitGateBox.png`.
 - The `/office-next/credits` page names all three as third-party trademark art.
 - Box size: the publisher lists the EXIT boxes at 18 x 13 x 4 cm, and the cover art is portrait (13 wide x 18 tall); the modelled boxes are 18 x 13 x 4.2 cm, not 18 x 18 x 5 cm.
+
+## Existing site portraits (Fadee's own assets)
+
+The pinned testimonial cards in the 3D office use the same portraits as the site's Testimonials component. They were already in this Repo from the original site build; no new download was made.
+
+| Person | File | Used on | Licence/source |
+| --- | --- | --- | --- |
+| Luke Sophinos | `static/img/testimonials/luke.jpg` (200 x 200) | Pin card resting side (written side shows the quote only) | Existing Repo asset, added in `ac77d78c Fix broken images`; no third-party licence recorded. |
+| Anthony Bull | `static/img/testimonials/anthony.jpg` (200 x 200) | Pin card resting side | Existing Repo asset, added in `ac77d78c Fix broken images`; no third-party licence recorded. |
+| Cathy Pucher | `static/img/testimonials/cathy.jpg` (200 x 200) | Pin card resting side | Existing Repo asset, added in `ac77d78c Fix broken images`; no third-party licence recorded. |
+
+The photos are shown as circular avatars next to each person's name and role on the resting face of the card; the quote face has no photo. `make_textures.py` draws the same circle crop into `textures/pin_{luke,anthony,cathy}.png` for the baked overview cards, and `desk-cards.tsx` uses the original `/img/testimonials/*.jpg` files for the live Clients-zone cards.
+
+## Video links
+
+- Arduino/Pi projects video: "Wireless Arduino LED Piano" by Fadee Kannah, https://www.youtube.com/watch?v=8vLEkw8au64 (existing `PLAYGROUND_ITEMS` `arduino.externalLink.href` in `src/data/office.ts`, also linked from `/about`). The Raspberry Pi panel embeds `https://www.youtube-nocookie.com/embed/8vLEkw8au64?autoplay=1&rel=0`; YouTube oEmbed (`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=8vLEkw8au64&format=json`) confirmed the video is embeddable.
 
 ## Made in this repo
 

@@ -68,10 +68,10 @@ export type TrademarkArt = {
 /** Third-party board-game box art kept on purpose. None of it is under a Creative Commons licence. */
 export const TRADEMARK_ART: readonly TrademarkArt[] = [
   {
-    title: "Betrayal at House on the Hill (3rd Edition)",
+    title: "Betrayal at House on the Hill (2nd Edition)",
     publisher: "Avalon Hill, a Hasbro brand",
     sourceUrl:
-      "https://consumercare.hasbro.com/en-au/product/avalon-hill-betrayal-at-house-on-the-hill-3-rd-edition-cooperative-board-game-for-ages-12-and-up-for-3-6-players/ED896E92-3AFB-45C9-A7B6-95CF37579449",
+      "https://instructions.hasbro.com/en-us/instruction/avalon-hill-betrayal-at-house-on-the-hill-second-edition-cooperative-board-game",
   },
   {
     title: "Tsuro: The Game of the Path",

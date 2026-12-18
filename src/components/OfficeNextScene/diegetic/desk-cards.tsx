@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, type JSX, type ReactNode } from "react";
-import { RoundedBox, Text } from "@react-three/drei";
+import { RoundedBox, Text, useTexture } from "@react-three/drei";
 import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   MathUtils,
   Matrix4,
   Quaternion,
+  SRGBColorSpace,
   Vector3,
   type Group,
   type MeshStandardMaterial,
@@ -44,6 +45,8 @@ export type DeskCard = {
   /** Binder print faces, copied from design/office/v2/textures/ into static/office-next/. */
   cover?: string;
   spine?: string;
+  /** Headshot shown in a circle on the resting side of a quote card. */
+  photo?: string;
   /** Case study binder: its logo and approved wording print on the cover and inside pages. */
   study?: CaseStudyEntry;
   /** Fraction of the view the held card fills. */
@@ -172,11 +175,37 @@ function binders(): DeskCard[] {
   });
 }
 
+type PinPhotoProps = {
+  src: string;
+  radius: number;
+  position: readonly [number, number, number];
+};
+
+/** Circular headshot for the resting side of a quote card: the circle clips the square source photo. */
+function PinPhoto({ src, radius, position }: PinPhotoProps): JSX.Element {
+  const map = useTexture(src);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 8;
+  return (
+    <group position={position} raycast={() => null}>
+      <mesh position={[0, 0, FACE_GAP]} raycast={() => null}>
+        <circleGeometry args={[radius + 0.0006, 40]} />
+        <meshBasicMaterial color={COLOR.line} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0, FACE_GAP * 1.6]} raycast={() => null}>
+        <circleGeometry args={[radius, 40]} />
+        <meshBasicMaterial map={map} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 function pinCards(): DeskCard[] {
   return (["luke", "anthony", "cathy"] as const).flatMap((moverId) => {
     const t = PINNED_TESTIMONIALS.find((q) => q.name.toLowerCase().startsWith(moverId));
     if (!t) return [];
     const quote = `“${t.description.trim()}”`;
+    const photo = t.img;
     return [
       {
         id: `quote-${moverId}`,
@@ -185,33 +214,43 @@ function pinCards(): DeskCard[] {
         detailFace: "back" as const,
         kind: "card" as const,
         fill: 0.6,
+        photo,
         summary: `${quote} ${t.name}, ${t.title}.`,
-        front: ({ width }) => {
-          // Clean side shown on the pinboard: name and role only, away from the pin head at top centre.
-          const left = -width / 2 + 0.014;
+        front: ({ width, height }) => {
+          // Resting side on the pinboard: circular photo beside name and role, clear of the pin head at top centre.
+          // The baked texture (textures/pin_*.png) uses the same fractions of the card.
+          const photoX = -width / 2 + width * 0.1975;
+          const photoR = width * 0.1235;
+          const photoY = -height * 0.0278;
+          const textX = -width / 2 + width * 0.3642;
+          const textWidth = width * 0.59;
           return (
             <>
-              <mesh position={[left + 0.011, 0.018, FACE_GAP]}>
-                <planeGeometry args={[0.022, 0.0016]} />
+              <React.Suspense fallback={null}>
+                <PinPhoto src={photo} radius={photoR} position={[photoX, photoY, 0]} />
+              </React.Suspense>
+              <mesh position={[textX + width * 0.05, height * 0.148, FACE_GAP]}>
+                <planeGeometry args={[width * 0.111, height * 0.0139]} />
                 <meshBasicMaterial color={COLOR.forest} toneMapped={false} />
               </mesh>
               <Text
-                position={[left, -0.002, FACE_GAP]}
+                position={[textX, height * 0.0185, FACE_GAP]}
                 anchorX="left"
                 anchorY="middle"
-                maxWidth={width - 0.024}
-                fontSize={0.0162}
+                maxWidth={textWidth}
+                fontSize={height * 0.099}
                 font={FONT.serif}
-                lineHeight={1.1}
+                lineHeight={1.05}
                 color={COLOR.ink}
               >
                 {t.name}
               </Text>
               <Text
-                position={[left, -0.022, FACE_GAP]}
+                position={[textX, -height * 0.1296, FACE_GAP]}
                 anchorX="left"
                 anchorY="middle"
-                fontSize={0.0088}
+                maxWidth={textWidth}
+                fontSize={height * 0.0722}
                 font={FONT.semibold}
                 color={COLOR.forestInk}
               >
@@ -458,15 +497,8 @@ function Card({
   const frontEnabled = interactive && mode === "front";
   const backEnabled = interactive && mode === "back";
   const glow = Math.max(paperGlow(nightMix), mode !== "rest" ? HELD_GLOW : 0);
-  // A subtle arrow on the resting front face, top-right where the stand lip and pin head do not cover it;
-  // a clear, labelled hint sits under the face while held.
-  const restHintSize = 0.010;
+  // A labelled turning-arrow hint sits under the held face only; resting cards show no hint over their print.
   const heldHintSize = geo.face.height * 0.115;
-  const restHintAt: [number, number, number] = [
-    geo.face.width / 2 - 0.011,
-    geo.face.height / 2 - 0.010,
-    FACE_GAP * 1.5,
-  ];
   const heldHintAt: [number, number, number] = [
     0,
     geo.face.height / 2 + heldHintSize * 1.1,
@@ -536,26 +568,24 @@ function Card({
           </RoundedBox>
           <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
             {showPrint ? card.front(geo.face, frontEnabled, actions) : null}
-            {showPrint ? (
+            {showPrint && mode === "front" ? (
               <FlipHint
-                position={mode === "rest" ? restHintAt : heldHintAt}
-                size={mode === "rest" ? restHintSize : heldHintSize}
-                label={mode === "front" ? "Tap to turn over" : ""}
-                backing={mode !== "rest"}
-                visible={mode === "rest" || mode === "front"}
+                position={heldHintAt}
+                size={heldHintSize}
+                label="Tap to turn over"
+                backing
                 reduced={reduced}
               />
             ) : null}
           </Face>
           <Face normal={geo.back} up={frame.up} position={geo.backAt}>
             {showPrint && mode !== "rest" ? card.back(geo.face, backEnabled, actions) : null}
-            {showPrint ? (
+            {showPrint && mode === "back" ? (
               <FlipHint
                 position={heldHintAt}
                 size={heldHintSize}
-                label={mode === "back" ? "Tap to turn over" : ""}
+                label="Tap to turn over"
                 backing
-                visible={mode === "back"}
                 reduced={reduced}
               />
             ) : null}

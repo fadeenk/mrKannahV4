@@ -332,6 +332,15 @@ export const PLAYGROUND_ITEMS: readonly PlaygroundItem[] = [
   },
 ];
 
+/** The board-game boxes on the credenza shelf, listed in the board games panel. */
+export const FAVORITE_BOARD_GAMES: readonly string[] = [
+  "Betrayal at House on the Hill (2nd Edition)",
+  "Tsuro: The Game of the Path",
+  "EXIT: The Abandoned Cabin",
+  "EXIT: The Pharaoh's Tomb",
+  "EXIT: The Gate Between Worlds",
+];
+
 export function timeModeFromHour(hour: number): TimeMode {
   if (hour >= 6 && hour < 17) return "day";
   if (hour >= 17 && hour < 20) return "golden";

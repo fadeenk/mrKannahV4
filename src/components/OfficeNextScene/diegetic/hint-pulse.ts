@@ -7,8 +7,23 @@ const FADE_OUT_MS = 420;
 
 let startedAt = -Infinity;
 
-/** Live rigs that replace a baked mover, by the mover's node name; the pulse outlines these instead. */
+/** Live rigs that replace a baked mover, by the mover's node name; the pulse highlights these instead. */
 const liveTargets = new Map<string, Object3D>();
+
+/**
+ * Hover and open-panel highlights for one interactive target key (a mover key such as "ball" or
+ * a static prop key from the GLB's `hl` extra such as "dj"). 0 removes the entry.
+ */
+const targetStrengths = new Map<string, number>();
+
+export function setHintTargetStrength(key: string, value: number): void {
+  if (value > 0) targetStrengths.set(key, Math.min(1, value));
+  else targetStrengths.delete(key);
+}
+
+export function hintTargetStrength(key: string): number {
+  return targetStrengths.get(key) ?? 0;
+}
 
 export function registerHintTarget(node: string, object: Object3D): () => void {
   liveTargets.set(node, object);

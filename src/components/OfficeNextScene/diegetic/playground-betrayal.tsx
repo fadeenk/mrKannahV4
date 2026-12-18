@@ -1,11 +1,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from "react";
 import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Quaternion, Vector3, type Object3D } from "three";
-import GlowBox from "./playground-glow-box";
+import { setHintTargetStrength } from "./hint-pulse";
 import { dieTargetQuaternion, readDieFaces, ROLL_SECONDS } from "./playground-die";
 import { setCursor } from "./primitives";
 import {
-  BETRAYAL_GLOW_BOX,
   CLICK_SLOP_PX,
   DIE_HIT_BOX,
   MESH_RAYCAST,
@@ -37,15 +36,17 @@ type PlaygroundBetrayalProps = {
   reduced: boolean;
   roll: HauntRoll | null;
   onRoll: () => void;
+  onOpenGames: () => void;
 };
 
-/** The Betrayal box and its haunt die: click either to tumble the die and roll a haunt. */
+/** The Betrayal box and its haunt die: click either to open the board games panel and roll a haunt. */
 export default function PlaygroundBetrayal({
   scene,
   interactive,
   reduced,
   roll,
   onRoll,
+  onOpenGames,
 }: PlaygroundBetrayalProps): JSX.Element {
   const gl = useThree((s) => s.gl);
   const boxHit = useMemo(() => resolveHitBox(scene, "HIT_betrayal"), [scene]);
@@ -103,6 +104,12 @@ export default function PlaygroundBetrayal({
 
   useEffect(() => () => setCursor(gl.domElement, ""), [gl]);
 
+  const boxStrength = interactive && hovered === "box" ? 0.45 : 0;
+  useEffect(() => {
+    setHintTargetStrength("betrayal", boxStrength);
+  }, [boxStrength]);
+  useEffect(() => () => setHintTargetStrength("betrayal", 0), []);
+
   useFrame((state) => {
     clockRef.current = state.clock.elapsedTime;
     const a = anim.current;
@@ -154,7 +161,7 @@ export default function PlaygroundBetrayal({
           if (!interactive) return;
           e.stopPropagation();
           if (e.delta > CLICK_SLOP_PX) return;
-          onRoll();
+          onOpenGames();
         }}
       >
         <boxGeometry args={boxHit.size} />
@@ -190,12 +197,6 @@ export default function PlaygroundBetrayal({
         <boxGeometry args={DIE_HIT_BOX.size} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
-      <GlowBox
-        center={BETRAYAL_GLOW_BOX.center}
-        size={BETRAYAL_GLOW_BOX.size}
-        strength={interactive && hovered === "box" ? 0.45 : 0}
-        reduced={reduced}
-      />
     </>,
     scene,
   );

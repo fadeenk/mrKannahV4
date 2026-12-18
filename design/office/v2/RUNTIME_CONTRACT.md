@@ -37,6 +37,7 @@ Day and night maps store `sqrt(clamp(irradiance / lmMax, 0, 1))`, so the runtime
   - Zone groups sit under the empty `ZONE_<zone>`; picking walks up to it.
   - Each static mesh has `TEXCOORD_1` (the lightmap UV) and the extra `lm: "<atlas>"`.
   - The credenza body, its shelves and every static item on them are in `<group>` `playground` under `ZONE_playground`.
+  - Static interactive props carry the extra `hl: "<key>"` and are kept in their own meshes `S_<group>_HL<key>_<material>` (not merged into other props). Keys: `dj`, `headphones`, `betrayal`, `tsuro`, `exit_cabin`, `exit_pharaoh`, `exit_gate`, `pi`, `shelf`, `clock`, `calendar`, `frame_patent_sound`, `frame_patent_meeting`, `frame_techalley`, `frame_techcrunch`, `frame_coolcompanies`. The runtime draws a green tint overlay from the same geometry for every interactive target: hover uses the same overlay, and the "show what is interactive" pulse lights every mover and every `hl` mesh together. The baked zone highlight uniform stays for overview zone hover only.
   - Static vertices are in world space (identity node transforms).
   - The runtime material is `albedo(UV0) × decoded lightmap`, plus the glow term below, plus emission.
   - Transparent statics (`S_room_WindowPaneGlass`, `S_playground_Acrylic`, `S_showcase_wallclockglass`, the DJ deck's light lenses) carry a lightmap. The window pane and the acrylic render alpha-blended with it. The runtime draws the clear clock glass and the lenses as an additive `MeshPhysicalMaterial` with no lightmap: it picks near-white, smooth materials with an opacity from 0.2 to 0.3, the value `export_glb.py` writes for them.
@@ -64,6 +65,9 @@ Day and night maps store `sqrt(clamp(irradiance / lmMax, 0, 1))`, so the runtime
     - `HIT_betrayal`: the Betrayal box on the lower shelf. Origin `(1.7, 0.143, -0.21)` three.js (box bounds centre), quaternion `Ry(-3°) · Rx(-90°)` matching the box's yaw (local `+Z` up, local `+X`/`+Y` along the box sides), `size = [0.304, 0.304, 0.076]` (width, depth, height).
     - `HIT_headphones`: the headphones on their stand on the credenza top. Origin `(1.48, 0.6299, -0.19)` three.js (combined bounds centre), quaternion `Rx(-90°)` (local `+Z` up, local `+X` = world `+X`, local `+Y` = world `-Z` depth), `size = [0.1267, 0.1268, 0.2599]` (width, depth, height).
     - `HIT_playground_shelf`: the whole credenza volume (body and shelves). The runtime does not read it yet: overview clicks reach the credenza's own `S_playground_*` meshes. Origin `(1.49, 0.25, -0.206)` three.js (bounds centre), quaternion `Rx(-90°)` (local `+Z` up, local `+X` = world `+X`, local `+Y` = world `-Z` depth), `size = [1.18, 0.388, 0.50]` (width, depth, height).
+    - `HIT_pi`: the Raspberry Pi and its acrylic easel on the top shelf. Quaternion `Rx(-90°)`, `size = [width, depth, height]`, origin at the combined bounds centre.
+    - `HIT_tsuro`: the Tsuro box on the bottom shelf (`size = [0.22, 0.22, 0.05]`), quaternion matching the box yaw then `Rx(-90°)`.
+    - `HIT_exit_cabin`, `HIT_exit_pharaoh`, `HIT_exit_gate`: the three stacked EXIT boxes (`size = [0.13, 0.18, 0.042]` each), quaternion matching each box yaw then `Rx(-90°)`.
 - **Emitters**:
   - The LED diffuser mesh `S_room_LEDDiffuser` has the extra `emitter: "led"`.
   - `S_apps_MonitorBacklight` has `emitter: "monitor"`. It is a 0.48 × 0.24 m panel just behind the display, facing the wall, where the `Monitor_Backlight` light sits. The scene had no such surface, so the bake pipeline adds it.

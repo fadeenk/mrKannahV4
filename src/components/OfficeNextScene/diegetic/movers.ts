@@ -42,7 +42,7 @@ const FALLBACKS: Record<MoverName, Fallback> = {
   DYN_engcard_fixed: engCard(0, 0),
   DYN_engcard_embedded: engCard(0.108, -0.006),
   DYN_binder_agi: binder(0, -2),
-  DYN_binder_portico: binder(0.062, 3),
+  DYN_binder_portico: binder(0.039, 3),
   DYN_pincard_luke: pinCard(-0.19, 0.012, -2),
   DYN_pincard_anthony: pinCard(0, -0.004, 1.5),
   DYN_pincard_cathy: pinCard(0.19, -0.014, -1),
@@ -60,9 +60,9 @@ function engCard(dy: number, dx: number): Fallback {
 function binder(dz: number, rotDeg: number): Fallback {
   return {
     zone: "clients",
-    position: [0.3, DESK_TOP + dz + 0.029, -0.42],
+    position: [0.3, DESK_TOP + dz + 0.018, -0.42],
     rotation: [0, rotDeg * DEG, 0],
-    size: [0.27, 0.058, 0.32],
+    size: [0.27, 0.036, 0.32],
   };
 }
 

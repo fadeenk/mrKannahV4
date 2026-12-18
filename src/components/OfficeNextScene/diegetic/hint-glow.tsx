@@ -1,168 +1,74 @@
-import React, { useEffect, useMemo, useRef, type JSX } from "react";
-import { createPortal, useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, type JSX } from "react";
+import { useFrame } from "@react-three/fiber";
 import {
-  AdditiveBlending,
-  Box3,
-  BoxGeometry,
-  EdgesGeometry,
+  DoubleSide,
+  Group,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  LineBasicMaterial,
-  Quaternion,
-  Vector3,
-  type Group,
+  NormalBlending,
+  type Material,
   type Object3D,
 } from "three";
-import { hintPulseActive, hintPulseLevel, liveHintTarget } from "./hint-pulse";
-import { RAYCAST_NONE } from "./playground-shared";
+import { hintPulseActive, hintPulseLevel, hintTargetStrength, liveHintTarget } from "./hint-pulse";
 
-type HintTarget = {
-  key: string;
-  nodes: readonly string[];
-  /** Bake hit empty whose box (its pose and size extra) is the target, when present. */
-  hit?: string;
-  pad: number;
-};
-
-/**
- * The clickable movers: they keep their own materials and never take a zone highlight, so during
- * the pulse each gets a mint additive box around its world bounds. The clock uses HIT_clock so its
- * hands and body share one steady outline; the rest measure their DYN_* nodes, or the live rig
- * registered for the node (registerHintTarget) when one replaces it, so a held card or a swung
- * badge is outlined where it is.
- */
-const TARGETS: readonly HintTarget[] = [
-  {
-    key: "clock",
-    hit: "HIT_clock",
-    nodes: ["DYN_clock_hour", "DYN_clock_minute", "DYN_clock_second", "S_showcase_ClockFace"],
-    pad: 0.006,
-  },
-  { key: "calendar", nodes: ["DYN_calendar_page"], pad: 0.006 },
-  { key: "screen", nodes: ["DYN_screen"], pad: 0.006 },
-  { key: "lanyard", nodes: ["DYN_lanyard"], pad: 0.006 },
-  { key: "badge", nodes: ["DYN_badge"], pad: 0.006 },
-  { key: "ball", nodes: ["DYN_ball"], pad: 0.012 },
-  { key: "dragonball", nodes: ["DYN_dragonball"], pad: 0.01 },
-  { key: "die", nodes: ["DYN_die"], pad: 0.006 },
-  { key: "binder-agi", nodes: ["DYN_binder_agi"], pad: 0.008 },
-  { key: "binder-portico", nodes: ["DYN_binder_portico"], pad: 0.008 },
-  { key: "engcard-assessment", nodes: ["DYN_engcard_assessment"], pad: 0.006 },
-  { key: "engcard-fixed", nodes: ["DYN_engcard_fixed"], pad: 0.006 },
-  { key: "engcard-embedded", nodes: ["DYN_engcard_embedded"], pad: 0.006 },
-  { key: "pincard-luke", nodes: ["DYN_pincard_luke"], pad: 0.006 },
-  { key: "pincard-anthony", nodes: ["DYN_pincard_anthony"], pad: 0.006 },
-  { key: "pincard-cathy", nodes: ["DYN_pincard_cathy"], pad: 0.006 },
+/** Interactive movers and live-rendered props, grouped by the same keys as the static `hl` extras. */
+const MOVER_TARGETS: readonly { key: string; nodes: readonly string[] }[] = [
+  { key: "clock", nodes: ["DYN_clock_hour", "DYN_clock_minute", "DYN_clock_second"] },
+  { key: "calendar", nodes: ["DYN_calendar_page"] },
+  { key: "screen", nodes: ["DYN_screen"] },
+  { key: "lanyard", nodes: ["DYN_lanyard"] },
+  { key: "badge", nodes: ["DYN_badge"] },
+  { key: "ball", nodes: ["DYN_ball"] },
+  { key: "dragonball", nodes: ["DYN_dragonball"] },
+  { key: "die", nodes: ["DYN_die"] },
+  { key: "binder-agi", nodes: ["DYN_binder_agi"] },
+  { key: "binder-portico", nodes: ["DYN_binder_portico"] },
+  { key: "engcard-assessment", nodes: ["DYN_engcard_assessment"] },
+  { key: "engcard-fixed", nodes: ["DYN_engcard_fixed"] },
+  { key: "engcard-embedded", nodes: ["DYN_engcard_embedded"] },
+  { key: "pincard-luke", nodes: ["DYN_pincard_luke"] },
+  { key: "pincard-anthony", nodes: ["DYN_pincard_anthony"] },
+  { key: "pincard-cathy", nodes: ["DYN_pincard_cathy"] },
 ];
 
-type BoxPose = {
-  position: Vector3;
-  quaternion: Quaternion;
-  scale: Vector3;
+/** Full-strength opacity of the mint tint; hover uses 0.45 of it. */
+const TINT_OPACITY = 0.42;
+const TINT_COLOR = "#25c2a0";
+const RAYCAST_NONE = (): null => null;
+
+type HelperMaterial = Material & {
+  colorWrite?: boolean;
+  opacity?: number;
+  transparent?: boolean;
+  depthWrite?: boolean;
 };
 
-type Scratch = {
-  inverse: Matrix4;
-  localMatrix: Matrix4;
-  part: Box3;
-  box: Box3;
-  center: Vector3;
-  size: Vector3;
-  position: Vector3;
-  quaternion: Quaternion;
-  scale: Vector3;
-  hitSize: Vector3;
-  zeroQuaternion: Quaternion;
-  frame: Matrix4;
-  frameInverse: Matrix4;
-};
-
-const HIT_CLOCK_SIZE: readonly [number, number, number] = [0.4, 0.4, 0.0589];
-
-/** Bounds of meshes in the frame whose inverse world matrix is `toFrame`. */
-function addMeshBounds(o: Object3D, toFrame: Matrix4, scratch: Scratch): void {
-  if (!(o instanceof Mesh)) return;
-  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-  const bb = o.geometry.boundingBox;
-  if (!bb) return;
-  scratch.localMatrix.multiplyMatrices(toFrame, o.matrixWorld);
-  scratch.part.copy(bb).applyMatrix4(scratch.localMatrix);
-  scratch.box.union(scratch.part);
+function isHelperMaterial(material: Material): boolean {
+  const m = material as HelperMaterial;
+  if (m.visible === false) return true;
+  if (m.colorWrite === false) return true;
+  // Invisible hit meshes, glow shells and the drag hint are transparent overlays with no depth write.
+  if (m.transparent && (m.opacity ?? 1) < 0.02) return true;
+  if (m.transparent && m.depthWrite === false) return true;
+  return false;
 }
 
-/** World bounds of the named baked nodes in the scene root's frame; a hidden node still counts. */
-function boundsInScene(scene: Object3D, names: readonly string[], scratch: Scratch): Box3 {
-  scratch.box.makeEmpty();
-  for (const name of names) {
-    scene.getObjectByName(name)?.traverse((o) => addMeshBounds(o, scratch.inverse, scratch));
-  }
-  return scratch.box;
+function isHelper(mesh: Mesh): boolean {
+  const material = mesh.material;
+  if (Array.isArray(material)) return material.every(isHelperMaterial);
+  return isHelperMaterial(material);
 }
 
-/**
- * A live rig that replaces a baked mover (registerHintTarget): its visible meshes, boxed in the
- * rig's own frame so the outline turns with a held card or a swinging badge.
- */
-function measureLive(live: Object3D, pad: number, scratch: Scratch, pose: BoxPose): boolean {
-  const { frame, frameInverse, box, center, size, position, quaternion, scale } = scratch;
-  live.updateWorldMatrix(true, true);
-  frameInverse.copy(live.matrixWorld).invert();
-  box.makeEmpty();
-  live.traverseVisible((o) => addMeshBounds(o, frameInverse, scratch));
-  if (box.isEmpty()) return false;
-  frame.multiplyMatrices(scratch.inverse, live.matrixWorld);
-  frame.decompose(position, quaternion, scale);
-  box.getCenter(center).applyMatrix4(frame);
-  box.getSize(size);
-  pose.position.copy(center);
-  pose.quaternion.copy(quaternion);
-  pose.scale.set(size.x * scale.x + pad * 2, size.y * scale.y + pad * 2, size.z * scale.z + pad * 2);
-  return true;
-}
-
-function measureTarget(
-  scene: Object3D,
-  target: HintTarget,
-  scratch: Scratch,
-  pose: BoxPose,
-): boolean {
-  const { center, size, position, quaternion, scale, hitSize, zeroQuaternion } = scratch;
-  if (target.hit) {
-    const empty = scene.getObjectByName(target.hit);
-    if (empty) {
-      scratch.localMatrix.multiplyMatrices(scratch.inverse, empty.matrixWorld);
-      scratch.localMatrix.decompose(position, quaternion, scale);
-      const raw = empty.userData?.size as unknown;
-      const base =
-        Array.isArray(raw) && raw.length === 3 && raw.every((v) => typeof v === "number" && v > 0)
-          ? (raw as [number, number, number])
-          : HIT_CLOCK_SIZE;
-      hitSize.set(base[0] + target.pad * 2, base[1] + target.pad * 2, base[2] + target.pad * 2);
-      pose.position.copy(position);
-      pose.quaternion.copy(quaternion);
-      pose.scale.set(
-        scale.x * hitSize.x,
-        scale.y * hitSize.y,
-        scale.z * hitSize.z,
-      );
-      return true;
-    }
-  }
-  const live = target.nodes.length === 1 ? liveHintTarget(target.nodes[0]) : undefined;
-  if (live) return measureLive(live, target.pad, scratch, pose);
-  const box = boundsInScene(scene, target.nodes, scratch);
-  if (box.isEmpty()) return false;
-  box.getCenter(center);
-  box.getSize(size);
-  pose.position.copy(center);
-  pose.quaternion.copy(zeroQuaternion);
-  pose.scale.set(
-    size.x + target.pad * 2,
-    size.y + target.pad * 2,
-    size.z + target.pad * 2,
-  );
-  return true;
+function collectMeshes(target: Object3D, out: Mesh[]): void {
+  target.traverseVisible((o) => {
+    if (!(o instanceof Mesh)) return;
+    if (!o.geometry) return;
+    // Troika text uses a custom instanced glyph geometry; a plain tint mesh on it draws garbage quads.
+    if ((o.geometry as { isInstancedBufferGeometry?: boolean }).isInstancedBufferGeometry) return;
+    if (isHelper(o)) return;
+    out.push(o);
+  });
 }
 
 type HintGlowProps = {
@@ -170,121 +76,139 @@ type HintGlowProps = {
   reduced: boolean;
 };
 
-/** Mint boxes around every clickable mover while the "show what is interactive" pulse runs. */
-export default function HintGlow({ scene, reduced }: HintGlowProps): JSX.Element {
-  const slots = useRef<Array<Group | null>>([]);
-  const root = useRef<Group>(null);
-
-  const geometry = useMemo(() => new BoxGeometry(1, 1, 1), []);
-  const edges = useMemo(() => new EdgesGeometry(geometry), [geometry]);
-  const fillMaterial = useMemo(
+/**
+ * Green tint on the real geometry of every interactive object while the "show what is
+ * interactive" pulse runs, and on hover via setHintTargetStrength(key, value). Static props use
+ * the meshes carrying the GLB `hl` extra; movers and live replacements use their visible meshes.
+ * The overlay lives in its own group under the GLB scene and copies each target's world matrix,
+ * so it never adds children to the source meshes (which the badge and cards clone) and reuses
+ * their geometry without a second copy in the GLB.
+ */
+export default function HintGlow({ scene, reduced }: HintGlowProps): JSX.Element | null {
+  const material = useMemo(
     () =>
       new MeshBasicMaterial({
-        color: "#25c2a0",
+        name: "HintTargetMint",
+        color: TINT_COLOR,
         transparent: true,
         opacity: 0,
         depthWrite: false,
-        blending: AdditiveBlending,
+        depthTest: true,
+        side: DoubleSide,
+        blending: NormalBlending,
         toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       }),
     [],
   );
-  const lineMaterial = useMemo(
-    () =>
-      new LineBasicMaterial({
-        color: "#7af5d6",
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    [],
-  );
-  useEffect(
-    () => () => {
-      edges.dispose();
-      geometry.dispose();
-      fillMaterial.dispose();
-      lineMaterial.dispose();
-    },
-    [edges, geometry, fillMaterial, lineMaterial],
-  );
+  const root = useRef<Group | null>(null);
+  const overlays = useRef(new WeakMap<Mesh, Mesh>());
+  const created = useRef<Set<Mesh>>(new Set());
+  const lit = useRef<Mesh[]>([]);
+  const sources = useRef<Mesh[]>([]);
+  const tmp = useMemo(() => ({ inverse: new Matrix4() }), []);
 
-  const scratch = useMemo<Scratch>(
-    () => ({
-      inverse: new Matrix4(),
-      localMatrix: new Matrix4(),
-      part: new Box3(),
-      box: new Box3(),
-      center: new Vector3(),
-      size: new Vector3(),
-      position: new Vector3(),
-      quaternion: new Quaternion(),
-      scale: new Vector3(),
-      hitSize: new Vector3(),
-      zeroQuaternion: new Quaternion(),
-      frame: new Matrix4(),
-      frameInverse: new Matrix4(),
-    }),
-    [],
-  );
-  const pose = useMemo<BoxPose>(
-    () => ({ position: new Vector3(), quaternion: new Quaternion(), scale: new Vector3() }),
-    [],
-  );
+  const staticTargets = useMemo(() => {
+    const map = new Map<string, Object3D[]>();
+    scene.traverse((o) => {
+      const key = o.userData?.hl;
+      if (typeof key !== "string" || !key) return;
+      const list = map.get(key);
+      if (list) list.push(o);
+      else map.set(key, [o]);
+    });
+    return map;
+  }, [scene]);
+
+  useEffect(() => {
+    const group = new Group();
+    group.name = "HintTintRoot";
+    scene.add(group);
+    root.current = group;
+    return () => {
+      for (const overlay of created.current) overlay.removeFromParent();
+      created.current.clear();
+      lit.current.length = 0;
+      scene.remove(group);
+      root.current = null;
+      material.dispose();
+    };
+  }, [scene, material]);
 
   useFrame(() => {
-    const now = performance.now();
     const group = root.current;
     if (!group) return;
-    if (!hintPulseActive(now)) {
-      if (group.visible) {
-        group.visible = false;
-        fillMaterial.opacity = 0;
-        lineMaterial.opacity = 0;
+    const now = performance.now();
+    const pulse = hintPulseActive(now) ? hintPulseLevel(now, reduced) : 0;
+    const active = lit.current;
+    for (const overlay of active) overlay.visible = false;
+    active.length = 0;
+    let maxStrength = 0;
+
+    const light = (key: string, strength: number): void => {
+      if (strength <= 0.002) return;
+      maxStrength = Math.max(maxStrength, strength);
+      const meshes = sources.current;
+      meshes.length = 0;
+      const staticObjs = staticTargets.get(key);
+      if (staticObjs) {
+        for (const obj of staticObjs) collectMeshes(obj, meshes);
       }
-      return;
+      for (const target of MOVER_TARGETS) {
+        if (target.key !== key) continue;
+        for (const name of target.nodes) {
+          const live = liveHintTarget(name);
+          const obj = live ?? scene.getObjectByName(name);
+          if (obj) collectMeshes(obj, meshes);
+        }
+      }
+      for (const source of meshes) {
+        let overlay = overlays.current.get(source);
+        if (!overlay) {
+          overlay = new Mesh(source.geometry, material);
+          overlay.name = `HintTint[${key}]:${source.name || "mesh"}`;
+          overlay.userData.hintOverlay = true;
+          overlay.userData.hintKey = key;
+          overlay.raycast = RAYCAST_NONE;
+          overlay.frustumCulled = false;
+          overlay.renderOrder = 2;
+          overlay.matrixAutoUpdate = false;
+          overlay.visible = false;
+          group.add(overlay);
+          overlays.current.set(source, overlay);
+          created.current.add(overlay);
+        } else if (overlay.parent !== group) {
+          group.add(overlay);
+        }
+        overlay.userData.hintSource = source;
+        if (!overlay.visible) {
+          overlay.visible = true;
+          active.push(overlay);
+        }
+      }
+    };
+
+    for (const key of staticTargets.keys()) {
+      light(key, Math.max(pulse, hintTargetStrength(key)));
     }
-    const level = hintPulseLevel(now, reduced);
-    if (level <= 0.002) {
-      group.visible = false;
-      fillMaterial.opacity = 0;
-      lineMaterial.opacity = 0;
-      return;
+    for (const target of MOVER_TARGETS) {
+      if (staticTargets.has(target.key)) continue;
+      light(target.key, Math.max(pulse, hintTargetStrength(target.key)));
     }
-    scene.updateMatrixWorld(true);
-    scratch.inverse.copy(scene.matrixWorld).invert();
-    for (let i = 0; i < TARGETS.length; i++) {
-      const slot = slots.current[i];
-      if (!slot) continue;
-      const ok = measureTarget(scene, TARGETS[i], scratch, pose);
-      slot.visible = ok;
-      if (!ok) continue;
-      slot.position.copy(pose.position);
-      slot.quaternion.copy(pose.quaternion);
-      slot.scale.copy(pose.scale);
+    if (active.length > 0) {
+      scene.updateMatrixWorld(true);
+      tmp.inverse.copy(scene.matrixWorld).invert();
+      for (const overlay of active) {
+        const source = overlay.userData.hintSource as Mesh | undefined;
+        if (!source) continue;
+        overlay.matrix.multiplyMatrices(tmp.inverse, source.matrixWorld);
+        overlay.matrixWorldNeedsUpdate = true;
+      }
     }
-    group.visible = true;
-    fillMaterial.opacity = level * 0.1;
-    lineMaterial.opacity = Math.min(1, level * 0.92);
+    material.opacity = maxStrength * TINT_OPACITY;
   });
 
-  return createPortal(
-    <group ref={root} name="HintGlow" visible={false}>
-      {TARGETS.map((target, i) => (
-        <group
-          key={target.key}
-          name={`HintGlow_${target.key}`}
-          visible={false}
-          ref={(el) => {
-            slots.current[i] = el;
-          }}
-        >
-          <mesh geometry={geometry} material={fillMaterial} raycast={RAYCAST_NONE} />
-          <lineSegments geometry={edges} material={lineMaterial} raycast={RAYCAST_NONE} />
-        </group>
-      ))}
-    </group>,
-    scene,
-  );
+  return null;
 }
