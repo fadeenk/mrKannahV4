@@ -74,7 +74,7 @@ Day and night maps store `sqrt(clamp(irradiance / lmMax, 0, 1))`, so the runtime
     - `HIT_pi`: the Raspberry Pi and its acrylic easel on the top shelf. Origin `(1.2672, 0.5476, -0.1952)`, quaternion `Rx(-90°)`, `size = [0.1738, 0.1456, 0.0952]` (width, depth, height).
     - `HIT_tsuro`: the Tsuro box on the bottom shelf. Origin `(1.51, 0.13, -0.19)`, `size = [0.22, 0.22, 0.05]`, quaternion matching the box yaw (4°) then `Rx(-90°)`.
     - `HIT_exit_cabin`, `HIT_exit_pharaoh`: the two stacked small EXIT boxes (`size = [0.13, 0.18, 0.042]` each). Origins `(1.032, 0.126, -0.143)` and `(1.028, 0.168, -0.146)`, quaternion matching each box yaw then `Rx(-90°)`.
-    - `HIT_exit_advent`: the EXIT: The Game - Advent Calendar box on the bottom shelf, second from the left beside the EXIT stack. Origin `(1.25, 0.123, -0.20)`, `size = [0.24, 0.176, 0.036]`, quaternion matching the box yaw (2°) then `Rx(-90°)`.
+    - `HIT_exit_advent`: the EXIT: The Game - Advent Calendar box on the bottom shelf, second from the wall-end, immediately beside the EXIT stack. Origin `(1.25, 0.123, -0.20)`, `size = [0.24, 0.176, 0.036]`, quaternion matching the box yaw (2°) then `Rx(-90°)`.
 - **Emitters**:
   - The LED diffuser mesh `S_room_LEDDiffuser` has the extra `emitter: "led"`.
   - `S_apps_MonitorBacklight` has `emitter: "monitor"`. It is a 0.48 × 0.24 m panel just behind the display, facing the wall, where the `Monitor_Backlight` light sits. The scene had no such surface, so the bake pipeline adds it.
