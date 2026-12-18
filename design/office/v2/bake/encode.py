@@ -82,8 +82,10 @@ def write_png(rgb, path):
 
 def toktx(png, ktx2, rdo_l=1.0):
     exe = shutil.which("toktx", path=C.KTX_BIN or None) or "toktx"
-    cmd = [exe, "--t2", "--encode", "uastc", "--uastc_quality", "2", "--uastc_rdo_l", str(rdo_l), "--zcmp", "19",
-           "--assign_oetf", "linear", "--assign_primaries", "none", "--genmipmap", str(ktx2), str(png)]
+    cmd = [exe, "--t2", "--encode", "uastc", "--uastc_quality", "2"]
+    if rdo_l > 0:
+        cmd += ["--uastc_rdo_l", str(rdo_l)]
+    cmd += ["--zcmp", "19", "--assign_oetf", "linear", "--assign_primaries", "none", "--genmipmap", str(ktx2), str(png)]
     subprocess.run(cmd, check=True)
 
 
@@ -123,8 +125,13 @@ def main():
                 png = C.PNG / f"{atlas}_{kind}{suffix}.png"
                 write_png(encode(data, scale, power), png)
                 ktx2 = out_dir / f"{atlas}_{kind}{suffix}.ktx2"
-                # The _lo maps are phone-only; stronger RDO keeps the low-tier first load inside its budget.
-                toktx(png, ktx2, rdo_l=4.0 if suffix else 1.0)
+                # Glow maps carry three independent channels cubed in the shader: light RDO keeps desktop smooth
+                # while _lo maps use stronger RDO to stay inside the low-tier phone budget.
+                if suffix:
+                    rdo = (2.2 if atlas == "room" else 3.8) if kind == "glow" else 4.8
+                else:
+                    rdo = 0.5 if kind == "glow" else 1.0
+                toktx(png, ktx2, rdo_l=rdo)
                 stats[ktx2.name] = ktx2.stat().st_size
                 print("wrote", ktx2, ktx2.stat().st_size)
     C.save_meta({"lmMax": lm_max, "glowLmScale": C.GLOW_LM_SCALE, "lightmap_bytes": stats})

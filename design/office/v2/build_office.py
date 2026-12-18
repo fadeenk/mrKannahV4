@@ -289,6 +289,9 @@ def build_room(M, coll):
     sk_h, sk_t = 0.085, 0.016
     box("Skirting_Desk", 0.0, sk_t, sk_t, L.W, 0.0, sk_h, M["white"], coll, bevel=0.003)
     box("Skirting_Window", 0.0, L.D, 0.0, sk_t, 0.0, sk_h, M["white"], coll, bevel=0.003)
+    # woven charcoal area rug on the oak floor
+    r = L.RUG
+    box("Room_Rug", r["x0"], r["x1"], r["y0"], r["y1"], 0.0, r["h"], M["rug"], coll, bevel=0.002)
     window.build_window(M, coll)
 
 
@@ -298,11 +301,15 @@ def build_desk(M, coll):
     d = L.DESK
     x0, x1, y0, y1, h, p = d["x0"], d["x1"], d["y0"], d["y1"], d["h"], d["panel"]
     box("Desk_TopUpper", x0, x1, y0, y1, h - 0.026, h, M["desk"], coll, bevel=0.004)
-    box("Desk_Inlay", x0 + 0.002, x1 - 0.0015, y0 + 0.0015, y1 - 0.0015, h - 0.033, h - 0.026, M["inlay"], coll, bevel=0.0005)
+    box("Desk_Inlay", x0 + 0.002, x1 - 0.0015, y0 + 0.0015, y1 - 0.0015, h - 0.033, h - 0.026, M["desk_inlay"], coll, bevel=0.0005)
     box("Desk_TopLower", x0, x1, y0, y1, h - d["top"], h - 0.033, M["desk"], coll, bevel=0.004)
     box("Desk_PanelL", x0, x1, y0, y0 + p, 0.0, h - d["top"], M["desk"], coll, bevel=0.004)
     box("Desk_PanelR", x0, x1, y1 - p, y1, 0.0, h - d["top"], M["desk"], coll, bevel=0.004)
-    box("Desk_Modesty", 0.07, 0.09, y0 + p, y1 - p, 0.32, h - d["top"], M["desk"], coll, bevel=0.003)
+    # Warm oak under-desk modesty/apron panel recessed visibly beneath the desktop (ball clears underneath).
+    box("Desk_Modesty", 0.44, 0.465, y0 + p, y1 - p, 0.50, h - d["top"], M["oak"], coll, bevel=0.003)
+    # Charcoal felt desk mat grounding the display, keyboard and mouse.
+    dm = L.DESK_MAT
+    box("Desk_Mat", dm["x0"], dm["x1"], dm["y0"], dm["y1"], h, h + dm["h"], M["desk_mat"], coll, bevel=0.002)
 
 
 def build_credenza(M, coll):
@@ -315,6 +322,15 @@ def build_credenza(M, coll):
     box("Cred_Shelf", x0 + p, x1 - p, y0 + 0.014, y1 - 0.012, 0.075, 0.105, m, coll, bevel=0.003)
     box("Cred_Plinth", x0 + p, x1 - p, y1 - 0.05, y1 - 0.03, 0.0, 0.075, m, coll, bevel=0.002)
     box("Cred_Back", x0 + p, x1 - p, y0, y0 + 0.014, 0.105, h - t, m, coll, bevel=0.002)
+    # Central vertical divider splitting the credenza into two organised bays.
+    dx, dt = c["divider_x"], c["divider_t"]
+    box("Cred_Divider", dx - dt / 2, dx + dt / 2, y0 + 0.014, y1 - 0.012, 0.105, h - t, m, coll, bevel=0.003)
+    # Slim oak display riser on the right end of the top surface for the Raspberry Pi and Dragon Ball.
+    rs = L.RISER
+    rt = rs["t"]
+    box("Cred_RiserTop", rs["x0"], rs["x1"], rs["y0"], rs["y1"], h + rs["h"] - rt, h + rs["h"], M["oak"], coll, bevel=0.002)
+    box("Cred_RiserLegL", rs["x1"] - rt, rs["x1"], rs["y0"], rs["y1"], h, h + rs["h"] - rt, M["oak"], coll, bevel=0.002)
+    box("Cred_RiserLegR", rs["x0"], rs["x0"] + rt, rs["y0"], rs["y1"], h, h + rs["h"] - rt, M["oak"], coll, bevel=0.002)
 
 
 def build_frames(M, coll):
@@ -337,32 +353,33 @@ def build_frames(M, coll):
 
 
 def build_wall_items(M, coll):
-    # calendar: board with printed page, hanging from a wooden peg by a cord
+    # calendar: flush wall-mounted printed page under the clock with a neat top oak hanger bar
     c = L.CALENDAR
     cal = printed("CalendarPage", TEX / "calendar.png", rough=0.75)
     box("Calendar", 0.006, 0.014, c["y"] - c["w"] / 2, c["y"] + c["w"] / 2, c["z"] - c["h"] / 2, c["z"] + c["h"] / 2,
         cal, coll, bevel=0.0015, uv=("y", "z"))
-    peg_z = c["z"] + c["h"] / 2 + 0.11
-    cylinder("Calendar_Peg", 0.011, 0.04, (0.02, c["y"], peg_z), M["oak"], coll, axis="X", verts=24)
-    for side in (-1, 1):
-        y_end = c["y"] + side * c["w"] * 0.36
-        mid = Vector((0.016, (c["y"] + y_end) / 2, (peg_z + c["z"] + c["h"] / 2) / 2))
-        length = math.hypot(y_end - c["y"], peg_z - (c["z"] + c["h"] / 2))
-        cord = box(f"Calendar_Cord{side}", -0.003, 0.003, -0.003, 0.003, -length / 2, length / 2, M["oak"], coll, bevel=0.0)
-        cord.location = mid
-        cord.rotation_euler = (math.atan2(y_end - c["y"], peg_z - c["z"] - c["h"] / 2), 0, 0)
-    # felt pinboard with three testimonial cards
+    peg_z = c["z"] + c["h"] / 2 + 0.008
+    box("Calendar_Peg", 0.005, 0.018, c["y"] - c["w"] * 0.44, c["y"] + c["w"] * 0.44, peg_z - 0.007, peg_z + 0.007,
+        M["oak"], coll, bevel=0.002)
+    # oak-trimmed charcoal felt pinboard with three evenly spaced testimonial cards
     p = L.PINBOARD
-    box("Pinboard", 0.004, 0.004 + p["d"], p["y"] - p["w"] / 2, p["y"] + p["w"] / 2, p["z"] - p["h"] / 2, p["z"] + p["h"] / 2,
-        M["felt"], coll, bevel=0.012)
-    cards = [("luke", -0.19, 0.012, -2.0), ("anthony", 0.0, -0.004, 1.5), ("cathy", 0.19, -0.014, -1.0)]
+    fr = p["frame"]
+    py0, py1 = p["y"] - p["w"] / 2, p["y"] + p["w"] / 2
+    pz0, pz1 = p["z"] - p["h"] / 2, p["z"] + p["h"] / 2
+    px0, px1 = 0.004, 0.004 + p["d"]
+    box("Pinboard", px0, px1 - 0.004, py0 + fr, py1 - fr, pz0 + fr, pz1 - fr, M["felt"], coll, bevel=0.002)
+    box("Pinboard_FrameL", px0, px1, py0, py0 + fr, pz0, pz1, M["oak"], coll, bevel=0.002)
+    box("Pinboard_FrameR", px0, px1, py1 - fr, py1, pz0, pz1, M["oak"], coll, bevel=0.002)
+    box("Pinboard_FrameT", px0, px1, py0 + fr, py1 - fr, pz1 - fr, pz1, M["oak"], coll, bevel=0.002)
+    box("Pinboard_FrameB", px0, px1, py0 + fr, py1 - fr, pz0, pz0 + fr, M["oak"], coll, bevel=0.002)
+    cards = [("luke", -0.20, 0.004, -1.5), ("anthony", 0.0, -0.002, 0.8), ("cathy", 0.20, -0.005, -1.0)]
     for name, dy, dz, rot in cards:
         mat = printed(f"Pin_{name}", TEX / f"pin_{name}.png", rough=0.8)
-        cx, cz = p["y"] + dy, p["z"] + dz - 0.02
+        cx, cz = p["y"] + dy, p["z"] + dz
         card = box(f"PinCard_{name}", -0.001, 0.001, -0.081, 0.081, -0.054, 0.054, mat, coll, bevel=0.0, uv=("y", "z"))
-        card.location = (0.004 + p["d"] + 0.006, cx, cz)
+        card.location = (px1 + 0.002, cx, cz)
         card.rotation_euler = (math.radians(rot), 0, 0)
-        cylinder(f"Pin_{name}", 0.0055, 0.008, (0.004 + p["d"] + 0.011, cx, cz + 0.038), M["pin"], coll, axis="X", verts=20)
+        cylinder(f"Pin_{name}", 0.0055, 0.008, (px1 + 0.007, cx, cz + 0.038), M["pin"], coll, axis="X", verts=20)
     # corner LED light bar: black aluminium post with a diffuser on the room side
     b = L.LED_BAR
     hw = b["w"] / 2
@@ -376,15 +393,13 @@ def build_wall_items(M, coll):
 
 def build_desk_items(M, coll):
     h = L.DESK["h"]
-    # binders: two slim white ring binders, stacked, spine facing the room (+X)
-    bx, by = L.BINDERS["x"], L.BINDERS["y"]
-    bt = 0.036  # X depth, Y length, thickness
-    stack = [("agi", 0.0, -2.0), ("portico", bt + 0.003, 3.0)]
-    for name, dz, rot in stack:
+    # binders: keep exact original 0.27 x 0.32 x 0.036 geometry, covers and spines; stand them upright in a bookend
+    bi = L.BINDERS
+    bw, bl, bt = bi["bw"], bi["bl"], bi["bt"]
+    upright = [("portico", bi["y_portico"]), ("agi", bi["y_agi"])]
+    for name, by in upright:
         cover = printed(f"BinderCover_{name}", TEX / f"binder_cover_{name}.png", rough=0.5)
         spine = printed(f"BinderSpine_{name}", TEX / f"binder_spine_{name}.png", rough=0.5)
-        bw, bl = 0.27, 0.32
-        z0 = h + dz
         parts = [
             box(f"Binder_{name}_Bottom", -bw / 2, bw / 2, -bl / 2, bl / 2, 0.0, 0.004, cover, coll, bevel=0.0015),
             box(f"Binder_{name}_Top", -bw / 2, bw / 2, -bl / 2, bl / 2, bt - 0.004, bt, cover, coll, bevel=0.0015, uv=("y", "-x")),
@@ -392,12 +407,20 @@ def build_desk_items(M, coll):
             box(f"Binder_{name}_Pages", -bw / 2 + 0.008, bw / 2 - 0.02, -bl / 2 + 0.01, bl / 2 - 0.01, 0.006, bt - 0.006,
                 M["pages"], coll, bevel=0.002, uv=("y", "z")),
         ]
+        # Shift local Z by -bt/2 so rotating by Rx(-90 deg) centres the upright binder on (bx, by, h + bl/2),
+        # with spine facing +X (toward the room) and front cover facing +Y (toward the centre of the desk).
+        for o in parts:
+            o.location.z -= bt / 2
         root = bpy.data.objects.new(f"Binder_{name}", None)
         coll.objects.link(root)
-        root.location = (bx, by, z0)
-        root.rotation_euler = (0, 0, math.radians(rot))
+        root.location = (bi["x"], by, h + bl / 2)
+        root.rotation_euler = (-math.pi / 2, 0, 0)
         for o in parts:
             o.parent = root
+    # sleek matte-black L-bookend supporting the upright binders
+    be = L.BOOKEND
+    box("Binder_BookendWall", be["x0"], be["x1"], be["y0"], be["y0"] + be["t"], h, h + be["h"], M["alu_black"], coll, bevel=0.0015)
+    box("Binder_BookendFoot", be["x0"], be["x1"], be["y0"], be["y1"], h, h + be["t"], M["alu_black"], coll, bevel=0.0015)
     # card stand: oak block with three slotted engagement cards
     sx, sy = L.CARD_STAND["x"], L.CARD_STAND["y"]
     box("CardStand", sx - 0.032, sx + 0.032, sy - 0.17, sy + 0.17, h, h + 0.034, M["oak"], coll, bevel=0.004)
@@ -415,14 +438,25 @@ def build_desk_items(M, coll):
 
 
 def build_lanyard(M, coll):
+    # Slim 5-peg oak wall rail beneath the calendar; lanyard hangs from the rightmost peg.
+    pr = L.PEG_RAIL
+    box("Lanyard_Rail", 0.002, 0.002 + pr["d"], pr["y"] - pr["w"] / 2, pr["y"] + pr["w"] / 2,
+        pr["z"] - pr["h"] / 2, pr["z"] + pr["h"] / 2, M["oak"], coll, bevel=0.003)
     ly = L.LANYARD
-    cylinder("Lanyard_Hook", 0.008, 0.03, (0.015, ly["y"], ly["hook_z"]), M["steel"], coll, axis="X", verts=20)
-    # One 21 mm strip from the wall hook down into the clip's crimp; UV0 u across, v hook to badge.
+    n = pr["pegs"]
+    span = (ly["y"] - pr["y"]) * 2
+    for i in range(n):
+        py = pr["y"] - span / 2 + span * i / max(1, n - 1)
+        peg_name = "Lanyard_Hook" if i == n - 1 else f"Lanyard_Peg{i}"
+        cylinder(peg_name, pr["peg_r"], pr["peg_len"], (0.002 + pr["d"] + pr["peg_len"] / 2 - 0.004, py, pr["z"]),
+                 M["oak"], coll, axis="X", verts=20)
+    # One 21 mm strip from the rightmost oak peg down into the clip's crimp; UV0 u across, v hook to badge.
     box("Lanyard_Strap", ly["x"] - 0.0008, ly["x"] + 0.0008, ly["y"] - 0.0105, ly["y"] + 0.0105,
         ly["strap_bottom"], ly["hook_z"], M["strap"], coll, bevel=0.0, uv=("y", "z"))
     badge_m = printed("BadgeFront", TEX / "badge_front.png", rough=0.3, coat=0.25)
     bz = ly["badge_z"]
-    box("Badge", 0.026, 0.030, ly["y"] - 0.043, ly["y"] + 0.043, bz - 0.065, bz + 0.065, badge_m, coll, bevel=0.002, uv=("y", "z"))
+    box("Badge", ly["x"] - 0.006, ly["x"] - 0.002, ly["y"] - 0.043, ly["y"] + 0.043, bz - 0.065, bz + 0.065,
+        badge_m, coll, bevel=0.002, uv=("y", "z"))
 
 
 def build_ground(coll):

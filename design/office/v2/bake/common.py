@@ -101,7 +101,7 @@ ATLASES = {
     # the bonsai scan: smart-project charts keep trunk lighting smooth across faces; 512 px, AABB pack
     "plant": {"density": 0, "max": 512, "min": 512, "angle": 89, "pad": 1, "shape": "AABB", "rotate": False},
 }
-FURNITURE_MATS = ("DeskGrey", "CredenzaGrey", "ForestInlay")
+FURNITURE_MATS = ("DeskGrey", "CredenzaGrey", "ForestInlay", "DeskInlay", "DeskMat")
 LM_UV = "Lightmap"
 UV0 = "UVMap"
 
@@ -129,8 +129,8 @@ def zone_of(name):
 # so the runtime can scale them live. Light names are from lighting.py.
 EMITTER_LIGHTS = {"led": ["LED_WallWash"], "backlight": ["Monitor_Backlight"], "spill": ["Monitor_Spill"]}
 LED_EMISSION_NIGHT = 6.0   # render_lookdev.py night LEDDiffuser strength; glow R is baked at this level
-# Glow maps encode against lmMax * GLOW_LM_SCALE so the emitter peaks (up to ~28.3) do not clip.
-GLOW_LM_SCALE = 8
+# Glow maps encode against lmMax * GLOW_LM_SCALE so the emitter peaks do not clip while keeping fine gradient steps.
+GLOW_LM_SCALE = 5
 # Glow maps store a cube root (day and night a square root); baked-material.ts cubes it back.
 GLOW_LM_POWER = 3.0
 

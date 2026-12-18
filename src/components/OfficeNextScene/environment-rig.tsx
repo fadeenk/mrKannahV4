@@ -33,12 +33,14 @@ const DAY: Former[] = [
 ];
 
 const NIGHT: Former[] = [
-  { color: "#8fa6d6", intensity: 0.4, position: [0.4, 1.2, 4], scale: [3, 2.4] },
-  { color: MINT_HEX, intensity: 6, position: [-3, 0, 2], scale: [0.8, 4] },
-  { color: MINT_HEX, intensity: 1.5, position: [-4, 0.3, -0.5], scale: [1.6, 1] },
-  { color: "#a9d3c6", intensity: 0.4, position: [-5, 0, 0], scale: [10, 8] },
-  { color: "#b2c4c4", intensity: 0.35, position: [0, 0, -5], scale: [10, 8] },
-  { color: "#9aa6b8", intensity: 0.35, position: [0, 5, 0], scale: [10, 10] },
+  { color: "#8fa6d6", intensity: 0.45, position: [0.4, 1.2, 4], scale: [3, 2.4] },
+  { color: MINT_HEX, intensity: 4.5, position: [-3, 0, 2], scale: [0.8, 4] },
+  { color: MINT_HEX, intensity: 1.4, position: [-4, 0.3, -0.5], scale: [1.6, 1] },
+  { color: "#ffd5a6", intensity: 1.15, position: [-2, 3.6, -0.2], scale: [6, 3.5] },
+  { color: "#ffc98e", intensity: 0.85, position: [1.2, -0.3, 3.2], scale: [3, 2] },
+  { color: "#a9d3c6", intensity: 0.35, position: [-5, 0, 0], scale: [10, 8] },
+  { color: "#b2c4c4", intensity: 0.3, position: [0, 0, -5], scale: [10, 8] },
+  { color: "#9aa6b8", intensity: 0.3, position: [0, 5, 0], scale: [10, 10] },
   { color: "#6b6258", intensity: 0.25, position: [0, -5, 0], scale: [10, 10] },
 ];
 

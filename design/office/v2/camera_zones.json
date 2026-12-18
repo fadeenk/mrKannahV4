@@ -3,9 +3,9 @@
     "name": "CAM_Apps",
     "concept": "zone-monitor-concept-v2.jpg",
     "location": [
-      1.51,
-      1.44,
-      1.1
+      1.52,
+      1.46,
+      1.104
     ],
     "rotation_matrix": [
       [
@@ -58,8 +58,8 @@
     "concept": "zone-lanyard-concept-v2.jpg",
     "location": [
       0.68,
-      2.595,
-      1.4
+      2.46,
+      1.055
     ],
     "rotation_matrix": [
       [
@@ -84,9 +84,9 @@
     "name": "CAM_Clients",
     "concept": "zone-consulting-concept-v2.jpg",
     "location": [
-      1.5,
-      1.02,
-      1.45
+      1.62,
+      1.04,
+      1.5
     ],
     "rotation_matrix": [
       [

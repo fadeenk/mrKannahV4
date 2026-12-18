@@ -51,7 +51,13 @@ export default function PlaygroundBetrayal({
   const die = useMemo(() => scene.getObjectByName("DYN_die") ?? null, [scene]);
   const faces = useMemo(() => (die ? readDieFaces(die) : []), [die]);
 
-  const restPos = useRef(new Vector3(1.12, 0.116, -0.34));
+  const restPos = useRef(new Vector3(...DIE_HIT_BOX.center));
+  const dieHitCenter = useMemo<readonly [number, number, number]>(() => {
+    if (!die) return DIE_HIT_BOX.center;
+    scene.updateWorldMatrix(true, true);
+    const local = die.getWorldPosition(new Vector3()).applyMatrix4(scene.matrixWorld.clone().invert());
+    return [local.x, local.y + 0.024, local.z];
+  }, [scene, die]);
   const origin = useRef({ pos: new Vector3(), quat: new Quaternion() });
   const anim = useRef<DieAnim | null>(null);
   const clockRef = useRef(0);
@@ -176,7 +182,7 @@ export default function PlaygroundBetrayal({
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
       <mesh
-        position={DIE_HIT_BOX.center}
+        position={dieHitCenter}
         raycast={interactive ? MESH_RAYCAST : RAYCAST_NONE}
         onPointerOver={(e: ThreeEvent<PointerEvent>) => {
           if (!interactive) return;

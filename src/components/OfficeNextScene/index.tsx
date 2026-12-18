@@ -201,15 +201,8 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
         <Link to="/" className={styles.pill}>
           <span className={styles.brandDot} aria-hidden="true" />
           Mr. Kannah
+          <span className={styles.brandSub}>{" · Studio"}</span>
         </Link>
-        <button
-          type="button"
-          className={styles.pill}
-          aria-pressed={mode === "night"}
-          onClick={() => setMode((m) => (m === "day" ? "night" : "day"))}
-        >
-          Night
-        </button>
         {zone !== "overview" && !posterOnly ? (
           <button type="button" ref={backButton} className={styles.pill} onClick={returnToOverview}>
             <span aria-hidden="true">←</span> Overview
@@ -218,6 +211,49 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
       </header>
 
       <div className={styles.corner}>
+        <div className={styles.modeToggle} role="group" aria-label="Lighting mode">
+          <button
+            type="button"
+            aria-pressed={mode === "day"}
+            onClick={() => setMode("day")}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            Day
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "night"}
+            onClick={() => setMode("night")}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            Night
+          </button>
+        </div>
         <Link to={PLAIN_VIEW_HREF} className={styles.pill}>
           Plain view
         </Link>
@@ -257,6 +293,10 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
             ))}
           </ul>
         </nav>
+      ) : null}
+
+      {!posterOnly && zone === "overview" ? (
+        <p className={styles.orbitHint}>Drag to orbit · Click any zone</p>
       ) : null}
 
       <Link to={CREDITS_HREF} className={styles.credits}>

@@ -37,10 +37,18 @@ def build_materials():
     M["oak_floor"] = tiled("OakPlanks", "oak_wood_planks", "2k", 2.4, planar=True, rotate_z=math.pi / 2,
                            normal=0.35, rough_mul=0.7, rough_add=0.12, value=1.4, sat=0.66, hue=0.515, tint=(1.0, 0.92, 0.80))
     M["oak"] = tiled("Oak", "oak_veneer_01", "1k", 0.6, normal=0.25, rough_mul=0.6, rough_add=0.25, value=1.15)
-    M["felt"] = tiled("Felt", "rough_linen", "1k", 0.25, tint=(0.62, 0.62, 0.60), normal=0.5, sat=0.0, rough_add=0.4)
-    M["desk"] = paint("DeskGrey", (0.50, 0.505, 0.51), rough=0.6)
-    M["cred"] = paint("CredenzaGrey", (0.47, 0.475, 0.48), rough=0.6)
+    M["felt"] = tiled("Felt", "rough_linen", "1k", 0.25, tint=(0.24, 0.25, 0.26), normal=0.5, sat=0.0, rough_add=0.45)
+    M["desk_mat"] = tiled("DeskMat", "rough_linen", "1k", 0.20, tint=(0.13, 0.135, 0.145), normal=0.35, sat=0.0, rough_add=0.55)
+    M["rug"] = tiled("RugCharcoal", "rough_linen", "1k", 0.18, tint=(0.19, 0.195, 0.20), normal=0.5, sat=0.05, rough_add=0.6)
+    M["desk"] = paint("DeskGrey", (0.56, 0.56, 0.55), rough=0.55)
+    M["cred"] = paint("CredenzaGrey", (0.50, 0.505, 0.50), rough=0.58)
     M["inlay"] = simple("ForestInlay", FOREST, rough=0.4)
+    inlay_led, _, inlay_b = node_mat("DeskInlay")
+    inlay_b.inputs["Base Color"].default_value = (*FOREST, 1)
+    inlay_b.inputs["Roughness"].default_value = 0.35
+    inlay_b.inputs["Emission Color"].default_value = (*MINT, 1)
+    inlay_b.inputs["Emission Strength"].default_value = 0.0
+    M["desk_inlay"] = inlay_led
     M["white"] = paint("TrimWhite", (0.86, 0.86, 0.85), rough=0.45, grain=0.005)
     M["frame_black"] = simple("FrameBlack", (0.018, 0.018, 0.02), rough=0.42)
     M["alu_black"] = simple("AluBlack", (0.03, 0.03, 0.032), rough=0.35, metal=0.6)

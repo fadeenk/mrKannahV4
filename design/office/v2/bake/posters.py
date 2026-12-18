@@ -17,7 +17,7 @@ import common as C  # noqa: E402
 import render_lookdev  # noqa: E402
 
 # Centre colours of the /office-next stage gradients (OfficeNextScene/styles.module.css).
-PAGE = {"day": "#f6f5f0", "night": "#181e27"}
+PAGE = {"day": "#f6f5f0", "night": "#151b24"}
 WIDTH, HEIGHT = 1600, 900
 
 

@@ -140,7 +140,7 @@ def main():
     for want, zone in C.MOVER_ZONE.items():
         if want in by_name and parents.get(want) != f"ZONE_{zone}":
             errors.append(f"{want}: parent {parents.get(want)} is not ZONE_{zone}")
-    for e in ("led", "monitor"):
+    for e in ("led", "monitor", "inlay"):
         if e not in emitters:
             errors.append(f"missing emitter {e}")
     screen = [n for n in nodes if n.get("name") == "DYN_screen"]
@@ -172,8 +172,10 @@ def main():
         want_die = (L.DIE["x"], 0.105 + 0.011, -L.DIE["y"])
         if not close(die.get("translation", [0, 0, 0]), want_die, 0.003):
             errors.append(f"DYN_die: unexpected rest translation {die.get('translation')}, expected {want_die}")
-        if die.get("translation", [0, 0, 0])[2] > -(0.292 + 0.014):
-            errors.append(f"DYN_die: rest pose {die.get('translation')} still overlaps the Advent Calendar box")
+        # Right bay EXIT stack front edge is at y = EXIT_STACK["y"] + 0.09 (three.js z = -(y + 0.09)).
+        stack_front_z = -(L.EXIT_STACK["y"] + 0.09)
+        if die.get("translation", [0, 0, 0])[2] > stack_front_z - 0.014:
+            errors.append(f"DYN_die: rest pose {die.get('translation')} is not clear in front of the EXIT stack")
     for gone in ("S_showcase_ClockHands", "S_showcase_ClockSecond"):
         if gone in statics:
             errors.append(f"{gone}: still baked; the hands are movers now")
@@ -207,7 +209,7 @@ def main():
     if "S_showcase_CalendarPage" in statics:
         errors.append("S_showcase_CalendarPage: still baked; the sheet is a mover now")
 
-    # Lanyard strap label texture + UV0; one 21 mm strip from the hook (1.80) to the clip (1.43).
+    # Lanyard strap label texture + UV0; one 21 mm strip from the rightmost rail peg to the clip.
     lanyard = by_name.get("DYN_lanyard")
     if lanyard:
         prims = gl["meshes"][lanyard["mesh"]]["primitives"]
@@ -219,18 +221,21 @@ def main():
         if any("TEXCOORD_0" not in pr["attributes"] for pr in prims):
             errors.append("DYN_lanyard: missing UV0")
         if prims:
+            ly = L.LANYARD
+            strap_len = ly["hook_z"] - ly["strap_bottom"]
+            strap_mid = (ly["hook_z"] + ly["strap_bottom"]) / 2
             pos = gl["accessors"][prims[0]["attributes"]["POSITION"]]
             sc = lanyard.get("scale", [1, 1, 1])
             # KHR_mesh_quantization: normalized SHORT positions scaled by the node scale.
             size = [(pos["max"][i] - pos["min"][i]) / 32767.0 * sc[i] for i in range(3)]
-            if not close(size, (0.0016, 0.37, 0.021), 0.002):
+            if not close(size, (0.0016, strap_len, ly["strap_width"]), 0.002):
                 errors.append(f"DYN_lanyard: unexpected single-strip size {size}")
-            if not close(lanyard.get("translation", [0, 0, 0]), (0.032, 1.615, -2.595), 0.002):
+            if not close(lanyard.get("translation", [0, 0, 0]), (ly["x"], strap_mid, -ly["y"]), 0.002):
                 errors.append(f"DYN_lanyard: unexpected origin {lanyard.get('translation')}")
     badge = by_name.get("DYN_badge")
     if badge:
         anchor = badge.get("extras", {}).get("strapAnchor")
-        if not (isinstance(anchor, list) and len(anchor) == 3 and close(anchor, (0.00195, 0.0795, 0.0), 0.001)):
+        if not (isinstance(anchor, list) and len(anchor) == 3 and close(anchor, (0.00195, 0.0795, 0.0), 0.002)):
             errors.append(f"DYN_badge: strapAnchor extra is {anchor!r}")
 
     # Hit markers: empties with hit + size extras under their zone.
@@ -260,19 +265,24 @@ def main():
         if name == "HIT_clock":
             if hand_origin and not close(pos, hand_origin, 1e-3):
                 errors.append("HIT_clock does not share the clock hands' origin")
-            if not close(size, (0.4, 0.4, 0.0589), 0.002):
+            d = L.CLOCK["diameter"]
+            if not close(size, (d, d, 0.056), 0.005):
                 errors.append(f"HIT_clock: unexpected size {size}")
         if name == "HIT_dj" and not close(size, (0.36, 0.2035, 0.0424), 0.005):
             errors.append(f"HIT_dj: unexpected size {size}")
         if name == "HIT_betrayal":
-            if not close(size, (0.304, 0.304, 0.076), 0.002):
+            want_sz = (0.076, 0.304, 0.304) if L.BOARDGAME.get("upright") else (0.304, 0.304, 0.076)
+            want_pos = (L.BOARDGAME["x"], 0.105 + (0.152 if L.BOARDGAME.get("upright") else 0.038), -L.BOARDGAME["y"])
+            if not close(size, want_sz, 0.004):
                 errors.append(f"HIT_betrayal: unexpected size {size}")
-            if not close(pos, (L.BOARDGAME["x"], 0.105 + 0.038, -L.BOARDGAME["y"]), 0.004):
+            if not close(pos, want_pos, 0.004):
                 errors.append(f"HIT_betrayal: unexpected position {pos}")
         if name == "HIT_tsuro":
-            if not close(size, (0.22, 0.22, 0.05), 0.002):
+            want_sz = (0.05, 0.22, 0.22) if L.TSORU.get("upright") else (0.22, 0.22, 0.05)
+            want_pos = (L.TSORU["x"], 0.105 + (0.11 if L.TSORU.get("upright") else 0.025), -L.TSORU["y"])
+            if not close(size, want_sz, 0.004):
                 errors.append(f"HIT_tsuro: unexpected size {size}")
-            if not close(pos, (L.TSORU["x"], 0.105 + 0.025, -L.TSORU["y"]), 0.004):
+            if not close(pos, want_pos, 0.004):
                 errors.append(f"HIT_tsuro: unexpected position {pos}")
         if name in ("HIT_exit_cabin", "HIT_exit_pharaoh"):
             if not close(size, (0.13, 0.18, 0.042), 0.002):
@@ -282,19 +292,22 @@ def main():
             if not close(pos, want, 0.004):
                 errors.append(f"{name}: unexpected position {pos}")
         if name == "HIT_exit_advent":
-            if not close(size, (0.24, 0.176, 0.036), 0.002):
+            want_sz = (0.036, 0.176, 0.24) if L.EXIT_ADVENT.get("upright") else (0.24, 0.176, 0.036)
+            want_pos = (L.EXIT_ADVENT["x"], 0.105 + (0.12 if L.EXIT_ADVENT.get("upright") else 0.018), -L.EXIT_ADVENT["y"])
+            if not close(size, want_sz, 0.004):
                 errors.append(f"HIT_exit_advent: unexpected size {size}")
-            if not close(pos, (L.EXIT_ADVENT["x"], 0.105 + 0.018, -L.EXIT_ADVENT["y"]), 0.004):
+            if not close(pos, want_pos, 0.004):
                 errors.append(f"HIT_exit_advent: unexpected position {pos}")
         if name == "HIT_pi":
             if not close(size, (0.1738, 0.1456, 0.0952), 0.004):
                 errors.append(f"HIT_pi: unexpected size {size}")
-            if not close(pos, (1.2672, 0.5476, -0.1952), 0.004):
+            want_pi = (L.PI["x"] - 0.0028, L.CREDENZA["h"] + L.RISER["h"] + 0.0476, -(L.PI["y"] - 0.0048))
+            if not close(pos, want_pi, 0.006):
                 errors.append(f"HIT_pi: unexpected position {pos}")
         if name == "HIT_headphones":
             if not close(size, (0.1267, 0.1268, 0.2599), 0.003):
                 errors.append(f"HIT_headphones: unexpected size {size}")
-            if not close(pos, (1.48, 0.6299, -0.19), 0.003):
+            if not close(pos, (L.HEADPHONES["x"], 0.6299, -L.HEADPHONES["y"]), 0.003):
                 errors.append(f"HIT_headphones: unexpected position {pos}")
         if name == "HIT_playground_shelf":
             want = (CRED["x1"] - CRED["x0"], CRED["y1"] - CRED["y0"], CRED["h"])

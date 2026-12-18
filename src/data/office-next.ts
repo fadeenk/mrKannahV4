@@ -54,8 +54,8 @@ export const NIGHT_MIX = {
   env: [1, 1],
 } as const satisfies Record<string, readonly [number, number]>;
 
-/** Emission strength of the `emitter` meshes at level 1 (LEDDiffuser night strength in render_lookdev.py). */
-export const EMITTER_STRENGTH = { led: 6, monitor: 2 } as const;
+/** Emission strength of the `emitter` meshes at level 1 (night strength in render_lookdev.py). */
+export const EMITTER_STRENGTH = { led: 6, monitor: 2, inlay: 1.6 } as const;
 export const MINT_HEX = "#25c2a0";
 /** Monitor_Spill light colour in linear RGB (lighting.py); Monitor_Backlight uses MINT. */
 export const MONITOR_SPILL_LINEAR = [0.75, 0.95, 0.9] as const;
@@ -106,7 +106,7 @@ const BLENDER_ZONE_CAMERAS: Record<Exclude<OfficeZoneId, "overview">, BlenderZon
   // Aimed at the display centre and closer than camera_zones.json so the live screen sits
   // centred and clear of the top chrome and zone bar.
   apps: {
-    location: [1.51, 1.44, 1.1],
+    location: [1.52, 1.46, 1.104],
     rotation: [
       [0.0, -0.06477480015659555, 0.997899907437952],
       [1.0, 0.0, 0.0],
@@ -124,7 +124,7 @@ const BLENDER_ZONE_CAMERAS: Record<Exclude<OfficeZoneId, "overview">, BlenderZon
     hfovDeg: 50,
   },
   contact: {
-    location: [0.68, 2.595, 1.4],
+    location: [0.68, 2.46, 1.055],
     rotation: [
       [0.0, -0.04407477507077451, 0.999028234937562],
       [1.0, 0.0, 0.0],
@@ -133,7 +133,7 @@ const BLENDER_ZONE_CAMERAS: Record<Exclude<OfficeZoneId, "overview">, BlenderZon
     hfovDeg: 34,
   },
   clients: {
-    location: [1.5, 1.02, 1.45],
+    location: [1.62, 1.04, 1.5],
     rotation: [
       [-0.3519439279613214, -0.33963301520817796, 0.8722298358527744],
       [0.9360210850035143, -0.12770201371827491, 0.32795841828064315],
@@ -156,13 +156,11 @@ const BLENDER_ZONE_CAMERAS: Record<Exclude<OfficeZoneId, "overview">, BlenderZon
  * The solved overview camera is a near-orthographic 2.3° lens about 190 m away.
  * Like build_cameras() in build_office.py, slide it along its view axis to 25 m from the room
  * centre and keep the framed width, so a perspective camera can stand in for the ortho one.
- * OVERVIEW_ZOOM then narrows the width about the same centre: the concept's frame leaves the room
- * at about half the screen width, and Fadee wants it at 70–75%. At that width the room is taller
- * than a 16:9 frame, so OVERVIEW_LIFT moves it down by a share of the frame height: the wall tops
- * keep a margin and the crop falls on the floor's front edge, under the zone bar.
+ * OVERVIEW_ZOOM and OVERVIEW_LIFT frame the whole cutaway room clearly above the bottom zone dock
+ * with breathing room below the top chrome, matching the approved concept framing.
  */
-const OVERVIEW_ZOOM = 1.36;
-const OVERVIEW_LIFT = 0.035;
+const OVERVIEW_ZOOM = 1.04;
+const OVERVIEW_LIFT = -0.055;
 
 function overviewPose(): CameraPose {
   const location: Vec3 = [155.21915990820233, 106.21005381298517, 48.182709387843815];

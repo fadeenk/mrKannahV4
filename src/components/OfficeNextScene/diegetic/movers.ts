@@ -35,33 +35,33 @@ const DEG = Math.PI / 180;
 const DESK_TOP = 0.73;
 
 const FALLBACKS: Record<MoverName, Fallback> = {
-  DYN_screen: { zone: "apps", position: [0.188, 1.014, -1.44], size: [0.0005, 0.336, 0.598] },
-  DYN_badge: { zone: "contact", position: [0.028, 1.34, -2.595], size: [0.004, 0.13, 0.086] },
-  DYN_lanyard: { zone: "contact", position: [0.03, 1.6, -2.595], size: [0.004, 0.4, 0.024] },
+  DYN_screen: { zone: "apps", position: [0.198, 1.018, -1.46], size: [0.0005, 0.336, 0.598] },
+  DYN_badge: { zone: "contact", position: [0.032, 0.995, -2.46], size: [0.004, 0.13, 0.086] },
+  DYN_lanyard: { zone: "contact", position: [0.036, 1.255, -2.46], size: [0.0016, 0.34, 0.021] },
   DYN_engcard_assessment: engCard(-0.108, 0.006),
   DYN_engcard_fixed: engCard(0, 0),
   DYN_engcard_embedded: engCard(0.108, -0.006),
-  DYN_binder_agi: binder(0, -2),
-  DYN_binder_portico: binder(0.039, 3),
-  DYN_pincard_luke: pinCard(-0.19, 0.012, -2),
-  DYN_pincard_anthony: pinCard(0, -0.004, 1.5),
-  DYN_pincard_cathy: pinCard(0.19, -0.014, -1),
+  DYN_binder_agi: binder(0.354),
+  DYN_binder_portico: binder(0.31),
+  DYN_pincard_luke: pinCard(-0.2, 0.004, -1.5),
+  DYN_pincard_anthony: pinCard(0, -0.002, 0.8),
+  DYN_pincard_cathy: pinCard(0.2, -0.005, -1),
 };
 
 function engCard(dy: number, dx: number): Fallback {
   return {
     zone: "clients",
-    position: [0.25 + dx, DESK_TOP + 0.012 + 0.0675 + 0.0675, -(0.78 + dy)],
+    position: [0.28 + dx, DESK_TOP + 0.012 + 0.0675 + 0.0675, -(0.72 + dy)],
     rotation: [0, 0, 6 * DEG],
     size: [0.004, 0.135, 0.1],
   };
 }
 
-function binder(dz: number, rotDeg: number): Fallback {
+function binder(by: number): Fallback {
   return {
     zone: "clients",
-    position: [0.3, DESK_TOP + dz + 0.018, -0.42],
-    rotation: [0, rotDeg * DEG, 0],
+    position: [0.33, DESK_TOP + 0.16, -by],
+    rotation: [-Math.PI / 2, 0, 0],
     size: [0.27, 0.036, 0.32],
   };
 }
@@ -69,7 +69,7 @@ function binder(dz: number, rotDeg: number): Fallback {
 function pinCard(dy: number, dz: number, rotDeg: number): Fallback {
   return {
     zone: "clients",
-    position: [0.035, 1.125 + dz - 0.02, -(0.56 + dy)],
+    position: [0.03, 1.195 + dz, -(0.61 + dy)],
     rotation: [rotDeg * DEG, 0, 0],
     size: [0.002, 0.108, 0.162],
   };
@@ -303,13 +303,27 @@ function bakedPose(node: Object3D, printed: Mesh, thin: "x" | "y"): Omit<MoverPo
   let ey: Vector3;
   let ez: Vector3;
   if (thin === "y") {
-    ex = flatAxis(points, otherAxis);
-    ey = normal;
-    ex.addScaledVector(ey, -ex.dot(ey));
-    if (ex.lengthSq() < 1e-12) ex.set(1, 0, 0);
-    else ex.normalize();
-    ez = new Vector3().crossVectors(ex, ey).normalize();
-    ey = new Vector3().crossVectors(ez, ex).normalize();
+    if (Math.abs(minor.y) > 0.7) {
+      // Flat binder resting on the desk: cover normal +Y, spine +X.
+      ex = flatAxis(points, otherAxis);
+      ey = normal;
+      ex.addScaledVector(ey, -ex.dot(ey));
+      if (ex.lengthSq() < 1e-12) ex.set(1, 0, 0);
+      else ex.normalize();
+      ez = new Vector3().crossVectors(ex, ey).normalize();
+      ey = new Vector3().crossVectors(ez, ex).normalize();
+    } else {
+      // Standing upright in the bookend: spine still faces +X, cover normal faces -Z (toward desk centre),
+      // so ez = ex x ey points +Y (up) and the binder keeps its native (0.27, 0.036, 0.32) local frame.
+      const negZ = new Vector3(0, 0, -1);
+      ey = minor.clone().multiplyScalar(Math.sign(minor.dot(negZ)) || 1);
+      ex = new Vector3(1, 0, 0);
+      ex.addScaledVector(ey, -ex.dot(ey));
+      if (ex.lengthSq() < 1e-12) ex.set(1, 0, 0);
+      else ex.normalize();
+      ez = new Vector3().crossVectors(ex, ey).normalize();
+      ey = new Vector3().crossVectors(ez, ex).normalize();
+    }
   } else {
     const second = Math.abs(major.dot(otherAxis)) >= Math.abs(middle.dot(otherAxis)) ? major : middle;
     const along = second.clone().multiplyScalar(Math.sign(second.dot(otherAxis)) || 1);

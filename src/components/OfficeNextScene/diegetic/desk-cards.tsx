@@ -474,8 +474,9 @@ function Card({
     tmp.focus.copy(tmp.camPos).addScaledVector(tmp.b, -dist);
 
     tmp.restCentre.copy(geo.centerScaled).applyQuaternion(pose.quaternion).add(pose.position);
-    tmp.scratch.copy(frame.normal).applyQuaternion(pose.quaternion);
-    tmp.centre.copy(tmp.restCentre).addScaledVector(tmp.scratch, (isBinder ? 0.004 : 0.012) * h);
+    // Upright binders pull slightly forward along their spine (+X) on hover so they never clip the bookend or neighbour.
+    tmp.scratch.copy(isBinder ? X : frame.normal).applyQuaternion(pose.quaternion);
+    tmp.centre.copy(tmp.restCentre).addScaledVector(tmp.scratch, (isBinder ? 0.016 : 0.012) * h);
     tmp.centre.lerp(tmp.focus, f);
 
     tmp.q.copy(pose.quaternion);

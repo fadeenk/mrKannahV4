@@ -35,7 +35,7 @@ export type BakedShared = {
 
 export type LightmapKind = "day" | "night" | "glow";
 
-export type EmitterKind = "led" | "monitor";
+export type EmitterKind = "led" | "monitor" | "inlay";
 
 type BakedUniforms = {
   tNight: Uniform<Texture>;
@@ -146,6 +146,9 @@ export function createBakedMaterial(
   let level: Uniform<number> = ONE;
   if (emitter === "led") {
     emissive.copy(MINT).multiplyScalar(EMITTER_STRENGTH.led);
+    level = shared.uLed;
+  } else if (emitter === "inlay") {
+    emissive.copy(MINT).multiplyScalar(EMITTER_STRENGTH.inlay);
     level = shared.uLed;
   } else if (emitter === "monitor") {
     emissive.copy(MINT).multiplyScalar(EMITTER_STRENGTH.monitor);

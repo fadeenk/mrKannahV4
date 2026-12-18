@@ -19,7 +19,7 @@ RENDERS = HERE / "review" / "renders"
 BROWSER = HERE / "review" / "browser"
 OUT = HERE / "review"
 # Stage colours behind the runtime canvas (OfficeNextScene/styles.module.css gradient centres).
-STAGE = {"day": (246, 245, 240), "night": (24, 30, 39)}
+STAGE = {"day": (246, 245, 240), "night": (21, 27, 36)}
 FONT = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 22)
 
 # camera -> concept per mode (zone close-ups have only a daylight concept)

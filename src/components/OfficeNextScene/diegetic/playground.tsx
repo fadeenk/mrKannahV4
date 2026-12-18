@@ -144,6 +144,7 @@ export default function Playground({
         scene={scene}
         interactive={inPlayground}
         reduced={reduced}
+        nightMix={nightMix}
         actions={actions}
       />
       <PlaygroundBetrayal

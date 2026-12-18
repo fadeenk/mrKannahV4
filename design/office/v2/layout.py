@@ -17,7 +17,13 @@ GROUND_Z = -PLANK - SLAB
 WINDOW = {"x0": 1.13, "x1": 1.90, "z0": 0.70, "z1": 2.38, "frame_y": (-0.135, -0.075)}
 
 DESK = {"x0": 0.012, "x1": 0.78, "y0": 0.18, "y1": 2.66, "h": 0.73, "top": 0.045, "panel": 0.06}
-CREDENZA = {"x0": 0.90, "x1": 2.08, "y0": 0.012, "y1": 0.40, "h": 0.50, "top": 0.035, "panel": 0.035}
+DESK_MAT = {"x0": 0.20, "x1": 0.60, "y0": 1.04, "y1": 1.88, "h": 0.004}
+CREDENZA = {
+    "x0": 0.90, "x1": 2.08, "y0": 0.012, "y1": 0.40, "h": 0.50,
+    "top": 0.035, "panel": 0.035, "divider_x": 1.49, "divider_t": 0.028,
+}
+RISER = {"x0": 0.94, "x1": 1.34, "y0": 0.10, "y1": 0.30, "h": 0.055, "t": 0.014}
+RUG = {"x0": 0.92, "x1": 2.02, "y0": 0.68, "y1": 2.22, "h": 0.005}
 
 # Wall frames on the desk wall (plane X=0). y/z are the outer-frame centre; w/h outer size.
 FRAMES = [
@@ -29,31 +35,36 @@ FRAMES = [
 ]
 FRAME_PROFILE, FRAME_DEPTH = 0.025, 0.028
 
-CLOCK = {"y": 1.79, "z": 2.13, "diameter": 0.40}
-CALENDAR = {"y": 2.36, "z": 2.10, "w": 0.43, "h": 0.40}
-PINBOARD = {"y": 0.56, "z": 1.125, "w": 0.60, "h": 0.15, "d": 0.025}
-# Lanyard: one 21 mm strap in front of the badge (x = 0.032), from the wall hook to the clip crimp.
-LANYARD = {"y": 2.595, "hook_z": 1.80, "badge_z": 1.34, "x": 0.032, "clip_top": 1.434, "strap_bottom": 1.430, "strap_width": 0.021}
+# Right-wall vertical column (clock, calendar, 5-peg oak rail + lanyard) centred at y = 2.28.
+CLOCK = {"y": 2.28, "z": 2.24, "diameter": 0.38}
+CALENDAR = {"y": 2.28, "z": 1.72, "w": 0.40, "h": 0.37}
+PEG_RAIL = {"y": 2.28, "z": 1.425, "w": 0.46, "h": 0.044, "d": 0.022, "pegs": 5, "peg_r": 0.008, "peg_len": 0.032}
+# Oak-trimmed charcoal felt pinboard aligned directly below the left/centre wall frames.
+PINBOARD = {"y": 0.61, "z": 1.195, "w": 0.70, "h": 0.23, "d": 0.024, "frame": 0.018}
+# Lanyard: one 21 mm strap hanging from the rightmost peg on the oak rail down to the clip crimp.
+LANYARD = {"y": 2.46, "hook_z": 1.425, "badge_z": 0.995, "x": 0.036, "clip_top": 1.089, "strap_bottom": 1.085, "strap_width": 0.021}
 LED_BAR = {"x": 0.11, "y": 0.075, "h": 1.40, "w": 0.028}
 
-MONITOR = {"x": 0.24, "y": 1.44}          # display foot centre on the desk
+MONITOR = {"x": 0.25, "y": 1.46}          # display foot centre on the desk mat
 KEYBOARD = {"x": 0.47, "y": 1.40}
-MOUSE = {"x": 0.47, "y": 1.75}
-BONSAI = {"x": 0.36, "y": 2.36}
-BINDERS = {"x": 0.30, "y": 0.42}
-CARD_STAND = {"x": 0.25, "y": 0.78}
+MOUSE = {"x": 0.47, "y": 1.72}
+BONSAI = {"x": 0.36, "y": 2.24}
+# Binders stand upright in a matte-black bookend on the desk left, keeping their original 0.27 x 0.32 x 0.036 dimensions.
+BINDERS = {"x": 0.33, "y_portico": 0.31, "y_agi": 0.354, "bw": 0.27, "bl": 0.32, "bt": 0.036}
+BOOKEND = {"x0": 0.25, "x1": 0.41, "y0": 0.376, "y1": 0.456, "h": 0.155, "t": 0.005}
+CARD_STAND = {"x": 0.28, "y": 0.72}
 
-BALL = {"x": 1.48, "y": 1.31, "r": 0.11}
+BALL = {"x": 1.48, "y": 1.38, "r": 0.11}
 # Bonsai turntable base on the desk: a low dark plinth with a forest-green side band.
 BONSAI_BASE = {"h": 0.018, "r": 0.140}
-# Top-shelf row, from the viewer's end: DJ deck (1.69-2.05), headphone stand, Pi easel, Dragon Ball.
-DJ = {"x": 1.87, "y": 0.21}
-HEADPHONES = {"x": 1.48, "y": 0.19}
-PI = {"x": 1.27, "y": 0.20}
-DRAGONBALL = {"x": 1.06, "y": 0.20}
-BOARDGAME = {"x": 1.80, "y": 0.21}
-DIE = {"x": 1.12, "y": 0.34}
-# Bottom shelf, left to right: EXIT stack, Advent Calendar (wider, scaled to shelf), Tsuro, Betrayal.
-TSORU = {"x": 1.51, "y": 0.19, "rot": 4.0}
-EXIT_STACK = {"x": 1.03, "y": 0.145, "rot": 5.0}
-EXIT_ADVENT = {"x": 1.25, "y": 0.20, "rot": 2.0}
+# Top-shelf row, from the viewer's end: DJ deck, headphone stand over divider, oak riser with Pi and Dragon Ball.
+DJ = {"x": 1.84, "y": 0.21}
+HEADPHONES = {"x": 1.49, "y": 0.19}
+PI = {"x": 1.23, "y": 0.20}
+DRAGONBALL = {"x": 1.04, "y": 0.20}
+# Divided lower shelf: left bay (x=1.504..2.045) holds upright book-style games; right bay (x=0.935..1.476) holds stacked EXIT games + haunt die.
+BOARDGAME = {"x": 1.92, "y": 0.205, "upright": True}
+TSORU = {"x": 1.845, "y": 0.195, "rot": 0.0, "upright": True}
+EXIT_ADVENT = {"x": 1.79, "y": 0.185, "rot": 0.0, "upright": True}
+EXIT_STACK = {"x": 1.24, "y": 0.20, "rot": 3.0}
+DIE = {"x": 1.13, "y": 0.34}

@@ -38,7 +38,8 @@ const REST_SPEED = 0.04;
 const KICK_SPEED = 2.5;
 const KICK_UP = 1.35;
 const HIT_RADIUS = 0.14;
-const SHADOW_Y = 0.0025;
+/** Clears the 5 mm woven floor rug (layout.py RUG.h = 0.005) without z-fighting. */
+const SHADOW_Y = 0.0075;
 const SHADOW_SIZE = 0.4;
 
 type BallSim = {

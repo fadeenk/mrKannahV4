@@ -16,8 +16,10 @@ HERE = pathlib.Path(__file__).resolve().parent
 # OFFICE_RENDERS lets parallel work render to its own folder.
 OUT = pathlib.Path(os.environ.get("OFFICE_RENDERS", HERE / "review" / "renders"))
 MODES = {
-    "day": {"world": "World_Day", "rig": "RIG_Day", "led": 0.0, "screen": "screen_day.png", "screen_emit": 1.1, "exposure": 0.45},
-    "night": {"world": "World_Night", "rig": "RIG_Night", "led": 6.0, "screen": "screen_night.png", "screen_emit": 1.4, "exposure": 0.55},
+    "day": {"world": "World_Day", "rig": "RIG_Day", "led": 0.0, "inlay": 0.0, "db_emit": 0.0,
+            "screen": "screen_day.png", "screen_emit": 1.1, "exposure": 0.45},
+    "night": {"world": "World_Night", "rig": "RIG_Night", "led": 6.0, "inlay": 1.6, "db_emit": 0.45,
+              "screen": "screen_night.png", "screen_emit": 1.4, "exposure": 0.55},
 }
 
 
@@ -28,6 +30,14 @@ def set_mode(sc, name):
         bpy.data.collections[rig].hide_render = rig != m["rig"]
     led = bpy.data.materials["LEDDiffuser"].node_tree.nodes["Principled BSDF"]
     led.inputs["Emission Strength"].default_value = m["led"]
+    inlay = bpy.data.materials.get("DeskInlay")
+    if inlay:
+        inlay.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = m["inlay"]
+    db = bpy.data.materials.get("DragonBallAmber")
+    if db:
+        db_b = db.node_tree.nodes["Principled BSDF"]
+        db_b.inputs["Emission Color"].default_value = (1.0, 0.45, 0.06, 1.0)
+        db_b.inputs["Emission Strength"].default_value = m["db_emit"]
     scr = bpy.data.materials.get("ScreenDay")
     if scr:
         tex = next(n for n in scr.node_tree.nodes if n.type == "TEX_IMAGE")

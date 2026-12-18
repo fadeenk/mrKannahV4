@@ -92,19 +92,21 @@ def import_fit(path, prop, coll, loc, rot_z_deg=0.0):
 def build(M, coll, L, B):
     """B is the build_office module (box, cylinder, materials helpers)."""
     h = L.DESK["h"]
+    h_mat = h + L.DESK_MAT["h"]
     ch = L.CREDENZA["h"]
+    ch_riser = ch + L.RISER["h"]
     lower = 0.105
-    display(B, M, coll, Vector((L.MONITOR["x"], L.MONITOR["y"], h)))
+    display(B, M, coll, Vector((L.MONITOR["x"], L.MONITOR["y"], h_mat)))
     place = {
-        "keyboard": ((L.KEYBOARD["x"], L.KEYBOARD["y"], h), 0, keyboard_standin),
-        "mouse": ((L.MOUSE["x"], L.MOUSE["y"], h), 0, mouse_standin),
+        "keyboard": ((L.KEYBOARD["x"], L.KEYBOARD["y"], h_mat), 0, keyboard_standin),
+        "mouse": ((L.MOUSE["x"], L.MOUSE["y"], h_mat), 0, mouse_standin),
         "bonsai": ((L.BONSAI["x"], L.BONSAI["y"], h), 0, bonsai_standin),
         "dj": ((L.DJ["x"], L.DJ["y"], ch), 0, dj_standin),
         "headphones": ((L.HEADPHONES["x"], L.HEADPHONES["y"], ch + HP_LIFT), 0, headphones_standin),
-        "pi": ((L.PI["x"], L.PI["y"], ch), 0, pi_standin),
-        "dragonball": ((L.DRAGONBALL["x"], L.DRAGONBALL["y"], ch), 0, dragonball_standin),
+        "pi": ((L.PI["x"], L.PI["y"], ch_riser), 0, pi_standin),
+        "dragonball": ((L.DRAGONBALL["x"], L.DRAGONBALL["y"], ch_riser), 0, dragonball_standin),
         "die": ((L.DIE["x"], L.DIE["y"], lower), 20, die_standin),
-        "ball": ((L.BALL["x"], L.BALL["y"], 0.0), 0, None),
+        "ball": ((L.BALL["x"], L.BALL["y"], L.RUG["h"]), 0, None),
     }
     for prop, (loc, rot, standin) in place.items():
         path = find(prop)
@@ -121,13 +123,14 @@ def build(M, coll, L, B):
                     seat_root(root, h + L.BONSAI_BASE["h"])
     bonsai_base(B, M, coll, L)
     badge_clip(B, M, coll, L)
-    boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)))
-    tsuro_box(B, M, coll, Vector((L.TSORU["x"], L.TSORU["y"], lower)), L.TSORU["rot"])
+    boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)), upright=L.BOARDGAME.get("upright", False))
+    tsuro_box(B, M, coll, Vector((L.TSORU["x"], L.TSORU["y"], lower)), L.TSORU["rot"], upright=L.TSORU.get("upright", False))
     exit_stack(B, M, coll, Vector((L.EXIT_STACK["x"], L.EXIT_STACK["y"], lower)), L.EXIT_STACK["rot"])
-    exit_advent_box(B, coll, Vector((L.EXIT_ADVENT["x"], L.EXIT_ADVENT["y"], lower)), L.EXIT_ADVENT["rot"])
+    exit_advent_box(B, coll, Vector((L.EXIT_ADVENT["x"], L.EXIT_ADVENT["y"], lower)), L.EXIT_ADVENT["rot"],
+                    upright=L.EXIT_ADVENT.get("upright", False))
     clock(B, M, coll, L)
     if not find("ball"):
-        ball_standin(B, M, coll, Vector((L.BALL["x"], L.BALL["y"], L.BALL["r"])), "ball", L.BALL["r"])
+        ball_standin(B, M, coll, Vector((L.BALL["x"], L.BALL["y"], L.RUG["h"] + L.BALL["r"])), "ball", L.BALL["r"])
 
 
 def meshes(root):
@@ -477,12 +480,29 @@ def ball_standin(B, M, coll, loc, prop, r):
     _child(o, root)
 
 
-def boardgame(B, M, coll, loc):
-    """Board-game box (modelled: a plain box) with the publisher's art, plus four room tiles."""
+def boardgame(B, M, coll, loc, upright=False):
+    """Board-game box (modelled: a plain box) with the publisher's art, plus three room tiles."""
     lid = B.printed("BetrayalLid", B.TEX / "betrayal_lid.png", rough=0.5)
     side = B.printed("BetrayalSide", B.TEX / "betrayal_side.png", rough=0.5)
     root = bpy.data.objects.new("PROP_boardgame", None)
     coll.objects.link(root)
+    if upright:
+        # Stand upright like a book in the left credenza bay: thickness 0.076 along X, height 0.304 along Z,
+        # depth 0.304 along Y, lid facing -X toward the room centre and title spine facing +Y out of the shelf.
+        root.location = (loc.x, loc.y, loc.z + 0.152)
+        upright_pivot = bpy.data.objects.new("Game_Upright", None)
+        coll.objects.link(upright_pivot)
+        upright_pivot.parent = root
+        upright_pivot.rotation_euler = (0, -math.pi / 2, 0)
+        _child(B.box("Game_Box", -0.15, 0.15, -0.15, 0.15, -0.038, 0.034, side, coll, bevel=0.003, uv=("-x", "z")), upright_pivot)
+        _child(B.box("Game_Lid", -0.152, 0.152, -0.152, 0.152, 0.034, 0.038, lid, coll, bevel=0.002, uv=("y", "-x")), upright_pivot)
+        tile = B.simple("RoomTile", (0.18, 0.12, 0.06), rough=0.6)
+        # Neatly stacked room tiles resting on the shelf floor beside the upright games.
+        for i, (dx, dy, r) in enumerate([(-0.26, 0.02, 8), (-0.256, 0.022, -6), (-0.262, 0.018, 14)]):
+            t = _child(B.box(f"Game_Tile{i}", -0.045, 0.045, -0.045, 0.045, 0.0, 0.004, tile, coll, bevel=0.001), root)
+            t.location = (dx, dy, -0.152 + i * 0.0042)
+            t.rotation_euler = (0, 0, math.radians(r))
+        return
     root.location = loc
     root.rotation_euler = (0, 0, math.radians(-3))
     _child(B.box("Game_Box", -0.15, 0.15, -0.15, 0.15, 0.0, 0.072, side, coll, bevel=0.003, uv=("-x", "z")), root)
@@ -556,7 +576,7 @@ def badge_clip(B, M, coll, L):
     _child(B.box("Clip_Bail", xc - 0.0014, xc + 0.0014, y0 - 0.0042, y0 + 0.0042, bail_top - 0.009, bail_top + 0.001,
                  steel, coll, bevel=0.0009), root)
     # J-hook: stem then a 315-degree clasp ring (bottom sits in the badge slot), plus a thin gate wire.
-    zc, rad, wire = 1.4001, 0.0052, 0.0016
+    zc, rad, wire = top - 0.0339, 0.0052, 0.0016
     pts = [Vector((xc, y0, bail_top + 0.002)), Vector((xc, y0, zc + rad))]
     a0, a1, steps = math.pi / 2, 2 * math.pi + math.radians(45), 22
     for i in range(1, steps + 1):
@@ -574,10 +594,12 @@ EXIT_UV = {"lid": (0.0, 0.0, 256 / 512, 354 / 512), "side": (0.0, 370 / 512, 1.0
 EXIT_ADVENT_UV = {"lid": (0.0, 0.0, 1.0, 376 / 512), "side": (0.0, 384 / 512, 1.0, 1.0)}
 
 
-def game_box(B, coll, name, mat, hx, hy, h, rects, loc, rot_deg=0.0, bevel=0.002):
+def game_box(B, coll, name, mat, hx, hy, h, rects, loc, rot_deg=0.0, bevel=0.002, upright=False):
     """Box with its top face mapped to the lid art and its four sides to the side band of one atlas.
 
     `rects` are normalised top-left pixel rects {lid, side}; the lid reads upright from +Y.
+    When `upright` is True, the box stands vertically on its edge (height 2*hx along Z, thickness h along X,
+    lid facing -X toward the room centre and side band facing +Y out of the credenza shelf).
     """
     import bmesh
     me = bpy.data.meshes.new(name)
@@ -613,13 +635,20 @@ def game_box(B, coll, name, mat, hx, hy, h, rects, loc, rot_deg=0.0, bevel=0.002
     for f in bm.faces:
         for lp in f.loops:
             lp[layer].uv = uv_map(lp, f, lp.vert.co)
+    if upright:
+        for v in bm.verts:
+            v.co.z -= h / 2
     bm.to_mesh(me)
     bm.free()
     obj = bpy.data.objects.new(name, me)
     me.materials.append(mat)
     bpy.context.scene.collection.objects.link(obj)
-    obj.location = loc
-    obj.rotation_euler = (0, 0, math.radians(rot_deg))
+    if upright:
+        obj.location = (loc.x, loc.y, loc.z + hx)
+        obj.rotation_euler = (0, -math.pi / 2, math.radians(rot_deg))
+    else:
+        obj.location = loc
+        obj.rotation_euler = (0, 0, math.radians(rot_deg))
     B.finish(obj, min(bevel, hx * 0.4, hy * 0.4, h * 0.4), coll)
     return obj
 
@@ -627,13 +656,13 @@ def game_box(B, coll, name, mat, hx, hy, h, rects, loc, rot_deg=0.0, bevel=0.002
 EXIT_TITLES = [("ExitCabin", 0.002, -0.002, -2.0), ("ExitPharaoh", -0.002, 0.001, 1.5)]
 
 
-def tsuro_box(B, M, coll, loc, rot):
+def tsuro_box(B, M, coll, loc, rot, upright=False):
     mat = B.printed("TsuroBox", B.TEX / "TsuroBox.png", rough=0.5)
-    game_box(B, coll, "Game_Tsuro", mat, 0.11, 0.11, 0.05, TSORU_UV, loc, rot)
+    game_box(B, coll, "Game_Tsuro", mat, 0.11, 0.11, 0.05, TSORU_UV, loc, rot, upright=upright)
 
 
 def exit_stack(B, M, coll, loc, rot):
-    # Two EXIT titles stacked on the shelf; the box is 18 x 13 cm, portrait cover 13 wide x 18 deep.
+    # Two EXIT titles stacked flat in the right credenza bay; the box is 18 x 13 cm, portrait cover 13 wide x 18 deep.
     hx, hy, h = 0.065, 0.09, 0.042
     for i, (name, dx, dy, dr) in enumerate(EXIT_TITLES):
         mat = B.printed(f"{name}Box", B.TEX / f"{name}Box.png", rough=0.5)
@@ -641,10 +670,10 @@ def exit_stack(B, M, coll, loc, rot):
         game_box(B, coll, f"Game_{name}", mat, hx, hy, h, EXIT_UV, p, rot + dr)
 
 
-def exit_advent_box(B, coll, loc, rot):
-    # EXIT: The Game - Advent Calendar, scaled to shelf size beside the other games (landscape lid).
+def exit_advent_box(B, coll, loc, rot, upright=False):
+    # EXIT: The Game - Advent Calendar, scaled to shelf size beside the other games.
     mat = B.printed("ExitAdventBox", B.TEX / "ExitAdventBox.png", rough=0.5)
-    game_box(B, coll, "Game_ExitAdvent", mat, 0.12, 0.088, 0.036, EXIT_ADVENT_UV, loc, rot)
+    game_box(B, coll, "Game_ExitAdvent", mat, 0.12, 0.088, 0.036, EXIT_ADVENT_UV, loc, rot, upright=upright)
 
 
 # ---------------------------------------------------------------- modelled: display, headphone stand, Pi easel

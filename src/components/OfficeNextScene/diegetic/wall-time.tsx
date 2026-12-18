@@ -32,12 +32,12 @@ const SWEEP_SECONDS = 0.9;
  * Linear tint on the unlit calendar page, matched to the Cycles references (review/renders,
  * CAM_Showcase and CAM_Overview): the page has no lightmap, so it carries the room light itself.
  */
-const CALENDAR_LIGHT = { day: [0.91, 0.88, 0.84], night: [0.273, 0.305, 0.35] } as const;
+const CALENDAR_LIGHT = { day: [0.91, 0.88, 0.84], night: [0.44, 0.40, 0.36] } as const;
 
 /** Fallback clock centre from design/office/v2/layout.py CLOCK (three.js x, y, z). */
-const CLOCK_CENTRE = new Vector3(0.069, 2.13, -1.79);
-/** Fallback calendar centre from layout.py CALENDAR (w 0.43, h 0.40). */
-const CALENDAR_CENTRE = new Vector3(0.0145, 2.1, -2.36);
+const CLOCK_CENTRE = new Vector3(0.066, 2.24, -2.28);
+/** Fallback calendar centre from layout.py CALENDAR (w 0.40, h 0.37). */
+const CALENDAR_CENTRE = new Vector3(0.0145, 1.72, -2.28);
 
 type HandTurns = { hour: number; minute: number; second: number };
 
@@ -169,13 +169,13 @@ export default function WallTime({
       };
     }
     const parent = scene.getObjectByName("ZONE_showcase") ?? scene;
-    const pose = poseInParent(scene, parent, new Vector3(0.096, 2.13, -1.79), WALL_QUATERNION);
+    const pose = poseInParent(scene, parent, new Vector3(0.092, 2.24, -2.28), WALL_QUATERNION);
     return {
       parent,
       position: pose.position,
       quaternion: pose.quaternion,
-      // Zero depth: the press plane sits on the clock glass at X = 0.098.
-      size: new Vector3(0.4, 0.4, 0),
+      // Zero depth: the press plane sits on the clock glass.
+      size: new Vector3(0.38, 0.38, 0),
     };
   }, [scene]);
 
@@ -507,7 +507,7 @@ export default function WallTime({
           ? createPortal(
               <group position={fallbackCalendar.position} quaternion={fallbackCalendar.quaternion}>
                 <mesh ref={calendarMesh} {...calendarHandlers}>
-                  <planeGeometry args={[0.43, 0.4]} />
+                  <planeGeometry args={[0.4, 0.37]} />
                   <meshBasicMaterial map={calendarTexture} color={calendarTint} side={DoubleSide} toneMapped={false} />
                 </mesh>
               </group>,

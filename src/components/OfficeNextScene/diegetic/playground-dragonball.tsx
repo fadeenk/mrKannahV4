@@ -68,14 +68,16 @@ type PlaygroundDragonBallProps = {
   scene: Object3D;
   interactive: boolean;
   reduced: boolean;
+  nightMix: number;
   actions: RefObject<PlaygroundActions>;
 };
 
-/** The 4-star Dragon Ball: idle slow spin on its stand; click to glow amber, rise, spin fast and settle back. */
+/** The 4-star Dragon Ball: idle slow spin on its stand, soft amber glow at night; click to glow brighter, rise and spin fast. */
 export default function PlaygroundDragonBall({
   scene,
   interactive,
   reduced,
+  nightMix,
   actions,
 }: PlaygroundDragonBallProps): JSX.Element {
   const gl = useThree((s) => s.gl);
@@ -190,8 +192,9 @@ export default function PlaygroundDragonBall({
     if (!node) return;
     const active = s.clock < s.activeUntil;
     const targetLift = active ? 1 : 0;
-    const hoverGlow = s.hovered && interactive ? 0.3 : 0;
-    const targetGlow = active ? 1 : hoverGlow;
+    const hoverGlow = s.hovered && interactive ? 0.35 : 0;
+    const nightRestGlow = Math.max(0, Math.min(1, nightMix)) * 0.28;
+    const targetGlow = active ? 1 : Math.max(hoverGlow, nightRestGlow);
     const lift = stepSpring(s.lift, targetLift, dt, active ? 40 : 26, active ? 14 : 15, reduced);
     const glow = stepSpring(s.glow, targetGlow, dt, 80, 16, reduced);
     if (reduced) {

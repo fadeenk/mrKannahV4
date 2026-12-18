@@ -30,8 +30,9 @@ SCREEN_MAX_PX = 1024
 TEX_MAX_PX = 256
 TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 512, "Material0": 512,
           "TsuroBox": 256, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitAdventBox": 256}
-# Tiled albedo size: the floor fills close-ups; plaster is faint noise; the rest is small or far.
-TILE_PX = {"OakPlanks": 1024, "Slab": 256, "WallCore": 256, "WallSkin": 256}
+# Tiled albedo size: the floor fills close-ups; plaster is faint noise; linen weaves and concrete are small grain.
+TILE_PX = {"OakPlanks": 1024, "Plaster": 256, "Slab": 256, "WallCore": 256, "WallSkin": 256,
+           "Oak": 256, "Felt": 256, "DeskMat": 256, "RugCharcoal": 256}
 TILE_DEFAULT_PX = 512
 # Printed art with text (UASTC). Other image-mapped materials (prop textures, box art) use ETC1S.
 TEXT_ART = ("Art_", "Pin_", "Eng_", "BinderCover_", "BinderSpine_", "CalendarPage", "BadgeFront", "ScreenDay",
@@ -45,7 +46,7 @@ ART_PX = {
     "BinderCoveragi": 128, "BinderCoverportico": 128,
     "BinderSpineagi": 256, "BinderSpineportico": 256,
 }
-EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor"}
+EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor", "DeskInlay": "inlay"}
 KEEP_PROPS = ("lm", "dynamic", "screen", "emitter", "clockHand", "calendar", "aspect", "hit", "size",
               "strapAnchor", "hl", "spin", "pivot")
 

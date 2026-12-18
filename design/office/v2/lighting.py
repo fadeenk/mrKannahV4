@@ -116,22 +116,37 @@ def build_rigs(M):
     light("Fill_Day", "AREA", day, (9.0, -3.5, 7.0), power=150, colour=(1.0, 0.95, 0.88), size=12.0, aim=(1.2, 1.4, 1.0))
     light("Fill_Interior", "AREA", day, (2.3, 1.9, 2.5), power=15, colour=(1.0, 0.95, 0.88), size=1.6, aim=(0.4, 0.8, 0.9))
     backdrop("Outside_Day", day, (1.0, 0.99, 0.97), 2.5)
-    # Night: mint stays on the wall around the LED bar and behind the monitor; cool moon and fill keep the
-    # rest of the room a readable blue-grey. No amber light. The LEDDiffuser emission lights the bar's surroundings.
+    # Night: smooth diffused Mint Signal bias lighting (corner LED bar + monitor backlight), balanced
+    # with warm 2900K architectural gallery wall-wash, warm recessed credenza shelf LEDs, subtle warm
+    # amber Dragon Ball glow and cool twilight moonlight through the window.
     b = L.LED_BAR
-    light("LED_WallWash", "AREA", night, (b["x"] - 0.03, b["y"], b["h"] / 2 + 0.05), power=8, colour=MINT,
-          size=0.03, size_y=b["h"] - 0.1, spread=80, aim=(b["x"] - 1.0, b["y"] + 0.52, b["h"] / 2 + 0.05))
+    light("LED_WallWash", "AREA", night, (b["x"] - 0.03, b["y"], b["h"] / 2 + 0.05), power=5.8, colour=MINT,
+          size=0.045, size_y=b["h"] - 0.1, spread=115, aim=(b["x"] - 1.0, b["y"] + 0.52, b["h"] / 2 + 0.05))
     m = L.MONITOR
-    light("Monitor_Backlight", "AREA", night, (m["x"] - 0.07, m["y"], 1.15), power=12, colour=MINT, size=0.5, size_y=0.25,
-          spread=100, aim=(-1.0, m["y"], 1.25))
-    light("Monitor_Spill", "AREA", night, (m["x"] + 0.05, m["y"], 1.15), power=3, colour=(0.75, 0.95, 0.9), size=0.6, size_y=0.33,
+    light("Monitor_Backlight", "AREA", night, (m["x"] - 0.07, m["y"], 1.15), power=7.2, colour=MINT, size=0.56, size_y=0.28,
+          spread=125, aim=(-1.0, m["y"], 1.25))
+    light("Monitor_Spill", "AREA", night, (m["x"] + 0.05, m["y"], 1.15), power=2.8, colour=(0.75, 0.95, 0.9), size=0.62, size_y=0.34,
           aim=(1.5, m["y"], 0.8))
-    light("Moon", "SUN", night, (1.5, -3.0, 4.0), power=0.7, colour=(0.6, 0.72, 1.0), size=1.5).rotation_euler = \
+    # Warm architectural gallery grazing wash over the back wall (frames, pinboard, clock, calendar, peg rail, bonsai).
+    light("Gallery_Wash_Night", "AREA", night, (0.58, 1.38, 2.62), power=6.2, colour=(1.0, 0.76, 0.48),
+          size=1.85, size_y=0.24, spread=95, aim=(0.0, 1.38, 1.55))
+    # Subtle warm architectural recessed strips inside both credenza bays so board games and the haunt die read cleanly.
+    c = L.CREDENZA
+    bay_z = c["h"] - c["top"] - 0.008
+    light("Cred_Shelf_Light_L", "AREA", night, (1.78, 0.23, bay_z), power=1.05, colour=(1.0, 0.70, 0.38),
+          size=0.40, size_y=0.05, spread=115, aim=(1.78, 0.21, 0.105))
+    light("Cred_Shelf_Light_R", "AREA", night, (1.20, 0.23, bay_z), power=1.05, colour=(1.0, 0.70, 0.38),
+          size=0.40, size_y=0.05, spread=115, aim=(1.20, 0.23, 0.105))
+    # Soft warm amber accent pool right around the 4-star Dragon Ball on the oak riser.
+    db = L.DRAGONBALL
+    light("DragonBall_Glow_Night", "POINT", night, (db["x"], db["y"], c["h"] + L.RISER["h"] + 0.065),
+          power=0.35, colour=(1.0, 0.52, 0.12), size=0.06)
+    light("Moon", "SUN", night, (1.5, -3.0, 4.0), power=0.85, colour=(0.58, 0.72, 1.0), size=1.8).rotation_euler = \
         sun_dir.to_track_quat("-Z", "Y").to_euler()
-    light("Fill_Night", "AREA", night, (9.0, -3.5, 7.0), power=240, colour=(0.78, 0.86, 1.0), size=9.0, aim=(1.2, 1.4, 1.0))
-    backdrop("Outside_Night", night, (0.012, 0.016, 0.035), 1.0, night=True)
+    light("Fill_Night", "AREA", night, (9.0, -3.5, 7.0), power=82, colour=(0.74, 0.80, 0.92), size=9.0, aim=(1.2, 1.4, 1.0))
+    backdrop("Outside_Night", night, (0.012, 0.018, 0.042), 1.15, night=True)
     world("World_Day", PH / "hdri" / "kloofendal_43d_clear_puresky_2k.hdr", strength=0.15, rotation=math.radians(20))
-    world("World_Night", PH / "hdri" / "moonless_golf_1k.hdr", strength=0.05)
+    world("World_Night", PH / "hdri" / "moonless_golf_1k.hdr", strength=0.04)
 
 
 def ground_sun(sun, power, angle):
