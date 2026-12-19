@@ -1,7 +1,7 @@
 // Checks for defects that typecheck and `docusaurus build` both miss.
 // Run after `npm run build`: `npm run check:build`. For a build written
 // elsewhere (`npm run build -- --out-dir <dir>`): `npm run check:build -- <dir>`.
-import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const buildDir = process.argv[2] ?? "build";
@@ -43,6 +43,14 @@ for (const file of walk(buildDir, /\.html$/)) {
   for (const match of new Set(readFileSync(file, "utf8").match(undefinedClass))) {
     problems.push(`${file}: ${match} (a CSS module class does not exist)`);
   }
+}
+
+// GitHub Pages rejects artifacts larger than 1 GB (scripts/optimize-build.mjs
+// shrinks built JPEGs to keep the site under it).
+let artifactBytes = 0;
+for (const file of walk(buildDir, /./)) artifactBytes += statSync(file).size;
+if (artifactBytes > 1_000_000_000) {
+  problems.push(`${buildDir}: ${artifactBytes} bytes exceeds the 1 GB GitHub Pages artifact limit`);
 }
 
 // docs/ is published at /blog; planning docs under docs/superpowers must stay out.
