@@ -56,10 +56,12 @@ export async function optimizeBuild(buildDir = "build") {
     Array.from({ length: workers }, async () => {
       while (next < files.length) {
         const file = files[next++];
-        const input = readFileSync(file);
-        const originalSize = input.length;
-        jpegBefore += originalSize;
+        let originalSize = 0;
+        let data;
         try {
+          const input = readFileSync(file);
+          originalSize = input.length;
+          jpegBefore += originalSize;
           // Read into a Buffer first: Sharp keeps a file path handle open on
           // Windows, which makes overwriting the same file fail.
           const metadata = await sharp(input).metadata();
@@ -69,7 +71,7 @@ export async function optimizeBuild(buildDir = "build") {
             jpegAfter += originalSize;
             continue;
           }
-          const data = await sharp(input)
+          data = await sharp(input)
             .rotate()
             .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })
             .jpeg({ quality: JPEG_QUALITY, mozjpeg: true, progressive: true })
@@ -79,14 +81,16 @@ export async function optimizeBuild(buildDir = "build") {
             jpegAfter += originalSize;
             continue;
           }
-          writeFileSync(file, data);
-          optimized++;
-          jpegAfter += data.length;
         } catch (error) {
           failed++;
           jpegAfter += originalSize;
           console.warn(`optimize-build: skipped ${file}: ${error.message}`);
+          continue;
         }
+        // Write errors propagate so a partial artifact fails the build.
+        writeFileSync(file, data);
+        optimized++;
+        jpegAfter += data.length;
       }
     }),
   );
