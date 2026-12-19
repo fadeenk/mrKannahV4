@@ -48,7 +48,7 @@ LED_BAR = {"x": 0.11, "y": 0.075, "h": 1.40, "w": 0.028}
 MONITOR = {"x": 0.25, "y": 1.46}          # display foot centre on the desk mat
 KEYBOARD = {"x": 0.47, "y": 1.40}
 MOUSE = {"x": 0.47, "y": 1.72}
-BONSAI = {"x": 0.38, "y": 2.24}
+BONSAI = {"x": 0.48, "y": 2.35}
 # Binders stand upright against an oak-and-brass globe bookend on the desk left, keeping their original 0.27 x 0.32 x 0.036 dimensions.
 BINDERS = {"x": 0.33, "y_portico": 0.31, "y_agi": 0.354, "bw": 0.27, "bl": 0.32, "bt": 0.036}
 BOOKEND = {"x0": 0.25, "x1": 0.41, "y0": 0.376, "y1": 0.505, "h": 0.155, "t": 0.016}
@@ -58,7 +58,7 @@ BALL = {"x": 1.48, "y": 1.38, "r": 0.11}
 # Bonsai turntable plinth on the desk: low dark cylinder with green band; the bonsai levitates `hover` m above it.
 BONSAI_BASE = {"h": 0.018, "r": 0.140, "hover": 0.042}
 # Desk right: headphones on their stand beside the levitating bonsai (decorative only).
-HEADPHONES = {"x": 0.36, "y": 1.98}
+HEADPHONES = {"x": 0.36, "y": 2.00}
 # Credenza top-shelf row at real-world relative scale: 46 cm DJ deck, 15.5 cm decorative gamepad, oak riser with 11 cm Pi and 8.2 cm Dragon Ball.
 DJ = {"x": 1.81, "y": 0.205}
 GAMEPAD = {"x": 1.43, "y": 0.24, "rot": -28.0}

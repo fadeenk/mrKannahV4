@@ -15,7 +15,7 @@ const SPIN_RATE = 0.22;
 /** Subtle calm vertical levitation bob around the baked 4.2 cm air gap above the plinth. */
 const BOB_AMPLITUDE = 0.008;
 const BOB_SPEED = 1.35;
-const FALLBACK_PIVOT: readonly [number, number, number] = [0.38, 0.79, -2.24];
+const FALLBACK_PIVOT: readonly [number, number, number] = [0.48, 0.79, -2.35];
 
 type BonsaiSpinProps = {
   scene: Object3D;
