@@ -55,6 +55,7 @@ def build_materials():
     M["paper"] = simple("Paper", (0.85, 0.84, 0.80), rough=0.8)
     M["pages"] = printed("PageEdges", TEX / "page_edges.png", rough=0.85)
     M["steel"] = simple("Steel", (0.8, 0.8, 0.82), rough=0.22, metal=1.0)
+    M["brass"] = simple("Brass", (0.76, 0.60, 0.30), rough=0.30, metal=0.85)
     M["pin"] = simple("PinHead", (0.05, 0.05, 0.05), rough=0.3)
     M["strap"] = printed("Strap", TEX / "strap.png", rough=0.75)
     led, nt, b = node_mat("LEDDiffuser")

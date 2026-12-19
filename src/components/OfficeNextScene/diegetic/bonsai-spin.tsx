@@ -12,7 +12,10 @@ type SavedNode = {
 
 /** Slow turntable speed of the bonsai on its plinth, radians per second (~29 s per turn). */
 const SPIN_RATE = 0.22;
-const FALLBACK_PIVOT: readonly [number, number, number] = [0.36, 0.748, -2.36];
+/** Subtle calm vertical levitation bob around the baked 4.2 cm air gap above the plinth. */
+const BOB_AMPLITUDE = 0.008;
+const BOB_SPEED = 1.35;
+const FALLBACK_PIVOT: readonly [number, number, number] = [0.36, 0.79, -2.34];
 
 type BonsaiSpinProps = {
   scene: Object3D;
@@ -20,11 +23,14 @@ type BonsaiSpinProps = {
 };
 
 /**
- * Turns the baked bonsai around the plinth's vertical axis. The mesh keeps its baked lightmap;
- * the pivot comes from the GLB `pivot` extra (scene coordinates). Reduced motion leaves it still.
+ * Turns and gently levitates the baked bonsai above its plinth. The mesh keeps its baked lightmap;
+ * the pivot comes from the GLB `pivot` extra (scene coordinates). Reduced motion keeps it levitating
+ * at its baked air gap but leaves it completely still (no spin, no bob).
  */
 export default function BonsaiSpin({ scene, reduced }: BonsaiSpinProps): JSX.Element | null {
   const root = useRef<Group | null>(null);
+  const baseY = useRef(0);
+  const phase = useRef(0);
 
   useEffect(() => {
     const nodes: Mesh[] = [];
@@ -47,6 +53,8 @@ export default function BonsaiSpin({ scene, reduced }: BonsaiSpinProps): JSX.Ele
     // Pivot extras are in GLB scene-root coordinates; place the group in the parent's local frame.
     const worldPivot = new Vector3(...pivot).applyMatrix4(scene.matrixWorld);
     group.position.copy(parent.worldToLocal(worldPivot));
+    baseY.current = group.position.y;
+    phase.current = 0;
     parent.add(group);
     parent.updateWorldMatrix(true, false);
     group.updateMatrixWorld(true);
@@ -87,9 +95,18 @@ export default function BonsaiSpin({ scene, reduced }: BonsaiSpinProps): JSX.Ele
     };
   }, [scene]);
 
+  useEffect(() => {
+    if (reduced && root.current) {
+      root.current.position.y = baseY.current;
+    }
+  }, [reduced]);
+
   useFrame((_, delta) => {
     if (reduced || !root.current) return;
-    root.current.rotation.y += Math.min(Math.max(delta, 0), 0.05) * SPIN_RATE;
+    const dt = Math.min(Math.max(delta, 0), 0.05);
+    phase.current += dt * BOB_SPEED;
+    root.current.rotation.y += dt * SPIN_RATE;
+    root.current.position.y = baseY.current + Math.sin(phase.current) * BOB_AMPLITUDE;
   });
 
   return null;

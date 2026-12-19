@@ -547,6 +547,45 @@ def exit_advent_atlas():
     return tex
 
 
+def globe_map(size=(512, 256)):
+    """Stylized warm cream-ivory and muted sage/tan equirectangular map for the desktop globe bookend."""
+    w, h = size
+    img = Image.new("RGB", size, (236, 229, 213))  # warm cream-ivory ocean
+    d = ImageDraw.Draw(img)
+    # Subtle latitude/longitude graticule lines
+    grid = (206, 198, 180)
+    for gx in range(0, w, w // 12):
+        d.line([(gx, 0), (gx, h)], fill=grid, width=1)
+    for gy in range(h // 6, h, h // 6):
+        d.line([(0, gy), (w, gy)], fill=grid, width=1)
+    d.line([(0, h // 2), (w, h // 2)], fill=(184, 173, 148), width=2)  # equator
+    # Stylized vintage continents in muted sage & warm tan tones (equirectangular UV)
+    sage = (144, 158, 126)
+    olive = (128, 145, 114)
+    tan = (186, 160, 124)
+    sand = (172, 148, 115)
+    # North America
+    d.polygon([(52, 48), (118, 42), (144, 62), (138, 92), (112, 112), (96, 124), (82, 114), (66, 86)], fill=sage)
+    # Greenland
+    d.polygon([(148, 22), (178, 18), (186, 40), (162, 48)], fill=tan)
+    # South America
+    d.polygon([(114, 130), (144, 134), (166, 158), (154, 196), (134, 224), (122, 218), (116, 174)], fill=tan)
+    # Europe
+    d.polygon([(226, 44), (274, 38), (294, 58), (278, 80), (240, 82), (222, 68)], fill=olive)
+    # Africa
+    d.polygon([(228, 90), (278, 88), (308, 116), (296, 162), (274, 198), (254, 196), (242, 150), (222, 122)], fill=tan)
+    # Asia
+    d.polygon([(288, 36), (398, 40), (432, 68), (414, 108), (378, 126), (344, 124), (312, 104), (288, 82)], fill=sage)
+    # India & SE Asia accents
+    d.polygon([(340, 104), (364, 106), (354, 138), (342, 130)], fill=sand)
+    d.polygon([(388, 118), (414, 124), (406, 142), (384, 134)], fill=olive)
+    # Australia
+    d.polygon([(392, 164), (442, 162), (452, 192), (428, 206), (394, 194)], fill=tan)
+    # Antarctica band
+    d.rectangle([0, h - 18, w, h], fill=(224, 218, 204))
+    return img
+
+
 def main():
     save(betrayal(), "betrayal_lid.png")
     save(betrayal(True), "betrayal_side.png")
@@ -573,6 +612,7 @@ def main():
     save(page_edges(), "page_edges.png")
     save(calendar_page(), "calendar.png")
     save(clock_face(), "clock_face.png")
+    save(globe_map(), "globe_map.png")
     save(strap_label(), "strap.png")
     save(badge_front(), "badge_front.png")
     save(screen(False), "screen_day.png")

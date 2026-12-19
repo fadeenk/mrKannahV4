@@ -19,11 +19,9 @@ type PlaygroundDeckProps = {
   onOpen: () => void;
 };
 
-type DeckTarget = "dj" | "headphones";
-
 /**
- * The DJ controller and the headphones on their stand: one hover/click target. Both stay lit while
- * either is hovered or the DJ app panel is open.
+ * The DJ controller on the credenza: hover/click target opening the DJ app panel.
+ * (Headphones moved to the desk beside the bonsai as decorative props only.)
  */
 export default function PlaygroundDeck({
   scene,
@@ -33,20 +31,11 @@ export default function PlaygroundDeck({
 }: PlaygroundDeckProps): JSX.Element {
   const gl = useThree((s) => s.gl);
   const dj = useMemo(() => resolveHitBox(scene, "HIT_dj"), [scene]);
-  const headphones = useMemo(() => resolveHitBox(scene, "HIT_headphones"), [scene]);
-  const [hovered, setHovered] = useState<DeckTarget | null>(null);
-  const targets = useMemo(
-    () =>
-      [
-        { key: "dj" as const, hit: dj },
-        { key: "headphones" as const, hit: headphones },
-      ],
-    [dj, headphones],
-  );
+  const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
     if (interactive) return;
-    setHovered(null);
+    setHovered(false);
     setCursor(gl.domElement, "");
   }, [interactive, gl]);
 
@@ -61,53 +50,46 @@ export default function PlaygroundDeck({
 
   useEffect(() => {
     setHintTargetStrength("dj", strength);
-    setHintTargetStrength("headphones", strength);
   }, [strength]);
 
   useEffect(
     () => () => {
       setHintTargetStrength("dj", 0);
-      setHintTargetStrength("headphones", 0);
     },
     [],
   );
 
   return createPortal(
-    <>
-      {targets.map(({ key, hit }) => (
-        <mesh
-          key={key}
-          position={hit.position}
-          quaternion={hit.quaternion}
-          scale={hit.scale}
-          raycast={interactive ? MESH_RAYCAST : RAYCAST_NONE}
-          onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-            if (!interactive) return;
-            e.stopPropagation();
-            setHovered(key);
-          }}
-          onPointerOut={() => {
-            if (!interactive) return;
-            setHovered((prev) => (prev === key ? null : prev));
-          }}
-          onPointerMove={(e: ThreeEvent<PointerEvent>) => {
-            if (interactive) e.stopPropagation();
-          }}
-          onPointerDown={(e: ThreeEvent<PointerEvent>) => {
-            if (interactive) e.stopPropagation();
-          }}
-          onClick={(e: ThreeEvent<MouseEvent>) => {
-            if (!interactive) return;
-            e.stopPropagation();
-            if (e.delta > CLICK_SLOP_PX) return;
-            onOpen();
-          }}
-        >
-          <boxGeometry args={hit.size} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
-        </mesh>
-      ))}
-    </>,
+    <mesh
+      position={dj.position}
+      quaternion={dj.quaternion}
+      scale={dj.scale}
+      raycast={interactive ? MESH_RAYCAST : RAYCAST_NONE}
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+        if (!interactive) return;
+        e.stopPropagation();
+        setHovered(true);
+      }}
+      onPointerOut={() => {
+        if (!interactive) return;
+        setHovered(false);
+      }}
+      onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+        if (interactive) e.stopPropagation();
+      }}
+      onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+        if (interactive) e.stopPropagation();
+      }}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        if (!interactive) return;
+        e.stopPropagation();
+        if (e.delta > CLICK_SLOP_PX) return;
+        onOpen();
+      }}
+    >
+      <boxGeometry args={dj.size} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+    </mesh>,
     scene,
   );
 }

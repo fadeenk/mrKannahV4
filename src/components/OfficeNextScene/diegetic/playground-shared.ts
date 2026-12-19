@@ -26,7 +26,6 @@ export type HauntRoll = {
 
 export type HitName =
   | "HIT_dj"
-  | "HIT_headphones"
   | "HIT_betrayal"
   | "HIT_tsuro"
   | "HIT_exit_cabin"
@@ -39,26 +38,24 @@ type HitFallback = { center: Vec3; size: Vec3; shelfUp?: boolean; pad?: number |
 
 /** Design/office/v2/layout.py + props.py bounds. */
 const HIT_FALLBACK: Record<HitName, HitFallback> = {
-  HIT_dj: { center: [1.84, 0.521, -0.21], size: [0.36, 0.2035, 0.0424] },
-  // Headphone stand foot and headphones centred over the credenza divider.
-  HIT_headphones: { center: [1.49, 0.63, -0.19], size: [0.13, 0.26, 0.13] },
+  HIT_dj: { center: [1.81, 0.527, -0.205], size: [0.46, 0.26, 0.054], shelfUp: true },
   // Left bay upright games: local +Z up, local +X width (thickness), local +Y depth.
-  HIT_betrayal: { center: [1.92, 0.257, -0.205], size: [0.076, 0.304, 0.304], shelfUp: true, pad: [0.004, 0.03, 0.02] },
-  HIT_tsuro: { center: [1.845, 0.215, -0.195], size: [0.05, 0.22, 0.22], shelfUp: true, pad: [0.004, 0.03, 0.02] },
-  // Right bay flat EXIT stack: pad across and towards the room, not up into the box above.
-  HIT_exit_cabin: { center: [1.242, 0.126, -0.198], size: [0.13, 0.18, 0.042], shelfUp: true, pad: [0.03, 0.03, 0.002] },
-  HIT_exit_pharaoh: { center: [1.238, 0.168, -0.201], size: [0.13, 0.18, 0.042], shelfUp: true, pad: [0.03, 0.03, 0.002] },
-  HIT_exit_advent: { center: [1.79, 0.225, -0.185], size: [0.036, 0.176, 0.24], shelfUp: true, pad: [0.004, 0.03, 0.02] },
-  HIT_pi: { center: [1.23, 0.602, -0.195], size: [0.1738, 0.1456, 0.0952], shelfUp: true },
+  HIT_betrayal: { center: [1.97, 0.257, -0.21], size: [0.076, 0.304, 0.304], shelfUp: true, pad: [0.004, 0.03, 0.02] },
+  HIT_tsuro: { center: [1.902, 0.215, -0.20], size: [0.05, 0.22, 0.22], shelfUp: true, pad: [0.004, 0.03, 0.02] },
+  // Right bay angled upright EXIT games: oriented per-box yaw in GLB; tight padding avoids neighbor bleed.
+  HIT_exit_cabin: { center: [1.19, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, pad: [0.008, 0.02, 0.015] },
+  HIT_exit_pharaoh: { center: [1.03, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, pad: [0.008, 0.02, 0.015] },
+  HIT_exit_advent: { center: [1.34, 0.225, -0.25], size: [0.036, 0.176, 0.24], shelfUp: true, pad: [0.008, 0.02, 0.015] },
+  HIT_pi: { center: [1.21, 0.594, -0.20], size: [0.141, 0.119, 0.078], shelfUp: true },
 };
 /** Extra room around a hit box so the invisible target sits just outside the baked art and is easier to hit. */
 const HIT_PAD = 0.03;
 /** Same rotation as the shelf hit empties: local +Z points up in the room (+Y in three.js). */
 const SHELF_UP = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
-/** Die click target around DYN_die's rest pose on the credenza shelf (the die is only ~2.8 cm wide). */
+/** Die click target around DYN_die's rest pose in the left credenza cubby beside Betrayal & Tsuro. */
 export const DIE_HIT_BOX: { center: Vec3; size: Vec3 } = {
-  center: [1.13, 0.14, -0.34],
+  center: [1.62, 0.14, -0.28],
   size: [0.085, 0.075, 0.085],
 };
 
@@ -77,7 +74,7 @@ export const BALL_OBSTACLES: readonly { min: Vec3; max: Vec3 }[] = [
 ];
 
 /**
- * Pose of a bake hit empty (HIT_dj, HIT_headphones, HIT_betrayal, board-game and Pi hits) in the
+ * Pose of a bake hit empty (HIT_dj, HIT_betrayal, board-game and Pi hits) in the
  * GLB root frame, or the fallback box while the empty is not in the GLB. `size` is in the box's
  * local axes, metres.
  */

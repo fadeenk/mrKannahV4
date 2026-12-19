@@ -139,8 +139,16 @@ def build_rigs(M):
           size=0.40, size_y=0.05, spread=115, aim=(1.20, 0.23, 0.105))
     # Soft warm amber accent pool right around the 4-star Dragon Ball on the oak riser.
     db = L.DRAGONBALL
-    light("DragonBall_Glow_Night", "POINT", night, (db["x"], db["y"], c["h"] + L.RISER["h"] + 0.065),
-          power=0.35, colour=(1.0, 0.52, 0.12), size=0.06)
+    light("DragonBall_Glow_Night", "POINT", night, (db["x"], db["y"], c["h"] + L.RISER["h"] + 0.048),
+          power=0.32, colour=(1.0, 0.52, 0.12), size=0.05)
+    # Soft overhead/front accent light on the levitating bonsai so foliage and bark read cleanly at night
+    # and cast a soft drop shadow onto the black plinth below, plus a faint mint hover reflection on the plinth.
+    bs = L.BONSAI
+    bh = L.DESK["h"] + L.BONSAI_BASE["h"]
+    light("Bonsai_Spot_Night", "AREA", night, (bs["x"] + 0.24, bs["y"] - 0.12, bh + 0.72), power=1.6,
+          colour=(0.94, 0.97, 0.90), size=0.38, spread=72, aim=(bs["x"], bs["y"], bh + 0.20))
+    light("Bonsai_HoverGlow_Night", "POINT", night, (bs["x"], bs["y"], bh + 0.016), power=0.09,
+          colour=MINT, size=0.055)
     light("Moon", "SUN", night, (1.5, -3.0, 4.0), power=0.85, colour=(0.58, 0.72, 1.0), size=1.8).rotation_euler = \
         sun_dir.to_track_quat("-Z", "Y").to_euler()
     light("Fill_Night", "AREA", night, (9.0, -3.5, 7.0), power=82, colour=(0.74, 0.80, 0.92), size=9.0, aim=(1.2, 1.4, 1.0))

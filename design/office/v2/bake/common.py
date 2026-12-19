@@ -31,8 +31,8 @@ ZONES = {
     "showcase": ("Frame_", "PROP_clock", "Calendar"),
     "clients": ("Binder_", "CardStand", "EngCard_", "Pinboard", "PinCard_", "Pin_"),
     "contact": ("Lanyard_", "Badge", "PROP_clip", "STANDIN_clip"),
-    "playground": ("PROP_ball", "STANDIN_ball", "Ball", "PROP_dj", "STANDIN_dj", "PROP_headphones",
-                   "STANDIN_headphones", "HP_Stand", "PI_Easel", "PROP_pi", "STANDIN_pi", "Pi_", "PROP_dragonball",
+    "playground": ("PROP_ball", "STANDIN_ball", "Ball", "PROP_dj", "STANDIN_dj", "PROP_gamepad",
+                   "PI_Easel", "PROP_pi", "STANDIN_pi", "Pi_", "PROP_dragonball",
                    "STANDIN_dragonball", "DragonBall_", "PROP_die", "STANDIN_die", "PROP_boardgame", "Game_",
                    "Cred_"),
 }

@@ -22,7 +22,7 @@ CREDENZA = {
     "x0": 0.90, "x1": 2.08, "y0": 0.012, "y1": 0.40, "h": 0.50,
     "top": 0.035, "panel": 0.035, "divider_x": 1.49, "divider_t": 0.028,
 }
-RISER = {"x0": 0.94, "x1": 1.34, "y0": 0.10, "y1": 0.30, "h": 0.055, "t": 0.014}
+RISER = {"x0": 0.94, "x1": 1.32, "y0": 0.10, "y1": 0.30, "h": 0.055, "t": 0.014}
 RUG = {"x0": 0.92, "x1": 2.02, "y0": 0.68, "y1": 2.22, "h": 0.005}
 
 # Wall frames on the desk wall (plane X=0). y/z are the outer-frame centre; w/h outer size.
@@ -48,23 +48,27 @@ LED_BAR = {"x": 0.11, "y": 0.075, "h": 1.40, "w": 0.028}
 MONITOR = {"x": 0.25, "y": 1.46}          # display foot centre on the desk mat
 KEYBOARD = {"x": 0.47, "y": 1.40}
 MOUSE = {"x": 0.47, "y": 1.72}
-BONSAI = {"x": 0.36, "y": 2.24}
-# Binders stand upright in a matte-black bookend on the desk left, keeping their original 0.27 x 0.32 x 0.036 dimensions.
+BONSAI = {"x": 0.36, "y": 2.34}
+# Binders stand upright against an oak-and-brass globe bookend on the desk left, keeping their original 0.27 x 0.32 x 0.036 dimensions.
 BINDERS = {"x": 0.33, "y_portico": 0.31, "y_agi": 0.354, "bw": 0.27, "bl": 0.32, "bt": 0.036}
-BOOKEND = {"x0": 0.25, "x1": 0.41, "y0": 0.376, "y1": 0.456, "h": 0.155, "t": 0.005}
+BOOKEND = {"x0": 0.25, "x1": 0.41, "y0": 0.376, "y1": 0.505, "h": 0.155, "t": 0.016}
 CARD_STAND = {"x": 0.28, "y": 0.72}
 
 BALL = {"x": 1.48, "y": 1.38, "r": 0.11}
-# Bonsai turntable base on the desk: a low dark plinth with a forest-green side band.
-BONSAI_BASE = {"h": 0.018, "r": 0.140}
-# Top-shelf row, from the viewer's end: DJ deck, headphone stand over divider, oak riser with Pi and Dragon Ball.
-DJ = {"x": 1.84, "y": 0.21}
-HEADPHONES = {"x": 1.49, "y": 0.19}
-PI = {"x": 1.23, "y": 0.20}
-DRAGONBALL = {"x": 1.04, "y": 0.20}
-# Divided lower shelf: left bay (x=1.504..2.045) holds upright book-style games; right bay (x=0.935..1.476) holds stacked EXIT games + haunt die.
-BOARDGAME = {"x": 1.92, "y": 0.205, "upright": True}
-TSORU = {"x": 1.845, "y": 0.195, "rot": 0.0, "upright": True}
-EXIT_ADVENT = {"x": 1.79, "y": 0.185, "rot": 0.0, "upright": True}
-EXIT_STACK = {"x": 1.24, "y": 0.20, "rot": 3.0}
-DIE = {"x": 1.13, "y": 0.34}
+# Bonsai turntable plinth on the desk: low dark cylinder with green band; the bonsai levitates `hover` m above it.
+BONSAI_BASE = {"h": 0.018, "r": 0.140, "hover": 0.042}
+# Desk right: headphones on their stand beside the levitating bonsai (decorative only).
+HEADPHONES = {"x": 0.36, "y": 2.04}
+# Credenza top-shelf row at real-world relative scale: 46 cm DJ deck, 15.5 cm decorative gamepad, oak riser with 11 cm Pi and 8.2 cm Dragon Ball.
+DJ = {"x": 1.81, "y": 0.205}
+GAMEPAD = {"x": 1.43, "y": 0.24, "rot": -28.0}
+PI = {"x": 1.21, "y": 0.20}
+DRAGONBALL = {"x": 1.03, "y": 0.20}
+# Divided lower shelf: left bay (x=1.504..2.045) holds upright Betrayal, Tsuro, tiles and the visible Haunt Die;
+# right bay (x=0.935..1.476) holds all three EXIT games angled/fanned neatly to fill the cubby.
+BOARDGAME = {"x": 1.97, "y": 0.21, "upright": True}
+TSORU = {"x": 1.902, "y": 0.20, "rot": 0.0, "upright": True}
+DIE = {"x": 1.62, "y": 0.28}
+EXIT_ADVENT = {"x": 1.34, "y": 0.25, "rot": -22.0, "upright": True}
+EXIT_CABIN = {"x": 1.19, "y": 0.22, "rot": -28.0, "upright": True}
+EXIT_PHARAOH = {"x": 1.03, "y": 0.22, "rot": -26.0, "upright": True}

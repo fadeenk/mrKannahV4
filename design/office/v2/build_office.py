@@ -417,10 +417,44 @@ def build_desk_items(M, coll):
         root.rotation_euler = (-math.pi / 2, 0, 0)
         for o in parts:
             o.parent = root
-    # sleek matte-black L-bookend supporting the upright binders
+    # Warm oak L-bookend with a decorative brushed-brass and cream-ivory/sage mini globe supporting the upright binders.
     be = L.BOOKEND
-    box("Binder_BookendWall", be["x0"], be["x1"], be["y0"], be["y0"] + be["t"], h, h + be["h"], M["alu_black"], coll, bevel=0.0015)
-    box("Binder_BookendFoot", be["x0"], be["x1"], be["y0"], be["y1"], h, h + be["t"], M["alu_black"], coll, bevel=0.0015)
+    box("Binder_BookendWall", be["x0"], be["x1"], be["y0"], be["y0"] + be["t"], h + be["t"], h + be["h"], M["oak"], coll, bevel=0.0025)
+    box("Binder_BookendFoot", be["x0"], be["x1"], be["y0"], be["y1"], h, h + be["t"], M["oak"], coll, bevel=0.0025)
+    gx, gy = (be["x0"] + be["x1"]) / 2, be["y0"] + be["t"] + (be["y1"] - be["y0"] - be["t"]) * 0.52
+    gr = 0.056
+    gz = h + be["t"] + 0.072
+    # Turned brass pedestal base & stem sitting on the oak L-foot
+    cylinder("Binder_BookendPedestal", 0.024, 0.006, (gx, gy, h + be["t"] + 0.003), M["brass"], coll, verts=32, bevel=0.001)
+    cylinder("Binder_BookendStem", 0.0055, 0.018, (gx, gy, h + be["t"] + 0.013), M["brass"], coll, verts=20)
+    # Brushed-brass meridian C-arc (semi-circle in the YZ plane tilted 23.5 deg around X)
+    tilt = math.radians(23.5)
+    arc_r = gr + 0.0065
+    arc_pts = []
+    for k in range(25):
+        a = -math.pi / 2 + math.pi * k / 24
+        ly, lz = arc_r * math.cos(a), arc_r * math.sin(a)
+        ty = ly * math.cos(tilt) - lz * math.sin(tilt)
+        tz = ly * math.sin(tilt) + lz * math.cos(tilt)
+        arc_pts.append(Vector((gx, gy + ty, gz + tz)))
+    props._wire_tube("Binder_BookendArc", arc_pts, 0.0032, M["brass"], coll, sides=10)
+    # North/South brass axis pins connecting the meridian arc to the sphere poles
+    for sign in (-1.0, 1.0):
+        px = gx
+        py = gy - sign * math.sin(tilt) * (gr + 0.003)
+        pz = gz + sign * math.cos(tilt) * (gr + 0.003)
+        pin = cylinder(f"Binder_BookendPin{'N' if sign > 0 else 'S'}", 0.0026, 0.012, (px, py, pz), M["brass"], coll, verts=16)
+        pin.rotation_euler = (tilt, 0, 0)
+    # Cream-ivory & sage stylized globe sphere
+    globe_mat = printed("GlobeMap", TEX / "globe_map.png", rough=0.38, coat=0.18)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=20, radius=gr, location=(gx, gy, gz))
+    globe = bpy.context.active_object
+    globe.name = "Binder_BookendGlobe"
+    globe.rotation_euler = (tilt, 0, math.radians(-115))
+    globe.data.materials.append(globe_mat)
+    for p in globe.data.polygons:
+        p.use_smooth = True
+    link(globe, coll)
     # card stand: oak block with three slotted engagement cards
     sx, sy = L.CARD_STAND["x"], L.CARD_STAND["y"]
     box("CardStand", sx - 0.032, sx + 0.032, sy - 0.17, sy + 0.17, h, h + 0.034, M["oak"], coll, bevel=0.004)

@@ -26,11 +26,11 @@ import layout as L  # noqa: E402
 
 KB = 1024
 WALL_ITEMS = [f"HIT_showcase_{f['id']}" for f in L.FRAMES] + ["HIT_clock"]
-SHELF_ITEMS = ["HIT_dj", "HIT_betrayal", "HIT_headphones", "HIT_playground_shelf", "HIT_pi",
+SHELF_ITEMS = ["HIT_dj", "HIT_betrayal", "HIT_playground_shelf", "HIT_pi",
                "HIT_tsuro", "HIT_exit_cabin", "HIT_exit_pharaoh", "HIT_exit_advent"]
-HL_KEYS = ("dj", "headphones", "betrayal", "tsuro", "exit_cabin", "exit_pharaoh", "exit_advent", "pi", "shelf",
+HL_KEYS = ("dj", "betrayal", "tsuro", "exit_cabin", "exit_pharaoh", "exit_advent", "pi", "shelf",
            "clock", "calendar", *(f"frame_{f['id']}" for f in L.FRAMES))
-HL_ZONES = {**{k: "playground" for k in ("dj", "headphones", "betrayal", "tsuro", "exit_cabin",
+HL_ZONES = {**{k: "playground" for k in ("dj", "betrayal", "tsuro", "exit_cabin",
                                          "exit_pharaoh", "exit_advent", "pi", "shelf")},
             "clock": "showcase", "calendar": "showcase",
             **{f"frame_{f['id']}": "showcase" for f in L.FRAMES}}
@@ -172,15 +172,15 @@ def main():
         want_die = (L.DIE["x"], 0.105 + 0.011, -L.DIE["y"])
         if not close(die.get("translation", [0, 0, 0]), want_die, 0.003):
             errors.append(f"DYN_die: unexpected rest translation {die.get('translation')}, expected {want_die}")
-        # Right bay EXIT stack front edge is at y = EXIT_STACK["y"] + 0.09 (three.js z = -(y + 0.09)).
-        stack_front_z = -(L.EXIT_STACK["y"] + 0.09)
-        if die.get("translation", [0, 0, 0])[2] > stack_front_z - 0.014:
-            errors.append(f"DYN_die: rest pose {die.get('translation')} is not clear in front of the EXIT stack")
+        # Left bay: die sits clear to the right of Tsuro (x = TSORU.x - 0.025) and clear of the divider (1.504).
+        if not (L.CREDENZA["divider_x"] + L.CREDENZA["divider_t"] / 2 + 0.02 < die.get("translation", [0, 0, 0])[0] < L.TSORU["x"] - 0.05):
+            errors.append(f"DYN_die: rest pose {die.get('translation')} is not clear in the left cubby beside Betrayal/Tsuro")
     for gone in ("S_showcase_ClockHands", "S_showcase_ClockSecond"):
         if gone in statics:
             errors.append(f"{gone}: still baked; the hands are movers now")
-    if "HIT_exit_gate" in by_name:
-        errors.append("HIT_exit_gate: obsolete EXIT marker is still in the GLB")
+    for gone_hit in ("HIT_exit_gate", "HIT_headphones", "HIT_gamepad"):
+        if gone_hit in by_name:
+            errors.append(f"{gone_hit}: decorative or obsolete marker must not be in the GLB")
     if any("ExitGateBox" in n for n in statics):
         errors.append("ExitGateBox: obsolete EXIT box mesh is still baked")
 
@@ -268,7 +268,7 @@ def main():
             d = L.CLOCK["diameter"]
             if not close(size, (d, d, 0.056), 0.005):
                 errors.append(f"HIT_clock: unexpected size {size}")
-        if name == "HIT_dj" and not close(size, (0.36, 0.2035, 0.0424), 0.005):
+        if name == "HIT_dj" and not close(size, (0.46, 0.260, 0.054), 0.008):
             errors.append(f"HIT_dj: unexpected size {size}")
         if name == "HIT_betrayal":
             want_sz = (0.076, 0.304, 0.304) if L.BOARDGAME.get("upright") else (0.304, 0.304, 0.076)
@@ -285,30 +285,25 @@ def main():
             if not close(pos, want_pos, 0.004):
                 errors.append(f"HIT_tsuro: unexpected position {pos}")
         if name in ("HIT_exit_cabin", "HIT_exit_pharaoh"):
-            if not close(size, (0.13, 0.18, 0.042), 0.002):
+            if not close(size, (0.13, 0.042, 0.18), 0.004):
                 errors.append(f"{name}: unexpected size {size}")
-            want = {"HIT_exit_cabin": (L.EXIT_STACK["x"] + 0.002, 0.126, -(L.EXIT_STACK["y"] - 0.002)),
-                    "HIT_exit_pharaoh": (L.EXIT_STACK["x"] - 0.002, 0.168, -(L.EXIT_STACK["y"] + 0.001))}[name]
+            spec = L.EXIT_CABIN if name == "HIT_exit_cabin" else L.EXIT_PHARAOH
+            want = (spec["x"], 0.105 + 0.09, -spec["y"])
             if not close(pos, want, 0.004):
                 errors.append(f"{name}: unexpected position {pos}")
         if name == "HIT_exit_advent":
-            want_sz = (0.036, 0.176, 0.24) if L.EXIT_ADVENT.get("upright") else (0.24, 0.176, 0.036)
-            want_pos = (L.EXIT_ADVENT["x"], 0.105 + (0.12 if L.EXIT_ADVENT.get("upright") else 0.018), -L.EXIT_ADVENT["y"])
+            want_sz = (0.036, 0.176, 0.24)
+            want_pos = (L.EXIT_ADVENT["x"], 0.105 + 0.12, -L.EXIT_ADVENT["y"])
             if not close(size, want_sz, 0.004):
                 errors.append(f"HIT_exit_advent: unexpected size {size}")
             if not close(pos, want_pos, 0.004):
                 errors.append(f"HIT_exit_advent: unexpected position {pos}")
         if name == "HIT_pi":
-            if not close(size, (0.1738, 0.1456, 0.0952), 0.004):
+            if not close(size, (0.141, 0.119, 0.078), 0.008):
                 errors.append(f"HIT_pi: unexpected size {size}")
-            want_pi = (L.PI["x"] - 0.0028, L.CREDENZA["h"] + L.RISER["h"] + 0.0476, -(L.PI["y"] - 0.0048))
-            if not close(pos, want_pi, 0.006):
+            want_pi = (L.PI["x"] - 0.002, L.CREDENZA["h"] + L.RISER["h"] + 0.039, -(L.PI["y"] - 0.004))
+            if not close(pos, want_pi, 0.008):
                 errors.append(f"HIT_pi: unexpected position {pos}")
-        if name == "HIT_headphones":
-            if not close(size, (0.1267, 0.1268, 0.2599), 0.003):
-                errors.append(f"HIT_headphones: unexpected size {size}")
-            if not close(pos, (L.HEADPHONES["x"], 0.6299, -L.HEADPHONES["y"]), 0.003):
-                errors.append(f"HIT_headphones: unexpected position {pos}")
         if name == "HIT_playground_shelf":
             want = (CRED["x1"] - CRED["x0"], CRED["y1"] - CRED["y0"], CRED["h"])
             if not close(size, want, 0.003):
@@ -347,7 +342,7 @@ def main():
         if ex.get("spin") != "bonsai" or not str(n.get("name", "")).startswith("S_room_SPINbonsai_"):
             errors.append(f"spin:bonsai: unexpected node {n.get('name')} spin {ex.get('spin')!r}")
         pivot = ex.get("pivot")
-        want = (L.BONSAI["x"], L.DESK["h"] + L.BONSAI_BASE["h"], -L.BONSAI["y"])
+        want = (L.BONSAI["x"], L.DESK["h"] + L.BONSAI_BASE["h"] + L.BONSAI_BASE.get("hover", 0.0), -L.BONSAI["y"])
         if not (isinstance(pivot, list) and len(pivot) == 3 and close(pivot, want, 0.002)):
             errors.append(f"spin:bonsai: pivot {pivot!r} is not {want}")
     # Whole Playground shelf is in ZONE_playground: the credenza body and every static inside its volume.

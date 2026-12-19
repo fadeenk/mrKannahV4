@@ -478,7 +478,6 @@ def split_by_material(ob):
 
 HL_KEYS = {
     "PROP_dj": "dj", "STANDIN_dj": "dj",
-    "PROP_headphones": "headphones", "STANDIN_headphones": "headphones", "HP_Stand": "headphones",
     "PROP_pi": "pi", "STANDIN_pi": "pi", "PI_Easel": "pi",
     "PROP_boardgame": "betrayal",
     "Game_Tsuro": "tsuro",
@@ -561,8 +560,9 @@ def merge(pieces):
             ob["hl"] = hl
         if spin:
             ob["spin"] = spin
-            # Pivot in the three.js scene frame: base centre on the plinth top.
-            ob["pivot"] = [round(L.BONSAI["x"], 4), round(L.DESK["h"] + L.BONSAI_BASE["h"], 4),
+            # Pivot in the three.js scene frame: base centre of the levitating bonsai above its plinth.
+            ob["pivot"] = [round(L.BONSAI["x"], 4),
+                           round(L.DESK["h"] + L.BONSAI_BASE["h"] + L.BONSAI_BASE.get("hover", 0.0), 4),
                            round(-L.BONSAI["y"], 4)]
         ob["lm"] = C.atlas_for(group, mname) if group != "room" or not hint else hint
         if is_ghost(mat) or mname == "MonitorBacklight":
@@ -686,13 +686,6 @@ def add_hits():
         centre = root.matrix_world @ ((blo + bhi) / 2)
         rot = root.matrix_world.to_quaternion().to_matrix().to_4x4() @ up
         hit_empty("HIT_betrayal", centre, rot, (bhi.x - blo.x, bhi.y - blo.y, bhi.z - blo.z))
-    # Headphones on their stand: combined bounds of the imported headphones and the modelled stand.
-    hp = [c for c in bpy.data.objects["PROP_headphones"].children_recursive if c.type == "MESH" and not c.hide_render]
-    stand = bpy.data.objects.get("HP_Stand")
-    if stand is not None:
-        hp += [c for c in stand.children_recursive if c.type == "MESH" and not c.hide_render]
-    lo, hi = world_bounds(hp)
-    hit_empty("HIT_headphones", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
     # The whole credenza cabinet volume (body, divider and shelves; excludes the top oak riser).
     creds = [o for o in bpy.data.objects if o.name.startswith("Cred_") and not o.name.startswith("Cred_Riser")
              and o.type == "MESH" and not o.hide_render]
@@ -705,25 +698,24 @@ def add_hits():
         pi.append(pi_root)
     lo, hi = world_bounds(pi)
     hit_empty("HIT_pi", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
-    # Shelf board-game boxes (Tsuro, the two small EXIT boxes, the Advent Calendar): local +Z up.
-    for hit_name, obj_name, is_upright in (
-        ("HIT_tsuro", "Game_Tsuro", L.TSORU.get("upright", False)),
-        ("HIT_exit_cabin", "Game_ExitCabin", False),
-        ("HIT_exit_pharaoh", "Game_ExitPharaoh", False),
-        ("HIT_exit_advent", "Game_ExitAdvent", L.EXIT_ADVENT.get("upright", False)),
+    # Shelf board-game boxes (Tsuro and the three angled EXIT boxes): oriented by yaw, local +Z up.
+    dg = bpy.context.evaluated_depsgraph_get()
+    for hit_name, obj_name, yaw_deg in (
+        ("HIT_tsuro", "Game_Tsuro", L.TSORU["rot"]),
+        ("HIT_exit_cabin", "Game_ExitCabin", L.EXIT_CABIN["rot"]),
+        ("HIT_exit_pharaoh", "Game_ExitPharaoh", L.EXIT_PHARAOH["rot"]),
+        ("HIT_exit_advent", "Game_ExitAdvent", L.EXIT_ADVENT["rot"]),
     ):
         obj = bpy.data.objects[obj_name]
         bpy.context.view_layer.update()
-        if is_upright:
-            lo, hi = world_bounds([obj])
-            hit_empty(hit_name, (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
-        else:
-            pts = [v.co.copy() for v in obj.data.vertices]
-            blo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
-            bhi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-            centre = obj.matrix_world @ ((blo + bhi) / 2)
-            rot = obj.matrix_world.to_quaternion().to_matrix().to_4x4() @ up
-            hit_empty(hit_name, centre, rot, (bhi.x - blo.x, bhi.y - blo.y, bhi.z - blo.z))
+        eo = obj.evaluated_get(dg)
+        yaw_m = Matrix.Rotation(math.radians(yaw_deg), 4, "Z")
+        inv_yaw = yaw_m.transposed()
+        pts = [inv_yaw @ (obj.matrix_world @ v.co) for v in eo.data.vertices]
+        blo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        bhi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        centre = yaw_m @ ((blo + bhi) / 2)
+        hit_empty(hit_name, centre, yaw_m @ up, (bhi.x - blo.x, bhi.y - blo.y, bhi.z - blo.z))
     for e in (o for o in bpy.data.objects if o.name.startswith("HIT_")):
         print("hit", e.name, tuple(round(c, 4) for c in e.matrix_world.translation),
               tuple(round(c, 4) for c in e["size"]))

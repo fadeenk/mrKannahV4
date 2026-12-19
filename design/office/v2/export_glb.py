@@ -28,7 +28,7 @@ ART_MAX_PX = 512
 SCREEN_MAX_PX = 1024
 # Other image-mapped materials (premade prop textures): small on screen, except the deck top and box art.
 TEX_MAX_PX = 256
-TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 512, "Material0": 512,
+TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 256, "BetrayalSide": 256, "Material0": 512,
           "TsuroBox": 256, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitAdventBox": 256}
 # Tiled albedo size: the floor fills close-ups; plaster is faint noise; linen weaves and concrete are small grain.
 TILE_PX = {"OakPlanks": 1024, "Plaster": 256, "Slab": 256, "WallCore": 256, "WallSkin": 256,
@@ -42,7 +42,9 @@ TEXT_ART = ("Art_", "Pin_", "Eng_", "BinderCover_", "BinderSpine_", "CalendarPag
 # close-up draws live text, photos and the full-resolution runtime binder covers/spines.
 ART_PX = {
     "Strap": 2048,
+    "CalendarPage": 256,
     "Pinluke": 128, "Pinanthony": 128, "Pincathy": 128,
+    "Engassessment": 128, "Engfixed": 128, "Engembedded": 128, "Engtab": 128,
     "BinderCoveragi": 128, "BinderCoverportico": 128,
     "BinderSpineagi": 256, "BinderSpineportico": 256,
 }

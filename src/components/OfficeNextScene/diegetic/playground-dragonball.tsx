@@ -39,9 +39,10 @@ const IDLE_SPIN_RATE = 0.22;
 const ACTIVE_SPIN_RATE = 1.4;
 const HOLD_ACTIVE = 3.2;
 const HOLD_REDUCED = 1;
-const HIT_RADIUS = 0.092;
+const HIT_RADIUS = 0.068;
 const UP = new Vector3(0, 1, 0);
-const AMBER = new Color("#ff7200");
+/** Linear RGB matching render_lookdev.py's DragonBallAmber emission colour (1.0, 0.45, 0.06). */
+const AMBER = new Color().setRGB(1.0, 0.45, 0.06);
 const scratch = new Vector3();
 
 function makeHaloTexture(): CanvasTexture {
@@ -232,7 +233,7 @@ export default function PlaygroundDragonBall({
     scratch.copy(node.position).applyMatrix4(toScene);
     if (haloRef.current) {
       haloRef.current.position.copy(scratch);
-      haloRef.current.scale.setScalar(0.21 + 0.05 * lift + 0.02 * glow);
+      haloRef.current.scale.setScalar(0.155 + 0.04 * lift + 0.015 * glow);
     }
     if (hitRef.current) hitRef.current.position.copy(scratch);
   });
