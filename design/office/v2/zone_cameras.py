@@ -15,7 +15,7 @@ ZONES = [
     # Apps frames the display, centred: target is the screen centre.
     ("CAM_Apps", "zone-monitor-concept-v2.jpg", (1.52, 1.46, 1.104), (0.198, 1.46, 1.0181875), 34.0),
     ("CAM_Showcase", "zone-patents-wall-concept-v2.jpg", (2.70, 1.10, 1.78), (0.0, 1.40, 1.85), 50.0),
-    ("CAM_Contact", "zone-lanyard-concept-v2.jpg", (0.68, 2.46, 1.055), (0.0, 2.46, 1.025), 34.0),
+    ("CAM_Contact", "zone-lanyard-concept-v2.jpg", (0.58, 2.60, 1.055), (0.0, 2.46, 1.025), 34.0),
     ("CAM_Clients", "zone-consulting-concept-v2.jpg", (1.62, 1.04, 1.50), (0.37, 0.57, 0.98), 50.0),
     ("CAM_Playground", "zone-playground-concept-v2.jpg", (2.75, 1.75, 1.15), (1.35, 0.70, 0.30), 58.0),
 ]

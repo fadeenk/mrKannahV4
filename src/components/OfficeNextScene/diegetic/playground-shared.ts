@@ -34,7 +34,7 @@ export type HitName =
   | "HIT_pi";
 
 /** Box in metres centred on the bake empty, in the empty's local axes. */
-type HitFallback = { center: Vec3; size: Vec3; shelfUp?: boolean; pad?: number | Vec3 };
+type HitFallback = { center: Vec3; size: Vec3; shelfUp?: boolean; yawDeg?: number; pad?: number | Vec3 };
 
 /** Design/office/v2/layout.py + props.py bounds. */
 const HIT_FALLBACK: Record<HitName, HitFallback> = {
@@ -43,9 +43,9 @@ const HIT_FALLBACK: Record<HitName, HitFallback> = {
   HIT_betrayal: { center: [1.97, 0.257, -0.21], size: [0.076, 0.304, 0.304], shelfUp: true, pad: [0.004, 0.03, 0.02] },
   HIT_tsuro: { center: [1.902, 0.215, -0.20], size: [0.05, 0.22, 0.22], shelfUp: true, pad: [0.004, 0.03, 0.02] },
   // Right bay angled upright EXIT games: oriented per-box yaw in GLB; tight padding avoids neighbor bleed.
-  HIT_exit_cabin: { center: [1.19, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, pad: [0.008, 0.02, 0.015] },
-  HIT_exit_pharaoh: { center: [1.03, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, pad: [0.008, 0.02, 0.015] },
-  HIT_exit_advent: { center: [1.34, 0.225, -0.25], size: [0.036, 0.176, 0.24], shelfUp: true, pad: [0.008, 0.02, 0.015] },
+  HIT_exit_cabin: { center: [1.19, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, yawDeg: -28, pad: [0.008, 0.02, 0.015] },
+  HIT_exit_pharaoh: { center: [1.03, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, yawDeg: -26, pad: [0.008, 0.02, 0.015] },
+  HIT_exit_advent: { center: [1.34, 0.225, -0.25], size: [0.036, 0.176, 0.24], shelfUp: true, yawDeg: -22, pad: [0.008, 0.02, 0.015] },
   HIT_pi: { center: [1.21, 0.594, -0.20], size: [0.141, 0.119, 0.078], shelfUp: true },
 };
 /** Extra room around a hit box so the invisible target sits just outside the baked art and is easier to hit. */
@@ -85,9 +85,13 @@ export function resolveHitBox(scene: Object3D, name: HitName): HitBox {
   const pad = (s: Vec3): Vec3 => [s[0] + e[0], s[1] + e[1], s[2] + e[2]];
   const empty = scene.getObjectByName(name);
   if (!empty) {
+    const q = fb.shelfUp ? SHELF_UP.clone() : new Quaternion();
+    if (fb.yawDeg) {
+      q.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (fb.yawDeg * Math.PI) / 180));
+    }
     return {
       position: new Vector3(...fb.center),
-      quaternion: fb.shelfUp ? SHELF_UP.clone() : new Quaternion(),
+      quaternion: q,
       scale: new Vector3(1, 1, 1),
       size: pad(fb.size),
     };

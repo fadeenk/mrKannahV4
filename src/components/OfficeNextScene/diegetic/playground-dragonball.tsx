@@ -41,8 +41,8 @@ const HOLD_ACTIVE = 3.2;
 const HOLD_REDUCED = 1;
 const HIT_RADIUS = 0.068;
 const UP = new Vector3(0, 1, 0);
-/** Linear RGB matching render_lookdev.py's DragonBallAmber emission colour (1.0, 0.45, 0.06). */
-const AMBER = new Color().setRGB(1.0, 0.45, 0.06);
+/** Rich warm amber in linear RGB so the orb glows orange at night without washing out the four red stars. */
+const AMBER = new Color().setRGB(1.0, 0.34, 0.025);
 const scratch = new Vector3();
 
 function makeHaloTexture(): CanvasTexture {

@@ -265,7 +265,7 @@ function DjPanel({
             id="pg-dj-title"
             style={{ margin: 0, fontSize: "1.22rem", lineHeight: 1.25, fontWeight: 700, color: theme.ink }}
           >
-            {item.title}
+            DJ Deck
           </h2>
           <p
             style={{

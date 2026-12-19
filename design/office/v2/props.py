@@ -248,15 +248,15 @@ def _brighten_bonsai(root):
     """Lift the dark scanned bonsai texture so foliage reads lush emerald-sage and bark reads warm in day & night."""
     import numpy as np
 
-    done = set()
+    done_imgs = set()
     for o in meshes(root):
         for m in o.data.materials:
-            if not m or m.name in done:
+            if not m:
                 continue
-            done.add(m.name)
             img = _base_image(m)
-            if img is None:
+            if img is None or img.name in done_imgs:
                 continue
+            done_imgs.add(img.name)
             w, h = img.size
             if not w or not h:
                 continue
@@ -709,7 +709,7 @@ def exit_cubby(B, M, coll, L, lower):
 
 
 def gamepad(B, M, coll, loc, rot_deg=0.0):
-    """Decorative procedural matte-charcoal video game controller (~15.5 cm wide x 10.5 cm deep) on credenza top."""
+    """Decorative procedural matte-charcoal video game controller (~15.5 cm wide x 10.5 cm deep) resting flush on credenza."""
     root = bpy.data.objects.new("PROP_gamepad", None)
     coll.objects.link(root)
     root.location = loc
@@ -719,35 +719,37 @@ def gamepad(B, M, coll, loc, rot_deg=0.0):
     grip_mat = B.simple("GamepadGrip", (0.075, 0.082, 0.095), rough=0.52)
     btn_mat = B.simple("GamepadButton", (0.28, 0.30, 0.33), rough=0.28)
     accent = B.simple("GamepadAccent", (0.15, 0.72, 0.58), rough=0.30)
-    # Central bridge chassis (~10.5 cm wide, 5.8 cm deep, 2.5 cm thick), angled back slightly
-    body = _child(B.box("GP_Body", -0.052, 0.052, -0.029, 0.029, 0.011, 0.037, body_mat, coll, bevel=0.010), root)
-    body.rotation_euler = (math.radians(-10), 0, 0)
-    # Left & right ergonomic grip horns angling forward/outward so total width is ~15.5 cm and depth ~10.5 cm
+    # Central bridge chassis (~10.2 cm wide, 5.8 cm deep, 2.5 cm thick), seated above the grips
+    body = _child(B.box("GP_Body", -0.051, 0.051, -0.029, 0.029, 0.012, 0.037, body_mat, coll, bevel=0.010), root)
+    body.rotation_euler = (math.radians(-8), 0, 0)
+    # Left & right horizontal ergonomic grip horns (composed from +Y axis so they lie flat & splay outward ~15.4 cm wide)
     for side, sgn in (("L", -1.0), ("R", 1.0)):
-        horn = _child(B.cylinder(f"GP_Grip{side}", 0.0185, 0.072, (sgn * 0.058, 0.022, 0.022), grip_mat, coll,
-                                 axis="Y", verts=20, bevel=0.008), root)
-        horn.rotation_euler = (math.radians(14), 0, math.radians(sgn * -24))
+        horn = _child(B.cylinder(f"GP_Grip{side}", 0.0175, 0.068, (sgn * 0.054, 0.024, 0.022), grip_mat, coll,
+                                 axis="Z", verts=20, bevel=0.008), root)
+        horn_m = Matrix.Rotation(math.radians(sgn * -24), 4, "Z") @ Matrix.Rotation(math.radians(90 - 10), 4, "X")
+        horn.rotation_euler = horn_m.to_euler()
         # Shoulder bumper & trigger at back (-Y)
-        _child(B.box(f"GP_Bumper{side}", sgn * 0.054 - 0.018, sgn * 0.054 + 0.018, -0.040, -0.024, 0.024, 0.036,
+        _child(B.box(f"GP_Bumper{side}", sgn * 0.048 - 0.017, sgn * 0.048 + 0.017, -0.039, -0.024, 0.022, 0.034,
                      grip_mat, coll, bevel=0.004), root)
         # Concave thumbsticks
-        sx = sgn * 0.024
-        sy = 0.010 if sgn < 0 else 0.012
-        _child(B.cylinder(f"GP_StickStem{side}", 0.0045, 0.010, (sx, sy, 0.041), grip_mat, coll, verts=16), root)
-        _child(B.cylinder(f"GP_StickCap{side}", 0.0095, 0.004, (sx, sy, 0.046), btn_mat, coll, verts=20, bevel=0.0015), root)
+        sx = sgn * 0.023
+        sy = 0.009 if sgn < 0 else 0.011
+        _child(B.cylinder(f"GP_StickStem{side}", 0.0045, 0.009, (sx, sy, 0.040), grip_mat, coll, verts=16), root)
+        _child(B.cylinder(f"GP_StickCap{side}", 0.009, 0.0038, (sx, sy, 0.045), btn_mat, coll, verts=20, bevel=0.0015), root)
     # Central touchpad + thin mint accent bar along top edge
-    pad = _child(B.box("GP_Touchpad", -0.021, 0.021, -0.022, 0.002, 0.035, 0.040, grip_mat, coll, bevel=0.002), root)
-    pad.rotation_euler = (math.radians(-10), 0, 0)
-    bar = _child(B.box("GP_Lightbar", -0.018, 0.018, -0.025, -0.021, 0.037, 0.0395, accent, coll, bevel=0.0005), root)
-    bar.rotation_euler = (math.radians(-10), 0, 0)
+    pad = _child(B.box("GP_Touchpad", -0.020, 0.020, -0.021, 0.002, 0.034, 0.039, grip_mat, coll, bevel=0.002), root)
+    pad.rotation_euler = (math.radians(-8), 0, 0)
+    bar = _child(B.box("GP_Lightbar", -0.017, 0.017, -0.024, -0.020, 0.036, 0.0385, accent, coll, bevel=0.0005), root)
+    bar.rotation_euler = (math.radians(-8), 0, 0)
     # Left D-pad cross
-    dx, dy, dz = -0.044, -0.007, 0.039
-    _child(B.box("GP_DpadH", dx - 0.010, dx + 0.010, dy - 0.0032, dy + 0.0032, dz, dz + 0.004, btn_mat, coll, bevel=0.001), root)
-    _child(B.box("GP_DpadV", dx - 0.0032, dx + 0.0032, dy - 0.010, dy + 0.010, dz, dz + 0.004, btn_mat, coll, bevel=0.001), root)
+    dx, dy, dz = -0.042, -0.007, 0.038
+    _child(B.box("GP_DpadH", dx - 0.0095, dx + 0.0095, dy - 0.003, dy + 0.003, dz, dz + 0.0038, btn_mat, coll, bevel=0.001), root)
+    _child(B.box("GP_DpadV", dx - 0.003, dx + 0.003, dy - 0.0095, dy + 0.0095, dz, dz + 0.0038, btn_mat, coll, bevel=0.001), root)
     # Right 4 face buttons (diamond cluster)
-    bx, by, bz = 0.044, -0.007, 0.040
-    for i, (ox, oy) in enumerate([(0, -0.0085), (0.0085, 0), (0, 0.0085), (-0.0085, 0)]):
-        _child(B.cylinder(f"GP_Btn{i}", 0.0038, 0.004, (bx + ox, by + oy, bz), btn_mat, coll, verts=16, bevel=0.001), root)
+    bx, by, bz = 0.042, -0.007, 0.039
+    for i, (ox, oy) in enumerate([(0, -0.008), (0.008, 0), (0, 0.008), (-0.008, 0)]):
+        _child(B.cylinder(f"GP_Btn{i}", 0.0036, 0.0038, (bx + ox, by + oy, bz), btn_mat, coll, verts=16, bevel=0.001), root)
+    seat_root(root, loc.z)
     return root
 
 

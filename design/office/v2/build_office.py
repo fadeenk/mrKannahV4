@@ -424,15 +424,19 @@ def build_desk_items(M, coll):
     gx, gy = (be["x0"] + be["x1"]) / 2, be["y0"] + be["t"] + (be["y1"] - be["y0"] - be["t"]) * 0.52
     gr = 0.056
     gz = h + be["t"] + 0.072
-    # Turned brass pedestal base & stem sitting on the oak L-foot
-    cylinder("Binder_BookendPedestal", 0.024, 0.006, (gx, gy, h + be["t"] + 0.003), M["brass"], coll, verts=32, bevel=0.001)
-    cylinder("Binder_BookendStem", 0.0055, 0.018, (gx, gy, h + be["t"] + 0.013), M["brass"], coll, verts=20)
-    # Brushed-brass meridian C-arc (semi-circle in the YZ plane tilted 23.5 deg around X)
+    # Turned brass pedestal base & stem sitting on the oak L-foot, meeting the bottom of the C-arc (clear of the sphere)
     tilt = math.radians(23.5)
     arc_r = gr + 0.0065
+    arc_bottom_z = gz - arc_r
+    ped_top = h + be["t"] + 0.006
+    stem_h = max(0.004, arc_bottom_z + 0.0015 - ped_top)
+    cylinder("Binder_BookendPedestal", 0.024, 0.006, (gx, gy, h + be["t"] + 0.003), M["brass"], coll, verts=32, bevel=0.001)
+    cylinder("Binder_BookendStem", 0.0055, stem_h, (gx, gy, ped_top + stem_h / 2), M["brass"], coll, verts=20)
+    # Brushed-brass meridian C-arc extending from bottom center (atop stem) around the back to the tilted north pole
+    a0, a1 = -math.pi / 2 - tilt, math.pi / 2
     arc_pts = []
-    for k in range(25):
-        a = -math.pi / 2 + math.pi * k / 24
+    for k in range(29):
+        a = a0 + (a1 - a0) * k / 28
         ly, lz = arc_r * math.cos(a), arc_r * math.sin(a)
         ty = ly * math.cos(tilt) - lz * math.sin(tilt)
         tz = ly * math.sin(tilt) + lz * math.cos(tilt)

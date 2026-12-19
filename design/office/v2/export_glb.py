@@ -326,7 +326,7 @@ def clean_scene():
 def hit_zone(name):
     if name.startswith(("HIT_showcase_", "HIT_clock")):
         return "showcase"
-    if name in ("HIT_dj", "HIT_betrayal", "HIT_headphones", "HIT_playground_shelf", "HIT_pi",
+    if name in ("HIT_dj", "HIT_betrayal", "HIT_playground_shelf", "HIT_pi",
                 "HIT_tsuro", "HIT_exit_cabin", "HIT_exit_pharaoh", "HIT_exit_advent"):
         return "playground"
     return None

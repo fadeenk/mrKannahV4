@@ -36,7 +36,7 @@ def set_mode(sc, name):
     db = bpy.data.materials.get("DragonBallAmber")
     if db:
         db_b = db.node_tree.nodes["Principled BSDF"]
-        db_b.inputs["Emission Color"].default_value = (1.0, 0.45, 0.06, 1.0)
+        db_b.inputs["Emission Color"].default_value = (1.0, 0.34, 0.025, 1.0)
         db_b.inputs["Emission Strength"].default_value = m["db_emit"]
     scr = bpy.data.materials.get("ScreenDay")
     if scr:
