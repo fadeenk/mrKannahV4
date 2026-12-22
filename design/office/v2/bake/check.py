@@ -1,4 +1,4 @@
-"""Check static/models/office-next/ against RUNTIME_CONTRACT.md and print sizes, triangles and draw calls.
+"""Check static/models/office/ against RUNTIME_CONTRACT.md and print sizes, triangles and draw calls.
 
   python design/office/v2/bake/check.py
 Plain Python (no Blender). gltf-transform `inspect` loads the GLB with its meshopt and KTX2 extensions,

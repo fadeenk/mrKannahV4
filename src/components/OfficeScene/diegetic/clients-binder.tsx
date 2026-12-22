@@ -15,7 +15,7 @@ import type { MoverPose } from "./movers";
 import type { ActionRegistry } from "./actions";
 import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, type TextBlock } from "./primitives";
 
-const BINDER_PAGE_EDGES = "/office-next/page-edges.png";
+const BINDER_PAGE_EDGES = "/office/page-edges.png";
 const BINDER_PAPER = "#f6f6f3";
 const COVER_T = 0.004;
 const SPINE_W = 0.006;
@@ -29,7 +29,7 @@ const NEG_Y = new Vector3(0, -1, 0);
 /** Portico's PNG comes from the logo carousel; AGI's wide lockup is rasterised from the case-study SVG. */
 function binderLogo(study: CaseStudyEntry): string {
   return study.slug === "american-growth-insurance"
-    ? "/office-next/clients/agi-logo.png"
+    ? "/office/clients/agi-logo.png"
     : study.logo.src;
 }
 

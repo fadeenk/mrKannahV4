@@ -1,7 +1,7 @@
 """Render the loading and fallback posters: CAM_Overview, Day and Night, 1600 px wide, on the page colour.
 
   blender -b <built>.blend --python design/office/v2/bake/posters.py -- [--samples 256]
-Run on the built scene (not prepared.blend). Writes static/models/office-next/poster-<day|night>.webp.
+Run on the built scene (not prepared.blend). Writes static/models/office/poster-<day|night>.webp.
 """
 
 import argparse
@@ -16,7 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import common as C  # noqa: E402
 import render_lookdev  # noqa: E402
 
-# Centre colours of the /office stage gradients (OfficeNextScene/styles.module.css).
+# Centre colours of the /office stage gradients (OfficeScene/styles.module.css).
 PAGE = {"day": "#f6f5f0", "night": "#151b24"}
 WIDTH, HEIGHT = 1600, 900
 

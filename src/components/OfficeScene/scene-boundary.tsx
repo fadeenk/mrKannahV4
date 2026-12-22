@@ -11,7 +11,7 @@ export default class SceneBoundary extends Component<SceneBoundaryProps, { faile
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
-    console.warn("[office-next] 3D view failed; showing the poster.", error, info.componentStack);
+    console.warn("[office] 3D view failed; showing the poster.", error, info.componentStack);
     this.props.onError(error);
   }
 

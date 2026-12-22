@@ -12,7 +12,7 @@ import re
 HERE = pathlib.Path(__file__).resolve().parent
 V2 = HERE.parent
 REPO = V2.parents[2]
-OUT = REPO / "static" / "models" / "office-next"
+OUT = REPO / "static" / "models" / "office"
 # OFFICE_BAKE_WORK moves the intermediates (prepared blend, EXRs, PNGs) out of the repo.
 WORK = pathlib.Path(os.environ.get("OFFICE_BAKE_WORK", HERE / "work"))
 PREPARED = WORK / "prepared.blend"

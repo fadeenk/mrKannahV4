@@ -4,15 +4,15 @@ import Head from "@docusaurus/Head";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 import NoIndex from "@site/src/components/NoIndex";
-import Poster from "@site/src/components/OfficeNextScene/poster";
+import Poster from "@site/src/components/OfficeScene/poster";
 import {
   BASIS_PATH,
   MODEL_URL,
   posterUrl,
-} from "@site/src/data/office-next";
+} from "@site/src/data/office-scene";
 import styles from "./office.module.css";
 
-const OfficeNextScene = lazy(() => import("@site/src/components/OfficeNextScene"));
+const OfficeScene = lazy(() => import("@site/src/components/OfficeScene"));
 
 /** Server render and first paint: the day poster, so the LCP is an image, not the 3D bundle. */
 function Loading({ poster }: { poster: string }): JSX.Element {
@@ -45,7 +45,7 @@ export default function OfficePage(): JSX.Element {
         <BrowserOnly fallback={<Loading poster={posterDay} />}>
           {() => (
             <Suspense fallback={<Loading poster={posterDay} />}>
-              <OfficeNextScene
+              <OfficeScene
                 assets={{ modelUrl, basisPath }}
                 posters={{ day: posterDay, night: posterNight }}
               />

@@ -1,7 +1,7 @@
 /*
  * The display OS on DYN_screen. Laid out at 920 x 517.5 px (16:9) and zoomed to 1280 x 720, so
  * it rasterises at the size drei Html transform scales down onto the 0.598 m screen.
- * The snapshots static/office-next/screen-{day,night}.webp are screenshots of this layout.
+ * The snapshots static/office/screen-{day,night}.webp are screenshots of this layout.
  */
 .frame {
   position: relative;

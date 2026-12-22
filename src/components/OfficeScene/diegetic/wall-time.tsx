@@ -15,7 +15,7 @@ import {
 } from "three";
 import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
 import { BOOKING } from "@site/src/data/card-contact";
-import { modeFromHour, type OfficeNextMode } from "@site/src/data/office-next";
+import { modeFromHour, type OfficeMode } from "@site/src/data/office-scene";
 import { ActionRegistry } from "./actions";
 import { registerHintTarget } from "./hint-pulse";
 import { setCursor } from "./primitives";
@@ -290,8 +290,8 @@ export default function WallTime({
   // Smooth second hand at real time; a short sweep to 10:00 / 22:00 while the mode differs from the real hour.
   const clock = useRef<{
     turns: HandTurns;
-    lastMode: OfficeNextMode | null;
-    lastNatural: OfficeNextMode | null;
+    lastMode: OfficeMode | null;
+    lastNatural: OfficeMode | null;
     anim: { started: number; from: HandTurns; fixedHours: number; toReal: boolean } | null;
   }>({
     turns: { hour: 0, minute: 0, second: 0 },

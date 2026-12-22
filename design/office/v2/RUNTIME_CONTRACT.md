@@ -1,10 +1,10 @@
 # Office v2: bake-to-runtime contract
 
-The Blender bake pipeline (`design/office/v2/bake/`, `export_glb.py`) writes these files. The R3F runtime (`src/components/OfficeNextScene/`) reads them. Change this file first when either side needs a change, so both sides stay in step.
+The Blender bake pipeline (`design/office/v2/bake/`, `export_glb.py`) writes these files. The R3F runtime (`src/components/OfficeScene/`) reads them. Change this file first when either side needs a change, so both sides stay in step.
 
 Colour chain: `RESEARCH.md` §3.3 option B. Lightmaps hold linear irradiance; the runtime renders with `AgXToneMapping`, and the movers use the same tone mapping.
 
-## Files (all under `static/models/office-next/`)
+## Files (all under `static/models/office/`)
 
 | File | Content |
 | --- | --- |
@@ -12,7 +12,7 @@ Colour chain: `RESEARCH.md` §3.3 option B. Lightmaps hold linear irradiance; th
 | `lm/<atlas>_day.ktx2`, `lm/<atlas>_night.ktx2` | Baked diffuse lighting (direct + indirect, colour off), UASTC, non-sRGB, encoded as below. They leave out the LED bar and the monitor lights: the glow map holds those. |
 | `lm/<atlas>_glow.ktx2` | Emitter-only bakes: R = LED bar, G = monitor backlight, B = monitor spill. Encoded against `lmMax × glowLmScale`. |
 | `lm/<atlas>_<day\|night\|glow>_lo.ktx2` | The same at half resolution, for the low quality tier. |
-| `poster-day.webp`, `poster-night.webp` | Cycles render from CAM_Overview at 1600 × 900 px, transparent background composited on the page colour: day `#f6f5f0`, night `#151b24` (the centre colours of the stage gradients in `OfficeNextScene/styles.module.css`). These are the loading and fallback posters. |
+| `poster-day.webp`, `poster-night.webp` | Cycles render from CAM_Overview at 1600 × 900 px, transparent background composited on the page colour: day `#f6f5f0`, night `#151b24` (the centre colours of the stage gradients in `OfficeScene/styles.module.css`). These are the loading and fallback posters. |
 
 Atlases (the `lm` extra names one): `room` (walls, floor, rug, slab, window, trim, LED bar), `furniture` (desk, desk mat, desk inlay and credenza), `wall` (frames, clock, calendar, oak-framed pinboard, oak peg rail), `props` (desk and shelf props) and `plant` (the bonsai). `bake/common.py` `ATLASES` sets their sizes. Every lightmap KTX2 has mipmaps.
 
@@ -92,12 +92,12 @@ colour  = albedo * (lm + glow) + emissive
 ```
 
 - `uNightMix` animates from 0 to 1. The LED and monitor levels follow it, with no thresholds. The env map intensity stays at 1; the env map's day and night light sources cross-fade instead.
-- The emitter meshes have an emission strength of 6 (LED), 2 (monitor) and 1.6 (inlay) at level 1 (`EMITTER_STRENGTH` in `src/data/office-next.ts`).
+- The emitter meshes have an emission strength of 6 (LED), 2 (monitor) and 1.6 (inlay) at level 1 (`EMITTER_STRENGTH` in `src/data/office-scene.ts`).
 - `MINT` is `#25c2a0` in linear RGB: `(0.0185, 0.539, 0.352)`, the colour of the LED bar and `Monitor_Backlight`.
-- `MONITOR_SPILL` is `(0.75, 0.95, 0.9)` linear, the colour of `Monitor_Spill` (`MONITOR_SPILL_LINEAR` in `src/data/office-next.ts`).
+- `MONITOR_SPILL` is `(0.75, 0.95, 0.9)` linear, the colour of `Monitor_Spill` (`MONITOR_SPILL_LINEAR` in `src/data/office-scene.ts`).
 - Glow decode is `glow = stored³ × lmMax × glowLmScale`; day and night decode as `stored² × lmMax`.
 - Tone mapping exposure: day `2^0.45`, night `2^0.55`, interpolated by `uNightMix`. These match `render_lookdev.py`.
-- Tone mapping curve: Blender 5.3's "AgX Base sRGB" with the "AgX - Medium High Contrast" look, the chain the Cycles references and posters use. `src/components/OfficeNextScene/tone-mapping.ts` replaces three's `AgXToneMapping` shader chunk with a GLSL port of that OCIO chain.
+- Tone mapping curve: Blender 5.3's "AgX Base sRGB" with the "AgX - Medium High Contrast" look, the chain the Cycles references and posters use. `src/components/OfficeScene/tone-mapping.ts` replaces three's `AgXToneMapping` shader chunk with a GLSL port of that OCIO chain.
 - Printed surfaces that must keep their source colours (the live badge face, its buttons and the strap) are unlit and `toneMapped: false`, with a day/night print-light tint. The baked `DYN_badge` and `DYN_lanyard` use the same model, so the baked-to-live swap does not change brightness.
 - The renderer's pixel ratio is the quality tier's cap; nothing else changes it.
 

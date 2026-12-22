@@ -58,8 +58,8 @@ export const PERSONAL_LINKS = PERSONAL_PROFILES.map((p) => ({
   icon: p.icon,
 }));
 
-const SANS = "OfficeNextInter";
-const SERIF = "OfficeNextBesley";
+const SANS = "OfficeInter";
+const SERIF = "OfficeBesley";
 
 /**
  * Linear light on the printed card, calibrated to the Cycles Contact renders' card background:

@@ -1,6 +1,6 @@
 import type { Object3D } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
-import type { OfficeNextMode } from "@site/src/data/office-next";
+import type { OfficeMode } from "@site/src/data/office-scene";
 
 /** What every self-contained diegetic feature (playground, showcase, wall clock and calendar) receives. */
 export type DiegeticFeatureProps = {
@@ -12,7 +12,7 @@ export type DiegeticFeatureProps = {
   /** 0 = day, 1 = night; animated continuously. */
   nightMix: number;
   reduced: boolean;
-  mode: OfficeNextMode;
-  onSetMode: (mode: OfficeNextMode) => void;
+  mode: OfficeMode;
+  onSetMode: (mode: OfficeMode) => void;
   onRequestZone: (zone: OfficeZoneId) => void;
 };

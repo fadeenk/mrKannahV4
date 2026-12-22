@@ -6,10 +6,10 @@ import { spring, stepSpring } from "./spring";
 
 /** WOFF, not WOFF2: troika-three-text cannot parse WOFF2. Inter and Besley are both OFL. */
 export const FONT = {
-  regular: "/office-next/fonts/inter-latin-400.woff",
-  semibold: "/office-next/fonts/inter-latin-600.woff",
-  bold: "/office-next/fonts/inter-latin-700.woff",
-  serif: "/office-next/fonts/besley-latin-700.woff",
+  regular: "/office/fonts/inter-latin-400.woff",
+  semibold: "/office/fonts/inter-latin-600.woff",
+  bold: "/office/fonts/inter-latin-700.woff",
+  serif: "/office/fonts/besley-latin-700.woff",
 } as const;
 
 /** DESIGN.md colours: Forest Canopy, Forest Ink, card ink. */

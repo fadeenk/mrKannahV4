@@ -11,7 +11,7 @@ import {
   type Material,
   type Texture,
 } from "three";
-import { EMITTER_STRENGTH, MINT_HEX, MONITOR_SPILL_LINEAR } from "@site/src/data/office-next";
+import { EMITTER_STRENGTH, MINT_HEX, MONITOR_SPILL_LINEAR } from "@site/src/data/office-scene";
 
 /**
  * The one blended Day/Night material for static meshes (design/office/v2/RUNTIME_CONTRACT.md):

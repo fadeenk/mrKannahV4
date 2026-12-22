@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild static/models/office-next/ from the scene scripts: build -> prepare (UVs) -> bake -> encode -> export -> posters.
+# Rebuild static/models/office/ from the scene scripts: build -> prepare (UVs) -> bake -> encode -> export -> posters.
 # Run from the repo root in git-bash. Needs: fetch_assets.py, fetch_sketchfab.py and make_textures.py done first.
 #   BLENDER          path to blender.exe (default: Blender 5.3 in Program Files)
 #   OFFICE_BAKE_WORK folder for intermediates (default: design/office/v2/bake/work, gitignored)

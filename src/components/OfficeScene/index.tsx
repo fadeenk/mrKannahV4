@@ -9,9 +9,9 @@ import {
   CAMERA_POSES,
   CREDITS_HREF,
   modeFromHour,
-  type OfficeNextMode,
-  type OfficeNextTier,
-} from "@site/src/data/office-next";
+  type OfficeMode,
+  type OfficeTier,
+} from "@site/src/data/office-scene";
 import { triggerHintPulse } from "./diegetic/hint-pulse";
 import type { PickZone } from "./model-frame";
 import Poster from "./poster";
@@ -20,10 +20,10 @@ import SceneContent, { type SceneAssets } from "./scene-content";
 import { useWindowPointer } from "./use-window-pointer";
 import styles from "./styles.module.css";
 
-type OfficeNextSceneProps = {
+type OfficeSceneProps = {
   assets: SceneAssets;
   /** poster-<mode>.webp URLs, already through useBaseUrl. */
-  posters: Record<OfficeNextMode, string>;
+  posters: Record<OfficeMode, string>;
 };
 
 const ZONE_LABEL = Object.fromEntries(OFFICE_ZONES.map((z) => [z.id, z.label])) as Record<
@@ -54,14 +54,14 @@ function hasWebGL(): boolean {
 }
 
 /** Phones and small CPUs start on the low tier; PerformanceMonitor moves either way from there. */
-function initialTier(): Exclude<OfficeNextTier, "poster"> {
+function initialTier(): Exclude<OfficeTier, "poster"> {
   const smallTouch =
     window.matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) < 768;
   const fewCores = (navigator.hardwareConcurrency ?? 8) <= 4;
   return smallTouch || fewCores ? "low" : "high";
 }
 
-export function OfficeNextLoader({ progress }: { progress?: number }): JSX.Element {
+export function OfficeLoader({ progress }: { progress?: number }): JSX.Element {
   return (
     <div className={styles.loader} role="status">
       <span className={styles.loaderDot} aria-hidden="true" />
@@ -71,11 +71,11 @@ export function OfficeNextLoader({ progress }: { progress?: number }): JSX.Eleme
   );
 }
 
-export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProps): JSX.Element {
+export default function OfficeScene({ assets, posters }: OfficeSceneProps): JSX.Element {
   const [zone, setZone] = useState<OfficeZoneId>("overview");
   const [hovered, setHovered] = useState<PickZone | null>(null);
-  const [mode, setMode] = useState<OfficeNextMode>(() => modeFromHour(new Date().getHours()));
-  const [tier, setTier] = useState<OfficeNextTier>(initialTier);
+  const [mode, setMode] = useState<OfficeMode>(() => modeFromHour(new Date().getHours()));
+  const [tier, setTier] = useState<OfficeTier>(initialTier);
   const [webgl] = useState(hasWebGL);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -122,7 +122,7 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
 
   const handleReady = useCallback(() => setReady(true), []);
   const handleFail = useCallback(() => setFailed(true), []);
-  const handleTier = useCallback((next: OfficeNextTier) => setTier(next), []);
+  const handleTier = useCallback((next: OfficeTier) => setTier(next), []);
 
   return (
     <div className={styles.root} data-mode={mode}>
@@ -179,7 +179,7 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
         </div>
       ) : null}
 
-      {!ready && !posterOnly ? <OfficeNextLoader progress={progress} /> : null}
+      {!ready && !posterOnly ? <OfficeLoader progress={progress} /> : null}
 
       {posterOnly ? (
         <div className={styles.fallbackCard} role="status">

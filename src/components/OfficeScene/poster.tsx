@@ -1,11 +1,11 @@
 import React, { useState, type JSX } from "react";
-import type { OfficeNextMode } from "@site/src/data/office-next";
+import type { OfficeMode } from "@site/src/data/office-scene";
 import styles from "./styles.module.css";
 
 type PosterProps = {
   /** URL of poster-<mode>.webp, already through useBaseUrl. */
   src: string;
-  mode: OfficeNextMode;
+  mode: OfficeMode;
   /** False fades it out once the 3D view is ready. */
   visible: boolean;
   /** True when the poster is the content (fallback), not a loading placeholder. */

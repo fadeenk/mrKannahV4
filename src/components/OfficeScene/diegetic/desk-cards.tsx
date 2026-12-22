@@ -42,9 +42,9 @@ export type DeskCard = {
   /** Plain text of both faces, read out by the DOM action list. */
   summary: string;
   kind: "card" | "binder";
-  /** Runtime binder cover (copied from design/office/v2/textures/ into static/office-next/). */
+  /** Runtime binder cover (copied from design/office/v2/textures/ into static/office/). */
   cover?: string;
-  /** Runtime binder spine (written directly to static/office-next/clients/ by make_textures.py). */
+  /** Runtime binder spine (written directly to static/office/clients/ by make_textures.py). */
   spine?: string;
   /** Headshot shown in a circle on the resting side of a quote card. */
   photo?: string;
@@ -165,9 +165,9 @@ function binders(): DeskCard[] {
         kind: "binder" as const,
         fill: 0.62,
         summary: [study.client, study.engagement, `${study.numeral} ${study.numeralLabel}`, study.outcome].join(". "),
-        cover: `/office-next/binder-cover-${moverId}.png`,
+        cover: `/office/binder-cover-${moverId}.png`,
         // Both live spines print the official client wordmark logo and number band.
-        spine: `/office-next/clients/spine-${moverId}.png`,
+        spine: `/office/clients/spine-${moverId}.png`,
         study,
         front: () => null,
         back: () => null,

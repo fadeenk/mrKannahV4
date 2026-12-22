@@ -3,7 +3,7 @@ import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
-import { CAMERA_POSES, OVERVIEW_DRAG, ROOM_CENTER, ROOM_RADIUS } from "@site/src/data/office-next";
+import { CAMERA_POSES, OVERVIEW_DRAG, ROOM_CENTER, ROOM_RADIUS } from "@site/src/data/office-scene";
 import { frameStep, smoothStep } from "./frame-motion";
 
 type CameraRigProps = {

@@ -2,7 +2,7 @@ import React, { useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { MathUtils, Mesh, type Group, type Object3D } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
-import { ROOM_CENTER, ZONE_NODE_PREFIX } from "@site/src/data/office-next";
+import { ROOM_CENTER, ZONE_NODE_PREFIX } from "@site/src/data/office-scene";
 import { triggerHintPulse } from "./diegetic/hint-pulse";
 import { frameStep, smoothStep } from "./frame-motion";
 import type { PointerOffset } from "./use-window-pointer";

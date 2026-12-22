@@ -62,24 +62,19 @@ if (existsSync(join(buildDir, "blog", "superpowers"))) {
   problems.push(`${join(buildDir, "blog", "superpowers")}: planning docs were published`);
 }
 
-// /office is noindex: it stays out of the sitemap with its retired /office-next
-// address, and the files its runtime contract names
-// (design/office/v2/RUNTIME_CONTRACT.md) ship.
+// /office is noindex: it stays out of the sitemap, and the files its runtime
+// contract names (design/office/v2/RUNTIME_CONTRACT.md) ship.
 if (existsSync(sitemap) && readFileSync(sitemap, "utf8").includes("/office")) {
   problems.push(`${sitemap}: lists /office (check the sitemap ignorePatterns in docusaurus.config.ts)`);
 }
-const officeNext = join(buildDir, "models", "office-next");
-const officeNextFiles = ["office.glb", "poster-day.webp", "poster-night.webp"];
+const officeModels = join(buildDir, "models", "office");
+const officeFiles = ["office.glb", "poster-day.webp", "poster-night.webp"];
 for (const atlas of ["room", "furniture", "wall", "props", "plant"]) {
   for (const kind of ["day", "night", "glow"]) {
-    officeNextFiles.push(`lm/${atlas}_${kind}.ktx2`, `lm/${atlas}_${kind}_lo.ktx2`);
+    officeFiles.push(`lm/${atlas}_${kind}.ktx2`, `lm/${atlas}_${kind}_lo.ktx2`);
   }
 }
-for (const page of ["index.html", "credits/index.html"]) {
-  const forward = join(buildDir, "office-next", page);
-  if (!existsSync(forward)) problems.push(`${forward}: missing (old links forward from here to /office)`);
-}
-for (const file of [join(buildDir, "office", "index.html"), ...officeNextFiles.map((f) => join(officeNext, f))]) {
+for (const file of [join(buildDir, "office", "index.html"), ...officeFiles.map((f) => join(officeModels, f))]) {
   if (!existsSync(file)) problems.push(`${file}: missing (the /office runtime needs it)`);
 }
 

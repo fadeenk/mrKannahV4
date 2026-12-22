@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { Html } from "@react-three/drei";
 import type { Object3D } from "three";
-import type { OfficeNextMode } from "@site/src/data/office-next";
+import type { OfficeMode } from "@site/src/data/office-scene";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import type { OfficeZoneId } from "@site/src/data/office";
 import { cardShareData } from "@site/src/lib/contact-actions";
@@ -28,8 +28,8 @@ export type OfficeDiegeticLayerProps = {
   atRest: boolean;
   /** 0 = day, 1 = night; animated continuously. */
   nightMix: number;
-  mode: OfficeNextMode;
-  onSetMode: (mode: OfficeNextMode) => void;
+  mode: OfficeMode;
+  onSetMode: (mode: OfficeMode) => void;
   onRequestZone: (zone: OfficeZoneId) => void;
 };
 

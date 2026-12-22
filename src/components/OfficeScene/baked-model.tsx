@@ -23,7 +23,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
-import { CONTACT_SHADOW_MOVER, lightmapUrl } from "@site/src/data/office-next";
+import { CONTACT_SHADOW_MOVER, lightmapUrl } from "@site/src/data/office-scene";
 import {
   createBakedMaterial,
   createBakedShared,

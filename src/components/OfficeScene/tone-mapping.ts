@@ -149,7 +149,7 @@ if (start !== -1 && end > start && !chunk.includes("officeAgxSigmoid")) {
   ShaderChunk.tonemapping_pars_fragment = chunk.slice(0, start) + IMPLEMENTATION + chunk.slice(end);
 } else if (!chunk.includes("officeAgxSigmoid")) {
   // A three.js upgrade moved the markers: the scene falls back to stock AgX and no longer matches Cycles.
-  console.warn("office-next: AgX tone-mapping patch not applied; three's tonemapping chunk changed.");
+  console.warn("office: AgX tone-mapping patch not applied; three's tonemapping chunk changed.");
 }
 
 export {};

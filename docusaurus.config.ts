@@ -84,8 +84,6 @@ const config: Config = {
             "/vsaas/**",
             "/office",
             "/office/**",
-            "/office-next",
-            "/office-next/**",
           ],
         },
         blog: false,

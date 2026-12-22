@@ -16,24 +16,24 @@ export type CameraPose = {
   hfovDeg: number;
 };
 
-export type OfficeNextMode = "day" | "night";
+export type OfficeMode = "day" | "night";
 
 /** Render tiers from design/office/v2/RUNTIME_CONTRACT.md "Quality tiers". */
-export type OfficeNextTier = "high" | "low" | "poster";
+export type OfficeTier = "high" | "low" | "poster";
 
 /** Bake output; the contract in design/office/v2/RUNTIME_CONTRACT.md defines every file. */
-export const MODEL_URL = "/models/office-next/office.glb";
-export const LIGHTMAP_DIR = "/models/office-next/lm/";
+export const MODEL_URL = "/models/office/office.glb";
+export const LIGHTMAP_DIR = "/models/office/lm/";
 export const BASIS_PATH = "/basis/";
 
-export function posterUrl(mode: OfficeNextMode): string {
-  return `/models/office-next/poster-${mode}.webp`;
+export function posterUrl(mode: OfficeMode): string {
+  return `/models/office/poster-${mode}.webp`;
 }
 
 export function lightmapUrl(
   atlas: string,
   kind: "day" | "night" | "glow",
-  tier: Exclude<OfficeNextTier, "poster">,
+  tier: Exclude<OfficeTier, "poster">,
 ): string {
   return `${LIGHTMAP_DIR}${atlas}_${kind}${tier === "low" ? "_lo" : ""}.ktx2`;
 }
@@ -209,6 +209,6 @@ export const CAMERA_POSES: Record<OfficeZoneId, CameraPose> = {
 /** Name of the GLB empty that holds a zone's pickable objects (see design/office/v2/export_glb.py). */
 export const ZONE_NODE_PREFIX = "ZONE_";
 
-export function modeFromHour(hour: number): OfficeNextMode {
+export function modeFromHour(hour: number): OfficeMode {
   return hour >= 6 && hour < 20 ? "day" : "night";
 }

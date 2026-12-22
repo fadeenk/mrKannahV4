@@ -1,4 +1,4 @@
-"""Export the prepared office scene to static/models/office-next/office.glb (see RUNTIME_CONTRACT.md).
+"""Export the prepared office scene to static/models/office/office.glb (see RUNTIME_CONTRACT.md).
 
 Run after bake/prepare.py and bake/encode.py (encode writes lmMax):
   blender -b <work>/prepared.blend --python design/office/v2/export_glb.py -- [--raw-only]

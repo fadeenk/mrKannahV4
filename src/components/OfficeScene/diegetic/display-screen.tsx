@@ -9,8 +9,8 @@ import { useMover } from "./movers";
 
 /** Screenshots of DisplayOS at its default app (About), day and night. */
 const SNAPSHOT = {
-  day: "/office-next/screen-day.webp",
-  night: "/office-next/screen-night.webp",
+  day: "/office/screen-day.webp",
+  night: "/office/screen-night.webp",
 } as const;
 
 /** The live page sits this far in front of the snapshot, so the occlusion plane never z-fights it. */

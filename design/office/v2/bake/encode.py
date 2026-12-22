@@ -2,7 +2,7 @@
 
   blender -b --factory-startup --python design/office/v2/bake/encode.py
 Reads <work>/exr/<atlas>_<day|night|led|backlight|spill>.exr. Writes <work>/png/*.png and
-static/models/office-next/lm/<atlas>_<day|night|glow>[_lo].ktx2, and lmMax and glowLmScale into
+static/models/office/lm/<atlas>_<day|night|glow>[_lo].ktx2, and lmMax and glowLmScale into
 <work>/bake_meta.json.
 """
 

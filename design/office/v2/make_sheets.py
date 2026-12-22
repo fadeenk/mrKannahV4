@@ -18,7 +18,7 @@ REF = HERE.parent / "references"
 RENDERS = HERE / "review" / "renders"
 BROWSER = HERE / "review" / "browser"
 OUT = HERE / "review"
-# Stage colours behind the runtime canvas (OfficeNextScene/styles.module.css gradient centres).
+# Stage colours behind the runtime canvas (OfficeScene/styles.module.css gradient centres).
 STAGE = {"day": (246, 245, 240), "night": (21, 27, 36)}
 FONT = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 22)
 

@@ -178,7 +178,7 @@ def binder_cover_portico(size=(1600, 1350)):
 
 def binder_cover_agi(size=(1600, 1350)):
     return binder_cover(
-        REPO / "static" / "office-next" / "clients" / "agi-logo.png",
+        REPO / "static" / "office" / "clients" / "agi-logo.png",
         "02",
         "A product American Growth Insurance could demo in stealth",
         "Fixed-Scope Project",
@@ -223,7 +223,7 @@ def binder_spine_runtime(logo_path, number, label=None, size=(2480, 280)):
 
 
 def binder_spine_agi_runtime(size=(2480, 280)):
-    return binder_spine_runtime(REPO / "static" / "office-next" / "clients" / "agi-logo.png", "02", None, size)
+    return binder_spine_runtime(REPO / "static" / "office" / "clients" / "agi-logo.png", "02", None, size)
 
 
 def binder_spine_portico_runtime(size=(2480, 280)):
@@ -617,10 +617,10 @@ def main():
     save(badge_front(), "badge_front.png")
     save(screen(False), "screen_day.png")
     save(screen(True), "screen_night.png")
-    # Runtime print art used by the live 3D cards (Clients zone) reads from static/office-next/.
+    # Runtime print art used by the live 3D cards (Clients zone) reads from static/office/.
     import shutil
 
-    runtime = REPO / "static" / "office-next"
+    runtime = REPO / "static" / "office"
     (runtime / "clients").mkdir(parents=True, exist_ok=True)
     for src, dst in (
         ("binder_cover_agi.png", "binder-cover-agi.png"),

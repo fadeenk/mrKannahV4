@@ -3,7 +3,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { Object3D } from "three";
 import type { OfficeZoneId } from "@site/src/data/office";
-import type { OfficeNextMode, OfficeNextTier } from "@site/src/data/office-next";
+import type { OfficeMode, OfficeTier } from "@site/src/data/office-scene";
 import BakedModel from "./baked-model";
 import CameraRig from "./camera-rig";
 import OfficeDiegeticLayer from "./diegetic";
@@ -19,16 +19,16 @@ export type SceneAssets = {
 
 type SceneContentProps = Omit<ModelFrameState, "transitioning" | "dragging"> & {
   assets: SceneAssets;
-  tier: Exclude<OfficeNextTier, "poster">;
-  mode: OfficeNextMode;
+  tier: Exclude<OfficeTier, "poster">;
+  mode: OfficeMode;
   hovered: PickZone | null;
   ready: boolean;
   atRest: boolean;
   onReady: () => void;
   onRest: (atRest: boolean) => void;
-  onTier: (tier: OfficeNextTier) => void;
+  onTier: (tier: OfficeTier) => void;
   onRequestZone: (zone: OfficeZoneId) => void;
-  onSetMode: (mode: OfficeNextMode) => void;
+  onSetMode: (mode: OfficeMode) => void;
 };
 
 const POSTER_BELOW_FPS = 20;
@@ -46,8 +46,8 @@ function DiegeticBridge({
   scene: Object3D;
   zone: OfficeZoneId;
   atRest: boolean;
-  mode: OfficeNextMode;
-  onSetMode: (mode: OfficeNextMode) => void;
+  mode: OfficeMode;
+  onSetMode: (mode: OfficeMode) => void;
   nightMix: RefObject<NightMix>;
   onRequestZone: (zone: OfficeZoneId) => void;
 }): JSX.Element {

@@ -2,7 +2,7 @@ import React, { useRef, useState, type JSX, type RefObject } from "react";
 import { Environment, Lightformer } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { AdditiveBlending, Color, DoubleSide, type Mesh, type MeshBasicMaterial } from "three";
-import { MINT_HEX } from "@site/src/data/office-next";
+import { MINT_HEX } from "@site/src/data/office-scene";
 import { mixed, type NightMix } from "./night-mix";
 
 type EnvironmentRigProps = { nightMix: RefObject<NightMix> };

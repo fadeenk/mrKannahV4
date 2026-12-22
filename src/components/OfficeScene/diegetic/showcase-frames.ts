@@ -53,7 +53,7 @@ export const SHOWCASE_FRAMES: readonly ShowcaseFrame[] = LAYOUTS.flatMap((layout
       year: item.year,
       detail: item.detail,
       source: item.source,
-      texture: `/office-next/showcase/frame-${layout.id}.png`,
+      texture: `/office/showcase/frame-${layout.id}.png`,
       // The wall sits at X = 0; the placeholder frame assembly is centred at X = 0.015.
       layout: {
         position: [0.015, layout.z, -layout.y] as const,

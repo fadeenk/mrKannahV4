@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils } from "three";
-import { NIGHT_MIX, type OfficeNextMode } from "@site/src/data/office-next";
+import { NIGHT_MIX, type OfficeMode } from "@site/src/data/office-scene";
 
 export type NightMix = {
   value: number;
@@ -14,7 +14,7 @@ export type NightMix = {
 };
 
 /** One continuous 0 (day) … 1 (night) value that every mode-dependent setting follows. */
-export function useNightMix(mode: OfficeNextMode, reducedMotion: boolean): RefObject<NightMix> {
+export function useNightMix(mode: OfficeMode, reducedMotion: boolean): RefObject<NightMix> {
   const goal = mode === "night" ? 1 : 0;
   const mix = useRef<NightMix>({ value: goal, target: goal, wanted: goal, lock: null });
 
