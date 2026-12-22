@@ -1,4 +1,4 @@
-// Browser half of the bake gate: screenshots of /office-next at every camera, Day and Night.
+// Browser half of the bake gate: screenshots of /office at every camera, Day and Night.
 //
 // Run against the production build (`npm run build && npm run serve`):
 //   node design/office/v2/gate_screens.mjs [baseUrl]
@@ -69,7 +69,7 @@ for (const [mode, hour] of Object.entries(HOURS)) {
     console.error(`[${mode}] page error: ${e.message}`);
   });
 
-  await page.goto(`${BASE}/office-next`, { waitUntil: "load" });
+  await page.goto(`${BASE}/office`, { waitUntil: "load" });
   await page.waitForFunction(() => !document.body.textContent.includes("Loading the studio"), null, {
     timeout: 120_000,
   });

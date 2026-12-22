@@ -61,9 +61,8 @@ function useHintTint(key: string, reduced: boolean): number {
 }
 
 /**
- * The live display: dock apps, demo players and the Cal.com booking, ported from /office's
- * MonitorOS. It renders in drei Html's own React root, which has no Docusaurus router, so
- * internal links are plain anchors.
+ * The live display: dock apps, demo players and the Cal.com booking. It renders in drei Html's
+ * own React root, which has no Docusaurus router, so internal links are plain anchors.
  */
 export default function DisplayOS({ night, reduced, onRequestZone }: DisplayOSProps): JSX.Element {
   const bookHref = useCalUrl("office");

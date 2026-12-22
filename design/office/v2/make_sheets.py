@@ -58,7 +58,7 @@ def gate():
         d = ImageDraw.Draw(sheet)
         d.text((10, 8), f"Cycles: {cam} / {mode}", font=FONT, fill=(20, 20, 20))
         note = " (camera moved closer on purpose: framing differs)" if cam == "CAM_Overview" else ""
-        d.text((browser.width + gap + 10, 8), f"Browser: /office-next{note}", font=FONT, fill=(20, 20, 20))
+        d.text((browser.width + gap + 10, 8), f"Browser: /office{note}", font=FONT, fill=(20, 20, 20))
         path = OUT / f"gate_{cam}_{mode}.jpg"
         sheet.save(path, quality=90)
         print(path)

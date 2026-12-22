@@ -1,7 +1,7 @@
 import { CARD_NAME, CARD_ROLE } from "@site/src/data/card-contact";
 
 /**
- * The /card copy and share target that other surfaces reuse: the /office-next lanyard badge
+ * The /card copy and share target that other surfaces reuse: the /office lanyard badge
  * draws the same lines and shares the same link. The contact lines themselves live in
  * src/data/card-contact.ts.
  */

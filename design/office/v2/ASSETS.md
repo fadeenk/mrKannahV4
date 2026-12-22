@@ -13,7 +13,7 @@ Triangle counts are the Sketchfab API `faceCount` (triangles) from `meta.json`. 
 
 ## Sketchfab models (CC BY 4.0)
 
-CC BY needs the credit line in the last column on the published site. The `/office-next/credits` page shows them, from `src/data/office-credits.ts`.
+CC BY needs the credit line in the last column on the published site. The `/office/credits` page shows them, from `src/data/office-credits.ts`.
 
 | Prop | Model | Author | Licence | Triangles | Used | Credit line |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - Source page: https://instructions.hasbro.com/en-us/instruction/avalon-hill-betrayal-at-house-on-the-hill-second-edition-cooperative-board-game
 - Image: https://www.hasbro.com/common/productimages/en_US/8450F69A05BE4BB28146EBCE86E4C868/b469c6daed09e4d0de30cdf55538d1eed689be9e.jpg (1000 x 1000 px, 3D box shot).
 - `make_textures.py` downloads it to `assets/betrayal/box_front_2nd.jpg` (gitignored), warps the front face (`BETRAYAL_FACE` quad) to `textures/betrayal_lid.png`, and crops the title onto a dark band for `textures/betrayal_side.png`.
-- The `/office-next/credits` page names it as third-party trademark art.
+- The `/office/credits` page names it as third-party trademark art.
 
 - Tsuro: The Game of the Path box art. It is a trademark and copyright of Calliope Games. It has no Creative Commons licence. Fadee decided to keep it.
 - Publisher: Calliope Games. Date: 2026-12-17.
@@ -62,7 +62,7 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - Image: https://calliopegames.com/wp-content/uploads/2016/09/Tsuro-cover.jpg (750 x 750 px, flat box front).
 - Note: "The Path of the Dragon" is not a separate Calliope Games product and is not Tsuro's subtitle (Tsuro's subtitle is "The Game of the Path"; BoardGameGeek lists no board game by that name). One Tsuro box is added, not two.
 - `make_textures.py` downloads it to `assets/tsuro/box_front.jpg` (gitignored) and crops the lid art and a side band into `textures/TsuroBox.png`.
-- The `/office-next/credits` page names it as third-party trademark art.
+- The `/office/credits` page names it as third-party trademark art.
 
 - EXIT: The Game box art, three titles: The Abandoned Cabin, The Pharaoh's Tomb and Advent Calendar - The Missing Hollywood Star. They are trademarks and copyrights of Franckh-Kosmos Verlags-GmbH & Co. KG (KOSMOS) and Thames & Kosmos. They have no Creative Commons licence. Fadee decided to keep them.
 - Publisher: KOSMOS / Thames & Kosmos. Date: 2026-12-17.
@@ -70,7 +70,7 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - The Pharaoh's Tomb: page https://thamesandkosmos.com/products/exit-pharaohs-tomb ; image https://store.thamesandkosmos.com/cdn/shop/products/Web__0000_Exit-pt-3d-box.jpg?v=1679951039 (1000 x 1000 px 3D box shot, front face cropped).
 - Advent Calendar - The Missing Hollywood Star: page https://thamesandkosmos.com/products/exit-the-game-advent-calendar-the-missing-hollywood-star ; image https://thamesandkosmos.com/cdn/shop/files/HollywoodAdvent_A_Artboard1.jpg?v=1727123167&width=1000 (1000 x 1000 px 3D box shot, landscape front face cropped).
 - `make_textures.py` downloads them to `assets/exit/` (gitignored), warps the front face upright and packs the lid and a logo/title side band into `textures/ExitCabinBox.png`, `textures/ExitPharaohBox.png` and `textures/ExitAdventBox.png`.
-- The `/office-next/credits` page names all three as third-party trademark art.
+- The `/office/credits` page names all three as third-party trademark art.
 - Box size: the publisher lists the small EXIT boxes at 18 x 13 x 4 cm, and their portrait cover is modelled at 18 x 13 x 4.2 cm. The Advent Calendar is a 45 x 33 x 5 cm calendar in reality (17 3/4 x 13 x 2 in); it is scaled to 24 x 17.6 x 3.6 cm on the shelf to sit beside the other games and lead the bottom-shelf row.
 
 ## Existing site portraits (already in the Repo)

@@ -1,4 +1,3 @@
-import { CASE_STUDIES, type CaseStudyEntry } from "@site/src/components/CaseStudy/registry";
 import { TestimonialList } from "@site/src/components/Testimonials";
 import {
   AGENT_PLATFORM_RECORDING,
@@ -21,8 +20,6 @@ export type OfficeZoneId =
   | "showcase"
   | "contact"
   | "playground";
-
-export type TimeMode = "day" | "golden" | "night";
 
 export type OfficeZoneNav = {
   id: OfficeZoneId;
@@ -157,19 +154,6 @@ export const OFFICE_ENGAGEMENTS: readonly OfficeEngagement[] = [
       "I join your meetings and code review like anyone else on the team. Nothing ships without your engineers’ approval.",
   },
 ];
-
-export const OFFICE_CASE_STUDIES: readonly CaseStudyEntry[] = CASE_STUDIES;
-
-export const PORTICO_SHOTS = [
-  {
-    src: "/img/case-studies/portico-d2l-dynamic-registration.png",
-    alt: "LTI 1.3 dynamic registration for D2L Brightspace",
-  },
-  {
-    src: "/img/case-studies/portico-approval-status-report.png",
-    alt: "Approval status reporting with audit trail",
-  },
-] as const;
 
 export const PINNED_TESTIMONIALS = TestimonialList.filter((t) =>
   ["Luke Sophinos", "Anthony Bull", "Cathy Pucher"].includes(t.name),
@@ -340,21 +324,3 @@ export const FAVORITE_BOARD_GAMES: readonly string[] = [
   "EXIT: The Pharaoh's Tomb",
   "EXIT: The Game - Advent Calendar",
 ];
-
-export function timeModeFromHour(hour: number): TimeMode {
-  if (hour >= 6 && hour < 17) return "day";
-  if (hour >= 17 && hour < 20) return "golden";
-  return "night";
-}
-
-export function nextTimeMode(current: TimeMode): TimeMode {
-  if (current === "day") return "golden";
-  if (current === "golden") return "night";
-  return "day";
-}
-
-export const TIME_MODE_LABELS: Record<TimeMode, string> = {
-  day: "Daylight",
-  golden: "Golden Hour",
-  night: "Night · Mint LED",
-};

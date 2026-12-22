@@ -8,7 +8,6 @@ import { OFFICE_ZONES, type OfficeZoneId } from "@site/src/data/office";
 import {
   CAMERA_POSES,
   CREDITS_HREF,
-  PLAIN_VIEW_HREF,
   modeFromHour,
   type OfficeNextMode,
   type OfficeNextTier,
@@ -191,8 +190,8 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
                 ? "The 3D studio could not load."
                 : "The 3D studio runs too slowly on this device."}
           </p>
-          <Link to={PLAIN_VIEW_HREF} className={styles.pill}>
-            Open the plain view
+          <Link to="/" className={styles.pill}>
+            Go to the main site
           </Link>
         </div>
       ) : null}
@@ -254,8 +253,8 @@ export default function OfficeNextScene({ assets, posters }: OfficeNextSceneProp
             Night
           </button>
         </div>
-        <Link to={PLAIN_VIEW_HREF} className={styles.pill}>
-          Plain view
+        <Link to="/" className={styles.pill}>
+          Main site
         </Link>
         <a
           href={bookHref}

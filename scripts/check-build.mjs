@@ -62,10 +62,11 @@ if (existsSync(join(buildDir, "blog", "superpowers"))) {
   problems.push(`${join(buildDir, "blog", "superpowers")}: planning docs were published`);
 }
 
-// /office-next is a noindex preview: it stays out of the sitemap, and the
-// files its runtime contract names (design/office/v2/RUNTIME_CONTRACT.md) ship.
-if (existsSync(sitemap) && readFileSync(sitemap, "utf8").includes("/office-next")) {
-  problems.push(`${sitemap}: lists /office-next (check the sitemap ignorePatterns in docusaurus.config.ts)`);
+// /office is noindex: it stays out of the sitemap with its retired /office-next
+// address, and the files its runtime contract names
+// (design/office/v2/RUNTIME_CONTRACT.md) ship.
+if (existsSync(sitemap) && readFileSync(sitemap, "utf8").includes("/office")) {
+  problems.push(`${sitemap}: lists /office (check the sitemap ignorePatterns in docusaurus.config.ts)`);
 }
 const officeNext = join(buildDir, "models", "office-next");
 const officeNextFiles = ["office.glb", "poster-day.webp", "poster-night.webp"];
@@ -74,8 +75,12 @@ for (const atlas of ["room", "furniture", "wall", "props", "plant"]) {
     officeNextFiles.push(`lm/${atlas}_${kind}.ktx2`, `lm/${atlas}_${kind}_lo.ktx2`);
   }
 }
-for (const file of [join(buildDir, "office-next", "index.html"), ...officeNextFiles.map((f) => join(officeNext, f))]) {
-  if (!existsSync(file)) problems.push(`${file}: missing (the /office-next runtime needs it)`);
+for (const page of ["index.html", "credits/index.html"]) {
+  const forward = join(buildDir, "office-next", page);
+  if (!existsSync(forward)) problems.push(`${forward}: missing (old links forward from here to /office)`);
+}
+for (const file of [join(buildDir, "office", "index.html"), ...officeNextFiles.map((f) => join(officeNext, f))]) {
+  if (!existsSync(file)) problems.push(`${file}: missing (the /office runtime needs it)`);
 }
 
 // Cal.com keeps only utm_* from a booking link, so an untagged link books

@@ -1,7 +1,7 @@
 import type { OfficeZoneId } from "@site/src/data/office";
 
 /**
- * Camera poses for /office-next, from the Blender scene:
+ * Camera poses for /office, from the Blender scene:
  * design/office/v2/camera_zones.json and camera_overview.json (Z-up, metres); apps is re-aimed
  * at the live display. The GLB exporter converts Blender (x, y, z) to three.js (x, z, -y).
  */
@@ -38,9 +38,7 @@ export function lightmapUrl(
   return `${LIGHTMAP_DIR}${atlas}_${kind}${tier === "low" ? "_lo" : ""}.ktx2`;
 }
 
-/** /office opens its plain view straight away; without the query it opens in 3D. */
-export const PLAIN_VIEW_HREF = "/office?view=plain";
-export const CREDITS_HREF = "/office-next/credits";
+export const CREDITS_HREF = "/office/credits";
 
 /** Day (0) and night (1) values; the runtime interpolates them by uNightMix. */
 export const NIGHT_MIX = {

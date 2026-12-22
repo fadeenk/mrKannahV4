@@ -107,4 +107,4 @@ colour  = albedo * (lm + glow) + emissive
 | --- | --- | --- | --- | --- |
 | high | full | 2 | on | |
 | low | `_lo` | 1.25 | off | |
-| poster | none | n/a | n/a | No WebGL, a failed load, or `PerformanceMonitor` `onFallback`: show `poster-<mode>.webp` and the plain-view link. |
+| poster | none | n/a | n/a | No WebGL, a failed load, or `PerformanceMonitor` `onFallback`: show `poster-<mode>.webp` and a link to the homepage. |
