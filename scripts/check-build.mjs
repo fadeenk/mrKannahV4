@@ -62,11 +62,37 @@ if (existsSync(join(buildDir, "blog", "superpowers"))) {
   problems.push(`${join(buildDir, "blog", "superpowers")}: planning docs were published`);
 }
 
-// /office is noindex: it stays out of the sitemap, and the files its runtime
-// contract names (design/office/v2/RUNTIME_CONTRACT.md) ship.
-if (existsSync(sitemap) && readFileSync(sitemap, "utf8").includes("/office")) {
-  problems.push(`${sitemap}: lists /office (check the sitemap ignorePatterns in docusaurus.config.ts)`);
+// /office is in search. Its credits page and the /office-next forwarding pages
+// are not: they stay out of the sitemap and carry a noindex tag.
+const sitemapPaths = existsSync(sitemap)
+  ? [...readFileSync(sitemap, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) =>
+      new URL(loc).pathname.replace(/(.)\/$/, "$1"),
+    )
+  : [];
+if (!sitemapPaths.includes("/office")) {
+  problems.push(`${sitemap}: does not list /office (check the sitemap ignorePatterns in docusaurus.config.ts)`);
 }
+for (const path of sitemapPaths.filter((p) => /^\/office(-next)?(\/|$)/.test(p) && p !== "/office")) {
+  problems.push(`${sitemap}: lists ${path} (check the sitemap ignorePatterns in docusaurus.config.ts)`);
+}
+for (const [page, wantNoIndex] of [
+  ["office", false],
+  ["office/credits", true],
+  ["office-next", true],
+  ["office-next/credits", true],
+]) {
+  const file = join(buildDir, page, "index.html");
+  if (!existsSync(file)) {
+    problems.push(`${file}: missing`);
+    continue;
+  }
+  const hasNoIndex = /<meta[^>]*\bname="?robots"?[^>]*\bnoindex\b/.test(readFileSync(file, "utf8"));
+  if (hasNoIndex !== wantNoIndex) {
+    problems.push(`${file}: ${hasNoIndex ? "carries a noindex tag" : "has no noindex tag"}`);
+  }
+}
+
+// The files the /office runtime contract names (design/office/v2/RUNTIME_CONTRACT.md) ship.
 const officeModels = join(buildDir, "models", "office");
 const officeFiles = ["office.glb", "poster-day.webp", "poster-night.webp"];
 for (const atlas of ["room", "furniture", "wall", "props", "plant"]) {
@@ -74,7 +100,7 @@ for (const atlas of ["room", "furniture", "wall", "props", "plant"]) {
     officeFiles.push(`lm/${atlas}_${kind}.ktx2`, `lm/${atlas}_${kind}_lo.ktx2`);
   }
 }
-for (const file of [join(buildDir, "office", "index.html"), ...officeFiles.map((f) => join(officeModels, f))]) {
+for (const file of officeFiles.map((f) => join(officeModels, f))) {
   if (!existsSync(file)) problems.push(`${file}: missing (the /office runtime needs it)`);
 }
 

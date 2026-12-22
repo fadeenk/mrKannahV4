@@ -1,9 +1,9 @@
 import React, { lazy, Suspense, type JSX } from "react";
 import BrowserOnly from "@docusaurus/BrowserOnly";
 import Head from "@docusaurus/Head";
+import { PageMetadata } from "@docusaurus/theme-common";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
-import NoIndex from "@site/src/components/NoIndex";
 import Poster from "@site/src/components/OfficeScene/poster";
 import {
   BASIS_PATH,
@@ -33,15 +33,16 @@ export default function OfficePage(): JSX.Element {
   const posterNight = useBaseUrl(posterUrl("night"));
   return (
     <Layout
-      title="Studio Office · Fadee Kannah"
-      description="Explore Fadee Kannah’s interactive 3D studio office: client case studies, shipped apps, US patents, digital card, and playground."
+      title="Fadee Kannah’s studio office in 3D"
+      description="Look around Fadee Kannah’s studio office in 3D. Open his apps, client case studies and US patents, or play with the board games, DJ deck and Raspberry Pi."
       noFooter
     >
-      <NoIndex />
+      <PageMetadata image="/img/og/office.png" />
       <Head>
         <link rel="preload" as="image" href={posterDay} fetchPriority="high" />
       </Head>
       <main className={styles.root}>
+        <h1 className={styles.heading}>Fadee Kannah’s studio office in 3D</h1>
         <BrowserOnly fallback={<Loading poster={posterDay} />}>
           {() => (
             <Suspense fallback={<Loading poster={posterDay} />}>

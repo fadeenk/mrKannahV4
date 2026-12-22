@@ -82,8 +82,10 @@ const config: Config = {
             "/653-timberfalls-for-rent/**",
             "/vsaas",
             "/vsaas/**",
-            "/office",
-            "/office/**",
+            // Exact paths: "/office/**" would also match "/office", which is listed.
+            "/office/credits",
+            "/office-next",
+            "/office-next/**",
           ],
         },
         blog: false,

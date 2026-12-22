@@ -11,6 +11,8 @@
  *   - Portrait (home, about, card, vsaas only): static/img/fadee-hero.webp, the
  *     grayscale 4:5 crop of static/img/fadee.jpg (provenance in
  *     src/components/ConsultingHero).
+ *   - Scene (office only): the day overview of the baked /office scene, captured
+ *     by design/office/v2/gate_screens.mjs. Render this card again after a re-bake.
  *   - The tick run along the bottom is the release line: ticks that settle
  *     into one line. It is seeded, so a re-run draws the same picture.
  * Headlines are each page's own wording (CARDS below).
@@ -105,6 +107,12 @@ const CARDS = [
     headline: "MeetingHero.ai, and why I shut it down",
     sub: "Launched May 2025, shut down October 2025",
   },
+  {
+    slug: "office",
+    headline: "Look around my studio office in 3D",
+    sub: "Apps, client work, patents and a few games",
+    scene: true,
+  },
 ];
 
 const W = 1200;
@@ -159,9 +167,10 @@ const logo = readFileSync(join(root, "static/img/logoDark.svg"), "utf8")
   .replace(/#25c2a0/gi, "#ffffff")
   .replace(/width="280" height="224"/, 'viewBox="22 24 238 176"');
 const portrait = `data:image/webp;base64,${readFileSync(join(root, "static/img/fadee-hero.webp")).toString("base64")}`;
+const scene = `data:image/png;base64,${readFileSync(join(root, "design/office/v2/review/browser/CAM_Overview_day.png")).toString("base64")}`;
 
 function html(card) {
-  const textWidth = card.portrait ? 688 : W - PAD_X * 2;
+  const textWidth = card.portrait ? 688 : card.scene ? 440 : W - PAD_X * 2;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:"Besley";src:url(data:font/woff2;base64,${font}) format("woff2");font-weight:400 900;}
 *{box-sizing:border-box}
@@ -174,13 +183,16 @@ h1{margin:0;font-family:"Besley",Georgia,serif;font-weight:700;letter-spacing:-0
 .sub{margin:26px 0 0;font-size:30px;font-weight:500;line-height:1.3;color:rgba(255,255,255,0.94)}
 .foot{display:flex;flex-direction:column;gap:10px}
 .url{font-size:24px;font-weight:500;color:rgba(255,255,255,0.94);letter-spacing:0.02em}
-.portrait{position:absolute;right:${PAD_X}px;top:60px;width:320px;height:400px;border-radius:16px;object-fit:cover;border:1px solid rgba(255,255,255,0.3)}
+.portrait,.scene{position:absolute;right:${PAD_X}px;top:60px;height:400px;border-radius:16px;object-fit:cover;border:1px solid rgba(255,255,255,0.3)}
+.portrait{width:320px}
+.scene{width:576px}
 </style></head><body>
 <div class="card">
   <div class="brand">${logo}<span>Mr. Kannah</span></div>
   <div class="main"><h1 id="h">${esc(card.headline)}</h1><p class="sub">${esc(card.sub)}</p></div>
   <div class="foot">${releaseLine(W - PAD_X * 2, 56)}<span class="url">mrkannah.com</span></div>
   ${card.portrait ? `<img class="portrait" alt="" src="${portrait}">` : ""}
+  ${card.scene ? `<img class="scene" alt="" src="${scene}">` : ""}
 </div></body></html>`;
 }
 

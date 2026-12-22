@@ -10,6 +10,18 @@
   background: #f6f5f1;
 }
 
+/* The scene has no visible heading; this one is for screen readers and search engines. */
+.heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .loading {
   position: relative;
   display: flex;
