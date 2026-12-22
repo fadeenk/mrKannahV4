@@ -589,8 +589,8 @@ def globe_map(size=(512, 256)):
 def main():
     save(betrayal(), "betrayal_lid.png")
     save(betrayal(True), "betrayal_side.png")
-    # 256 px atlases: the UV rects in props.py are normalised, and the boxes sit mid-distance on the shelf.
-    save(tsuro_atlas().resize((256, 256), Image.LANCZOS), "TsuroBox.png")
+    save(tsuro_atlas(), "TsuroBox.png")
+    # 256 px is enough for the EXIT atlases: their titles are large. The UV rects in props.py are normalised.
     for name in EXIT_SOURCES:
         save(exit_atlas(name).resize((256, 256), Image.LANCZOS), f"{name}Box.png")
     save(exit_advent_atlas().resize((256, 256), Image.LANCZOS), "ExitAdventBox.png")

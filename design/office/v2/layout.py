@@ -61,14 +61,16 @@ BONSAI_BASE = {"h": 0.018, "r": 0.140, "hover": 0.042}
 HEADPHONES = {"x": 0.36, "y": 2.00}
 # Credenza top-shelf row at real-world relative scale: 46 cm DJ deck, 15.5 cm decorative gamepad, oak riser with 11 cm Pi and 8.2 cm Dragon Ball.
 DJ = {"x": 1.81, "y": 0.205}
-GAMEPAD = {"x": 1.43, "y": 0.24, "rot": -28.0}
+GAMEPAD = {"x": 1.45, "y": 0.24, "rot": 150.0}
 PI = {"x": 1.21, "y": 0.20}
 DRAGONBALL = {"x": 1.03, "y": 0.20}
-# Divided lower shelf: left bay (x=1.504..2.045) holds upright Betrayal, Tsuro, tiles and the visible Haunt Die;
+# Divided lower shelf: left bay (x=1.504..2.045) holds Betrayal by the divider and Tsuro beside it, covers turned to
+# CAM_Playground, with the tiles and the Haunt Die in front of Tsuro;
 # right bay (x=0.935..1.476) holds all three EXIT games angled/fanned neatly to fill the cubby.
-BOARDGAME = {"x": 1.97, "y": 0.21, "upright": True}
-TSORU = {"x": 1.902, "y": 0.20, "rot": 0.0, "upright": True}
-DIE = {"x": 1.62, "y": 0.28}
+BOARDGAME = {"x": 1.66, "y": 0.28, "rot": -30.0, "w": 0.304, "d": 0.076}
+TSORU = {"x": 1.84, "y": 0.28, "rot": -40.0, "w": 0.22, "d": 0.05}
+TILES = {"x": 1.955, "y": 0.32}
+DIE = {"x": 1.85, "y": 0.35}
 EXIT_ADVENT = {"x": 1.34, "y": 0.25, "rot": -22.0, "upright": True}
 EXIT_CABIN = {"x": 1.19, "y": 0.22, "rot": -28.0, "upright": True}
 EXIT_PHARAOH = {"x": 1.03, "y": 0.22, "rot": -26.0, "upright": True}

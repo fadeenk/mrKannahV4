@@ -124,6 +124,13 @@ def is_ghost(mat):
 
 def join(objs, name):
     if len(objs) > 1:
+        # Joining a mirrored part with an unmirrored one turns one of them inside out, and it bakes black.
+        mirrored = objs[0].matrix_world.determinant() < 0
+        for o in objs[1:]:
+            if (o.matrix_world.determinant() < 0) != mirrored:
+                if o.data.users > 1:
+                    o.data = o.data.copy()
+                o.data.flip_normals()
         with bpy.context.temp_override(active_object=objs[0], selected_editable_objects=objs, object=objs[0]):
             bpy.ops.object.join()
     ob = objs[0]
@@ -664,28 +671,11 @@ def add_hits():
         depth = L.FRAME_DEPTH
         centre = Vector((x0 + depth / 2, f["y"], f["z"]))
         hit_empty(f"HIT_showcase_{f['id']}", centre, WALL_FRAME, (f["w"], f["h"], depth))
-    # DJ deck and Betrayal box: local +Z is their top face (+Y in three.js), +X is along the room, +Y depth.
+    # DJ deck: local +Z is its top face (+Y in three.js), +X is along the room, +Y depth.
     up = Matrix.Rotation(-math.pi / 2, 4, "X")
     dj = [c for c in bpy.data.objects["PROP_dj"].children_recursive if c.type == "MESH" and not c.hide_render]
     lo, hi = world_bounds(dj)
     hit_empty("HIT_dj", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
-    root = bpy.data.objects["PROP_boardgame"]
-    box = [bpy.data.objects[n] for n in ("Game_Box", "Game_Lid")]
-    if L.BOARDGAME.get("upright"):
-        lo, hi = world_bounds(box)
-        hit_empty("HIT_betrayal", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
-    else:
-        inv = root.matrix_world.inverted()
-        dg = bpy.context.evaluated_depsgraph_get()
-        local_pts = []
-        for o in box:
-            eo = o.evaluated_get(dg)
-            local_pts += [inv @ (o.matrix_world @ v.co) for v in eo.data.vertices]
-        blo = Vector((min(p.x for p in local_pts), min(p.y for p in local_pts), min(p.z for p in local_pts)))
-        bhi = Vector((max(p.x for p in local_pts), max(p.y for p in local_pts), max(p.z for p in local_pts)))
-        centre = root.matrix_world @ ((blo + bhi) / 2)
-        rot = root.matrix_world.to_quaternion().to_matrix().to_4x4() @ up
-        hit_empty("HIT_betrayal", centre, rot, (bhi.x - blo.x, bhi.y - blo.y, bhi.z - blo.z))
     # The whole credenza cabinet volume (body, divider and shelves; excludes the top oak riser).
     creds = [o for o in bpy.data.objects if o.name.startswith("Cred_") and not o.name.startswith("Cred_Riser")
              and o.type == "MESH" and not o.hide_render]
@@ -698,20 +688,20 @@ def add_hits():
         pi.append(pi_root)
     lo, hi = world_bounds(pi)
     hit_empty("HIT_pi", (lo + hi) / 2, up, (hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
-    # Shelf board-game boxes (Tsuro and the three angled EXIT boxes): oriented by yaw, local +Z up.
+    # Shelf board-game boxes: oriented by yaw, local +Z up, local +Y out of the front.
     dg = bpy.context.evaluated_depsgraph_get()
-    for hit_name, obj_name, yaw_deg in (
-        ("HIT_tsuro", "Game_Tsuro", L.TSORU["rot"]),
-        ("HIT_exit_cabin", "Game_ExitCabin", L.EXIT_CABIN["rot"]),
-        ("HIT_exit_pharaoh", "Game_ExitPharaoh", L.EXIT_PHARAOH["rot"]),
-        ("HIT_exit_advent", "Game_ExitAdvent", L.EXIT_ADVENT["rot"]),
+    for hit_name, obj_names, yaw_deg in (
+        ("HIT_betrayal", ("Game_Box", "Game_Lid"), L.BOARDGAME["rot"]),
+        ("HIT_tsuro", ("Game_Tsuro",), L.TSORU["rot"]),
+        ("HIT_exit_cabin", ("Game_ExitCabin",), L.EXIT_CABIN["rot"]),
+        ("HIT_exit_pharaoh", ("Game_ExitPharaoh",), L.EXIT_PHARAOH["rot"]),
+        ("HIT_exit_advent", ("Game_ExitAdvent",), L.EXIT_ADVENT["rot"]),
     ):
-        obj = bpy.data.objects[obj_name]
         bpy.context.view_layer.update()
-        eo = obj.evaluated_get(dg)
         yaw_m = Matrix.Rotation(math.radians(yaw_deg), 4, "Z")
         inv_yaw = yaw_m.transposed()
-        pts = [inv_yaw @ (obj.matrix_world @ v.co) for v in eo.data.vertices]
+        pts = [inv_yaw @ (obj.matrix_world @ v.co) for obj in (bpy.data.objects[n] for n in obj_names)
+               for v in obj.evaluated_get(dg).data.vertices]
         blo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         bhi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
         centre = yaw_m @ ((blo + bhi) / 2)

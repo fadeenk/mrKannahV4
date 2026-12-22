@@ -39,10 +39,9 @@ type HitFallback = { center: Vec3; size: Vec3; shelfUp?: boolean; yawDeg?: numbe
 /** Design/office/v2/layout.py + props.py bounds. */
 const HIT_FALLBACK: Record<HitName, HitFallback> = {
   HIT_dj: { center: [1.81, 0.527, -0.205], size: [0.46, 0.26, 0.054], shelfUp: true },
-  // Left bay upright games: local +Z up, local +X width (thickness), local +Y depth.
-  HIT_betrayal: { center: [1.97, 0.257, -0.21], size: [0.076, 0.304, 0.304], shelfUp: true, pad: [0.004, 0.03, 0.02] },
-  HIT_tsuro: { center: [1.902, 0.215, -0.20], size: [0.05, 0.22, 0.22], shelfUp: true, pad: [0.004, 0.03, 0.02] },
-  // Right bay angled upright EXIT games: oriented per-box yaw in GLB; tight padding avoids neighbor bleed.
+  // Upright board games, each turned by its own yaw: local +X width, +Y out of the front, +Z up. Tight padding avoids neighbor bleed.
+  HIT_betrayal: { center: [1.66, 0.257, -0.28], size: [0.304, 0.076, 0.304], shelfUp: true, yawDeg: -30, pad: [0.008, 0.02, 0.015] },
+  HIT_tsuro: { center: [1.84, 0.215, -0.28], size: [0.22, 0.05, 0.22], shelfUp: true, yawDeg: -40, pad: [0.008, 0.02, 0.015] },
   HIT_exit_cabin: { center: [1.19, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, yawDeg: -28, pad: [0.008, 0.02, 0.015] },
   HIT_exit_pharaoh: { center: [1.03, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, yawDeg: -26, pad: [0.008, 0.02, 0.015] },
   HIT_exit_advent: { center: [1.34, 0.225, -0.25], size: [0.036, 0.176, 0.24], shelfUp: true, yawDeg: -22, pad: [0.008, 0.02, 0.015] },
@@ -53,9 +52,9 @@ const HIT_PAD = 0.03;
 /** Same rotation as the shelf hit empties: local +Z points up in the room (+Y in three.js). */
 const SHELF_UP = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
-/** Die click target around DYN_die's rest pose in the left credenza cubby beside Betrayal & Tsuro. */
+/** Die click target around DYN_die's rest pose in the left credenza cubby, in front of the Tsuro box. */
 export const DIE_HIT_BOX: { center: Vec3; size: Vec3 } = {
-  center: [1.62, 0.14, -0.28],
+  center: [1.85, 0.14, -0.35],
   size: [0.085, 0.075, 0.085],
 };
 

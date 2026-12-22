@@ -17,6 +17,11 @@ ASSETS = HERE / "assets"
 HP_LIFT = 0.07        # gap under the headphone cups, above the stand foot
 STAR_FACING = 40.0    # degrees from +X toward +Y: roughly toward CAM_Playground and CAM_Overview
 PI_TILT = 18.0        # Pi leans back this far from vertical on its acrylic easel
+# Bonsai texture grade: midtone gamma for the whole scan, then saturation and RGB gain for the foliage alone.
+BONSAI_LIFT = 0.76
+BONSAI_LEAF_SAT = 0.62
+BONSAI_LEAF_GAIN = (0.88, 1.0, 0.92)
+GAMEPAD_PITCH = 8.0   # degrees the grips drop so they touch the shelf with the triggers
 PI_FACING = 60.0      # direction the Pi's components face, degrees from +X toward +Y
 
 # prop: glob under assets/, fit axis + size in metres (world axis after import), extra Z rotation so the
@@ -35,6 +40,8 @@ PREMADE = {
     "dragonball": dict(glob="sketchfab/dragonball/*.glb", axis="z", size=0.082, rot=0),
     "die": dict(glob="sketchfab/die/*.glb", axis="z", size=0.022, rot=0),
     "ball": dict(glob="sketchfab/ball/*.glb", axis="z", size=0.22, rot=0),
+    # controller only: the asset ships with a long cord and a cat-face button
+    "gamepad": dict(glob="sketchfab/gamepad/*.glb", axis="x", size=0.155, rot=0, drop=["BezierCurve", "Cube.005"]),
 }
 
 
@@ -107,6 +114,7 @@ def build(M, coll, L, B):
         "dragonball": ((L.DRAGONBALL["x"], L.DRAGONBALL["y"], ch_riser), 0, dragonball_standin),
         "die": ((L.DIE["x"], L.DIE["y"], lower), 20, die_standin),
         "ball": ((L.BALL["x"], L.BALL["y"], L.RUG["h"]), 0, None),
+        "gamepad": ((L.GAMEPAD["x"], L.GAMEPAD["y"], ch), L.GAMEPAD["rot"], None),
     }
     bonsai_z = h + L.BONSAI_BASE["h"] + L.BONSAI_BASE.get("hover", 0.0)
     for prop, (loc, rot, standin) in place.items():
@@ -123,10 +131,10 @@ def build(M, coll, L, B):
                 if root is not None:
                     seat_root(root, bonsai_z)
     bonsai_base(B, M, coll, L)
-    gamepad(B, M, coll, Vector((L.GAMEPAD["x"], L.GAMEPAD["y"], ch)), L.GAMEPAD["rot"])
     badge_clip(B, M, coll, L)
-    boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)), upright=L.BOARDGAME.get("upright", False))
-    tsuro_box(B, M, coll, Vector((L.TSORU["x"], L.TSORU["y"], lower)), L.TSORU["rot"], upright=L.TSORU.get("upright", False))
+    boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)), L.BOARDGAME["rot"],
+              (L.TILES["x"], L.TILES["y"]))
+    tsuro_box(B, M, coll, Vector((L.TSORU["x"], L.TSORU["y"], lower)), L.TSORU["rot"])
     exit_cubby(B, M, coll, L, lower)
     clock(B, M, coll, L)
     if not find("ball"):
@@ -244,29 +252,27 @@ def _brighten_dj(root):
                 b.inputs["Base Color"].default_value = (0.07, 0.074, 0.082, 1.0)
 
 
-def _brighten_bonsai(root):
-    """Lift the dark scanned bonsai texture so foliage reads lush emerald-sage and bark reads warm in day & night."""
+def _tint_bonsai(root):
+    """Lift the dark scanned texture so it reads at night, and mute only the foliage; the bark keeps its warm brown."""
     import numpy as np
 
     done_imgs = set()
     for o in meshes(root):
         for m in o.data.materials:
-            if not m:
-                continue
             img = _base_image(m)
-            if img is None or img.name in done_imgs:
+            if img is None or img.name in done_imgs or not img.size[0]:
                 continue
             done_imgs.add(img.name)
             w, h = img.size
-            if not w or not h:
-                continue
             a = np.empty(w * h * img.channels, dtype=np.float32)
             img.pixels.foreach_get(a)
             a = a.reshape(-1, img.channels)
-            # Lift dark foliage & bark with a gentle gamma + subtle emerald-sage gain (natural lush green, not neon)
-            rgb = np.clip(a[:, :3], 0.0, 1.0)
-            lifted = np.power(rgb, 0.78) * np.array([1.08, 1.22, 1.00], dtype=np.float32)
-            a[:, :3] = np.clip(lifted, 0.0, 1.0)
+            rgb = np.power(np.clip(a[:, :3], 0.0, 1.0), BONSAI_LIFT)
+            # 0 on bark and pot (red at or above green), 1 on foliage, eased between.
+            leaf = np.clip((rgb[:, 1] - rgb[:, 0]) / np.maximum(rgb.max(axis=1), 1e-4) / 0.10, 0.0, 1.0)[:, None]
+            luma = (rgb @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[:, None]
+            muted = (luma + (rgb - luma) * BONSAI_LEAF_SAT) * np.array(BONSAI_LEAF_GAIN, dtype=np.float32)
+            a[:, :3] = np.clip(rgb * (1 - leaf) + muted * leaf, 0.0, 1.0)
             img.pixels.foreach_set(a.ravel())
             img.update()
             img.pack()
@@ -275,7 +281,7 @@ def _brighten_bonsai(root):
 def postfix(B, M, prop, root):
     """Per-prop material fixes so the premade models match the concepts."""
     if prop == "bonsai":
-        _brighten_bonsai(root)
+        _tint_bonsai(root)
     elif prop == "dragonball":
         # keep the premade sphere, give it amber glass, and add four red stars inside
         m, nt, b = B.node_mat("DragonBallAmber")
@@ -310,6 +316,8 @@ def postfix(B, M, prop, root):
         _brighten_dj(root)
     elif prop == "pi":
         pi_on_stand(B, root)
+    elif prop == "gamepad":
+        _dress_gamepad(B, root)
     elif prop == "die":
         white = B.simple("DieWhite", (0.88, 0.88, 0.86), rough=0.25, coat=0.5)
         black = B.simple("DiePips", (0.02, 0.02, 0.02), rough=0.4)
@@ -319,6 +327,29 @@ def postfix(B, M, prop, root):
             o.data.materials.append(white if i == 0 else black)
     elif prop in ("keyboard", "mouse"):
         darken(root, 0.07 if prop == "keyboard" else 0.12)
+
+
+def _dress_gamepad(B, root):
+    """Pale shell, near-black sticks, D-pad and triggers, muted face buttons; pitched to rest on grips and triggers."""
+    dark = B.simple("GamepadDark", (0.035, 0.037, 0.042), rough=0.45)
+    # Keyed by part name: Blender renames the model's "Material.NNN" materials when the scene already has them.
+    colours = {
+        "manette_Material_0": B.simple("GamepadShell", (0.74, 0.74, 0.72), rough=0.38),
+        "bouton_Material.001_0": B.simple("GamepadYellow", (0.70, 0.42, 0.05), rough=0.3),
+        "bouton.002_Material.002_0": B.simple("GamepadRed", (0.55, 0.06, 0.05), rough=0.3),
+        "bouton.001_Material.003_0": B.simple("GamepadGreen", (0.08, 0.36, 0.13), rough=0.3),
+        "bouton.003_Material.004_0": B.simple("GamepadBlue", (0.05, 0.16, 0.50), rough=0.3),
+    }
+    parts = {o.name: o for o in meshes(root)}
+    missing = colours.keys() - parts.keys()
+    if missing:
+        raise SystemExit(f"gamepad: no part named {sorted(missing)} (have {sorted(parts)})")
+    for name, o in parts.items():
+        for slot in o.material_slots:
+            slot.material = colours.get(name, dark)
+    z = root.location.z
+    root.rotation_euler.x = math.radians(GAMEPAD_PITCH)
+    seat_root(root, z)
 
 
 def star_mesh(name, r, mat, coll):
@@ -510,37 +541,28 @@ def ball_standin(B, M, coll, loc, prop, r):
     _child(o, root)
 
 
-def boardgame(B, M, coll, loc, upright=False):
-    """Board-game box (modelled: a plain box) with the publisher's art, plus three room tiles."""
+def boardgame(B, M, coll, loc, rot_deg, tiles):
+    """Betrayal box (a plain box with the publisher's art) upright with its cover out, plus three room tiles.
+
+    loc is the centre of the box's foot; rot_deg yaws the cover from +Y; tiles is the stack's (x, y).
+    """
     lid = B.printed("BetrayalLid", B.TEX / "betrayal_lid.png", rough=0.5)
     side = B.printed("BetrayalSide", B.TEX / "betrayal_side.png", rough=0.5)
     root = bpy.data.objects.new("PROP_boardgame", None)
     coll.objects.link(root)
-    if upright:
-        # Stand upright like a book in the left credenza bay: thickness 0.076 along X, height 0.304 along Z,
-        # depth 0.304 along Y, lid facing -X toward the room centre and title spine facing +Y out of the shelf.
-        root.location = (loc.x, loc.y, loc.z + 0.152)
-        upright_pivot = bpy.data.objects.new("Game_Upright", None)
-        coll.objects.link(upright_pivot)
-        upright_pivot.parent = root
-        upright_pivot.rotation_euler = (0, -math.pi / 2, 0)
-        _child(B.box("Game_Box", -0.15, 0.15, -0.15, 0.15, -0.038, 0.034, side, coll, bevel=0.003, uv=("-x", "z")), upright_pivot)
-        _child(B.box("Game_Lid", -0.152, 0.152, -0.152, 0.152, 0.034, 0.038, lid, coll, bevel=0.002, uv=("y", "-x")), upright_pivot)
-        tile = B.simple("RoomTile", (0.18, 0.12, 0.06), rough=0.6)
-        # Neatly stacked room tiles resting on the shelf floor beside Tsuro (clear of the Haunt Die).
-        for i, (dx, dy, r) in enumerate([(-0.21, 0.02, 8), (-0.206, 0.022, -6), (-0.212, 0.018, 14)]):
-            t = _child(B.box(f"Game_Tile{i}", -0.045, 0.045, -0.045, 0.045, 0.0, 0.004, tile, coll, bevel=0.001), root)
-            t.location = (dx, dy, -0.152 + i * 0.0042)
-            t.rotation_euler = (0, 0, math.radians(r))
-        return
-    root.location = loc
-    root.rotation_euler = (0, 0, math.radians(-3))
-    _child(B.box("Game_Box", -0.15, 0.15, -0.15, 0.15, 0.0, 0.072, side, coll, bevel=0.003, uv=("-x", "z")), root)
-    _child(B.box("Game_Lid", -0.152, 0.152, -0.152, 0.152, 0.072, 0.076, lid, coll, bevel=0.002, uv=("y", "-x")), root)
+    root.location = (loc.x, loc.y, loc.z + 0.152)
+    pivot = bpy.data.objects.new("Game_Upright", None)
+    coll.objects.link(pivot)
+    pivot.parent = root
+    # Lying flat, the lid faces +Z and reads up along -X: stand it up to face +Y and read up along +Z.
+    stand = Matrix(((0, -1, 0), (0, 0, 1), (-1, 0, 0)))
+    pivot.rotation_euler = (Matrix.Rotation(math.radians(rot_deg), 3, "Z") @ stand).to_euler()
+    _child(B.box("Game_Box", -0.15, 0.15, -0.15, 0.15, -0.038, 0.034, side, coll, bevel=0.003, uv=("-x", "z")), pivot)
+    _child(B.box("Game_Lid", -0.152, 0.152, -0.152, 0.152, 0.034, 0.038, lid, coll, bevel=0.002, uv=("y", "-x")), pivot)
     tile = B.simple("RoomTile", (0.18, 0.12, 0.06), rough=0.6)
-    for i, (x, y, r) in enumerate([(-0.25, -0.30, 10), (-0.28, -0.40, -15), (-0.20, -0.47, 25)]):
+    for i, (dx, dy, r) in enumerate([(0.0, 0.0, 8), (0.004, 0.002, -6), (-0.002, -0.002, 14)]):
         t = _child(B.box(f"Game_Tile{i}", -0.045, 0.045, -0.045, 0.045, 0.0, 0.004, tile, coll, bevel=0.001), root)
-        t.location = (x + 0.15, y + 0.15, i * 0.0042)
+        t.location = (tiles[0] - loc.x + dx, tiles[1] - loc.y + dy, -0.152 + i * 0.0042)
         t.rotation_euler = (0, 0, math.radians(r))
 
 
@@ -689,9 +711,9 @@ def game_box(B, coll, name, mat, hx, hy, h, rects, loc, rot_deg=0.0, bevel=0.002
     return obj
 
 
-def tsuro_box(B, M, coll, loc, rot, upright=False):
+def tsuro_box(B, M, coll, loc, rot):
     mat = B.printed("TsuroBox", B.TEX / "TsuroBox.png", rough=0.5)
-    game_box(B, coll, "Game_Tsuro", mat, 0.11, 0.11, 0.05, TSORU_UV, loc, rot, upright=upright)
+    game_box(B, coll, "Game_Tsuro", mat, 0.11, 0.11, 0.05, TSORU_UV, loc, rot, upright=True, face_out=True)
 
 
 def exit_cubby(B, M, coll, L, lower):
@@ -706,51 +728,6 @@ def exit_cubby(B, M, coll, L, lower):
         mat = B.printed(f"{key}Box", B.TEX / f"{key}Box.png", rough=0.5)
         game_box(B, coll, f"Game_{key}", mat, 0.065, 0.09, 0.042, EXIT_UV,
                  Vector((spec["x"], spec["y"], lower)), spec["rot"], upright=True, face_out=True)
-
-
-def gamepad(B, M, coll, loc, rot_deg=0.0):
-    """Decorative procedural matte-charcoal video game controller (~15.5 cm wide x 10.5 cm deep) resting flush on credenza."""
-    root = bpy.data.objects.new("PROP_gamepad", None)
-    coll.objects.link(root)
-    root.location = loc
-    root.rotation_euler = (0, 0, math.radians(rot_deg))
-    tag(root, "gamepad", False)
-    body_mat = B.simple("GamepadCharcoal", (0.14, 0.15, 0.17), rough=0.34)
-    grip_mat = B.simple("GamepadGrip", (0.075, 0.082, 0.095), rough=0.52)
-    btn_mat = B.simple("GamepadButton", (0.28, 0.30, 0.33), rough=0.28)
-    accent = B.simple("GamepadAccent", (0.15, 0.72, 0.58), rough=0.30)
-    # Central bridge chassis (~10.2 cm wide, 5.8 cm deep, 2.5 cm thick), seated above the grips
-    body = _child(B.box("GP_Body", -0.051, 0.051, -0.029, 0.029, 0.012, 0.037, body_mat, coll, bevel=0.010), root)
-    body.rotation_euler = (math.radians(-8), 0, 0)
-    # Left & right horizontal ergonomic grip horns (composed from +Y axis so they lie flat & splay outward ~15.4 cm wide)
-    for side, sgn in (("L", -1.0), ("R", 1.0)):
-        horn = _child(B.cylinder(f"GP_Grip{side}", 0.0175, 0.068, (sgn * 0.054, 0.024, 0.022), grip_mat, coll,
-                                 axis="Z", verts=20, bevel=0.008), root)
-        horn_m = Matrix.Rotation(math.radians(sgn * -24), 4, "Z") @ Matrix.Rotation(math.radians(90 - 10), 4, "X")
-        horn.rotation_euler = horn_m.to_euler()
-        # Shoulder bumper & trigger at back (-Y)
-        _child(B.box(f"GP_Bumper{side}", sgn * 0.048 - 0.017, sgn * 0.048 + 0.017, -0.039, -0.024, 0.022, 0.034,
-                     grip_mat, coll, bevel=0.004), root)
-        # Concave thumbsticks
-        sx = sgn * 0.023
-        sy = 0.009 if sgn < 0 else 0.011
-        _child(B.cylinder(f"GP_StickStem{side}", 0.0045, 0.009, (sx, sy, 0.040), grip_mat, coll, verts=16), root)
-        _child(B.cylinder(f"GP_StickCap{side}", 0.009, 0.0038, (sx, sy, 0.045), btn_mat, coll, verts=20, bevel=0.0015), root)
-    # Central touchpad + thin mint accent bar along top edge
-    pad = _child(B.box("GP_Touchpad", -0.020, 0.020, -0.021, 0.002, 0.034, 0.039, grip_mat, coll, bevel=0.002), root)
-    pad.rotation_euler = (math.radians(-8), 0, 0)
-    bar = _child(B.box("GP_Lightbar", -0.017, 0.017, -0.024, -0.020, 0.036, 0.0385, accent, coll, bevel=0.0005), root)
-    bar.rotation_euler = (math.radians(-8), 0, 0)
-    # Left D-pad cross
-    dx, dy, dz = -0.042, -0.007, 0.038
-    _child(B.box("GP_DpadH", dx - 0.0095, dx + 0.0095, dy - 0.003, dy + 0.003, dz, dz + 0.0038, btn_mat, coll, bevel=0.001), root)
-    _child(B.box("GP_DpadV", dx - 0.003, dx + 0.003, dy - 0.0095, dy + 0.0095, dz, dz + 0.0038, btn_mat, coll, bevel=0.001), root)
-    # Right 4 face buttons (diamond cluster)
-    bx, by, bz = 0.042, -0.007, 0.039
-    for i, (ox, oy) in enumerate([(0, -0.008), (0.008, 0), (0, 0.008), (-0.008, 0)]):
-        _child(B.cylinder(f"GP_Btn{i}", 0.0036, 0.0038, (bx + ox, by + oy, bz), btn_mat, coll, verts=16, bevel=0.001), root)
-    seat_root(root, loc.z)
-    return root
 
 
 # ---------------------------------------------------------------- modelled: display, headphone stand, Pi easel

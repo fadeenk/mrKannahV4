@@ -133,8 +133,9 @@ def build_rigs(M):
     # Subtle warm architectural recessed strips inside both credenza bays so board games and the haunt die read cleanly.
     c = L.CREDENZA
     bay_z = c["h"] - c["top"] - 0.008
-    light("Cred_Shelf_Light_L", "AREA", night, (1.78, 0.23, bay_z), power=1.05, colour=(1.0, 0.70, 0.38),
-          size=0.40, size_y=0.05, spread=115, aim=(1.78, 0.21, 0.105))
+    # The left strip sits at the front edge: the game boxes stand upright, so light from behind leaves their covers dark.
+    light("Cred_Shelf_Light_L", "AREA", night, (1.78, 0.35, bay_z), power=0.85, colour=(1.0, 0.70, 0.38),
+          size=0.40, size_y=0.05, spread=115, aim=(1.78, 0.33, 0.105))
     light("Cred_Shelf_Light_R", "AREA", night, (1.20, 0.23, bay_z), power=1.05, colour=(1.0, 0.70, 0.38),
           size=0.40, size_y=0.05, spread=115, aim=(1.20, 0.23, 0.105))
     # Soft warm amber accent pool right around the 4-star Dragon Ball on the oak riser.

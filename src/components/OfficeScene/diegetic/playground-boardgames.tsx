@@ -49,11 +49,6 @@ export default function PlaygroundBoardGames({
     setCursor(gl.domElement, "");
   }, [interactive, gl]);
 
-  useEffect(() => {
-    if (!interactive) return;
-    setCursor(gl.domElement, hovered ? "pointer" : "");
-  }, [interactive, hovered, gl]);
-
   useEffect(() => () => setCursor(gl.domElement, ""), [gl]);
 
   useEffect(() => {
@@ -82,10 +77,13 @@ export default function PlaygroundBoardGames({
             if (!interactive) return;
             e.stopPropagation();
             setHovered(key);
+            // Here, not in an effect: an effect runs after the neighbour this pointer moves onto has set its own cursor.
+            setCursor(gl.domElement, "pointer");
           }}
           onPointerOut={() => {
             if (!interactive) return;
             setHovered((prev) => (prev === key ? null : prev));
+            setCursor(gl.domElement, "");
           }}
           onPointerMove={(e: ThreeEvent<PointerEvent>) => {
             if (interactive) e.stopPropagation();

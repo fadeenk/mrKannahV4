@@ -4,7 +4,8 @@ Run after bake/prepare.py and bake/encode.py (encode writes lmMax):
   blender -b <work>/prepared.blend --python design/office/v2/export_glb.py -- [--raw-only]
 Then gltf-transform (npx, pinned in bake/common.py) turns the textures into KTX2 and the geometry into meshopt.
 
-- Static meshes S_<group>_<material> keep UV0 and the lightmap UV (TEXCOORD_1), with the extra lm.
+- Static meshes S_<group>_<material> keep UV0 (zeroed when the material has no texture) and the lightmap UV
+  (TEXCOORD_1), with the extra lm.
 - Movers DYN_* keep their PBR factors and carry dynamic: true.
 - Every material becomes glTF-friendly: one base colour texture or factor, emission, alpha.
   Tiled Poly Haven surfaces are re-read from assets/ and their Hue/Saturation node is baked into the pixels.
@@ -28,8 +29,8 @@ ART_MAX_PX = 512
 SCREEN_MAX_PX = 1024
 # Other image-mapped materials (premade prop textures): small on screen, except the deck top and box art.
 TEX_MAX_PX = 256
-TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 256, "BetrayalSide": 256, "Material0": 512,
-          "TsuroBox": 256, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitAdventBox": 256}
+TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 128, "Material0": 512,
+          "TsuroBox": 512, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitAdventBox": 256}
 # Tiled albedo size: the floor fills close-ups; plaster is faint noise; linen weaves and concrete are small grain.
 TILE_PX = {"OakPlanks": 1024, "Plaster": 256, "Slab": 256, "WallCore": 256, "WallSkin": 256,
            "Oak": 256, "Felt": 256, "DeskMat": 256, "RugCharcoal": 256}
@@ -292,6 +293,18 @@ def convert_materials(objs):
         m.name = name + ("_dyn" if mover and (name, False) in cache else "")
 
 
+def flatten_unused_uvs(objs):
+    """Zero UV0 on static meshes without a texture: nothing samples it, and meshopt then packs it to almost nothing.
+
+    The layer itself stays, because glTF needs TEXCOORD_0 before the lightmap's TEXCOORD_1.
+    """
+    for o in objs:
+        if o.name.startswith("S_") and not any(
+                n.type == "TEX_IMAGE" for m in o.data.materials if m for n in m.node_tree.nodes):
+            uv = o.data.uv_layers[C.UV0].uv
+            uv.foreach_set("vector", np.zeros(len(uv) * 2, dtype=np.float32))
+
+
 # ---------------------------------------------------------------- scene
 
 def clean_scene():
@@ -391,6 +404,7 @@ def main():
     meta = C.load_meta()
     objs, hits = clean_scene()
     convert_materials(objs)
+    flatten_unused_uvs(objs)
     zone_empties(objs, hits)
     sc = bpy.context.scene
     for k in list(sc.keys()):

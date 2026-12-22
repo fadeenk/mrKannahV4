@@ -28,6 +28,7 @@ MODELS = {
     "dragonball": "29e24631f7e84760ab87c55398f884a5",  # Four star Dragon Ball, biskui
     "die": "4091e2ef8de54644a5ab68a646d8d9ca",         # Dice, Geug
     "ball": "88590cf1e42e44bfb85ce3b6b1959648",        # Soccer Ball, tinmanjuggernaut
+    "gamepad": "6601e19714d349d1892eead6fcc509da",     # Gamepad, citron.vert
 }
 
 
@@ -40,6 +41,8 @@ def get(url, token=None):
 
 
 def main():
+    # Model names can hold characters the Windows console code page lacks.
+    sys.stdout.reconfigure(encoding="utf-8")
     token = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").strip()
     only = set(sys.argv[2:])
     for prop, uid in MODELS.items():

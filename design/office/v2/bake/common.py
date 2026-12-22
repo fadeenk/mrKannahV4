@@ -14,7 +14,7 @@ V2 = HERE.parent
 REPO = V2.parents[2]
 OUT = REPO / "static" / "models" / "office"
 # OFFICE_BAKE_WORK moves the intermediates (prepared blend, EXRs, PNGs) out of the repo.
-WORK = pathlib.Path(os.environ.get("OFFICE_BAKE_WORK", HERE / "work"))
+WORK = pathlib.Path(os.environ.get("OFFICE_BAKE_WORK", HERE / "work")).resolve()  # Blender cannot load images from relative paths
 PREPARED = WORK / "prepared.blend"
 EXR = WORK / "exr"
 PNG = WORK / "png"
@@ -67,7 +67,7 @@ DROP_PREFIXES = ("Outside_", "Ground")
 TRI_BUDGET = {
     "PROP_bonsai": 30000, "PROP_mouse": 2500, "PROP_keyboard": 6000, "PROP_headphones": 6000,
     "PROP_dj": 9000, "PROP_die": 1200, "PROP_clip": 2000, "PROP_ball": 3000, "PROP_pi": 4000,
-    "PROP_dragonball": 1500, "PROP_clock": 3000,
+    "PROP_dragonball": 1500, "PROP_clock": 3000, "PROP_gamepad": 4500,
 }
 
 # Wall-clock hands: movers with a shared origin at the clock centre, local +Z = the face normal into

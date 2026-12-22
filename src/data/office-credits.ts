@@ -45,6 +45,7 @@ export const CC_BY_CREDITS: OfficeCredit[] = [
   sketchfab("Four star Dragon Ball", "biskui", "four-star-dragon-ball-29e24631f7e84760ab87c55398f884a5"),
   sketchfab("Dice", "Geug", "dice-4091e2ef8de54644a5ab68a646d8d9ca"),
   sketchfab("Soccer Ball", "tinmanjuggernaut", "soccer-ball-88590cf1e42e44bfb85ce3b6b1959648"),
+  sketchfab("Gamepad", "Citron Vert", "gamepad-6601e19714d349d1892eead6fcc509da"),
 ];
 
 export const CC0_CREDITS: OfficeCredit[] = [

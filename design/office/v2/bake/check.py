@@ -172,9 +172,14 @@ def main():
         want_die = (L.DIE["x"], 0.105 + 0.011, -L.DIE["y"])
         if not close(die.get("translation", [0, 0, 0]), want_die, 0.003):
             errors.append(f"DYN_die: unexpected rest translation {die.get('translation')}, expected {want_die}")
-        # Left bay: die sits clear to the right of Tsuro (x = TSORU.x - 0.025) and clear of the divider (1.504).
-        if not (L.CREDENZA["divider_x"] + L.CREDENZA["divider_t"] / 2 + 0.02 < die.get("translation", [0, 0, 0])[0] < L.TSORU["x"] - 0.05):
-            errors.append(f"DYN_die: rest pose {die.get('translation')} is not clear in the left cubby beside Betrayal/Tsuro")
+        # Left bay: the die (22 mm, so 16 mm to a corner) sits on the shelf in front of both covers.
+        for name, box in (("Betrayal", L.BOARDGAME), ("Tsuro", L.TSORU)):
+            yaw = math.radians(box["rot"])
+            ahead = (L.DIE["x"] - box["x"]) * -math.sin(yaw) + (L.DIE["y"] - box["y"]) * math.cos(yaw)
+            if ahead < box["d"] / 2 + 0.016:
+                errors.append(f"DYN_die: rest pose is not in front of the {name} cover")
+        if L.DIE["y"] + 0.016 > CRED["y1"]:
+            errors.append("DYN_die: rest pose hangs over the front of the shelf")
     for gone in ("S_showcase_ClockHands", "S_showcase_ClockSecond"):
         if gone in statics:
             errors.append(f"{gone}: still baked; the hands are movers now")
@@ -270,20 +275,15 @@ def main():
                 errors.append(f"HIT_clock: unexpected size {size}")
         if name == "HIT_dj" and not close(size, (0.46, 0.260, 0.054), 0.008):
             errors.append(f"HIT_dj: unexpected size {size}")
-        if name == "HIT_betrayal":
-            want_sz = (0.076, 0.304, 0.304) if L.BOARDGAME.get("upright") else (0.304, 0.304, 0.076)
-            want_pos = (L.BOARDGAME["x"], 0.105 + (0.152 if L.BOARDGAME.get("upright") else 0.038), -L.BOARDGAME["y"])
-            if not close(size, want_sz, 0.004):
-                errors.append(f"HIT_betrayal: unexpected size {size}")
-            if not close(pos, want_pos, 0.004):
-                errors.append(f"HIT_betrayal: unexpected position {pos}")
-        if name == "HIT_tsuro":
-            want_sz = (0.05, 0.22, 0.22) if L.TSORU.get("upright") else (0.22, 0.22, 0.05)
-            want_pos = (L.TSORU["x"], 0.105 + (0.11 if L.TSORU.get("upright") else 0.025), -L.TSORU["y"])
-            if not close(size, want_sz, 0.004):
-                errors.append(f"HIT_tsuro: unexpected size {size}")
-            if not close(pos, want_pos, 0.004):
-                errors.append(f"HIT_tsuro: unexpected position {pos}")
+        if name in ("HIT_betrayal", "HIT_tsuro"):
+            box = L.BOARDGAME if name == "HIT_betrayal" else L.TSORU
+            yaw = math.radians(box["rot"])
+            if not close(size, (box["w"], box["d"], box["w"]), 0.004):
+                errors.append(f"{name}: unexpected size {size}")
+            if not close(pos, (box["x"], 0.105 + box["w"] / 2, -box["y"]), 0.004):
+                errors.append(f"{name}: unexpected position {pos}")
+            if not close(quat_rotate(rot, (1, 0, 0)), (math.cos(yaw), 0, -math.sin(yaw)), 0.01):
+                errors.append(f"{name}: not turned to the box's {box['rot']} degree yaw")
         if name in ("HIT_exit_cabin", "HIT_exit_pharaoh"):
             if not close(size, (0.13, 0.042, 0.18), 0.004):
                 errors.append(f"{name}: unexpected size {size}")
