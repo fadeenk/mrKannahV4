@@ -229,6 +229,26 @@ export function createMetalMaterial(source: RealtimeSource, highlight: Uniform<n
 }
 
 /**
+ * At night the metal keeps the environment's brightness and takes `tint` as the light's colour. The
+ * environment is the same everywhere in the room, so without this a metal far from the mint LED bar mirrors it.
+ */
+export function tintNightLight(mat: MeshStandardMaterial, nightMix: Uniform<number>, tint: Color): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uNightMix = nightMix;
+    shader.uniforms.uNightTint = { value: tint };
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "uniform float uNightMix;\nuniform vec3 uNightTint;\nvoid main() {")
+      .replace(
+        "#include <lights_fragment_maps>",
+        `#include <lights_fragment_maps>
+	radiance = mix( radiance, luminance( radiance ) * uNightTint, uNightMix );
+	iblIrradiance = mix( iblIrradiance, luminance( iblIrradiance ) * uNightTint, uNightMix );`,
+      );
+  };
+  mat.customProgramCacheKey = () => "office-night-tint";
+}
+
+/**
  * Clear glass: no diffuse veil. Additive dielectric specular adds a faint reflection of the
  * environment while the wall, face and hands stay clear behind it. scene.environment sets the
  * env-map intensity, so specularIntensity scales the dielectric reflection.

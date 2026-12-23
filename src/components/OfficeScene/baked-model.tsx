@@ -13,6 +13,7 @@ import React, {
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
+  Color,
   MathUtils,
   Mesh,
   type Material,
@@ -35,6 +36,7 @@ import {
   prepareLightmap,
   setLightmap,
   shadeUnderside,
+  tintNightLight,
   type BakedShared,
   type EmitterKind,
   type LightmapKind,
@@ -95,6 +97,9 @@ function inherited<T>(o: Object3D, key: string, root: Object3D): T | undefined {
   }
   return undefined;
 }
+
+/** Linear colour of the light on the DJ platters at night, set so their gold matches the Cycles night render. */
+const PLATTER_NIGHT_LIGHT = new Color(0.69, 0.79, 0.54);
 
 const prepared = new WeakMap<Object3D, Prepared>();
 
@@ -157,6 +162,7 @@ function prepare(scene: Object3D): Prepared {
         realtime.push({ material: glass, highlight });
       } else if (!emitter && isMetalSource(source)) {
         const metal = createMetalMaterial(source, highlight);
+        if (o.userData.hl === "dj") tintNightLight(metal, shared.uNightMix, PLATTER_NIGHT_LIGHT);
         mat = metal;
         realtime.push({ material: metal, highlight });
       } else {
