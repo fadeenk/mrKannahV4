@@ -3,7 +3,7 @@
 Research date: 2026-12-15. Read-only: no repo or vault file changed.
 
 > **Status, 2026-12-22:** This research covers the first office, which is deleted. The rebuilt scene in `design/office/v2/` now serves `/office`.
-> The Plain view is removed: the corner button and the no-WebGL card link to the main site. Ignore the advice below to keep it.
+> The Plain view is removed: the "Mr. Kannah" pill and the no-WebGL card link to the main site. Ignore the advice below to keep it.
 > Paths such as `build_studio.py`, `gen_textures.py` and `OfficeDiegetic/` exist only in git history.
 
 ## Summary (10 lines)

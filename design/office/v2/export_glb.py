@@ -55,9 +55,10 @@ ART_PX = {
 }
 # Full metals are lit by the runtime's environment map, which is brighter than the room at the DJ deck:
 # these factors bring the gold platters near their Cycles colour by day. PLATTER_NIGHT_LIGHT in baked-model.tsx does it at night.
+# The keys take the colour of the keyboard's aluminium plate under their print.
 METAL_TINT = {"Main.001": (0.26, 0.20, 0.13), "Keys.001": (0.80, 0.81, 0.83)}
-# The pale key print goes out as metal of this roughness, like the plate around it. A key's side is narrower than a lightmap
-# texel, so baked light draws dark lines around every key.
+# Materials that go out as metal although Blender renders them as plastic, with their roughness. A key's side is narrower
+# than a lightmap texel, so baked light would draw dark lines around every key.
 AS_METAL = {"Keys.001": 0.75}
 # The DJ deck's pad lenses keep their glow; every other static see-through material becomes clear glass.
 # In Cycles a lens's top and sides add up; the runtime blends one layer, so it gets a higher opacity.
