@@ -135,13 +135,13 @@ const config: Config = {
         {
           to: "/card",
           label: "💼",
-          ariaLabel: "Digital business card",
+          "aria-label": "Digital business card",
           position: "left",
         },
         {
           to: "/office",
           label: "🏢",
-          ariaLabel: "3D Studio Office",
+          "aria-label": "3D Studio Office",
           position: "left",
         },
       ],
