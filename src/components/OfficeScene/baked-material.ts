@@ -254,6 +254,21 @@ export function createGlassMaterial(source: RealtimeSource, highlight: Uniform<n
   return mat;
 }
 
+/** Fades the day light on the ball's lower half: it rests on the dark rug, while the environment's floor panel is bright. */
+export function shadeUnderside(mat: MeshStandardMaterial, nightMix: Uniform<number>): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uNightMix = nightMix;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "uniform float uNightMix;\nvoid main() {")
+      .replace(
+        "#include <lights_fragment_maps>",
+        `#include <lights_fragment_maps>
+	iblIrradiance *= mix( smoothstep( -1.5, 0.7, inverseTransformDirection( geometryNormal, viewMatrix ).y ), 1.0, uNightMix );`,
+      );
+  };
+  mat.customProgramCacheKey = () => "office-underside";
+}
+
 /** Points one lightmap slot of a baked material at an atlas texture. */
 export function setLightmap(mat: MeshBasicMaterial, kind: LightmapKind, texture: Texture): void {
   const u = mat.userData.baked as BakedUniforms;

@@ -61,6 +61,25 @@ export const MONITOR_SPILL_LINEAR = [0.75, 0.95, 0.9] as const;
 /** Movers that rest on the floor, desk or credenza and get a contact shadow; wall-hung ones do not. The ball draws its own blob shadow, which follows it when kicked. */
 export const CONTACT_SHADOW_MOVER = /^DYN_(die|dragonball|binder_|engcard_)/;
 
+/**
+ * Share of the environment map that reaches each white mover by day; at night they take all of it. The
+ * day panels are as bright as the metals need, which gives a white diffuse surface two to five times
+ * the light that the baked room around it gets. Each share brings its prop to the brightness it has in
+ * the Cycles day render.
+ */
+const MOVER_DAY_LIGHT = [
+  [/^DYN_binder_/, 0.36],
+  [/^DYN_engcard_/, 0.33],
+  [/^DYN_pincard_/, 0.37],
+  [/^DYN_ball$/, 0.44],
+  [/^DYN_die$/, 0.19],
+] as const;
+
+/** The mover's day share, or null when the whole environment lights it in both modes. */
+export function moverDayLight(name: string): number | null {
+  return MOVER_DAY_LIGHT.find(([mover]) => mover.test(name))?.[1] ?? null;
+}
+
 /** Drag-to-rotate limits around the overview pose, in degrees. */
 export const OVERVIEW_DRAG = { azimuthDeg: 16, polarUpDeg: 8, polarDownDeg: 5 } as const;
 

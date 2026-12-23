@@ -8,20 +8,32 @@ import {
   SRGBColorSpace,
   Vector3,
   type Group,
-  type MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
 } from "three";
 import { CASE_STUDIES, type CaseStudyEntry } from "@site/src/components/CaseStudy/registry";
 import { BOOKING } from "@site/src/data/card-contact";
 import { OFFICE_ENGAGEMENTS, PINNED_TESTIMONIALS } from "@site/src/data/office";
+import { moverDayLight } from "@site/src/data/office-scene";
 import type { ActionRegistry } from "./actions";
 import BinderModel from "./clients-binder";
 import FlipHint from "./flip-hint";
 import { registerHintTarget } from "./hint-pulse";
 import { MOVER_LAYER, shadowCasters } from "../mover-shadows";
 import { useMover, type MoverName } from "./movers";
-import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, paperGlow, setCursor, type TextBlock } from "./primitives";
+import {
+  Button3D,
+  COLOR,
+  FACE_GAP,
+  FONT,
+  Face,
+  PaperMaterial,
+  TextStack,
+  inkUnder,
+  setCursor,
+  type PaperLight,
+  type TextBlock,
+} from "./primitives";
 import { spring, stepSpring } from "./spring";
 
 /** rest: on the desk or wall; front/back: held up to the camera with that face showing. */
@@ -29,8 +41,13 @@ export type CardMode = "rest" | "front" | "back";
 
 type FaceSize = { width: number; height: number };
 
-/** Emissive strength of a held card at full focus. */
-const HELD_GLOW = 0.45;
+/**
+ * Self-light on the print, at night and on a held card: at night the environment leaves paper near
+ * black next to the lightmapped room, and a held card turns away from the room lights.
+ */
+const PRINT_GLOW = 0.45;
+/** By day the front cover of a shelved binder faces away from the window, so it gets less light than the spine. */
+const COVER_SHADE = 0.6;
 
 export type DeskCard = {
   id: string;
@@ -52,7 +69,8 @@ export type DeskCard = {
   study?: CaseStudyEntry;
   /** Fraction of the view the held card fills. */
   fill: number;
-  front: (size: FaceSize, enabled: boolean, actions: ActionRegistry, mode: CardMode) => ReactNode;
+  /** `light` is the share of the full light on the card. */
+  front: (size: FaceSize, enabled: boolean, actions: ActionRegistry, mode: CardMode, light: number) => ReactNode;
   back: (size: FaceSize, enabled: boolean, actions: ActionRegistry) => ReactNode;
 };
 
@@ -94,19 +112,24 @@ function engagementCards(): DeskCard[] {
         kind: "card" as const,
         fill: 0.62,
         summary: [offer.title, offer.meta, offer.blurb, ...backBlocks.slice(1).map((b) => b.text)].join(" "),
-        front: ({ width, height }, _enabled, _actions, mode) => (
+        front: ({ width, height }, _enabled, _actions, mode, light) => (
           <>
             {offer.highlight && mode === "rest" ? (
               <group position={[-width / 2 + 0.026, height / 2 + 0.0048, 0]}>
                 <mesh position={[0, 0, -0.0004]}>
                   <planeGeometry args={[0.044, 0.012]} />
-                  <meshStandardMaterial color={COLOR.forest} emissive={COLOR.forest} emissiveIntensity={0.5} roughness={0.6} />
+                  <meshStandardMaterial
+                    color={inkUnder(COLOR.forest, light)}
+                    emissive={inkUnder(COLOR.forest, light)}
+                    emissiveIntensity={0.5}
+                    roughness={0.6}
+                  />
                 </mesh>
                 <Text
                   position={[0, 0.0005, FACE_GAP]}
                   fontSize={0.0054}
                   font={FONT.semibold}
-                  color="#ffffff"
+                  color={inkUnder("#ffffff", light)}
                   anchorX="center"
                   anchorY="middle"
                 >
@@ -118,6 +141,7 @@ function engagementCards(): DeskCard[] {
               x={-width / 2 + 0.008}
               y={height / 2 - 0.009}
               width={width - 0.016}
+              light={light}
               blocks={[
                 { text: "Ways to Work", size: 0.0054, font: FONT.semibold, color: COLOR.forestInk, gap: 0.0024 },
                 { text: offer.title, size: 0.0102, font: FONT.serif, gap: 0.0026, lineHeight: 1.12 },
@@ -180,10 +204,11 @@ type PinPhotoProps = {
   src: string;
   radius: number;
   position: readonly [number, number, number];
+  light: number;
 };
 
 /** Circular headshot for the resting side of a quote card: the circle clips the square source photo. */
-function PinPhoto({ src, radius, position }: PinPhotoProps): JSX.Element {
+function PinPhoto({ src, radius, position, light }: PinPhotoProps): JSX.Element {
   const map = useTexture(src);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 8;
@@ -191,11 +216,11 @@ function PinPhoto({ src, radius, position }: PinPhotoProps): JSX.Element {
     <group position={position} raycast={() => null}>
       <mesh position={[0, 0, FACE_GAP]} raycast={() => null}>
         <circleGeometry args={[radius + 0.0006, 40]} />
-        <meshBasicMaterial color={COLOR.line} toneMapped={false} />
+        <meshBasicMaterial color={inkUnder(COLOR.line, light)} toneMapped={false} />
       </mesh>
       <mesh position={[0, 0, FACE_GAP * 1.6]} raycast={() => null}>
         <circleGeometry args={[radius, 40]} />
-        <meshBasicMaterial map={map} toneMapped={false} />
+        <meshBasicMaterial map={map} color={inkUnder("#ffffff", light)} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -217,7 +242,7 @@ function pinCards(): DeskCard[] {
         fill: 0.6,
         photo,
         summary: `${quote} ${t.name}, ${t.title}.`,
-        front: ({ width, height }) => {
+        front: ({ width, height }, _enabled, _actions, _mode, light) => {
           // Resting side on the pinboard: circular photo beside name and role, clear of the pin head at top centre.
           // The baked texture (textures/pin_*.png) uses the same fractions of the card.
           const photoX = -width / 2 + width * 0.1975;
@@ -228,11 +253,11 @@ function pinCards(): DeskCard[] {
           return (
             <>
               <React.Suspense fallback={null}>
-                <PinPhoto src={photo} radius={photoR} position={[photoX, photoY, 0]} />
+                <PinPhoto src={photo} radius={photoR} position={[photoX, photoY, 0]} light={light} />
               </React.Suspense>
               <mesh position={[textX + width * 0.05, height * 0.148, FACE_GAP]}>
                 <planeGeometry args={[width * 0.111, height * 0.0139]} />
-                <meshBasicMaterial color={COLOR.forest} toneMapped={false} />
+                <meshBasicMaterial color={inkUnder(COLOR.forest, light)} toneMapped={false} />
               </mesh>
               <Text
                 position={[textX, height * 0.0185, FACE_GAP]}
@@ -242,7 +267,7 @@ function pinCards(): DeskCard[] {
                 fontSize={height * 0.099}
                 font={FONT.serif}
                 lineHeight={1.05}
-                color={COLOR.ink}
+                color={inkUnder(COLOR.ink, light)}
               >
                 {t.name}
               </Text>
@@ -253,7 +278,7 @@ function pinCards(): DeskCard[] {
                 maxWidth={textWidth}
                 fontSize={height * 0.0722}
                 font={FONT.semibold}
-                color={COLOR.forestInk}
+                color={inkUnder(COLOR.forestInk, light)}
               >
                 {t.title}
               </Text>
@@ -372,7 +397,9 @@ function Card({
     return replaced && g ? registerHintTarget(card.mover, g) : undefined;
   }, [replaced, card.mover]);
   const springs = useRef({ hover: spring(), focus: spring(), flip: spring(), open: spring() });
-  const paper = useRef<MeshStandardMaterial>(null);
+  const light = useRef<PaperLight>({ map: null, env: 1, glow: 0 }).current;
+  const coverLight = useRef<PaperLight>({ map: null, env: 1, glow: 0 }).current;
+  const dayLight = moverDayLight(card.mover) ?? 1;
   const isBinder = card.kind === "binder";
   const frame = FRAMES[card.kind];
 
@@ -436,8 +463,12 @@ function Card({
       ? stepSpring(s.open, opening ? 1 : 0, delta, opening ? 55 : 220, opening ? 15 : 28, reduced)
       : 0;
     if (hinge.current) hinge.current.rotation.z = -Math.PI * op;
-    // A held card turns away from the room lights; a soft self-light keeps its print readable.
-    if (paper.current) paper.current.emissiveIntensity = Math.max(paperGlow(nightMix), HELD_GLOW * MathUtils.clamp(f, 0, 1));
+    const lift = Math.max(nightMix, MathUtils.clamp(f, 0, 1));
+    for (const l of [light, coverLight]) {
+      l.map = state.scene.environment;
+      l.env = MathUtils.lerp(l === coverLight ? dayLight * COVER_SHADE : dayLight, 1, lift) * state.scene.environmentIntensity;
+      l.glow = PRINT_GLOW * lift;
+    }
 
     if (h === 0 && f === 0 && fl === 0) {
       g.position.copy(pose.position);
@@ -498,7 +529,6 @@ function Card({
 
   const frontEnabled = interactive && mode === "front";
   const backEnabled = interactive && mode === "back";
-  const glow = Math.max(paperGlow(nightMix), mode !== "rest" ? HELD_GLOW : 0);
   // A labelled turning-arrow hint sits under the held face only; resting cards show no hint over their print.
   const heldHintSize = geo.face.height * 0.115;
   const heldHintAt: [number, number, number] = [
@@ -543,7 +573,8 @@ function Card({
               study={card.study}
               cover={card.cover}
               spine={card.spine}
-              glow={glow}
+              light={light}
+              coverLight={coverLight}
               pageEnabled={interactive && mode !== "rest"}
               hingeRef={hinge}
               actions={actions}
@@ -560,16 +591,12 @@ function Card({
             radius={Math.min(0.0012, geo.depth / 2.01)}
             smoothness={2}
           >
-            <meshStandardMaterial
-              ref={paper}
-              color={COLOR.paper}
-              emissive={COLOR.paper}
-              emissiveIntensity={0}
-              roughness={0.82}
-            />
+            <PaperMaterial light={light} color={COLOR.paper} emissive={COLOR.paper} roughness={0.82} />
           </RoundedBox>
           <Face normal={frame.normal} up={frame.up} position={geo.frontAt}>
-            {showPrint ? card.front(geo.face, frontEnabled, actions, mode) : null}
+            {showPrint
+              ? card.front(geo.face, frontEnabled, actions, mode, mode === "rest" ? MathUtils.lerp(dayLight, 1, nightMix) : 1)
+              : null}
             {showPrint && mode === "front" ? (
               <FlipHint
                 position={heldHintAt}

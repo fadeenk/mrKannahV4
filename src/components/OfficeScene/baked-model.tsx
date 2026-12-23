@@ -13,6 +13,7 @@ import React, {
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
+  MathUtils,
   Mesh,
   type Material,
   type MeshBasicMaterial,
@@ -23,7 +24,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
-import { CONTACT_SHADOW_MOVER, lightmapUrl } from "@site/src/data/office-scene";
+import { CONTACT_SHADOW_MOVER, lightmapUrl, moverDayLight } from "@site/src/data/office-scene";
 import {
   createBakedMaterial,
   createBakedShared,
@@ -33,6 +34,7 @@ import {
   isMetalSource,
   prepareLightmap,
   setLightmap,
+  shadeUnderside,
   type BakedShared,
   type EmitterKind,
   type LightmapKind,
@@ -59,12 +61,15 @@ type RealtimeEntry = {
   highlight: { value: number };
 };
 
+type LitMover = { material: MeshStandardMaterial; dayLight: number };
+
 type Prepared = {
   shared: BakedShared;
   atlases: string[];
   byAtlas: Map<string, MeshBasicMaterial[]>;
   highlights: Map<PickZone, { value: number; hover: number }>;
   realtime: RealtimeEntry[];
+  litMovers: LitMover[];
   shadowMovers: Object3D[];
 };
 
@@ -109,10 +114,22 @@ function prepare(scene: Object3D): Prepared {
   const byAtlas = new Map<string, MeshBasicMaterial[]>();
   const highlights = new Map<PickZone, { value: number; hover: number }>();
   const realtime: RealtimeEntry[] = [];
+  const litMovers: LitMover[] = [];
   const shadowMovers: Object3D[] = [];
 
   scene.traverse((o) => {
-    if (o.userData.dynamic === true && CONTACT_SHADOW_MOVER.test(o.name)) shadowMovers.push(o);
+    if (o.userData.dynamic === true) {
+      if (CONTACT_SHADOW_MOVER.test(o.name)) shadowMovers.push(o);
+      const dayLight = moverDayLight(o.name);
+      if (dayLight !== null) {
+        o.traverse((part) => {
+          if (!(part instanceof Mesh)) return;
+          const material = part.material as MeshStandardMaterial;
+          if (o.name === "DYN_ball") shadeUnderside(material, shared.uNightMix);
+          litMovers.push({ material, dayLight });
+        });
+      }
+    }
     if (!(o instanceof Mesh)) return;
     if (inherited<boolean>(o, "dynamic", scene) === true) {
       o.layers.enable(MOVER_LAYER);
@@ -151,7 +168,7 @@ function prepare(scene: Object3D): Prepared {
     o.material = mat;
   });
 
-  const result = { shared, atlases: [...byAtlas.keys()].sort(), byAtlas, highlights, realtime, shadowMovers };
+  const result = { shared, atlases: [...byAtlas.keys()].sort(), byAtlas, highlights, realtime, litMovers, shadowMovers };
   prepared.set(scene, result);
   return result;
 }
@@ -246,7 +263,7 @@ export default function BakedModel({
     };
   }, [gl]);
 
-  useFrame((_, delta) => {
+  useFrame(({ scene: root }, delta) => {
     const m = nightMix.current.value;
     const s = model.shared;
     s.uNightMix.value = m;
@@ -259,6 +276,11 @@ export default function BakedModel({
     }
     for (const { material, highlight } of model.realtime) {
       material.emissiveIntensity = 0.16 * highlight.value;
+    }
+    for (const { material, dayLight } of model.litMovers) {
+      // three reads envMapIntensity only from a material that has its own envMap.
+      material.envMap = root.environment;
+      material.envMapIntensity = MathUtils.lerp(dayLight, 1, m) * root.environmentIntensity;
     }
   });
 

@@ -13,7 +13,17 @@ import type { CaseStudyEntry } from "@site/src/components/CaseStudy/registry";
 import { MOVER_LAYER } from "../mover-shadows";
 import type { MoverPose } from "./movers";
 import type { ActionRegistry } from "./actions";
-import { Button3D, COLOR, FACE_GAP, FONT, Face, TextStack, type TextBlock } from "./primitives";
+import {
+  Button3D,
+  COLOR,
+  FACE_GAP,
+  FONT,
+  Face,
+  PaperMaterial,
+  TextStack,
+  type PaperLight,
+  type TextBlock,
+} from "./primitives";
 
 const BINDER_PAGE_EDGES = "/office/page-edges.png";
 const BINDER_PAPER = "#f6f6f3";
@@ -55,13 +65,13 @@ function PrintedArt({
   src,
   width,
   height,
-  glow,
+  light,
   roughness,
 }: {
   src: string;
   width: number;
   height: number;
-  glow: number;
+  light: PaperLight;
   roughness: number;
 }): JSX.Element {
   const map = useTexture(src);
@@ -70,11 +80,11 @@ function PrintedArt({
   return (
     <mesh position={[0, 0, FACE_GAP]}>
       <planeGeometry args={[width, height]} />
-      <meshStandardMaterial
+      <PaperMaterial
+        light={light}
         map={map}
         emissive="#ffffff"
         emissiveMap={map}
-        emissiveIntensity={glow}
         roughness={roughness}
       />
     </mesh>
@@ -86,7 +96,8 @@ type BinderModelProps = {
   study: CaseStudyEntry;
   cover: string;
   spine: string;
-  glow: number;
+  light: PaperLight;
+  coverLight: PaperLight;
   /** The inside link button is live: Clients zone active and the book open. */
   pageEnabled: boolean;
   hingeRef: RefObject<Group | null>;
@@ -104,7 +115,8 @@ export default function BinderModel({
   study,
   cover,
   spine,
-  glow,
+  light,
+  coverLight,
   pageEnabled,
   hingeRef,
   actions,
@@ -162,21 +174,21 @@ export default function BinderModel({
   return (
     <>
       <mesh ref={castContactShadow} geometry={base}>
-        <meshStandardMaterial color={BINDER_PAPER} emissive={BINDER_PAPER} emissiveIntensity={glow} roughness={0.5} />
+        <PaperMaterial light={light} color={BINDER_PAPER} emissive={BINDER_PAPER} roughness={0.5} />
       </mesh>
       <mesh ref={castContactShadow} position={[pageX, cy, cz]}>
         <boxGeometry args={[pageW, pageH, pageD]} />
-        <meshStandardMaterial
+        <PaperMaterial
+          light={light}
           map={pages}
           emissive="#ffffff"
           emissiveMap={pages}
-          emissiveIntensity={glow}
           roughness={0.85}
         />
       </mesh>
       <Face normal={X} up={Y} position={spineAt}>
         <React.Suspense fallback={null}>
-          <PrintedArt src={spine} width={sz} height={sy} glow={glow} roughness={0.5} />
+          <PrintedArt src={spine} width={sz} height={sy} light={light} roughness={0.5} />
         </React.Suspense>
       </Face>
 
@@ -188,12 +200,12 @@ export default function BinderModel({
           radius={0.0015}
           smoothness={1}
         >
-          <meshStandardMaterial color={BINDER_PAPER} emissive={BINDER_PAPER} emissiveIntensity={glow} roughness={0.5} />
+          <PaperMaterial light={coverLight} color={BINDER_PAPER} emissive={BINDER_PAPER} roughness={0.5} />
         </RoundedBox>
 
         <Face normal={Y} up={NEG_X} position={outerCoverAt}>
           <React.Suspense fallback={null}>
-            <PrintedArt src={cover} width={sz} height={sx} glow={glow} roughness={0.5} />
+            <PrintedArt src={cover} width={sz} height={sx} light={coverLight} roughness={0.5} />
           </React.Suspense>
         </Face>
 
@@ -202,14 +214,14 @@ export default function BinderModel({
             <>
               <mesh position={[0, insideLogoY, FACE_GAP * 1.5]} raycast={() => null}>
                 <planeGeometry args={[insideLogoW, insideLogoH]} />
-                <meshStandardMaterial
+                <PaperMaterial
+                  light={light}
                   map={logo}
                   transparent
                   opacity={0.9}
                   depthWrite={false}
                   emissive="#ffffff"
                   emissiveMap={logo}
-                  emissiveIntensity={glow}
                   roughness={0.6}
                 />
               </mesh>
@@ -227,7 +239,7 @@ export default function BinderModel({
       <Face normal={Y} up={Z} position={rightPageAt}>
         <mesh>
           <planeGeometry args={[pageW, pageD]} />
-          <meshStandardMaterial color={BINDER_PAPER} emissive={BINDER_PAPER} emissiveIntensity={glow} roughness={0.85} />
+          <PaperMaterial light={light} color={BINDER_PAPER} emissive={BINDER_PAPER} roughness={0.85} />
         </mesh>
         {showPrint ? (
           <>
