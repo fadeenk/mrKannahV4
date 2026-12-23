@@ -65,6 +65,40 @@ def close(a, b, tol=1e-3):
     return all(abs(x - y) <= tol for x, y in zip(a, b))
 
 
+def footprint(x, y, w, d, rot):
+    """Corners on the shelf of a w x d box centred on (x, y) and yawed rot degrees."""
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    return [(x + u * c - v * s, y + u * s + v * c)
+            for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
+
+
+def overlap(a, b):
+    """True when two convex footprints intersect (separating axis test)."""
+    for poly in (a, b):
+        for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+            pa, pb = ([(y1 - y0) * x - (x1 - x0) * y for x, y in p] for p in (a, b))
+            if max(pa) <= min(pb) or max(pb) <= min(pa):
+                return False
+    return True
+
+
+def left_bay_errors():
+    """The board games, room tiles and die stay inside the credenza's left bay and clear of each other."""
+    x0, x1 = CRED["divider_x"] + CRED["divider_t"] / 2, CRED["x1"] - CRED["panel"]
+    y0, y1 = CRED["y0"] + CRED["back"], CRED["y1"]
+    t, die = L.TILES, L.DIE
+    items = [("Betrayal", footprint(*(L.BOARDGAME[k] for k in ("x", "y", "w", "d", "rot")))),
+             ("Tsuro", footprint(*(L.TSORU[k] for k in ("x", "y", "w", "d", "rot")))),
+             ("the die", footprint(die["x"], die["y"], die["w"], die["w"], die["rot"])),
+             *(("a room tile", footprint(t["x"] + dx, t["y"] + dy, t["w"], t["w"], rot)) for dx, dy, rot in t["fan"])]
+    found = [f"left bay: {name} goes through the divider, the end panel, the back or the front"
+             for name, poly in items if not all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in poly)]
+    for i, (name, poly) in enumerate(items):
+        found += [f"left bay: {name} overlaps {other}" for other, p in items[i + 1:]
+                  if name != other and overlap(poly, p)]
+    return list(dict.fromkeys(found))
+
+
 def tex_image_name(gl, mat):
     pbr = mat.get("pbrMetallicRoughness", {})
     ref = pbr.get("baseColorTexture")
@@ -172,14 +206,16 @@ def main():
         want_die = (L.DIE["x"], 0.105 + 0.011, -L.DIE["y"])
         if not close(die.get("translation", [0, 0, 0]), want_die, 0.003):
             errors.append(f"DYN_die: unexpected rest translation {die.get('translation')}, expected {want_die}")
-        # Left bay: the die (22 mm, so 16 mm to a corner) sits on the shelf in front of both covers.
+        # The die (22 mm, so 16 mm to a corner) sits in front of both covers.
         for name, box in (("Betrayal", L.BOARDGAME), ("Tsuro", L.TSORU)):
             yaw = math.radians(box["rot"])
             ahead = (L.DIE["x"] - box["x"]) * -math.sin(yaw) + (L.DIE["y"] - box["y"]) * math.cos(yaw)
             if ahead < box["d"] / 2 + 0.016:
                 errors.append(f"DYN_die: rest pose is not in front of the {name} cover")
-        if L.DIE["y"] + 0.016 > CRED["y1"]:
-            errors.append("DYN_die: rest pose hangs over the front of the shelf")
+    errors += left_bay_errors()
+    # The gamepad has no stand-in, so a missing model would leave the credenza top empty without an error.
+    if "S_playground_GamepadShell" not in statics:
+        errors.append("S_playground_GamepadShell: the gamepad is not in the GLB")
     for gone in ("S_showcase_ClockHands", "S_showcase_ClockSecond"):
         if gone in statics:
             errors.append(f"{gone}: still baked; the hands are movers now")

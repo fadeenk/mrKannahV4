@@ -321,7 +321,7 @@ def build_credenza(M, coll):
     box("Cred_EndR", x0, x0 + p, y0, y1, 0.0, h - t, m, coll, bevel=0.004)
     box("Cred_Shelf", x0 + p, x1 - p, y0 + 0.014, y1 - 0.012, 0.075, 0.105, m, coll, bevel=0.003)
     box("Cred_Plinth", x0 + p, x1 - p, y1 - 0.05, y1 - 0.03, 0.0, 0.075, m, coll, bevel=0.002)
-    box("Cred_Back", x0 + p, x1 - p, y0, y0 + 0.014, 0.105, h - t, m, coll, bevel=0.002)
+    box("Cred_Back", x0 + p, x1 - p, y0, y0 + c["back"], 0.105, h - t, m, coll, bevel=0.002)
     # Central vertical divider splitting the credenza into two organised bays.
     dx, dt = c["divider_x"], c["divider_t"]
     box("Cred_Divider", dx - dt / 2, dx + dt / 2, y0 + 0.014, y1 - 0.012, 0.105, h - t, m, coll, bevel=0.003)

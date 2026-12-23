@@ -112,7 +112,7 @@ def build(M, coll, L, B):
         "headphones": ((L.HEADPHONES["x"], L.HEADPHONES["y"], h + HP_LIFT), 0, headphones_standin),
         "pi": ((L.PI["x"], L.PI["y"], ch_riser), 0, pi_standin),
         "dragonball": ((L.DRAGONBALL["x"], L.DRAGONBALL["y"], ch_riser), 0, dragonball_standin),
-        "die": ((L.DIE["x"], L.DIE["y"], lower), 20, die_standin),
+        "die": ((L.DIE["x"], L.DIE["y"], lower), L.DIE["rot"], die_standin),
         "ball": ((L.BALL["x"], L.BALL["y"], L.RUG["h"]), 0, None),
         "gamepad": ((L.GAMEPAD["x"], L.GAMEPAD["y"], ch), L.GAMEPAD["rot"], None),
     }
@@ -130,10 +130,12 @@ def build(M, coll, L, B):
                 root = bpy.data.objects.get("STANDIN_bonsai")
                 if root is not None:
                     seat_root(root, bonsai_z)
+        elif prop != "ball":  # the ball's stand-in needs its radius and is built below
+            raise FileNotFoundError(f"{prop}: no model in assets/ and no stand-in; run fetch_sketchfab.py")
     bonsai_base(B, M, coll, L)
     badge_clip(B, M, coll, L)
     boardgame(B, M, coll, Vector((L.BOARDGAME["x"], L.BOARDGAME["y"], lower)), L.BOARDGAME["rot"],
-              (L.TILES["x"], L.TILES["y"]))
+              L.TILES)
     tsuro_box(B, M, coll, Vector((L.TSORU["x"], L.TSORU["y"], lower)), L.TSORU["rot"])
     exit_cubby(B, M, coll, L, lower)
     clock(B, M, coll, L)
@@ -544,7 +546,7 @@ def ball_standin(B, M, coll, loc, prop, r):
 def boardgame(B, M, coll, loc, rot_deg, tiles):
     """Betrayal box (a plain box with the publisher's art) upright with its cover out, plus three room tiles.
 
-    loc is the centre of the box's foot; rot_deg yaws the cover from +Y; tiles is the stack's (x, y).
+    loc is the centre of the box's foot; rot_deg yaws the cover from +Y; tiles is layout.TILES.
     """
     lid = B.printed("BetrayalLid", B.TEX / "betrayal_lid.png", rough=0.5)
     side = B.printed("BetrayalSide", B.TEX / "betrayal_side.png", rough=0.5)
@@ -560,9 +562,10 @@ def boardgame(B, M, coll, loc, rot_deg, tiles):
     _child(B.box("Game_Box", -0.15, 0.15, -0.15, 0.15, -0.038, 0.034, side, coll, bevel=0.003, uv=("-x", "z")), pivot)
     _child(B.box("Game_Lid", -0.152, 0.152, -0.152, 0.152, 0.034, 0.038, lid, coll, bevel=0.002, uv=("y", "-x")), pivot)
     tile = B.simple("RoomTile", (0.18, 0.12, 0.06), rough=0.6)
-    for i, (dx, dy, r) in enumerate([(0.0, 0.0, 8), (0.004, 0.002, -6), (-0.002, -0.002, 14)]):
-        t = _child(B.box(f"Game_Tile{i}", -0.045, 0.045, -0.045, 0.045, 0.0, 0.004, tile, coll, bevel=0.001), root)
-        t.location = (tiles[0] - loc.x + dx, tiles[1] - loc.y + dy, -0.152 + i * 0.0042)
+    h = tiles["w"] / 2
+    for i, (dx, dy, r) in enumerate(tiles["fan"]):
+        t = _child(B.box(f"Game_Tile{i}", -h, h, -h, h, 0.0, 0.004, tile, coll, bevel=0.001), root)
+        t.location = (tiles["x"] - loc.x + dx, tiles["y"] - loc.y + dy, -0.152 + i * 0.0042)
         t.rotation_euler = (0, 0, math.radians(r))
 
 

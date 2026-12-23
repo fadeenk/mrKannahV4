@@ -32,11 +32,6 @@ export default function PlaygroundPi({
     setCursor(gl.domElement, "");
   }, [interactive, gl]);
 
-  useEffect(() => {
-    if (!interactive) return;
-    setCursor(gl.domElement, hovered ? "pointer" : "");
-  }, [interactive, hovered, gl]);
-
   useEffect(() => () => setCursor(gl.domElement, ""), [gl]);
 
   const strength = interactive && hovered ? 0.45 : 0;
@@ -55,10 +50,13 @@ export default function PlaygroundPi({
         if (!interactive) return;
         e.stopPropagation();
         setHovered(true);
+        // Here, not in an effect: an effect runs after the neighbour this pointer moves onto has set its own cursor.
+        setCursor(gl.domElement, "pointer");
       }}
       onPointerOut={() => {
         if (!interactive) return;
         setHovered(false);
+        setCursor(gl.domElement, "");
       }}
       onPointerMove={(e: ThreeEvent<PointerEvent>) => {
         if (interactive) e.stopPropagation();

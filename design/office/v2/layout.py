@@ -20,7 +20,7 @@ DESK = {"x0": 0.012, "x1": 0.78, "y0": 0.18, "y1": 2.66, "h": 0.73, "top": 0.045
 DESK_MAT = {"x0": 0.20, "x1": 0.60, "y0": 1.04, "y1": 1.88, "h": 0.004}
 CREDENZA = {
     "x0": 0.90, "x1": 2.08, "y0": 0.012, "y1": 0.40, "h": 0.50,
-    "top": 0.035, "panel": 0.035, "divider_x": 1.49, "divider_t": 0.028,
+    "top": 0.035, "panel": 0.035, "back": 0.014, "divider_x": 1.49, "divider_t": 0.028,
 }
 RISER = {"x0": 0.94, "x1": 1.32, "y0": 0.10, "y1": 0.30, "h": 0.055, "t": 0.014}
 RUG = {"x0": 0.92, "x1": 2.02, "y0": 0.68, "y1": 2.22, "h": 0.005}
@@ -69,8 +69,9 @@ DRAGONBALL = {"x": 1.03, "y": 0.20}
 # right bay (x=0.935..1.476) holds all three EXIT games angled/fanned neatly to fill the cubby.
 BOARDGAME = {"x": 1.66, "y": 0.28, "rot": -30.0, "w": 0.304, "d": 0.076}
 TSORU = {"x": 1.84, "y": 0.28, "rot": -40.0, "w": 0.22, "d": 0.05}
-TILES = {"x": 1.955, "y": 0.32}
-DIE = {"x": 1.85, "y": 0.35}
+# fan: each tile's offset from (x, y) and its yaw, bottom tile first.
+TILES = {"x": 1.955, "y": 0.32, "w": 0.09, "fan": ((0.0, 0.0, 8.0), (0.004, 0.002, -6.0), (-0.002, -0.002, 14.0))}
+DIE = {"x": 1.85, "y": 0.35, "rot": 20.0, "w": 0.022}
 EXIT_ADVENT = {"x": 1.34, "y": 0.25, "rot": -22.0, "upright": True}
 EXIT_CABIN = {"x": 1.19, "y": 0.22, "rot": -28.0, "upright": True}
 EXIT_PHARAOH = {"x": 1.03, "y": 0.22, "rot": -26.0, "upright": True}
