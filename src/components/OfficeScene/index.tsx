@@ -253,9 +253,6 @@ export default function OfficeScene({ assets, posters }: OfficeSceneProps): JSX.
             Night
           </button>
         </div>
-        <Link to="/" className={styles.pill}>
-          Main site
-        </Link>
         <a
           href={bookHref}
           target="_blank"

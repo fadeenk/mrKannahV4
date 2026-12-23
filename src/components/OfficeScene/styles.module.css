@@ -470,7 +470,7 @@
   }
 
   .credits {
-    top: calc(clamp(0.65rem, 2vw, 1rem) + 3 * 40px + 3 * 0.45rem + 4px);
+    top: calc(clamp(0.65rem, 2vw, 1rem) + 2 * 40px + 2 * 0.45rem + 4px);
     bottom: auto;
   }
 
