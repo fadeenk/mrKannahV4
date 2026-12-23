@@ -45,6 +45,8 @@ HL_EXACT = {
 CRED = L.CREDENZA
 CRED_BOX = ((CRED["x0"], 0.0, -CRED["y1"]), (CRED["x1"], CRED["h"], -CRED["y0"]))
 DECK_PRINT_PX = (1024, 512)  # below this the DJ deck's labels blur in the Playground view
+KEY_PRINT_PX = (512, 256)
+ALU_PARTS = ("S_apps_Body001", "S_apps_Mat006", "S_apps_Mat007")  # the keyboard's plate and the mouse's two shells
 GAME_MATS = ["TsuroBox", "ExitCabinBox", "ExitPharaohBox", "ExitAdventBox"]
 
 
@@ -162,18 +164,29 @@ def deck_errors(gl, glb):
     return sorted(found)
 
 
-def keyboard_errors(gl):
-    """The keys go out as printed metal, under the material name the runtime looks for."""
-    node = next((n for n in gl["nodes"] if n.get("name") == "S_apps_Keys001" and "mesh" in n), None)
-    m = gl["meshes"][node["mesh"]]["primitives"][0].get("material") if node else None
-    if m is None:
-        return ["S_apps_Keys001: not in the GLB"]
-    mat = gl["materials"][m]
-    found = []
-    if not mat.get("name", "").startswith("Keys"):
-        found.append("S_apps_Keys001: the runtime finds the keys by a material name that starts with Keys")
-    if mat.get("pbrMetallicRoughness", {}).get("metallicFactor", 1) < 0.8:
-        found.append("S_apps_Keys001: the keys are not metal, so AS_METAL missed them")
+def keyboard_errors(gl, glb):
+    """The keyboard and mouse stay light aluminium, and the keys satin metal with their print."""
+    mats = {}
+    for n in gl["nodes"]:
+        if n.get("name") in ("S_apps_Keys001", *ALU_PARTS) and "mesh" in n:
+            m = gl["meshes"][n["mesh"]]["primitives"][0].get("material")
+            mats[n["name"]] = gl["materials"][m] if m is not None else {}
+    found = [f"{k}: not in the GLB" for k in ("S_apps_Keys001", *ALU_PARTS) if k not in mats]
+    for k, mat in mats.items():
+        pbr = mat.get("pbrMetallicRoughness", {})
+        if pbr.get("metallicFactor", 1) < 0.8:
+            found.append(f"{k}: not metal")
+        if min(pbr.get("baseColorFactor", [1])[:3]) < 0.6:
+            found.append(f"{k}: darker than the stand")
+    keys = mats.get("S_apps_Keys001")
+    if keys is not None:
+        if not keys.get("name", "").startswith("Keys"):
+            found.append("S_apps_Keys001: the runtime finds the keys by a material name that starts with Keys")
+        if keys.get("pbrMetallicRoughness", {}).get("roughnessFactor", 1) < 0.6:
+            found.append("S_apps_Keys001: the keys are glossy, so their sides mirror the dark room at night")
+        size = ktx2_size(gl, glb, keys)
+        if size is None or size[0] < KEY_PRINT_PX[0] or size[1] < KEY_PRINT_PX[1]:
+            found.append(f"S_apps_Keys001: the print is {size}, under {KEY_PRINT_PX}")
     return found
 
 
@@ -270,7 +283,7 @@ def main():
             ahead = (L.DIE["x"] - box["x"]) * -math.sin(yaw) + (L.DIE["y"] - box["y"]) * math.cos(yaw)
             if ahead < box["d"] / 2 + 0.016:
                 errors.append(f"DYN_die: rest pose is not in front of the {name} cover")
-    errors += left_bay_errors() + deck_errors(gl, glb) + keyboard_errors(gl)
+    errors += left_bay_errors() + deck_errors(gl, glb) + keyboard_errors(gl, glb)
     # The gamepad has no stand-in, so a missing model would leave the credenza top empty without an error.
     if "S_playground_GamepadShell" not in statics:
         errors.append("S_playground_GamepadShell: the gamepad is not in the GLB")
