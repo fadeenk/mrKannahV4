@@ -29,6 +29,7 @@ ART_MAX_PX = 512
 SCREEN_MAX_PX = 1024
 # Other image-mapped materials (premade prop textures): small on screen, except the deck top and box art.
 TEX_MAX_PX = 256
+# Materials that share an image share one cap: the first one converted sets it.
 # A (width, height) cap: the Playground camera sees the DJ deck's print foreshortened, so its depth needs half the pixels.
 TEX_PX = {"Main": (1024, 512), "Main001": (1024, 512), "Metal01001": 128, "Metal01002": 128,
           "Plastic03": 128, "Plastic03001": 128, "Plastic03002": 128, "ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 128,
@@ -54,7 +55,9 @@ ART_PX = {
 # Full metals are lit by the runtime's environment map, which is brighter than the room at the DJ deck:
 # these factors bring the gold platters to their Cycles colour.
 METAL_TINT = {"Main.001": (0.26, 0.20, 0.13)}
-# Opacity of a glowing lens. Cycles sees the lens's top and sides add up; the runtime blends one layer.
+# The DJ deck's pad lenses keep their glow; every other see-through material becomes clear glass.
+# In Cycles a lens's top and sides add up; the runtime blends one layer, so it gets a higher opacity.
+GLOW_LENSES = ("Red_Light", "Green_Light")
 LENS_ALPHA = 0.6
 EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor", "DeskInlay": "inlay"}
 KEEP_PROPS = ("lm", "dynamic", "screen", "emitter", "clockHand", "calendar", "aspect", "hit", "size",
@@ -244,7 +247,7 @@ def convert(src, mover, cache):
             nb.inputs["Transmission Weight"].default_value = 1.0
             nb.inputs["IOR"].default_value = b.inputs["IOR"].default_value
             nb.inputs["Roughness"].default_value = b.inputs["Roughness"].default_value
-        elif b.inputs["Emission Strength"].default_value > 0 and max(b.inputs["Emission Color"].default_value[:3]) > 0:
+        elif src.name in GLOW_LENSES:
             for name in ("Base Color", "Roughness", "Emission Color", "Emission Strength"):
                 nb.inputs[name].default_value = b.inputs[name].default_value
             nb.inputs["Alpha"].default_value = LENS_ALPHA

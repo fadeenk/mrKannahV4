@@ -44,7 +44,7 @@ HL_EXACT = {
 # Credenza volume in three.js axes: x along the shelf, y up, z out of the window wall (Blender -Y).
 CRED = L.CREDENZA
 CRED_BOX = ((CRED["x0"], 0.0, -CRED["y1"]), (CRED["x1"], CRED["h"], -CRED["y0"]))
-DECK_PRINT_PX = 1024  # below this the DJ deck's labels blur in the Playground view
+DECK_PRINT_PX = (1024, 512)  # below this the DJ deck's labels blur in the Playground view
 GAME_MATS = ["TsuroBox", "ExitCabinBox", "ExitPharaohBox", "ExitAdventBox"]
 
 
@@ -120,25 +120,46 @@ def ktx2_channel_info(path):
     return dfd[12], dfd[31], dfd[20]
 
 
-def deck_errors(gl, glb):
-    """The DJ deck keeps its print resolution, brushed platters and lit pads."""
-    mats = {n["name"].rsplit("_", 1)[-1]: gl["materials"][gl["meshes"][n["mesh"]]["primitives"][0]["material"]]
-            for n in gl["nodes"] if n.get("name", "").startswith("S_playground_HLdj_") and "mesh" in n}
-    found = [f"S_playground_HLdj_{k}: not in the GLB" for k in ("Main", "Main001", "RedLight", "GreenLight") if k not in mats]
-    if found:
-        return found
-    src = gl["textures"][mats["Main"]["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["extensions"]["KHR_texture_basisu"]["source"]
-    view = gl["bufferViews"][gl["images"][src]["bufferView"]]
+def ktx2_size(gl, glb, mat):
+    """(width, height) of a material's base colour image, or None when it has no embedded KTX2 one."""
+    ref = mat.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+    src = gl["textures"][ref["index"]].get("extensions", {}).get("KHR_texture_basisu", {}).get("source") if ref else None
+    view = gl["images"][src].get("bufferView") if src is not None else None
+    if view is None:
+        return None
     data = glb.read_bytes()
-    at = 28 + struct.unpack_from("<I", data, 12)[0] + view.get("byteOffset", 0)
-    width = struct.unpack_from("<I", data, at + 20)[0]
-    if width < DECK_PRINT_PX:
-        found.append(f"S_playground_HLdj_Main: the print is {width} px wide, under {DECK_PRINT_PX}")
-    if mats["Main001"]["pbrMetallicRoughness"].get("roughnessFactor", 1) < 0.3:
-        found.append("S_playground_HLdj_Main001: the platters are mirrors, which reflect a dark gap in the environment")
-    found += [f"S_playground_HLdj_{k}: the lens has no glow" for k in ("RedLight", "GreenLight")
-              if max(mats[k].get("emissiveFactor", [0])) <= 0]
-    return found
+    at = 28 + struct.unpack_from("<I", data, 12)[0] + gl["bufferViews"][view].get("byteOffset", 0)
+    return struct.unpack_from("<II", data, at + 20)
+
+
+def deck_errors(gl, glb):
+    """The DJ deck keeps its print resolution, brushed gold platters and lit pads."""
+    mats = {}
+    for n in gl["nodes"]:
+        if n.get("name", "").startswith("S_playground_HLdj_") and "mesh" in n:
+            m = gl["meshes"][n["mesh"]]["primitives"][0].get("material")
+            mats[n["name"].rsplit("_", 1)[-1]] = gl["materials"][m] if m is not None else {}
+    found = []
+    for k in ("Main", "Main001", "RedLight", "GreenLight"):
+        if k not in mats:
+            found.append(f"S_playground_HLdj_{k}: not in the GLB")
+    for k in {"Main", "Main001"} & set(mats):
+        size = ktx2_size(gl, glb, mats[k])
+        if size is None or size[0] < DECK_PRINT_PX[0] or size[1] < DECK_PRINT_PX[1]:
+            found.append(f"S_playground_HLdj_{k}: the print is {size}, under {DECK_PRINT_PX}")
+    if "Main001" in mats:
+        pbr = mats["Main001"].get("pbrMetallicRoughness", {})
+        if pbr.get("metallicFactor", 1) < 0.8:
+            found.append("S_playground_HLdj_Main001: the platters are not metal, and their lightmap is black")
+        if pbr.get("roughnessFactor", 1) < 0.3:
+            found.append("S_playground_HLdj_Main001: the platters are mirrors, which reflect a dark gap in the environment")
+        if max(pbr.get("baseColorFactor", [1])[:3]) > 0.5:
+            found.append("S_playground_HLdj_Main001: METAL_TINT is missing, so the gold washes out")
+    for k in {"RedLight", "GreenLight"} & set(mats):
+        alpha = mats[k].get("pbrMetallicRoughness", {}).get("baseColorFactor", [1, 1, 1, 1])[3]
+        if max(mats[k].get("emissiveFactor", [0])) < 0.1 or mats[k].get("alphaMode") != "BLEND" or not 0.4 <= alpha < 1:
+            found.append(f"S_playground_HLdj_{k}: the lens is not a see-through glow")
+    return sorted(found)
 
 
 def main():
