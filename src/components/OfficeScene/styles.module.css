@@ -416,6 +416,11 @@
   font-size: 0.75rem;
 }
 
+/* Inside the pill, because the 3D view around it can match the ring's colour. */
+.pill.credits:focus-visible {
+  outline-offset: -4px;
+}
+
 @media (max-width: 960px) {
   .orbitHint {
     display: none;
