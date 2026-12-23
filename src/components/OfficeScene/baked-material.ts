@@ -229,8 +229,8 @@ export function createMetalMaterial(source: RealtimeSource, highlight: Uniform<n
 }
 
 /**
- * At night the metal keeps the environment's brightness and takes `tint` as the light's colour. The
- * environment is the same everywhere in the room, so without this a metal far from the mint LED bar mirrors it.
+ * At night only the brightness of the environment reaches the metal, times `tint`. The environment is
+ * the same everywhere in the room, so without this a metal far from the mint LED bar mirrors it.
  */
 export function tintNightLight(mat: MeshStandardMaterial, nightMix: Uniform<number>, tint: Color): void {
   mat.onBeforeCompile = (shader) => {

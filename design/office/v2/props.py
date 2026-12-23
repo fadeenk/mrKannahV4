@@ -340,7 +340,7 @@ def postfix(B, M, prop, root):
 
 def _alu_finish(B, root):
     """Match the keyboard and mouse to the aluminium display stand; the keys keep their pale print, with darker legends.
-    Works on copies: their numbered names reach the GLB and the tables in export_glb.py."""
+    Works on copies: the tables in export_glb.py and the mesh names in the GLB use the copies' numbered names."""
     alu = brushed_alu(B).node_tree.nodes["Principled BSDF"]
     done = {}
     for o in meshes(root):
