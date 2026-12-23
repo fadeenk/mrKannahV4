@@ -230,8 +230,8 @@ def _scale_image(img, gain):
     img.pack()  # persist the edited pixels so later build/prepare processes and the GLB export see them
 
 
-def _brighten_dj(root):
-    """Lift the dark DDJ-SB3 print and rubber in daylight so the knobs and labels read."""
+def _dress_dj(root):
+    """Lift the dark DDJ-SB3 print and rubber so the knobs and labels read, and brush the mirror-polished platters."""
     mats = {}
     for o in meshes(root):
         for m in o.data.materials:
@@ -239,9 +239,12 @@ def _brighten_dj(root):
                 mats[m.name] = m
     main = mats.get("Main")
     plastic = mats.get("Plastic03")
-    # Packed print (Main + metallic jog discs share Image_0): lift dark labels and knobs.
+    # The print is one photo of the deck for Main and the platters (Main.001). Above about 1.2 the platters' gold clips.
     if main:
-        _scale_image(_base_image(main), 1.9)
+        _scale_image(_base_image(main), 1.2)
+    if "Main.001" in mats:
+        b = next(n for n in mats["Main.001"].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Roughness"].default_value = 0.45
     # Rubber (body and knobs share Image_5): lift enough for the small knobs to read; keep the
     # body itself closer to charcoal with a sub-1 base-colour factor.
     if plastic:
@@ -315,7 +318,7 @@ def postfix(B, M, prop, root):
     elif prop == "headphones":
         headphone_stand(B, M, root)
     elif prop == "dj":
-        _brighten_dj(root)
+        _dress_dj(root)
     elif prop == "pi":
         pi_on_stand(B, root)
     elif prop == "gamepad":

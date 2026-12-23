@@ -29,8 +29,10 @@ ART_MAX_PX = 512
 SCREEN_MAX_PX = 1024
 # Other image-mapped materials (premade prop textures): small on screen, except the deck top and box art.
 TEX_MAX_PX = 256
-TEX_PX = {"ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 128, "Material0": 512,
-          "TsuroBox": 512, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitAdventBox": 256}
+# A (width, height) cap: the Playground camera sees the DJ deck's print foreshortened, so its depth needs half the pixels.
+TEX_PX = {"Main": (1024, 512), "Main001": (1024, 512), "Metal01001": 128, "Metal01002": 128,
+          "Plastic03": 128, "Plastic03001": 128, "Plastic03002": 128, "ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 128,
+          "Material0": 512, "TsuroBox": 512, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitAdventBox": 256}
 # Tiled albedo size: the floor fills close-ups; plaster is faint noise; linen weaves and concrete are small grain.
 TILE_PX = {"OakPlanks": 1024, "Plaster": 256, "Slab": 256, "WallCore": 256, "WallSkin": 256,
            "Oak": 256, "Felt": 256, "DeskMat": 256, "RugCharcoal": 256}
@@ -49,6 +51,11 @@ ART_PX = {
     "BinderCoveragi": 128, "BinderCoverportico": 128,
     "BinderSpineagi": 256, "BinderSpineportico": 256,
 }
+# Full metals are lit by the runtime's environment map, which is brighter than the room at the DJ deck:
+# these factors bring the gold platters to their Cycles colour.
+METAL_TINT = {"Main.001": (0.26, 0.20, 0.13)}
+# Opacity of a glowing lens. Cycles sees the lens's top and sides add up; the runtime blends one layer.
+LENS_ALPHA = 0.6
 EMITTERS = {"LEDDiffuser": "led", "MonitorBacklight": "monitor", "DeskInlay": "inlay"}
 KEEP_PROPS = ("lm", "dynamic", "screen", "emitter", "clockHand", "calendar", "aspect", "hit", "size",
               "strapAnchor", "hl", "spin", "pivot")
@@ -104,7 +111,8 @@ def pot(n, cap):
 
 def resized_pixels(img, max_px):
     w, h = img.size
-    tw, th = (pot(w, max_px), pot(h, max_px)) if max(w, h) > 0 else (4, 4)
+    cap_w, cap_h = max_px if isinstance(max_px, tuple) else (max_px, max_px)
+    tw, th = (pot(w, cap_w), pot(h, cap_h)) if max(w, h) > 0 else (4, 4)
     tmp = img.copy()
     tmp.scale(tw, th)
     px = np.array(tmp.pixels[:], np.float32).reshape(th, tw, 4)
@@ -236,10 +244,16 @@ def convert(src, mover, cache):
             nb.inputs["Transmission Weight"].default_value = 1.0
             nb.inputs["IOR"].default_value = b.inputs["IOR"].default_value
             nb.inputs["Roughness"].default_value = b.inputs["Roughness"].default_value
+        elif b.inputs["Emission Strength"].default_value > 0 and max(b.inputs["Emission Color"].default_value[:3]) > 0:
+            for name in ("Base Color", "Roughness", "Emission Color", "Emission Strength"):
+                nb.inputs[name].default_value = b.inputs[name].default_value
+            nb.inputs["Alpha"].default_value = LENS_ALPHA
+            new.surface_render_method = "BLENDED"
         else:
             glass(nb, new, 0.25)
         return new
     tex, factor, hsv, tiled = analyse(b.inputs["Base Color"])
+    factor = [f * t for f, t in zip(factor, METAL_TINT.get(src.name, (1.0, 1.0, 1.0)))]
     base_img = None
     if tex is not None:
         base_img = tile_image(tex.image, hsv, src.name) if tiled else art_image(tex.image, src.name)

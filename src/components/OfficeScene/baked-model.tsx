@@ -121,6 +121,9 @@ function prepare(scene: Object3D): Prepared {
     const atlas = inherited<string>(o, "lm", scene);
     if (!atlas || Array.isArray(o.material)) return;
     const source = (o.userData.sourceMaterial ??= o.material) as Material;
+    // The Playground camera sees the DJ deck almost edge-on, where plain mipmaps smear its print.
+    const map = (source as MeshStandardMaterial).map;
+    if (map && o.userData.hl === "dj") map.anisotropy = 8;
     const zone = zoneOf(o);
     const emitter = inherited<EmitterKind>(o, "emitter", scene) ?? null;
     const key = `${zone ?? "room"}|${source.uuid}|${atlas}|${emitter ?? ""}`;

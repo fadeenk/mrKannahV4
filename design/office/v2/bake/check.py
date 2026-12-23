@@ -44,6 +44,7 @@ HL_EXACT = {
 # Credenza volume in three.js axes: x along the shelf, y up, z out of the window wall (Blender -Y).
 CRED = L.CREDENZA
 CRED_BOX = ((CRED["x0"], 0.0, -CRED["y1"]), (CRED["x1"], CRED["h"], -CRED["y0"]))
+DECK_PRINT_PX = 1024  # below this the DJ deck's labels blur in the Playground view
 GAME_MATS = ["TsuroBox", "ExitCabinBox", "ExitPharaohBox", "ExitAdventBox"]
 
 
@@ -117,6 +118,27 @@ def ktx2_channel_info(path):
     dfd_off, dfd_len = struct.unpack_from("<II", data, 48)
     dfd = data[dfd_off:dfd_off + dfd_len]
     return dfd[12], dfd[31], dfd[20]
+
+
+def deck_errors(gl, glb):
+    """The DJ deck keeps its print resolution, brushed platters and lit pads."""
+    mats = {n["name"].rsplit("_", 1)[-1]: gl["materials"][gl["meshes"][n["mesh"]]["primitives"][0]["material"]]
+            for n in gl["nodes"] if n.get("name", "").startswith("S_playground_HLdj_") and "mesh" in n}
+    found = [f"S_playground_HLdj_{k}: not in the GLB" for k in ("Main", "Main001", "RedLight", "GreenLight") if k not in mats]
+    if found:
+        return found
+    src = gl["textures"][mats["Main"]["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["extensions"]["KHR_texture_basisu"]["source"]
+    view = gl["bufferViews"][gl["images"][src]["bufferView"]]
+    data = glb.read_bytes()
+    at = 28 + struct.unpack_from("<I", data, 12)[0] + view.get("byteOffset", 0)
+    width = struct.unpack_from("<I", data, at + 20)[0]
+    if width < DECK_PRINT_PX:
+        found.append(f"S_playground_HLdj_Main: the print is {width} px wide, under {DECK_PRINT_PX}")
+    if mats["Main001"]["pbrMetallicRoughness"].get("roughnessFactor", 1) < 0.3:
+        found.append("S_playground_HLdj_Main001: the platters are mirrors, which reflect a dark gap in the environment")
+    found += [f"S_playground_HLdj_{k}: the lens has no glow" for k in ("RedLight", "GreenLight")
+              if max(mats[k].get("emissiveFactor", [0])) <= 0]
+    return found
 
 
 def main():
@@ -212,7 +234,7 @@ def main():
             ahead = (L.DIE["x"] - box["x"]) * -math.sin(yaw) + (L.DIE["y"] - box["y"]) * math.cos(yaw)
             if ahead < box["d"] / 2 + 0.016:
                 errors.append(f"DYN_die: rest pose is not in front of the {name} cover")
-    errors += left_bay_errors()
+    errors += left_bay_errors() + deck_errors(gl, glb)
     # The gamepad has no stand-in, so a missing model would leave the credenza top empty without an error.
     if "S_playground_GamepadShell" not in statics:
         errors.append("S_playground_GamepadShell: the gamepad is not in the GLB")
