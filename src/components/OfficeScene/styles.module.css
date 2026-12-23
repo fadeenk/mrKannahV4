@@ -405,24 +405,15 @@
 .credits {
   position: absolute;
   right: clamp(0.75rem, 2.5vw, 1.25rem);
-  bottom: var(--office-bar-bottom);
+  /* Centred on the taller zone bar. */
+  bottom: calc(var(--office-bar-bottom) + 0.5rem);
   z-index: var(--office-chrome-z);
-  padding: 0.6rem 0.3rem;
-  color: #4a4d52;
+}
+
+.pill.credits {
+  min-height: 36px;
+  padding: 0.3rem 0.75rem;
   font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.credits:hover {
-  color: #1c1e21;
-}
-
-.root[data-mode="night"] .credits {
-  color: #aab3bf;
-}
-
-.root[data-mode="night"] .credits:hover {
-  color: #ffffff;
 }
 
 @media (max-width: 960px) {
@@ -470,7 +461,7 @@
   }
 
   .credits {
-    top: calc(clamp(0.65rem, 2vw, 1rem) + 2 * 40px + 2 * 0.45rem + 4px);
+    top: calc(clamp(0.65rem, 2vw, 1rem) + 2 * 40px + 2 * 0.45rem);
     bottom: auto;
   }
 

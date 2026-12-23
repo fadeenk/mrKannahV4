@@ -295,7 +295,7 @@ export default function OfficeScene({ assets, posters }: OfficeSceneProps): JSX.
         <p className={styles.orbitHint}>Drag to orbit · Click any zone</p>
       ) : null}
 
-      <Link to={CREDITS_HREF} className={styles.credits}>
+      <Link to={CREDITS_HREF} className={`${styles.pill} ${styles.credits}`}>
         Credits
       </Link>
 
