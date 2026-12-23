@@ -162,6 +162,21 @@ def deck_errors(gl, glb):
     return sorted(found)
 
 
+def keyboard_errors(gl):
+    """The keys go out as printed metal, under the material name the runtime looks for."""
+    node = next((n for n in gl["nodes"] if n.get("name") == "S_apps_Keys001" and "mesh" in n), None)
+    m = gl["meshes"][node["mesh"]]["primitives"][0].get("material") if node else None
+    if m is None:
+        return ["S_apps_Keys001: not in the GLB"]
+    mat = gl["materials"][m]
+    found = []
+    if not mat.get("name", "").startswith("Keys"):
+        found.append("S_apps_Keys001: the runtime finds the keys by a material name that starts with Keys")
+    if mat.get("pbrMetallicRoughness", {}).get("metallicFactor", 1) < 0.8:
+        found.append("S_apps_Keys001: the keys are not metal, so AS_METAL missed them")
+    return found
+
+
 def main():
     glb = C.OUT / "office.glb"
     gl = glb_json(glb)
@@ -255,7 +270,7 @@ def main():
             ahead = (L.DIE["x"] - box["x"]) * -math.sin(yaw) + (L.DIE["y"] - box["y"]) * math.cos(yaw)
             if ahead < box["d"] / 2 + 0.016:
                 errors.append(f"DYN_die: rest pose is not in front of the {name} cover")
-    errors += left_bay_errors() + deck_errors(gl, glb)
+    errors += left_bay_errors() + deck_errors(gl, glb) + keyboard_errors(gl)
     # The gamepad has no stand-in, so a missing model would leave the credenza top empty without an error.
     if "S_playground_GamepadShell" not in statics:
         errors.append("S_playground_GamepadShell: the gamepad is not in the GLB")

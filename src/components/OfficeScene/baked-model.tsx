@@ -98,8 +98,9 @@ function inherited<T>(o: Object3D, key: string, root: Object3D): T | undefined {
   return undefined;
 }
 
-/** Linear colour of the light on the DJ platters at night, set so their gold matches the Cycles night render. */
+/** Linear colour of the light on some metals at night, set so the platters' gold and the pale keys match the Cycles night render. */
 const PLATTER_NIGHT_LIGHT = new Color(0.69, 0.79, 0.54);
+const KEY_NIGHT_LIGHT = new Color(3.2, 3.25, 2.95);
 
 const prepared = new WeakMap<Object3D, Prepared>();
 
@@ -163,6 +164,7 @@ function prepare(scene: Object3D): Prepared {
       } else if (!emitter && isMetalSource(source)) {
         const metal = createMetalMaterial(source, highlight);
         if (o.userData.hl === "dj") tintNightLight(metal, shared.uNightMix, PLATTER_NIGHT_LIGHT);
+        else if (source.name.startsWith("Keys")) tintNightLight(metal, shared.uNightMix, KEY_NIGHT_LIGHT);
         mat = metal;
         realtime.push({ material: metal, highlight });
       } else {

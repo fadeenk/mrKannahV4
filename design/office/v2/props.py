@@ -165,6 +165,10 @@ def seat_root(root, z_top):
         root.location.z += z_top - min_z
 
 
+# Contrast of the keyboard legends against the key tops; 0 keeps the source print.
+KEY_LEGEND_GAMMA = 3.0
+
+
 def bonsai_base(B, M, coll, L):
     """Low dark turntable plinth under the bonsai pot, with a thin forest-green side band."""
     x, y, h = L.BONSAI["x"], L.BONSAI["y"], L.DESK["h"]
@@ -331,7 +335,54 @@ def postfix(B, M, prop, root):
             o.data.materials.clear()
             o.data.materials.append(white if i == 0 else black)
     elif prop in ("keyboard", "mouse"):
-        darken(root, 0.07 if prop == "keyboard" else 0.12)
+        _alu_finish(B, root)
+
+
+def _alu_finish(B, root):
+    """Match the keyboard and mouse to the aluminium display stand; the keys keep their pale print, with darker legends.
+    Works on copies: their numbered names reach the GLB and the tables in export_glb.py."""
+    alu = brushed_alu(B).node_tree.nodes["Principled BSDF"]
+    done = {}
+    for o in meshes(root):
+        if o.matrix_world.determinant() < 0:
+            # The importer leaves a mirrored part's shading normals pointing inwards, so it shades black.
+            o.data.normals_split_custom_set([-n.vector for n in o.data.corner_normals])
+        for slot in o.material_slots:
+            m = slot.material
+            if not m:
+                continue
+            if m.name not in done:
+                done[m.name] = _alu_copy(m, alu)
+            slot.material = done[m.name]
+
+
+def _alu_copy(m, alu):
+    mc = m.copy()
+    if m.name.startswith("Keys"):
+        _darken_legends(_base_image(mc))
+        return mc
+    b = next((n for n in mc.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if b:
+        for name in ("Base Color", "Metallic", "Roughness", "Anisotropic", "Alpha", "Emission Strength"):
+            for lk in list(b.inputs[name].links):
+                mc.node_tree.links.remove(lk)
+            b.inputs[name].default_value = alu.inputs[name].default_value
+    return mc
+
+
+def _darken_legends(img):
+    """Deepen everything darker than the key tops, so the pale grey legends survive the small export texture."""
+    import numpy as np
+
+    w, h = img.size
+    a = np.empty(w * h * img.channels, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    a = a.reshape(-1, img.channels)
+    top = np.median(a[:, :3], axis=0)
+    a[:, :3] *= np.minimum(a[:, :3] / top, 1.0) ** KEY_LEGEND_GAMMA
+    img.pixels.foreach_set(a.ravel())
+    img.update()
+    img.pack()
 
 
 def _dress_gamepad(B, root):
@@ -970,31 +1021,3 @@ def strip_bonsai_base(objs):
     for o in objs:
         if o.parent is None or o.parent not in objs:
             o.matrix_world = q @ o.matrix_world
-
-
-def darken(root, factor):
-    """Space-grey finish: multiply each material's base colour by `factor` (copies the materials)."""
-    done = {}
-    for o in meshes(root):
-        for slot in o.material_slots:
-            m = slot.material
-            if not m or not m.use_nodes:
-                continue
-            if m.name not in done:
-                mc = m.copy()
-                nt = mc.node_tree
-                b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-                if b:
-                    sock = b.inputs["Base Color"]
-                    mix = nt.nodes.new("ShaderNodeMix")
-                    mix.data_type = "RGBA"
-                    mix.blend_type = "MULTIPLY"
-                    mix.inputs["Factor"].default_value = 1.0
-                    mix.inputs["B"].default_value = (factor, factor, factor * 1.05, 1)
-                    if sock.links:
-                        nt.links.new(sock.links[0].from_socket, mix.inputs["A"])
-                    else:
-                        mix.inputs["A"].default_value = sock.default_value[:]
-                    nt.links.new(mix.outputs["Result"], sock)
-                done[m.name] = mc
-            slot.material = done[m.name]

@@ -32,7 +32,8 @@ TEX_MAX_PX = 256
 # Materials that share an image share one cap: the first one converted sets it.
 # A (width, height) cap: the Playground camera sees the DJ deck's print foreshortened, so its depth needs half the pixels.
 TEX_PX = {"Main": (1024, 512), "Main001": (1024, 512), "Metal01001": 128, "Metal01002": 128,
-          "Plastic03": 128, "Plastic03001": 128, "Plastic03002": 128, "ddjsb3front": 512, "BetrayalLid": 512, "BetrayalSide": 128,
+          "Plastic03": 128, "Plastic03001": 128, "Plastic03002": 128, "ddjsb3front": 512, "Keys001": (512, 256),
+          "BetrayalLid": 512, "BetrayalSide": 128,
           "Material0": 512, "TsuroBox": 512, "ExitCabinBox": 256, "ExitPharaohBox": 256, "ExitAdventBox": 256}
 # Tiled albedo size: the floor fills close-ups; plaster is faint noise; linen weaves and concrete are small grain.
 TILE_PX = {"OakPlanks": 1024, "Plaster": 256, "Slab": 256, "WallCore": 256, "WallSkin": 256,
@@ -53,8 +54,11 @@ ART_PX = {
     "BinderSpineagi": 256, "BinderSpineportico": 256,
 }
 # Full metals are lit by the runtime's environment map, which is brighter than the room at the DJ deck:
-# these factors bring the gold platters near their Cycles colour by day. At night they stay greener than in Cycles.
-METAL_TINT = {"Main.001": (0.26, 0.20, 0.13)}
+# these factors bring the gold platters near their Cycles colour by day. PLATTER_NIGHT_LIGHT in baked-model.tsx does it at night.
+METAL_TINT = {"Main.001": (0.26, 0.20, 0.13), "Keys.001": (0.80, 0.81, 0.83)}
+# The pale key print goes out as metal of this roughness, like the plate around it. A key's side is narrower than a lightmap
+# texel, so baked light draws dark lines around every key.
+AS_METAL = {"Keys.001": 0.75}
 # The DJ deck's pad lenses keep their glow; every other static see-through material becomes clear glass.
 # In Cycles a lens's top and sides add up; the runtime blends one layer, so it gets a higher opacity.
 GLOW_LENSES = ("Red_Light", "Green_Light")
@@ -241,6 +245,9 @@ def convert(src, mover, cache):
     for name in ("Roughness", "Metallic"):
         s = b.inputs[name]
         nb.inputs[name].default_value = 0.5 if (s.links and name == "Roughness") else (0.0 if s.links else s.default_value)
+    if src.name in AS_METAL:
+        nb.inputs["Metallic"].default_value = 1.0
+        nb.inputs["Roughness"].default_value = AS_METAL[src.name]
     if b.inputs["Transmission Weight"].default_value > 0.5:
         if mover:
             nb.inputs["Base Color"].default_value = b.inputs["Base Color"].default_value
