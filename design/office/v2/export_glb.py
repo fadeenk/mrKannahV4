@@ -53,9 +53,9 @@ ART_PX = {
     "BinderSpineagi": 256, "BinderSpineportico": 256,
 }
 # Full metals are lit by the runtime's environment map, which is brighter than the room at the DJ deck:
-# these factors bring the gold platters to their Cycles colour.
+# these factors bring the gold platters near their Cycles colour by day. At night they stay greener than in Cycles.
 METAL_TINT = {"Main.001": (0.26, 0.20, 0.13)}
-# The DJ deck's pad lenses keep their glow; every other see-through material becomes clear glass.
+# The DJ deck's pad lenses keep their glow; every other static see-through material becomes clear glass.
 # In Cycles a lens's top and sides add up; the runtime blends one layer, so it gets a higher opacity.
 GLOW_LENSES = ("Red_Light", "Green_Light")
 LENS_ALPHA = 0.6
