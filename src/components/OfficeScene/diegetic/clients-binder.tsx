@@ -229,6 +229,7 @@ export default function BinderModel({
                 x={-sx / 2 + 0.02}
                 y={insideStackTop}
                 width={sx - 0.04}
+                light={light}
                 blocks={insideBlocks}
               />
             </>
@@ -243,7 +244,13 @@ export default function BinderModel({
         </mesh>
         {showPrint ? (
           <>
-            <TextStack x={-pageW / 2 + 0.018} y={pageD / 2 - 0.022} width={pageW - 0.036} blocks={summaryBlocks} />
+            <TextStack
+              x={-pageW / 2 + 0.018}
+              y={pageD / 2 - 0.022}
+              width={pageW - 0.036}
+              light={light}
+              blocks={summaryBlocks}
+            />
             <Button3D
               position={[0, -pageD / 2 + 0.03]}
               width={pageW - 0.036}

@@ -1,7 +1,16 @@
-import React, { useMemo, useRef, useState, type JSX, type ReactNode } from "react";
+import React, { useMemo, useRef, useState, type ComponentProps, type JSX, type ReactNode } from "react";
 import { RoundedBox, Text } from "@react-three/drei";
 import { useFrame, useThree, type ThreeElements, type ThreeEvent } from "@react-three/fiber";
-import { Color, Matrix4, Quaternion, Vector3, type Group, type MeshStandardMaterial, type Texture } from "three";
+import {
+  Color,
+  Matrix4,
+  Quaternion,
+  Vector3,
+  type Group,
+  type MeshBasicMaterial,
+  type MeshStandardMaterial,
+  type Texture,
+} from "three";
 import { spring, stepSpring } from "./spring";
 
 /** WOFF, not WOFF2: troika-three-text cannot parse WOFF2. Inter and Besley are both OFL. */
@@ -26,18 +35,19 @@ export const COLOR = {
 export const FACE_GAP = 0.0002;
 
 /**
- * Self-light on the calendar page. It gets only the environment map, which leaves it grey by day and
- * near black by night next to the lightmapped room.
+ * Self-light on the framed picture that glides to the camera. It gets only the environment map, which
+ * leaves it grey by day and near black by night next to the lightmapped room.
  */
 export function paperGlow(nightMix: number): number {
   return 0.3 + 0.15 * nightMix;
 }
 
 /**
- * Light on a printed prop: the environment map, the share of it that arrives, and the self-light. The
- * prop's owner writes it each frame, from outside its portal: inside one, R3F's `scene` is the container.
+ * Light on a printed prop: the environment map, its strength, the self-light, and `ink`, the share of
+ * the full light. The prop's owner writes it each frame, from outside its portal: inside one, R3F's
+ * `scene` is the container.
  */
-export type PaperLight = { map: Texture | null; env: number; glow: number };
+export type PaperLight = { map: Texture | null; env: number; glow: number; ink: number };
 
 type PaperMaterialProps = ThreeElements["meshStandardMaterial"] & { light: PaperLight };
 
@@ -55,9 +65,39 @@ export function PaperMaterial({ light, ...props }: PaperMaterialProps): JSX.Elem
   return <meshStandardMaterial ref={material} {...props} />;
 }
 
-/** A print colour under `share` of the full light: text and photos are unlit, so they follow the paper they sit on. */
+/** A print colour under `share` of the full light. */
 export function inkUnder(hex: string, share: number): string {
   return share === 1 ? hex : `#${new Color(hex).multiplyScalar(share).getHexString()}`;
+}
+
+/** Text and photos are unlit: `paint` gets the paper's share of the light each time it changes, so the print follows. */
+export function useInk(light: PaperLight | undefined, paint: (share: number) => void): void {
+  const painted = useRef(1);
+  useFrame(() => {
+    if (!light || light.ink === painted.current) return;
+    painted.current = light.ink;
+    paint(light.ink);
+  });
+}
+
+type InkMaterialProps = { light: PaperLight; color: string; map?: Texture };
+
+/** Unlit print on a paper lit by `light`. */
+export function InkMaterial({ light, color, map }: InkMaterialProps): JSX.Element {
+  const material = useRef<MeshBasicMaterial>(null);
+  useInk(light, (share) => material.current?.color.set(inkUnder(color, share)));
+  return <meshBasicMaterial ref={material} map={map} color={color} toneMapped={false} />;
+}
+
+type InkTextProps = ComponentProps<typeof Text> & { light?: PaperLight; color: string };
+
+/** Text on a paper lit by `light`; without one it keeps its full colour. */
+export function InkText({ light, color, ...props }: InkTextProps): JSX.Element {
+  const text = useRef<{ color: string }>(null);
+  useInk(light, (share) => {
+    if (text.current) text.current.color = inkUnder(color, share);
+  });
+  return <Text ref={text} color={color} {...props} />;
 }
 
 export function setCursor(el: HTMLElement, cursor: string): void {
@@ -108,12 +148,11 @@ type TextStackProps = {
   x: number;
   y: number;
   width: number;
-  /** Share of the full light on the paper. */
-  light?: number;
+  light?: PaperLight;
 };
 
 /** Text blocks stacked top-down; each block's height comes from troika's layout once it syncs. */
-export function TextStack({ blocks, x, y, width, light = 1 }: TextStackProps): JSX.Element {
+export function TextStack({ blocks, x, y, width, light }: TextStackProps): JSX.Element {
   const [heights, setHeights] = useState<readonly number[]>([]);
   let cursor = y;
   return (
@@ -123,8 +162,9 @@ export function TextStack({ blocks, x, y, width, light = 1 }: TextStackProps): J
         cursor -= (heights[i] ?? b.size * 1.3) + (b.gap ?? b.size * 0.7);
         const centred = b.align === "center";
         return (
-          <Text
+          <InkText
             key={`${i}-${b.text.slice(0, 12)}`}
+            light={light}
             position={[centred ? x + width / 2 : x, top, FACE_GAP]}
             anchorX={centred ? "center" : "left"}
             anchorY="top"
@@ -133,7 +173,7 @@ export function TextStack({ blocks, x, y, width, light = 1 }: TextStackProps): J
             fontSize={b.size}
             font={b.font ?? FONT.regular}
             lineHeight={b.lineHeight ?? 1.32}
-            color={inkUnder(b.color ?? COLOR.ink, light)}
+            color={b.color ?? COLOR.ink}
             onSync={(mesh: { textRenderInfo?: { blockBounds: number[] } }) => {
               const bb = mesh.textRenderInfo?.blockBounds;
               if (!bb) return;
@@ -147,7 +187,7 @@ export function TextStack({ blocks, x, y, width, light = 1 }: TextStackProps): J
             }}
           >
             {b.text}
-          </Text>
+          </InkText>
         );
       })}
     </>
