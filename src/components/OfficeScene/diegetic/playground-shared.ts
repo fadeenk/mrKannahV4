@@ -40,6 +40,7 @@ type HitFallback = { center: Vec3; size: Vec3; shelfUp?: boolean; yawDeg?: numbe
 const HIT_FALLBACK: Record<HitName, HitFallback> = {
   HIT_dj: { center: [1.81, 0.527, -0.205], size: [0.46, 0.26, 0.054], shelfUp: true },
   // Upright board games, each turned by its own yaw: local +X width, +Y out of the front, +Z up. Tight padding avoids neighbor bleed.
+  // HIT_exit_advent stands like a book, spine out: its +X is the thickness.
   HIT_betrayal: { center: [1.66, 0.257, -0.28], size: [0.304, 0.076, 0.304], shelfUp: true, yawDeg: -30, pad: [0.008, 0.02, 0.015] },
   HIT_tsuro: { center: [1.84, 0.215, -0.28], size: [0.22, 0.05, 0.22], shelfUp: true, yawDeg: -40, pad: [0.008, 0.02, 0.015] },
   HIT_exit_cabin: { center: [1.19, 0.195, -0.22], size: [0.13, 0.042, 0.18], shelfUp: true, yawDeg: -28, pad: [0.008, 0.02, 0.015] },
