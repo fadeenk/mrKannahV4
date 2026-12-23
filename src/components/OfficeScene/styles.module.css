@@ -470,6 +470,11 @@
     bottom: auto;
   }
 
+  /* On a short phone the link would cover the Close button of an open Playground panel. */
+  .root:has([role="dialog"]) .credits {
+    display: none;
+  }
+
   .hoverHint {
     display: none;
   }
