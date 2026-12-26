@@ -247,7 +247,7 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
         <div className={styles.veil} data-ready={ready}>
           <div className={styles.welcome}>
             <div className={styles.words}>
-              <h2>Fly the studio</h2>
+              <h2>Fly the office studio</h2>
               <p>You are a drone the size of a palm. Go under the desk, along the shelf, and into the ball.</p>
               <KeyHints />
             </div>
