@@ -142,8 +142,8 @@ const config: Config = {
         },
         {
           to: "/office-next",
-          label: "🚁",
-          "aria-label": "Fly the 3D studio",
+          html: '<img class="navbar__drone" src="/img/drone.svg" alt="" width="18" height="18">',
+          "aria-label": "Fly the office studio",
           position: "left",
         },
       ],

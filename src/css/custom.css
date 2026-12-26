@@ -33,6 +33,13 @@
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
 
+.navbar__drone {
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0.075em 0.13em;
+  vertical-align: -0.275em;
+}
+
 /* Utilities */
 .section {
   padding: 4rem 0;
