@@ -109,7 +109,7 @@ const CARDS = [
   },
   {
     slug: "office",
-    headline: "Look around my studio office in 3D",
+    headline: "Look around my office studio in 3D",
     sub: "Apps, client work, patents and a few games",
     scene: true,
   },

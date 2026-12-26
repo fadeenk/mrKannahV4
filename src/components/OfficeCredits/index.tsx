@@ -55,15 +55,14 @@ type OfficeCreditsProps = {
   backTo: "/office" | "/office-next";
 };
 
-/** The credits of the 3D studio. The flyable one at /office-next also has a bookshelf and a balcony. */
 export default function OfficeCredits({ backTo }: OfficeCreditsProps): JSX.Element {
   const flies = backTo === "/office-next";
   const ccBy = CC_BY_CREDITS.filter((c) => c.used && !(flies && c.onlyInOffice));
   const cc0 = [...CC0_CREDITS, ...(flies ? WORLD_CC0_CREDITS : [])].filter((c) => c.used);
   return (
     <Layout
-      title="Studio Office credits · Fadee Kannah"
-      description="Credits for the third-party models, textures and art in the 3D studio office."
+      title="Office Studio credits · Fadee Kannah"
+      description="Credits for the third-party models, textures and art in the 3D office studio."
     >
       <NoIndex />
       <main className="container margin-vert--lg">

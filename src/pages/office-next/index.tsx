@@ -43,8 +43,8 @@ export default function OfficeNextPage(): JSX.Element {
   const onMissing = useCallback(() => setMissing(true), []);
   return (
     <Layout
-      title="Fly Fadee Kannah’s studio in 3D"
-      description="Fly a small drone through Fadee Kannah’s studio office."
+      title="Fly Fadee Kannah’s office studio in 3D"
+      description="Fly a small drone through Fadee Kannah’s office studio."
       noFooter
     >
       <NoIndex />
@@ -54,7 +54,7 @@ export default function OfficeNextPage(): JSX.Element {
         <meta name="theme-color" content="#0b0e14" />
       </Head>
       <main className={styles.root}>
-        <h1 className={styles.heading}>Fly Fadee Kannah’s studio in 3D</h1>
+        <h1 className={styles.heading}>Fly Fadee Kannah’s office studio in 3D</h1>
         <BrowserOnly fallback={<Loading />}>
           {() =>
             missing ? (

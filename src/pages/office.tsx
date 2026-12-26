@@ -33,8 +33,8 @@ export default function OfficePage(): JSX.Element {
   const posterNight = useBaseUrl(posterUrl("night"));
   return (
     <Layout
-      title="Fadee Kannah’s studio office in 3D"
-      description="Look around Fadee Kannah’s studio office in 3D. Open his apps, client case studies and US patents, or play with the board games, DJ deck and Raspberry Pi."
+      title="Fadee Kannah’s office studio in 3D"
+      description="Look around Fadee Kannah’s office studio in 3D. Open his apps, client case studies and US patents, or play with the board games, DJ deck and Raspberry Pi."
       noFooter
     >
       <PageMetadata image="/img/og/office.png" />
@@ -42,7 +42,7 @@ export default function OfficePage(): JSX.Element {
         <link rel="preload" as="image" href={posterDay} fetchPriority="high" />
       </Head>
       <main className={styles.root}>
-        <h1 className={styles.heading}>Fadee Kannah’s studio office in 3D</h1>
+        <h1 className={styles.heading}>Fadee Kannah’s office studio in 3D</h1>
         <BrowserOnly fallback={<Loading poster={posterDay} />}>
           {() => (
             <Suspense fallback={<Loading poster={posterDay} />}>

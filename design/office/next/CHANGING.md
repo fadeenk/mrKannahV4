@@ -385,6 +385,7 @@ Ask before you change one of these. The recipes say how to change them.
 - **Rights**: games, book covers, room tiles, the film's still and the event's logo have no free licence. Fadee decided to show them,
   each with a credit. A new one needs its credit in `src/data/office-credits.ts` and in `v2/ASSETS.md`.
 - **Title**: "Fly the office studio", on the start screen and as the name of the link in the menu. The icon of that link is the drone.
+- **Name**: "office studio", never "studio office", in each text that one sees or hears. The link to `/office` is "3D Office Studio".
 - **`/office`** stays as it is until Fadee says so.
 
 ## 9. When something looks wrong

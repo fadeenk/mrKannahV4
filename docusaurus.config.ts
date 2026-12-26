@@ -137,7 +137,7 @@ const config: Config = {
         {
           to: "/office",
           label: "🏢",
-          "aria-label": "3D Studio Office",
+          "aria-label": "3D Office Studio",
           position: "left",
         },
         {
