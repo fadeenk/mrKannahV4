@@ -1,13 +1,3 @@
-// Flies the drone to fixed spots in a real browser, takes a screenshot at each and measures the frame rate.
-//
-//   node design/office/next/shoot.mjs [--base http://localhost:3120] [--backend webgpu,webgl2] [--mode night,day]
-//       [--views start,under] [--size 1600x900] [--fps] [--ui] [--first] [--query features=use]
-//       [--at name:x,y,z,yaw,pitch ...] [--use <object id>] [--wait 900]
-// open-world.mjs says how to point it at Playwright.
-// Writes design/office/next/review/browser/<backend>_<mode>_<view>.png. --first keeps the small light maps on.
-// --at shoots from any spot instead of a named view. --use asks for an object before the shot, --wait is in ms.
-// With --fps the browser runs without its frame cap and the script prints the median and slow frame times.
-
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +25,6 @@ const { values: opt } = parseArgs({
   },
 });
 
-/** Drone position (three.js metres), heading and pitch in radians. Heading 0 looks at -Z, PI/2 at the desk wall. */
 const VIEWS = {
   start: { at: [1.78, 0.98, -1.62], yaw: 1.5, pitch: -0.12 },
   desk: { at: [0.95, 0.98, -1.9], yaw: 1.05, pitch: -0.1 },
@@ -53,7 +42,6 @@ const VIEWS = {
   room: { at: [3.7, 1.55, -2.3], yaw: 1.95, pitch: -0.18 },
   far: { at: [1.0, 1.5, -0.7], yaw: -1.25, pitch: -0.08 },
   glass: { at: [1.45, 1.4, -0.14], yaw: Math.PI, pitch: 0 },
-  // Flown with keys from the start: into the corner under the desk, where the headlight is close to two walls.
   corner: { fly: [["s", 1200], ["d", 700], ["c", 900], ["Shift+w", 1200]] },
 };
 

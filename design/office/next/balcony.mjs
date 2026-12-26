@@ -1,13 +1,3 @@
-// The things on the balcony, looked at from the balcony: at each of them the drone and the camera hover outside, clear of
-// the window and the wall. The city view has nothing near before the Strip in the part that the panel leaves free.
-//
-//   node design/office/next/balcony.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//     [--sizes 1280x1250,1600x900,2560x1300,412x915,915x412,3840x950] [--shots <folder>]
-// It asks for the city view in the list of the bar, from the balcony, from the window, from the room, on the way out and
-// from over the city. The three other things it asks for from the stop. A size that is less than 480 high or wide is a
-// phone. Each size has a browser of its own.
-// open-world.mjs says how to point it at Playwright. Exits 1 when a check fails or the console has a problem.
-
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -28,17 +18,12 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "pass" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
 };
 
-/** The face of the house and the middle of the handrail, metres. */
 const HOUSE = 0.19;
 const RAIL = 1.585;
-/** Room around the camera, metres. One that is pressed against a wall has 0.025. */
 const CLEAR = 0.04;
-/** So far from the stop at least hovers the drone at the lantern, the door and the button of the show, metres. */
 const MOVED = 0.2;
-/** Nothing may stand this near before the Strip, metres. */
 const NEAR = 1.2;
 
-/** Until the drone and the camera stand still. Returns whether they do. */
 const still = (page) =>
   page.evaluate(async () => {
     const { drone, camera } = window.officeWorld.context;
@@ -52,7 +37,6 @@ const still = (page) =>
     return false;
   });
 
-/** Where the drone and the camera are, how much room the camera has, and what stands near in the free part of the picture. */
 const look = (page, near) =>
   page.evaluate((near) => {
     const { drone, camera, solids } = window.officeWorld.context;
@@ -99,9 +83,7 @@ async function at(size) {
     await page.waitForTimeout(150);
   };
   const bar = page.locator('nav[aria-label="Places in the studio"]');
-  /** Asks for a thing in the list of the balcony. */
   const ask = async (name) => {
-    // While the page holds the mouse nobody can click on the bar.
     await page.evaluate(() => document.exitPointerLock());
     await page.waitForTimeout(50);
     if ((await bar.locator('li[data-open="true"] > button', { hasText: "Balcony" }).count()) === 0) {
@@ -111,7 +93,6 @@ async function at(size) {
     }
     await press(bar.locator("ul ul button", { hasText: name }));
     await page.waitForTimeout(400);
-    // The show takes the eye over the lake: it ends before the drone hovers at its button.
     if (name === "Fountain show") {
       await page.waitForFunction(() => window.show === true, null, { timeout: 20_000 });
       await emit("askShow", false);

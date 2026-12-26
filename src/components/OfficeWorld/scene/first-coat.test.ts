@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { padAnswer, wornCoat } from "../objects/back/landing-state.ts";
@@ -26,7 +25,6 @@ const galaxy = (load: Skin["load"]): Skin[] => [
   { id: "galaxy", name: "Spiral galaxy", by: "dragon", sign: { ground: "", marks: [] }, color: [0.03, 0.02, 0.09], load },
 ];
 
-/** Notes what the drone wears in the first picture. */
 function closet(): Closet & { worn: unknown[] } {
   const worn: unknown[] = [];
   return { worn, start: (color, skin) => void worn.push([color[0], skin?.id ?? null]) };

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DataUtils } from "three";
@@ -11,7 +10,6 @@ const heights = Float32Array.from(crests.image.data as Uint16Array, (v) => DataU
 const light = Float32Array.from(slopes.image.data as Uint8Array, (v) => v / 255);
 const RANGES = [0, 1, 2] as const;
 
-/** Reads a row of a picture as the graphics card does: between two texels, and on from the last one to the first. */
 function read(data: Float32Array, row: number, channel: number, az: number): number {
   const at = placeOf(az) * wide - 0.5;
   const i = Math.floor(at);
@@ -20,10 +18,8 @@ function read(data: Float32Array, row: number, channel: number, az: number): num
 }
 
 const STEP = 0.02;
-/** The largest change of a value for one step, among the directions that `where` picks. */
 function steepest(value: (az: number) => number, where: (az: number) => boolean): { by: number; at: number } {
   let most = { by: 0, at: 0 };
-  // The last step goes over the place where the angle turns from 180 to -180.
   let before = value(-180);
   for (let k = 1; k <= 360 / STEP; k++) {
     const az = k * STEP - 180;

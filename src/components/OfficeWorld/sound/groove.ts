@@ -2,21 +2,17 @@ import { filter, gain, pause, pitch } from "./kit";
 import { LOOP_SECONDS, writeScore, type Chord, type DrumName, type Hit, type Note } from "./groove-score";
 import { random, type Random } from "./noise";
 
-/** The tune has nothing above 12 kHz, so this rate is enough and saves a third of the memory. */
 const RATE = 32_000;
-/** Echoes that ring on after the last bar, seconds. They are folded into the start of the next round. */
 const TAIL = 3;
 
 export type Groove = { buffer: AudioBuffer; loopStart: number; loopEnd: number };
 
-/** Writes a drum once, sample by sample. `t` is seconds since the stroke. */
 function stroke(seconds: number, at: (t: number, noise: number) => number, rnd: Random): Float32Array {
   const out = new Float32Array(Math.round(seconds * RATE));
   for (let i = 0; i < out.length; i++) out[i] = at(i / RATE, rnd() * 2 - 1) * Math.min(1, (out.length - i) / 64);
   return out;
 }
 
-/** What is left of the noise when its slow part is taken away: simple high-pass filters for the small drums. */
 function above(share: number, next: (t: number, bright: number) => number): (t: number, noise: number) => number {
   let a = 0;
   let b = 0;
@@ -51,7 +47,6 @@ function drumKit(rnd: Random): Record<DrumName, Float32Array> {
 }
 
 const MIX: Record<DrumName, number> = { kick: 0.48, clap: 0.5, rim: 0.26, hat: 0.3, open: 0.24, shaker: 0.24 };
-/** Where each drum stands, 0 left to 1 right. */
 const PAN: Record<DrumName, number> = { kick: 0.5, clap: 0.5, rim: 0.3, hat: 0.62, open: 0.62, shaker: 0.34 };
 
 async function playDrums(hits: Record<DrumName, Hit[]>, rnd: Random): Promise<AudioBuffer> {
@@ -76,7 +71,6 @@ async function playDrums(hits: Record<DrumName, Hit[]>, rnd: Random): Promise<Au
   return buffer;
 }
 
-/** The level of one voice that is struck again and again: it always starts from where the last note has got to. */
 class Hand {
   private from = 0;
   private since = 0;
@@ -93,7 +87,6 @@ class Hand {
     this.hold(at + attack, level, fall);
   }
 
-  /** Lets the note go at `at`: from there it falls faster. */
   damp(at: number, fall: number): void {
     this.hold(at, this.from * Math.exp(-Math.max(0, at - this.since) / this.fall), fall);
   }
@@ -107,7 +100,6 @@ class Hand {
 }
 
 function playChords(ctx: OfflineAudioContext, to: AudioNode, chords: readonly Chord[]): void {
-  // Two sets of five electric-piano voices take turns, so a chord may ring under the next one.
   const sets = [0, 1].map(() =>
     chords[0].notes.map((_, i) => {
       const side = new StereoPannerNode(ctx, { pan: (i - 2) * 0.22 });
@@ -146,12 +138,10 @@ function playLine(ctx: OfflineAudioContext, to: AudioNode, notes: readonly Note[
   notes.forEach(({ at, midi, level: force, seconds }, i) => {
     osc.frequency.setTargetAtTime(pitch(midi), at, sound.glide);
     hand.strike(at, sound.level * force, 0.007, sound.fall);
-    // One voice: the next note may not start before this one has let go.
     hand.damp(Math.min(at + seconds, (notes[i + 1]?.at ?? Infinity) - 0.005), 0.035);
   });
 }
 
-/** Renders the loop once, away from the page's own thread. */
 export async function renderGroove(): Promise<Groove> {
   const rnd = random(64);
   const score = writeScore(rnd);
@@ -166,7 +156,6 @@ export async function renderGroove(): Promise<Groove> {
   drums.connect(master);
   drums.start();
 
-  // Everything but the drums steps back for each kick.
   const duck = gain(ctx, 1, master);
   for (const { at, level } of score.drums.kick) {
     duck.gain.setTargetAtTime(1 - 0.6 * level, at, 0.006);
@@ -193,6 +182,5 @@ export async function renderGroove(): Promise<Groove> {
     const data = buffer.getChannelData(channel);
     for (let i = 0; round + i < data.length; i++) data[round + i] += data[i];
   }
-  // The first round starts clean at zero. Every later one starts past the tail, which already holds its first bars.
   return { buffer, loopStart: buffer.duration - LOOP_SECONDS, loopEnd: buffer.duration };
 }

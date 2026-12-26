@@ -17,10 +17,8 @@ function asksForCalm(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** The box that glows stands this far over the floor, metres, so that the floor stays dark. */
 const OVER_FLOOR = 0.004;
 
-/** The soccer ball for visitors on the keyboard: using it kicks it away from the drone. */
 class KickedBall implements Thing {
   private calm = asksForCalm();
 
@@ -45,7 +43,6 @@ class KickedBall implements Thing {
   }
 }
 
-/** Everything on the shelf and the picture wall that lives on its own: it turns, blinks and tells the time. */
 class PlayLife {
   private readonly things = new Map<string, Thing>();
   private readonly uses = new Map<string, () => void>();
@@ -68,7 +65,6 @@ class PlayLife {
     });
   }
 
-  /** One that fails leaves the others alone. */
   private add(id: string, make: () => Thing): void {
     try {
       this.things.set(id, make());
@@ -77,7 +73,6 @@ class PlayLife {
     }
   }
 
-  /** The feature and every reaction call this in the same frame; only the first call counts. */
   update(frame: Frame): void {
     if (frame.time === this.seen || this.ended) return;
     this.seen = frame.time;
@@ -123,7 +118,6 @@ export async function reactionOf(world: WorldContext, id: string): Promise<React
   return lifeOf(world).reaction(id);
 }
 
-/** The feature: starts the life of these objects with the world, not only when one is first used. */
 const make: MakeFeature = async (world) => {
   await world.whole;
   const life = lifeOf(world);

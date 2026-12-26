@@ -25,15 +25,9 @@ type F = Node<"float">;
 type V3 = Node<"vec3">;
 
 const COUNT = 1800;
-/** Light of the brightest stars; most have a small part of it. */
 const POWER = 0.6;
-/** Distance at which they stand: inside the camera's far end, beyond the city. */
 const FAR = 590;
 
-/**
- * Stars as soft discs of one size in pixels. A disc always covers a few pixels, so a star neither flickers nor
- * jumps while the camera turns. `hidden` says how much of a direction something hides, and `open` is 1 on a clear night.
- */
 export function buildStars(hidden: (d: V3) => F, open: F): Mesh {
   const rnd = random(4242);
   const bell = (): number => rnd() + rnd() + rnd() - 1.5;
@@ -42,7 +36,6 @@ export function buildStars(hidden: (d: V3) => F, open: F): Mesh {
   for (let i = 0; i < COUNT; i++) {
     do v.set(bell(), bell(), bell()).normalize();
     while (v.y < 0.03);
-    // As in the real sky: about four times as many stars for each step of 1.5 magnitudes.
     const bright = Math.min(1.5, 0.032 * (1 - rnd() * 0.999) ** -0.6);
     data.set([v.x, v.y, v.z, bright], i * 4);
   }
@@ -64,14 +57,10 @@ export function buildStars(hidden: (d: V3) => F, open: F): Mesh {
     const d = vec3(star.xyz);
     const bright = star.w;
     const at = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(cameraPosition.add(d.mul(FAR)), 1)).toVar();
-    // Pixels: the same share of the picture on a dense screen, and never below what stays calm.
     const size = max(screenSize.y.div(900), 0.9).mul(mix(1.5, 4.2, bright)).toVar();
-    // Bright stars get a wide faint glow around the same small point.
     sharp.assign(mix(3.4, 13, bright.min(1)));
-    // Cold and warm stars, by a number of their own.
     const warm = dot(d, vec3(913.1, 377.7, 591.3)).sin().mul(0.5).add(0.5);
     const tint = mix(vec3(0.72, 0.84, 1.15), vec3(1.12, 0.92, 0.72), warm.mul(warm));
-    // Low stars shine through more air.
     const air = smoothstep(0.04, 0.42, d.y);
     light.assign(tint.mul(bright.mul(POWER)).mul(air).mul(float(1).sub(hidden(d))).mul(open));
     const shows = max(light.x, light.z).greaterThan(0.0012);

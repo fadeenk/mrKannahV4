@@ -37,18 +37,12 @@ import { weatherOf } from "./weather";
 type F = Node<"float">;
 type V3 = Node<"vec3">;
 
-/** What one instance is. A car's kind is one of the last three. */
 const KIND = { deck: 0, lamp: 1, car: 2, bus: 3, stretched: 4 } as const;
-/** Quads of one instance: flat on the road, two boxes of four faces that a viewer before the row can see, four lamps, and two of them in the water. */
 const PART = { flat: 0, low: 1, high: 5, glow: 9, mirror: 13 } as const;
-/** How the fragment paints a quad. */
 const PAINT = { glow: 0, side: 1, panes: 2, plain: 3, road: 4, wall: 5, under: 6, water: 7 } as const;
-/** The lake's water over the street, as in fountains.ts. */
 const WATER = 1;
-/** Drawn metres of the road in one instance. */
 const PIECE = 10;
 
-/** Paints that the sun of the desert leaves bright, and how often one sees them. */
 const TINTS: readonly (readonly [number, number, number, number])[] = [
   [0.78, 0.78, 0.76, 30],
   [0.52, 0.53, 0.54, 17],
@@ -72,7 +66,6 @@ function tintOf(body: Body, seed: number): readonly number[] {
   return TINTS.find(([, , , often]) => (left -= often) < 0) ?? TINTS[0];
 }
 
-/** Corners of the quads in the axes of the world: -1 or 1 along X, 0 or 1 up, -1 or 1 along Z, and the quad's number. */
 function corners(): { own: Float32Array; index: number[] } {
   const own: number[] = [];
   const index: number[] = [];
@@ -93,7 +86,6 @@ function corners(): { own: Float32Array; index: number[] } {
   return { own: new Float32Array(own), index };
 }
 
-/** Everything of the stream in the order in which it is painted: from the farthest thing to the nearest. */
 function streamGeometry(share: number): InstancedBufferGeometry {
   const place: number[] = [];
   const flow: number[] = [];
@@ -143,16 +135,13 @@ function streamGeometry(share: number): InstancedBufferGeometry {
 const HEAD = vec3(1, 0.93, 0.8);
 const TAIL = vec3(1, 0.025, 0.012);
 
-/** Half the width of a lamp's image in the lake, so many metres toward the viewer: never less than a pixel. */
 const imageWide = (along: F, pixel: F): F => max(along.mul(0.035).add(0.16), pixel);
 
-/** Metres of the roadway over the street, as highAt() in stream-plan.ts. */
 function deckHigh(x: F, road: F): F {
   const up = FLYOVERS.map((f) => smoothstep(0, 1, float(1).sub(abs(x.sub(f.x)).div(f.half)).div(1 - FLAT)));
   return mix(ROADS[0].high, ROADS[1].high, road).add(up.reduce((sum, one) => sum.add(one)).mul(RISE).mul(road));
 }
 
-/** Light of the lamps along a road at a place on it: they stand by turns on the two sides. */
 const pools = (x: F, off: F): F => {
   const { gap } = STREAM_LAMPS;
   const next = (shift: number): F => abs(mod(x.div(gap).add(shift), 1).sub(0.5)).mul(gap);
@@ -160,25 +149,20 @@ const pools = (x: F, off: F): F => {
   return pool(2.4, 0).add(pool(-2.4, 0.5));
 };
 
-/** Slow, dense traffic at the foot of the row, all in one drawing. */
 export function buildStream(levels: Levels, clouds: Texture, share: number): Mesh {
   const { night } = levels;
   const weather = weatherOf(levels);
   const { clock } = weather;
   const m = new MeshBasicNodeMaterial();
   m.name = "Stream";
-  // Painted from far to near without depth: the light of the lamps is added, the bodies cover.
   m.blending = CustomBlending;
   m.blendSrc = OneFactor;
   m.blendDst = OneMinusSrcAlphaFactor;
   m.depthWrite = false;
 
-  /** Place on the quad in metres, how it is painted, and a number that depends on it. */
   const face = varying(vec4(0));
-  /** The colour of the surface in its light, and its share of the picture. */
   const shown = varying(vec4(0));
   const air = varying(vec4(0));
-  /** Metres in a pixel, the glare of the day, the light of the lamps, the length of the car. */
   const more = varying(vec4(0));
 
   m.vertexNode = Fn(() => {
@@ -198,7 +182,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
     const [x0, x1] = [mix(ROADS[0].x0, ROADS[1].x0, road), mix(ROADS[0].x1, ROADS[1].x1, road)];
     const isGlow = step(PART.glow - 0.5, part);
     const isMirror = step(PART.mirror - 0.5, part);
-    /** Half of the size of a glowing lamp in metres. */
     const glow = float(0).toVar();
 
     If(kind.lessThan(KIND.deck + 0.5), () => {
@@ -237,7 +220,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
         const isBus = step(abs(kind.sub(KIND.bus)), 0.5);
         const isLong = step(abs(kind.sub(KIND.stretched)), 0.5);
         const half = size.x.mul(0.5);
-        // A car comes and goes at the ends of the road without a jump.
         alpha.assign(smoothstep(1, 14, at).mul(smoothstep(1, 14, x1.sub(x0).sub(at))));
         const ahead = own.x.mul(way);
         const front = step(0, ahead);
@@ -254,7 +236,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
           .ElseIf(isGlow.lessThan(0.5), () => {
             const isHigh = step(PART.high - 0.5, part);
             const which = part.sub(mix(PART.low, PART.high, isHigh)).toVar();
-            // The cabin: short and set back on a car, long on a stretched one, the whole body on a bus.
             const [nose, tail] = [mix(mix(0.2, 0.34, isLong), 0.5, isBus), mix(0.43, 0.5, isBus)];
             const slim = own.y.mul(float(1).sub(isBus)).mul(isHigh);
             const long = mix(half, mix(size.x.mul(tail).sub(slim.mul(0.34)), size.x.mul(nose).sub(slim.mul(0.46)), front), isHigh);
@@ -266,7 +247,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
             n.assign(n.add(vec3(0, isHigh.mul(float(1).sub(isBus)).mul(0.5), 0)).normalize());
             const isTop = step(2.5, which);
             paint.assign(mix(mix(float(PAINT.side), float(PAINT.panes), isHigh), float(PAINT.plain), isTop));
-            // On an end face there are no wheels to paint.
             const isEnd = step(which, 1.5);
             paint.assign(mix(paint, float(PAINT.plain), isEnd.mul(float(1).sub(isHigh))));
             albedo.assign(tint.rgb);
@@ -280,9 +260,7 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
             world.assign(vec3(x.add(facing.mul(half.add(0.03))), 0, place.y.add(hand.mul(size.y).mul(0.37))));
             world.y.assign(deckHigh(world.x, road).add(mix(0.34, 0.4, isTail)).add(isBus.mul(0.1)));
             const seen = dot(vec3(facing, 0, 0), cameraPosition.sub(world).normalize());
-            // From the side the light on the road and in the air still shows.
             light.assign(mix(HEAD.mul(smoothstep(-0.1, 0.9, seen).mul(8).add(2)), TAIL.mul(smoothstep(-0.1, 0.7, seen).mul(2.6).add(1.7)), isTail));
-            // A slow wave of brake lights where the lane gets denser.
             const dense = sin(s.div(flow.y).add(clock.div(flow.z)).mul(Math.PI * 2).add(0.9)).negate().max(0);
             light.mulAssign(isTail.mul(dense).mul(0.6).add(1));
             glow.assign(0.2);
@@ -304,7 +282,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
     const clip = vec4(2, 2, 2, 1).toVar();
     const view = cameraViewMatrix.mul(vec4(world.x, world.y.add(STREET_Y), world.z, 1)).toVar();
     If(isMirror.greaterThan(0.5), () => {
-      // The lamp once more in the lake: where the water sends it to the eye, drawn out toward it by the ripples.
       const up = world.y.sub(WATER).max(0.1);
       const flat = toEye.xz.length().toVar();
       const toward = toEye.xz.div(flat).toVar();
@@ -316,7 +293,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
       const slant = float(1).sub(ray.y.negate()).max(0);
       const power = glow.mul(slant.pow(5).mul(0.9).add(0.04)).mul(night).mul(alpha).mul(float(1).sub(road));
       shown.assign(vec4(light.mul(power), 0));
-      // Metres, which run evenly over the quad. The shape follows in each pixel: seen from low, an image is 100 m long.
       face.assign(vec4(aside, along, PAINT.water, here));
       more.assign(vec4(pixel, glare, at));
       If(power.greaterThan(0.0001), () => {
@@ -324,7 +300,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
       });
     }).ElseIf(isGlow.greaterThan(0.5), () => {
       const drawn = max(glow, pixel.mul(1.6)).toVar();
-      // Less than a pixel of light spreads over the smallest spot that moves without a flicker.
       const power = glow.div(drawn).pow(1.15).mul(night).mul(alpha);
       shown.assign(vec4(light.mul(power), 0));
       face.assign(vec4(own.xy, PAINT.glow, 0));
@@ -334,7 +309,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
       });
     }).Else(() => {
       face.assign(vec4(spot.xy, paint, spot.z));
-      // A lamp post is thinner than a pixel: it gets one, and as much less weight.
       const post = step(abs(kind.sub(KIND.lamp)), 0.5);
       const slim = max(float(0.05), pixel.mul(0.5)).toVar();
       view.x.addAssign(own.x.mul(slim).mul(post).negate());
@@ -374,7 +348,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
         color.assign(vec3(0));
       })
       .ElseIf(is(PAINT.side), () => {
-        // Wheels and the dark under the doors: their mean where they are smaller than a pixel.
         const fine = smoothstep(0.24, 0.09, pixel);
         const isBus = step(0.75, extra);
         const wheel = vec2(abs(u).sub(long.mul(mix(0.31, 0.3, isBus))), v.sub(0.17)).length();
@@ -411,7 +384,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
       })
       .ElseIf(is(PAINT.wall), () => {
         const top = extra;
-        // Under a flyover the wall opens between its piers.
         const pier = abs(mod(u.div(STREAM_LAMPS.gap / 2), 1).sub(0.5)).mul(STREAM_LAMPS.gap / 2);
         const soft = pixel.mul(0.6).add(0.03);
         const open = box(pier, 5, soft).mul(smoothstep(soft.negate(), soft, top.sub(0.6).sub(v))).mul(smoothstep(1.9, 2.5, top));
@@ -429,7 +401,6 @@ export function buildStream(levels: Levels, clouds: Texture, share: number): Mes
         const [front, back] = [u.sub(half).toVar(), u.negate().sub(half).toVar()];
         const beams = smoothstep(-0.1, 0.5, front).mul(exp(front.max(0).mul(-0.42))).mul(exp(v.div(front.max(0).mul(0.12).add(0.42)).pow2().negate())).mul(smoothstep(6.4, 4, front));
         const red = smoothstep(-0.1, 0.2, back).mul(exp(back.max(0).mul(-1.5))).mul(exp(v.div(0.62).pow2().negate())).mul(smoothstep(2.1, 1.3, back));
-        // On a wet road each lamp stands once more below itself, drawn out toward the viewer.
         const under = exp(v.min(0).mul(1.3)).mul(smoothstep(0.35, 0, v)).mul(smoothstep(-1.35, -0.8, v)).mul(filmOf(weather));
         const streak = (d: F): F => exp(d.div(max(float(0.14), pixel.mul(0.7))).pow2().negate());
         light.assign(HEAD.mul(beams.mul(0.5).add(streak(front).mul(under).mul(0.6))).add(TAIL.mul(red.mul(0.5).add(streak(back).mul(under).mul(0.7)))).mul(on));

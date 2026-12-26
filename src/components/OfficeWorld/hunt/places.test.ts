@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Vec3 } from "../../../data/office-scene.ts";
@@ -6,7 +5,6 @@ import { WORLD_PARTS, type WorldPart } from "../../../data/office-world.ts";
 import type { PlaceId } from "../objects/types.ts";
 import { HIDING_PLACES, ORB_COUNT, SHELF_STARS } from "./places.ts";
 
-/** The eight sections as boxes of air, three.js metres. The desk wall is at x 0, the window wall at z 0. */
 const SECTIONS: Record<PlaceId, { min: Vec3; max: Vec3 }> = {
   clients: { min: [0, 0, -0.95], max: [0.9, 1.35, 0] },
   apps: { min: [0, 0, -1.95], max: [0.9, 1.35, -0.95] },
@@ -18,7 +16,6 @@ const SECTIONS: Record<PlaceId, { min: Vec3; max: Vec3 }> = {
   balcony: { min: [0.18, -0.05, 0.19], max: [3.12, 2.62, 1.6] },
 };
 
-/** Where the four-star ball stands in world.glb (design/office/v2/layout.py DRAGONBALL). */
 const ON_SHELF: Vec3 = [1.03, 0.6, -0.2];
 
 function sectionOf(at: Vec3, what: string): PlaceId {
@@ -30,7 +27,6 @@ function sectionOf(at: Vec3, what: string): PlaceId {
   return all[0];
 }
 
-/** Every mix of parts that can fail to load. */
 const missing: WorldPart[][] = [[]];
 for (const part of WORLD_PARTS) missing.push(...missing.map((some) => [...some, part]));
 

@@ -29,12 +29,10 @@ import styles from "./desk-panels.module.css";
 
 type AppProps = { app: MonitorAppItem };
 
-/** Keys that a player uses must not fly the drone. Escape still closes the panel. */
 function keepKeys(event: KeyboardEvent): void {
   if (event.key === " " || event.key.startsWith("Arrow")) event.stopPropagation();
 }
 
-/** The recording; the display in the world shows the same frames. */
 function Recording({ app }: AppProps): JSX.Element | null {
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -158,7 +156,6 @@ function About({ app, act, onBook }: AboutProps): JSX.Element {
               <span>{label}</span>
             </>
           );
-          // On this display already, so there is nowhere to go.
           const away = targetZone && targetZone !== "apps" ? targetZone : null;
           return (
             <li key={label}>
@@ -193,7 +190,6 @@ function About({ app, act, onBook }: AboutProps): JSX.Element {
   );
 }
 
-/** The desk display: its apps, each with what it shows in /office. */
 export default function ScreenPanel({ act }: PanelProps): JSX.Element {
   const [open, setOpen] = useState<MonitorAppId>("about");
   const app = MONITOR_APPS.find((a) => a.id === open) ?? MONITOR_APPS[0];

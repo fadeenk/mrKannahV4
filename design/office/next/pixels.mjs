@@ -1,13 +1,3 @@
-// Looks for broken pixels: draws the scene from many random places, and lists what is infinite, not a number or
-// far too bright. One such pixel can spoil the whole picture through the bloom. It also reads the capture that the
-// room mirrors: its cameras are mirrored ones, and one broken pixel there makes the room black.
-//
-//   node design/office/next/pixels.mjs [--base http://localhost:3120] [--backend webgpu|webgl2] [--views 600] [--seed 1]
-//     [--light night|day]
-// The views stand in the room, on the balcony, in every box of the open air, and on the way of the show's eye to the
-// lake while the fountains play. Half of them see rain and half a clear sky. open-world.mjs says how to point it at
-// Playwright. Exits 1 when it finds a broken pixel or the console has a problem.
-
 import { parseArgs } from "node:util";
 import { OPEN_AIR } from "../../../src/components/OfficeWorld/outside/sites.ts";
 import { showEye } from "../../../src/components/OfficeWorld/show/show-eye.ts";
@@ -32,7 +22,6 @@ const { browser, page, problems } = await openWorld({
 await page.getByRole("button", { name: "Enter" }).click();
 await page.waitForFunction(() => window.officeWorld.features.get("hunt")?.orbs.every((orb) => orb.place), null, { timeout: 30_000 });
 await wholeWorld(page);
-// The water joins the scene once the plan of its pieces is written.
 await page.waitForFunction(() => window.officeWorld.context.scene.getObjectByName("FountainWater"), null, { timeout: 30_000 });
 await page.waitForTimeout(1000);
 
@@ -42,10 +31,8 @@ const boxes = {
   "before the balcony": { min: [-2, -0.5, 1.6], max: [5, 3.5, 5] },
   ...Object.fromEntries(OPEN_AIR.map((box, i) => [`open air ${i + 1}`, box])),
 };
-/** Where the views are, in turn. */
 const PLACES = ["room", "balcony", "room", "before the balcony", ...OPEN_AIR.map((_, i) => `open air ${i + 1}`), "show"];
 const RAIL = { x: 1.62, y: 1.32, z: 0.95, yaw: Math.PI, pitch: -0.08 };
-/** Tangent of half the angle that the picture shows from left to right. */
 const across = await page.evaluate(() => {
   const { camera } = window.officeWorld.context;
   return Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
@@ -100,7 +87,6 @@ for (const night of [true, false].filter((night) => !opt.light || (opt.light ===
         const { at, yaw, pitch, rain, show } = view;
         weather.wish.rain = rain;
         weather.rain.value = weather.closed.value = weather.wet.value = rain;
-        // In the show the drone stays at the rail, and what the picture leaves out follows the eye.
         if (show !== undefined) programme.play("show", show);
         else if (programme.playing.name !== "rest") programme.end();
         drone.watch = show === undefined ? null : aim;

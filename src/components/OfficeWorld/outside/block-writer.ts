@@ -1,46 +1,31 @@
 import { BufferAttribute, BufferGeometry, Color } from "three";
 
-/** What a face of the city is made of. The city's material reads it for each pixel. */
 export const KIND = { wall: 0, roof: 1 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
-/** How the windows of a facade look. */
 export type Facade = {
-  /** Metres from one window to the next, and from floor to floor. */
   bay: number;
   floor: number;
-  /** The pane in its cell: left, right, bottom, top, 0 to 1. */
   pane: readonly [number, number, number, number];
-  /** Channel of the room picture: 0 homes, 1 offices, 2 late. */
   rooms: 0 | 1 | 2;
-  /** 0 a wall with holes, 1 a skin of glass. */
   glass: number;
 };
 
 export type Paint = {
   kind: Kind;
   color: Color;
-  /**
-   * How a lamp behaves: 0 steady, 0.5 on and off, 1 a slow pulse. A wall: 0 has shops on its lowest floor, above 0
-   * has none, and in the row of landmarks it is how strongly lamps light the wall from below. A roof: 0 carries lamps on the grid of ROOF_LAMPS, 0.7 none, 1 none and rows of tiles.
-   */
   extra?: number;
   facade?: Facade;
-  /** 0 to 1, different for each house. */
   seed?: number;
-  /** Height of the house, metres above the street. */
   top?: number;
 };
 
 const BLANK = [0, 0, 0, 0] as const;
 
-/** Lamps on flat roofs stand on a grid, where the material draws their pools: metres, and one cell in three. */
 export const ROOF_LAMPS = { gap: 8, one: 3, high: 2.1 } as const;
 
-/** Steps in a seed: the shader rounds to them, because a varying is not the same number on every pixel of a face. */
 export const SEEDS = 1024;
 
-/** Gathers plain boxes, drums and quads into one geometry with what the city's material needs at each corner. */
 export class BlockWriter {
   private readonly position: number[] = [];
   private readonly normal: number[] = [];
@@ -50,10 +35,6 @@ export class BlockWriter {
   private readonly info: number[] = [];
   private readonly index: number[] = [];
 
-  /**
-   * Four corners, counter-clockwise from outside. `cells` is how many windows fit across and up: the numbers of two
-   * corners, or of all four where the top edge is not level.
-   */
   quad(corners: readonly number[], n: readonly [number, number, number], paint: Paint, cells: readonly number[] = BLANK): void {
     const first = this.position.length / 3;
     const { kind, color, extra = 0, facade, seed = 0, top = 0 } = paint;
@@ -71,7 +52,6 @@ export class BlockWriter {
     this.index.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
 
-  /** An upright box; `lid` paints its top, null leaves the top out. Windows are fitted to whole numbers. */
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, side: Paint, lid: Paint | null, street = y0): void {
     const { facade } = side;
     const across = (length: number): number => (facade ? Math.max(1, Math.round(length / facade.bay)) : 0);
@@ -85,7 +65,6 @@ export class BlockWriter {
     if (lid) this.quad([x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0], [0, 1, 0], lid);
   }
 
-  /** A drum or a cone about an upright line; `r1` is its radius at the top. */
   drum(x: number, z: number, y0: number, y1: number, r0: number, r1: number, sides: number, paint: Paint): void {
     const slope = (r0 - r1) / Math.max(0.01, y1 - y0);
     const long = Math.hypot(1, slope);
@@ -107,7 +86,6 @@ export class BlockWriter {
     }
   }
 
-  /** The crown of a tree: a lumpy ball with round shading. */
   crown(x: number, y: number, z: number, r: number, tall: number, paint: Paint, lump: () => number): void {
     const [around, rows] = [8, 5];
     const ring: number[][] = [];

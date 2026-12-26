@@ -4,11 +4,9 @@ import Film from "../play/film";
 import playStyles from "../play/panels.module.css";
 import type { PanelProps } from "../types";
 
-/** The title, the date, the length and what it is about are the video's own page, read on 2026-12-24. */
 const VIDEO = "QhwqGWq72rc";
 const TITLE = "Advance with Arkus: Fadee Kannah | How does your phone know the time?";
 
-/** The video on the screen under the ON AIR sign. */
 export default function VideoPanel({ calm }: PanelProps): JSX.Element {
   return (
     <>

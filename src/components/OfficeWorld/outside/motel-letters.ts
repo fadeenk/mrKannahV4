@@ -1,8 +1,5 @@
 import type { MotelWriter, Paint } from "./motel-writer.ts";
 
-/** Letters of single strokes, for neon, for painted signs and for the numbers on the doors. */
-
-/** Lines of points, x and y in turn, in a field 4 wide and 6 high. */
 const STROKES: Readonly<Record<string, readonly (readonly number[])[]>> = {
   A: [[0, 0, 2, 6, 4, 0], [0.8, 2.3, 3.2, 2.3]],
   C: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1]],
@@ -32,15 +29,12 @@ const STROKES: Readonly<Record<string, readonly (readonly number[])[]>> = {
   "8": [[1, 3, 0, 4, 0, 5, 1, 6, 3, 6, 4, 5, 4, 4, 3, 3, 1, 3, 0, 2, 0, 1, 1, 0, 3, 0, 4, 1, 4, 2, 3, 3]],
   "9": [[0, 1, 1, 0, 3, 0, 4, 1, 4, 5, 3, 6, 1, 6, 0, 5, 0, 3.6, 1, 2.6, 4, 2.6]],
 };
-/** Fields from one letter to the next. */
 const ADVANCE = 5.6;
 
 const strokesOf = (letter: string): readonly (readonly number[])[] => STROKES[letter] ?? [];
 
-/** Metres that a word takes across. */
 export const widthOf = (word: string, high: number): number => ((word.length - 1) * ADVANCE + 4) * (high / 6);
 
-/** A word bent from glass tube, `r` thick. */
 export function neonWord(w: MotelWriter, word: string, x: number, y: number, z: number, high: number, r: number, of: Paint, sides = 6): void {
   const s = high / 6;
   [...word].forEach((letter, i) => {
@@ -52,7 +46,6 @@ export function neonWord(w: MotelWriter, word: string, x: number, y: number, z: 
   });
 }
 
-/** One letter cut from a plate: strokes `wide` metres wide that stand `thick` off the wall. */
 export function plateLetter(w: MotelWriter, letter: string, x: number, y: number, z: number, high: number, wide: number, thick: number, of: Paint): void {
   const s = high / 6;
   const h = wide / 2;
@@ -61,7 +54,6 @@ export function plateLetter(w: MotelWriter, letter: string, x: number, y: number
       const [ax, ay, bx, by] = [x + line[k] * s, y + line[k + 1] * s, x + line[k + 2] * s, y + line[k + 3] * s];
       const long = Math.hypot(bx - ax, by - ay);
       const [dx, dy] = [((bx - ax) / long) * h, ((by - ay) / long) * h];
-      // Each stroke runs half its width past its ends, so that the corners close. Every second one stands a hair higher.
       const out = z + thick + (k % 4 ? 0.002 : 0);
       const p = (end: 0 | 1, side: 1 | -1, depth: number): [number, number, number] => [
         (end ? bx + dx : ax - dx) - dy * side,
@@ -74,14 +66,10 @@ export function plateLetter(w: MotelWriter, letter: string, x: number, y: number
     }
 }
 
-/* Small painted signs share one picture that the page draws at its start. */
-
-/** Words of the picture, one in each field. The first ones are the numbers of the rooms. */
 const ROOMS = [1, 2].flatMap((floor) => Array.from({ length: 16 }, (_, k) => `${floor}${String(k + 1).padStart(2, "0")}`));
 export const LABELS: readonly string[] = [...ROOMS, "ICE", "SODA", "OFFICE", "POOL", "NO DIVING", "5 FT", "8 FT", "LINENS"];
 export const LABEL_FIELDS = { across: 8, down: 5, wide: 128, high: 64 } as const;
 
-/** Draws all labels, white on black. */
 export function labelPicture(): OffscreenCanvas | HTMLCanvasElement {
   const { across, down, wide, high } = LABEL_FIELDS;
   const canvas = document.createElement("canvas");
@@ -108,7 +96,6 @@ export function labelPicture(): OffscreenCanvas | HTMLCanvasElement {
   return canvas;
 }
 
-/** A plate with one of the labels, `wide` metres across and half as high. */
 export function label(w: MotelWriter, word: string, x: number, y: number, z: number, wide: number, of: Paint): void {
   const n = LABELS.indexOf(word);
   if (n < 0) throw new Error(`No label says ${word}`);

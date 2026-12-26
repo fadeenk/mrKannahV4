@@ -1,37 +1,25 @@
 import { Color, MathUtils } from "three";
 import type { Weather } from "./weather";
 
-/** What the great ball shows at a moment, as plain numbers: ball-pictures.ts draws it, and other light in the city follows its mean colour. */
-
-/** The order in which ball-pictures.ts draws them. */
 export const PICTURES = ["rings", "moonrise", "dunes", "planet", "water", "line", "globe"] as const;
 export type Picture = (typeof PICTURES)[number];
 
-/** Seconds that a picture stays, and how long the change to the next one takes. */
 export const PERIOD = 26;
 export const CROSSING = 3;
 
-/**
- * The pictures of a dry night, of a wet one and of the day, one after the other. All have equally many. A picture
- * never stands in one list beside its place in another one: it would have two ages while they change.
- */
 export const NIGHTS: readonly Picture[] = ["planet", "line", "dunes", "globe", "water", "line"];
 export const RAINS: readonly Picture[] = ["rings", "water", "rings", "globe", "rings", "line"];
 const DAYS: readonly Picture[] = ["dunes", "planet", "water", "dunes", "planet", "water"];
 
-/** The moon rises over the ball while the streets begin to dry: from wet 1 down to this. */
 const MOON_SET = 0.74;
-/** A picture that stands still shows itself at this age, in seconds: far enough for a full picture. */
 const STILL = 19;
 
-/** `share`: how much of the picture shows, 0 to 1. `age`: seconds since it began, or for the moonrise 0 to 1. */
 export type Showing = Record<Picture, { share: number; age: number }>;
 
 export type BallSky = { rain: number; wet: number; night: number; calm?: boolean };
 
 const blank = (): Showing => Object.fromEntries(PICTURES.map((p) => [p, { share: 0, age: 0 }])) as Showing;
 
-/** The pictures at a moment of the weather's clock. The same clock and sky always give the same answer. */
 export function showing(clock: number, { rain, wet, night, calm = false }: BallSky, out = blank()): Showing {
   for (const p of PICTURES) out[p].share = 0;
   const slot = Math.floor(clock / PERIOD);
@@ -58,10 +46,6 @@ export function showing(clock: number, { rain, wet, night, calm = false }: BallS
   return out;
 }
 
-/**
- * Mean light of each picture over the face of the ball, at five even steps of its life. Measured from the drawn
- * pictures by design/office/next/ball-mean.mjs: run it again after a change in ball-pictures.ts.
- */
 const MEANS: Record<Picture, readonly (readonly [number, number, number])[]> = {
   rings: [[0.038, 0.068, 0.148], [0.039, 0.065, 0.141], [0.053, 0.09, 0.205], [0.062, 0.091, 0.218], [0.033, 0.06, 0.136]],
   moonrise: [[0.042, 0.023, 0.047], [0.117, 0.089, 0.083], [0.13, 0.1, 0.087], [0.107, 0.078, 0.076], [0.094, 0.067, 0.071]],
@@ -74,10 +58,6 @@ const MEANS: Record<Picture, readonly (readonly [number, number, number])[]> = {
 
 const scratch = blank();
 
-/**
- * The mean colour of the light that the ball sends toward the balcony now, linear, for the light it throws on other
- * things. `night` is levels.night: by day the ball shows other pictures.
- */
 export function ballLight(clock: number, weather: Weather, night = 1): Color {
   const now = showing(clock, { rain: weather.rain.value, wet: weather.wet.value, night, calm: weather.calm }, scratch);
   const sum = [0, 0, 0];

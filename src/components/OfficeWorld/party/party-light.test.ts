@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BEAT, partyLight, type PartyLight } from "./party-light.ts";
@@ -7,9 +6,7 @@ import { BREATH, PARTY_SECONDS } from "./party-time.ts";
 const FRAME = 1 / 120;
 const luma = ([r, g, b]: PartyLight["color"]): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-/** Linear light of a white wall far from the goal: half of it is the room's own light, the rest comes from the strips. */
 const farWall = ({ house, strips, color }: PartyLight): number => house * (0.5 + strips * 0.12 * luma(color));
-/** The wall behind the goal, `since` seconds after the goal: its light is mostly the one that flashes there (`levels.goal`). */
 const goalWall = ({ house, goal, color }: PartyLight, since: number): number =>
   house * 0.25 + Math.max(goal, Math.max(0, 1 - since / 1.5) ** 1.6) * luma(color);
 
@@ -19,10 +16,6 @@ function curve(night: number, calm: boolean, wall: typeof goalWall = farWall): n
   return out;
 }
 
-/**
- * The moments of the flashes as WCAG 2.3.1 counts them: a rise and a fall of the light, or a fall and a rise, each by a
- * tenth of the full range or more.
- */
 function flashes(light: number[]): number[] {
   const turns: number[] = [];
   let [low, high] = [light[0], light[0]];
@@ -43,7 +36,6 @@ const mostInASecond = (at: number[]): number => Math.max(0, ...at.map((from) => 
 for (const [name, night] of [["night", 1], ["day", 0]] as const) {
   test(`by ${name} the light flashes, but at most three times in any second`, () => {
     for (const wall of [farWall, goalWall]) {
-      // The dark before the goal, which is the first flash itself.
       const at = flashes([0.25, ...curve(night, false, wall)]);
       assert.ok(at.length >= 10, `${at.length} flashes read as no party`);
       assert.ok(mostInASecond(at) <= 3, `${mostInASecond(at)} in one second`);
@@ -55,7 +47,6 @@ for (const [name, night] of [["night", 1], ["day", 0]] as const) {
     assert.ok(flashes(light).length <= 1);
     const steady = light.slice((BREATH + 1.6) / FRAME, (BREATH + PARTY_SECONDS - 1.8) / FRAME);
     assert.ok(Math.max(...steady) - Math.min(...steady) < 1e-6);
-    // Yet it is another light than before.
     assert.ok(Math.abs(steady[0] - light[0]) > 0.02);
   });
 }

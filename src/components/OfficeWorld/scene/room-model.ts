@@ -19,7 +19,6 @@ import { SHADOW_LAYER } from "./headlight";
 import { Collider } from "../sim/collider.ts";
 import { rainGlass } from "../outside";
 
-/** Films and small parts that sit on or in something solid: testing them too would only cost time. */
 const NO_COLLISION = /DisplayGlass|CapsLock|LEDDiffuser|Backlight|_Keys|RedLight|GreenLight/;
 const WINDOW_PANE = /WindowPaneGlass/;
 
@@ -30,7 +29,6 @@ export type RoomModel = {
   ball: Object3D;
   hands: Hands | null;
   collider: Collider;
-  /** Light of a full lightmap texel, by kind. */
   limits: { day: number; night: number; glow: number };
 };
 
@@ -41,13 +39,11 @@ function inherited<T>(o: Object3D, key: string, root: Object3D): T | undefined {
   return undefined;
 }
 
-/** The DYN_ node that a mesh belongs to, if it can move. */
 function moverOf(o: Object3D, root: Object3D): Object3D | null {
   for (let n: Object3D | null = o; n && n !== root; n = n.parent) if (n.name.startsWith("DYN_")) return n;
   return null;
 }
 
-/** Keeps the pictures of a model sharp where the visitor sees them from the side, such as the spines on the shelf. */
 export function sharpenPrints(root: Object3D): void {
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;
@@ -62,7 +58,6 @@ function named(root: Object3D, name: string): Object3D {
   return o;
 }
 
-/** Vertex positions and triangles of a mesh in world space, whatever way the file stored them. */
 function worldTriangles(mesh: Mesh): BufferGeometry {
   const source = mesh.geometry.getAttribute("position");
   const out = new Float32Array(source.count * 3);
@@ -77,7 +72,6 @@ function worldTriangles(mesh: Mesh): BufferGeometry {
   return g;
 }
 
-/** Everything that stands still casts the lamp's shadow as one mesh, which saves a draw call for each piece. */
 function shadowOf(pieces: BufferGeometry[]): Mesh {
   const mesh = new Mesh(mergeGeometries(pieces), new MeshBasicNodeMaterial({ side: DoubleSide }));
   mesh.name = "Shadow";
@@ -86,10 +80,6 @@ function shadowOf(pieces: BufferGeometry[]): Mesh {
   return mesh;
 }
 
-/**
- * Puts the world's materials on a loaded model and gathers what the visitor can bump into. A mesh without a
- * light map takes its light from the probe grid.
- */
 export function dressPart(root: Object3D, surfaces: Surfaces, levels: Levels, loose?: Object3D): Collider {
   root.updateMatrixWorld(true);
   const solid: BufferGeometry[] = [];
@@ -132,7 +122,6 @@ export function dressPart(root: Object3D, surfaces: Surfaces, levels: Levels, lo
     o.receiveShadow = !source.transparent;
   });
 
-  // In world space already, so it goes under a root that stands at the origin.
   if (casting.length > 0) root.add(shadowOf(casting));
   const merged = mergeGeometries(solid);
   return new Collider(merged, 0.52);
@@ -158,13 +147,11 @@ export function dressRoom(root: Object3D, surfaces: Surfaces, levels: Levels): R
   };
 }
 
-/** The desk display shows the same page as the one in /office, as a light of its own. */
 export function lightScreen(root: Object3D, surfaces: Surfaces, levels: Levels, day: Texture, night: Texture): void {
   const screen = named(root, "DYN_screen");
   for (const t of [day, night]) {
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = 8;
-    // The file's UVs count from the top, like every glTF.
     t.flipY = false;
     t.needsUpdate = true;
   }
@@ -178,7 +165,6 @@ export function lightScreen(root: Object3D, surfaces: Surfaces, levels: Levels, 
   });
 }
 
-/** Sets the wall clock to the visitor's own time. */
 export function setClock(hands: Hands, now: Date): void {
   const s = now.getSeconds() + now.getMilliseconds() / 1000;
   const m = now.getMinutes() + s / 60;

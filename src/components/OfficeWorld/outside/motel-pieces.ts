@@ -1,11 +1,8 @@
 import { label } from "./motel-letters.ts";
 import { BLOCK, GLOW, MotelWriter, paint, PART, type P3, type Paint } from "./motel-writer.ts";
 
-/** The pieces of a motel from about 1957, and its colours. Each is drawn in the present frame of the writer. */
-
 export const WHITE = paint("#cdcac1", 0.12);
 export const CREAM = paint("#dccfb8", 0.1);
-/** Undersides of slabs and roofs. */
 export const AQUA = paint("#a9d6d0", 0.12);
 export const TEAL = paint("#14898c", 0.55);
 export const MIST = paint("#7fc2bc", 0.5);
@@ -36,23 +33,19 @@ export const NEON = {
   white: paint("#f6ead2", 0.5, PART.lamp, { use: GLOW.white }),
 } as const;
 
-/** The doors in the order one walks past them. */
 export const DOORS = [TEAL, SUN, CORAL, TEAL, MIST, CORAL, TEAL, SUN].map((of): Paint => ({ ...of, part: PART.door }));
 export const PANELS = [TEAL, WHITE, MIST, SUN, TEAL, WHITE, CORAL, MIST] as const;
 
-/** Nobody in, a lit room, a room behind drawn curtains, a screen's light. */
 export type Room = 0 | 1 | 2 | 3;
 const roomOf = (w: MotelWriter): Room => {
   const pick = w.rnd();
   return pick < 0.38 ? 0 : pick < 0.66 ? 1 : pick < 0.93 ? 2 : 3;
 };
 
-/** A pane with the room behind it. Its size goes with it, because the room is drawn in metres. `sill` is its foot over the floor. */
 export function pane(w: MotelWriter, x0: number, x1: number, y0: number, y1: number, z: number, use: Room = roomOf(w), seed = w.rnd()): void {
   w.quad([x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z], [0, 0, 1], { ...FRAME, part: PART.pane, seed, use }, undefined, [x1 - x0, y1 - y0]);
 }
 
-/** The four sides of a hole in a wall. */
 export function reveal(w: MotelWriter, x0: number, x1: number, y0: number, y1: number, z: number, deep: number, of: Paint): void {
   w.quad([x0, y0, z, x0, y0, z - deep, x0, y1, z - deep, x0, y1, z], [1, 0, 0], of);
   w.quad([x1, y0, z - deep, x1, y0, z, x1, y1, z, x1, y1, z - deep], [-1, 0, 0], of);
@@ -60,7 +53,6 @@ export function reveal(w: MotelWriter, x0: number, x1: number, y0: number, y1: n
   w.quad([x0, y0, z, x1, y0, z, x1, y0, z - deep, x0, y0, z - deep], [0, 1, 0], of);
 }
 
-/** Bars along the edges of a hole, and `posts` between them. */
 function frame(w: MotelWriter, x0: number, x1: number, y0: number, y1: number, z: number, posts: readonly number[]): void {
   const f = 0.045;
   w.box(x0, x0 + f, y0, y1, z, z + 0.04, FRAME, "fr");
@@ -70,7 +62,6 @@ function frame(w: MotelWriter, x0: number, x1: number, y0: number, y1: number, z
   for (const x of posts) w.box(x - 0.028, x + 0.028, y0 + f, y1 - f, z, z + 0.05, FRAME, "flr");
 }
 
-/** A hole in a wall with a window or a sliding door in it. The wall around it is `pierced`. */
 export function glazed(w: MotelWriter, x0: number, x1: number, y0: number, y1: number, z: number, panes = 2, use?: Room): void {
   const deep = 0.1;
   reveal(w, x0, x1, y0, y1, z, deep, WHITE);
@@ -80,32 +71,27 @@ export function glazed(w: MotelWriter, x0: number, x1: number, y0: number, y1: n
   if (y0 > 0.3) w.box(x0 - 0.05, x1 + 0.05, y0 - 0.06, y0, z, z + 0.06, WHITE, "ftulr");
 }
 
-/** A cooler in the wall under a window. */
 export function cooler(w: MotelWriter, x: number, y: number, z: number): void {
   w.box(x, x + 0.72, y, y + 0.44, z, z + 0.16, FRAME, "lrtu");
   w.quad([x, y, z + 0.16, x + 0.72, y, z + 0.16, x + 0.72, y + 0.44, z + 0.16, x, y + 0.44, z + 0.16], [0, 0, 1], GRILLE, [0, 0, 0.72, 0, 0.72, 0.44, 0, 0.44]);
 }
 
-/** A flush door with its frame. Its picture is drawn on it: a small window, a knob, a plate at its foot. */
 export function door(w: MotelWriter, x: number, z: number, of: Paint, number: string | null, style: number, wide = 0.92, high = 2.12): void {
   const f = 0.06;
   w.box(x - f, x, 0, high + f, z, z + 0.03, WHITE, "fl");
   w.box(x + wide, x + wide + f, 0, high + f, z, z + 0.03, WHITE, "fr");
   w.box(x, x + wide, high, high + f, z, z + 0.03, WHITE, "ftu");
   w.quad([x, 0, z + 0.008, x + wide, 0, z + 0.008, x + wide, high, z + 0.008, x, high, z + 0.008], [0, 0, 1], { ...of, code: style, seed: w.rnd() }, [0, 0, wide, 0, wide, high, 0, high]);
-  // The knob, and a mat before the door.
   w.ball(x + 0.09, 1.0, z + 0.06, 0.034, STEEL, 7, 4);
   w.box(x + 0.08, x + wide - 0.08, 0.004, 0.02, z + 0.1, z + 0.58, RUBBER, "ftlrb");
   if (number) label(w, number, x + wide + 0.1, 1.5, z + 0.022, 0.3, SIGN);
 }
 
-/** A round lamp on the wall, on a small plate. */
 export function wallGlobe(w: MotelWriter, x: number, y: number, z: number): void {
   w.box(x - 0.045, x + 0.045, y - 0.08, y + 0.08, z, z + 0.03, ALU, "flrtu");
   w.ball(x, y + 0.02, z + 0.14, 0.11, GLOBE, 10, 7);
 }
 
-/** A round lamp under a slab, with thin rays around it. */
 export function ceilingStar(w: MotelWriter, x: number, y: number, z: number, rays = true): void {
   w.ball(x, y - 0.1, z, 0.09, GLOBE, 9, 6);
   if (!rays) return;
@@ -116,9 +102,7 @@ export function ceilingStar(w: MotelWriter, x: number, y: number, z: number, ray
   }
 }
 
-/** Height of a rail over its floor. */
 const RAIL = 1.06;
-/** A rail with one wide panel in each length. The gaps are drawn, but the drone meets one closed wall. */
 export function rail(w: MotelWriter, x0: number, x1: number, y: number, z: number, panels: readonly Paint[]): void {
   const step = (x1 - x0) / panels.length;
   for (let i = 0; i <= panels.length; i++) w.box(x0 + i * step - 0.022, x0 + i * step + 0.022, y, y + RAIL - 0.03, z - 0.022, z + 0.022, STEEL, "fblr");
@@ -131,13 +115,11 @@ export function rail(w: MotelWriter, x0: number, x1: number, y: number, z: numbe
   w.solid(x0 - 0.03, x1 + 0.03, y - 0.02, y + RAIL, z - 0.034, z + 0.034);
 }
 
-/** A round planter on a foot. What grows in it comes from the plants of the garden. */
 export function pot(w: MotelWriter, x: number, y: number, z: number, size: number, of: Paint = POT): void {
   w.lathe(x, y, z, [[size * 0.5, 0], [size * 0.8, size * 0.35], [size, size * 1.05], [size * 0.88, size * 1.05], [size * 0.8, size * 0.9], [0, size * 0.92]], 12, of);
   w.solid(x - size * 0.9, x + size * 0.9, y, y + size, z - size * 0.9, z + size * 0.9);
 }
 
-/** Leaves like swords that grow from one place. */
 export function swords(w: MotelWriter, x: number, y: number, z: number, r: number, leaves: number, of: Paint): void {
   const start = w.rnd() * 6;
   for (let i = 0; i < leaves; i++) {
@@ -154,7 +136,6 @@ export function swords(w: MotelWriter, x: number, y: number, z: number, r: numbe
   }
 }
 
-/** A metal lawn chair: a shell with rounded back on one bent tube. It looks along +out. */
 export function shellChair(w: MotelWriter, x: number, y: number, z: number, turn: number, of: Paint): void {
   w.at(x, y, z, turn, () => {
     const rows: readonly (readonly [out: number, high: number, half: number])[] = [[0.27, 0.4, 0.21], [0.02, 0.355, 0.26], [-0.2, 0.4, 0.27], [-0.29, 0.62, 0.27], [-0.35, 0.82, 0.2], [-0.37, 0.89, 0.1]];
@@ -170,13 +151,11 @@ export function shellChair(w: MotelWriter, x: number, y: number, z: number, turn
   });
 }
 
-/** A round table on one foot. */
 export function table(w: MotelWriter, x: number, y: number, z: number, r: number, high: number, of: Paint): void {
   w.lathe(x, y, z, [[r * 0.55, 0], [r * 0.5, 0.03], [0.03, 0.05], [0.03, high - 0.03], [r, high - 0.03], [r, high], [0, high]], 12, of);
   w.solid(x - r * 0.85, x + r * 0.85, y, y + high, z - r * 0.85, z + r * 0.85);
 }
 
-/** A chair to lie on: straps of cloth on a frame, some with a towel. It looks along +out. */
 export function lounger(w: MotelWriter, x: number, y: number, z: number, turn: number, of: Paint, towel: Paint | null): void {
   w.at(x, y, z, turn, () => {
     const strips = 9;
@@ -202,12 +181,10 @@ export function lounger(w: MotelWriter, x: number, y: number, z: number, turn: n
   });
 }
 
-/** A round shade of eight cloths, every second one white, with a table on its pole. */
 export function parasol(w: MotelWriter, x: number, y: number, z: number, r: number, of: Paint): void {
   const high = 2.3;
   w.tube([[x, y, z], [x, y + high + 0.62, z]], 0.026, 6, STEEL);
   const cloth = (k: number): Paint => (k % 2 ? WHITE : of);
-  // The cloth hangs a little between its ribs, and a frill runs around its edge.
   w.lathe(x, y + high, z, [[r, 0], [r * 0.52, 0.36], [0.03, 0.56]], 16, (k) => cloth(k >> 1));
   w.lathe(x, y + high, z, [[0.03, 0.54], [r * 0.52, 0.34], [r - 0.01, -0.01]], 16, (k) => cloth(k >> 1));
   w.lathe(x, y + high, z, [[r + 0.004, -0.17], [r, 0]], 16, (k) => cloth(k >> 1));
@@ -226,7 +203,6 @@ export function parasol(w: MotelWriter, x: number, y: number, z: number, r: numb
   }
 }
 
-/** White beams on four slim posts. */
 export function pergola(w: MotelWriter, x0: number, x1: number, y: number, z0: number, z1: number): void {
   for (const x of [x0 + 0.05, x1 - 0.05]) for (const z of [z0 + 0.05, z1 - 0.05]) w.block(x - 0.045, x + 0.045, y, y + 2.35, z - 0.045, z + 0.045, WHITE, "fblr");
   for (const z of [z0 + 0.05, z1 - 0.05]) w.box(x0 - 0.3, x1 + 0.3, y + 2.35, y + 2.5, z - 0.045, z + 0.045, WHITE, "fblrtu");
@@ -234,7 +210,6 @@ export function pergola(w: MotelWriter, x0: number, x1: number, y: number, z0: n
   w.solid(x0 - 0.3, x1 + 0.3, y + 2.35, y + 2.62, z0 - 0.35, z1 + 0.35);
 }
 
-/** Two or three round lamps on one slim post, at different heights. */
 export function gardenLamp(w: MotelWriter, x: number, y: number, z: number, turn: number): void {
   w.at(x, y, z, turn, () => {
     w.lathe(0, 0, 0, [[0.13, 0], [0.11, 0.05], [0.035, 0.09]], 8, STEEL);
@@ -249,7 +224,6 @@ export function gardenLamp(w: MotelWriter, x: number, y: number, z: number, turn
   });
 }
 
-/** A machine that sells cold things, lit from inside. It looks along +out. */
 export function machine(w: MotelWriter, x: number, y: number, z: number, word: string, of: Paint): void {
   w.block(x, x + 0.95, y, y + 1.85, z, z + 0.72, of, "flrt");
   w.box(x + 0.06, x + 0.89, y + 1.32, y + 1.76, z + 0.72, z + 0.74, WHITE, "flrtu");
@@ -260,7 +234,6 @@ export function machine(w: MotelWriter, x: number, y: number, z: number, word: s
 
 export type BalconyLook = { panels: readonly Paint[]; lit: boolean; chair: Paint | null; planter: boolean };
 
-/** A balcony before a wall at `z`, from its slab to what stands on it. */
 export function balcony(w: MotelWriter, x0: number, x1: number, y: number, z: number, deep: number, { panels, lit, chair, planter }: BalconyLook): void {
   const edge = z + deep;
   w.block(x0, x1, y - 0.2, y, z, edge, WHITE, "flrtu", TERRAZZO, AQUA);
@@ -279,15 +252,12 @@ export function balcony(w: MotelWriter, x0: number, x1: number, y: number, z: nu
   if (lit) ceilingStar(w, (x0 + x1) / 2, y + 2.64, z + 0.68);
 }
 
-/** A flat roof that floats: a thin white plate with a pale underside, on a set-back band. */
 export function floatingRoof(w: MotelWriter, x0: number, x1: number, y: number, z0: number, z1: number, thick = 0.2): void {
   w.block(x0, x1, y, y + thick, z0, z1, WHITE, "fblrtu", COATED, AQUA);
-  // The edge that keeps the gravel on.
   const rim = 0.07;
   for (const [a, b, c, d] of [[x0, x1, z1 - rim, z1], [x0, x1, z0, z0 + rim], [x0, x0 + rim, z0 + rim, z1 - rim], [x1 - rim, x1, z0 + rim, z1 - rim]]) w.box(a, b, y + thick, y + thick + 0.06, c, d, ALU, "fblrt");
 }
 
-/** A roof of folds that run out over the front, low lines at both ends. The high lines reach farther out. It stops the drone. */
 export function foldedRoof(w: MotelWriter, x0: number, x1: number, folds: number, low: number, high: number, z0: number, z1: number, thick: number, flare: number, top: Paint = WHITE): void {
   const half = (x1 - x0) / folds / 2;
   for (let i = 0; i < folds * 2; i++) {
@@ -299,14 +269,12 @@ export function foldedRoof(w: MotelWriter, x0: number, x1: number, folds: number
   }
 }
 
-/** Neon along the front edge of a folded roof. */
 export function foldLight(w: MotelWriter, x0: number, x1: number, folds: number, low: number, high: number, z1: number, thick: number, flare: number, of: Paint): void {
   const half = (x1 - x0) / folds / 2;
   const at = (i: number): P3 => [x0 + i * half, (i % 2 ? high : low) - thick / 2, z1 + (i % 2 ? flare : 0) + 0.035];
   for (let i = 0; i < folds * 2; i++) w.tube([at(i), at(i + 1)], 0.026, 6, of);
 }
 
-/** Bands of breeze blocks with a slab line at each floor. `blocks` across. */
 export function screenWall(w: MotelWriter, blocks: number, floors: number, storey: number, use: number): void {
   const wide = blocks * BLOCK;
   const band = storey - 9 * BLOCK;
@@ -317,7 +285,6 @@ export function screenWall(w: MotelWriter, blocks: number, floors: number, store
   }
 }
 
-/** A machine for cold air on a roof, with its fan. */
 export function roofCooler(w: MotelWriter, x: number, y: number, z: number, turn: number): void {
   w.at(x, y, z, turn, () => {
     const [a, b] = [0.75, 0.55];

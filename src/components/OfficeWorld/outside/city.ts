@@ -21,30 +21,18 @@ export type CityPictures = { clouds: Texture; rooms: Texture };
 
 export type City = {
   group: Group;
-  /** The walls of the row behind the quarter wear this. */
   walls: Material;
-  /** The traffic and the motel need it. */
   shade: QuarterShade;
-  /** What throws shadows now: the quarter, and the larger buildings that stand in it. */
   readonly throws: readonly BufferGeometry[];
-  /** Call it in every frame after the first picture, until the whole quarter stands. */
   grow: () => void;
-  /**
-   * Resolves when the whole quarter stands and `throws` holds all of it: who draws shadows with it draws them again.
-   * Rejects when the quarter cannot grow.
-   */
   whole: Promise<void>;
-  /** A larger building, in one shape or more, throws its shadow from then on. */
   stand: (...building: BufferGeometry[]) => void;
   free: () => void;
 };
 
-/** Edge of the picture that holds the sun's shadows, for each pixel of the headlight's. */
 const FINER = 2;
-/** Milliseconds of a frame that the quarter may take while it grows. */
 const SHARE = 8;
 
-/** The map of heights before a house stands: the larger buildings are on it. */
 function groundOfOthers(): HeightMap {
   const heights = new HeightMap();
   for (const { x0, x1, z0, z1, high } of MOTEL) heights.raise(x0, x1, z0, z1, high);
@@ -53,10 +41,6 @@ function groundOfOthers(): HeightMap {
   return heights;
 }
 
-/**
- * The quarter: what is solid, and what grows. It starts with the lots that the first picture shows
- * through the window, and `grow` draws the whole of it. `shadows` is the edge of a shadow map on this device.
- */
 export function buildCity(levels: Levels, renderer: WebGPURenderer, { clouds, rooms }: CityPictures, shadows: number): City {
   const seen = groundOfOthers();
   const { solid, plants, homes } = buildQuarter(seen, { shows: inOpeningView });
@@ -94,7 +78,6 @@ export function buildCity(levels: Levels, renderer: WebGPURenderer, { clouds, ro
     yield;
     const all = yield* heights.pieces();
     yield;
-    // The graphics card gets the new buffers one after the other.
     throws[0] = built.solid;
     sun.draw(renderer, throws);
     yield;

@@ -3,7 +3,6 @@ import { modeFromHour } from "@site/src/data/office-scene";
 import type { Frame, WorldContext } from "../../scene/feature";
 import { need, type Thing } from "./nodes";
 
-/** What the clock shows while the room's light is not the light outside the visitor's window. */
 const DAY_HOUR = 10;
 const NIGHT_HOUR = 22;
 const SWEEP_SECONDS = 0.9;
@@ -19,12 +18,10 @@ function setTurns(turns: Turns, hours: number): void {
   turns[2] = wrap(hours * 60);
 }
 
-/** Moves along the shorter way round. */
 function between(from: number, to: number, share: number): number {
   return wrap(from + (wrap(to - from + 0.5) - 0.5) * share);
 }
 
-/** The wall clock: the visitor's own time, or 10 and 22 o'clock when the room is lit otherwise. Used, it turns the light. */
 export class WallClock implements Thing {
   private readonly hands: Object3D[];
   private readonly stop: () => void;
@@ -33,7 +30,6 @@ export class WallClock implements Thing {
   private readonly shown: Turns = [0, 0, 0];
   private readonly from: Turns = [0, 0, 0];
   private started = false;
-  /** Milliseconds from UTC to the visitor's own time. */
   private readonly zone = new Date().getTimezoneOffset() * -60_000;
   private sweep = 1;
   private agrees: boolean | null = null;

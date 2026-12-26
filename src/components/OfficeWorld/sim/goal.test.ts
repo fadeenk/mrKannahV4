@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Float32BufferAttribute, Vector3 } from "three";
@@ -75,7 +74,6 @@ test("a ball that lands on the goal or on a gap beside it rolls back into the ro
     return found;
   };
   assert.deepEqual(stays(solids), []);
-  // The gaps are what this is about: without the slopes in them the ball lies there for good.
   const sheets = netSheets();
   const p = sheets.getAttribute("position").array;
   const inGap = (i: number): boolean => [0, 3, 6].some((v) => p[i + v] < LEFT - 0.01 || p[i + v] > RIGHT + 0.01);
@@ -107,7 +105,6 @@ test("the shot goes in from the rug and from most of the floor before the goal",
     const ball = createBall(at, R);
     const view = kickView(ball, false, solids);
     assert.ok(view, "no place for the drone");
-    // Straight behind the ball, in line with the shot.
     const away = Math.atan2(at.x - view.at[0], at.z - view.at[2]);
     assert.ok(Math.abs(away - shotWay(ball)) < 0.01, `the drone stands ${away - shotWay(ball)} rad beside the line`);
     let scored = false;
@@ -149,7 +146,6 @@ test("the drone flies into the goal and out again", () => {
 test("5,000 random balls all come to rest, and a click and E free each one that lies in a corner", () => {
   const between = dice(7);
   const free = (ball: Ball, act: (copy: Ball) => void): boolean => {
-    // The first kick may leave it in the next corner.
     let from = ball;
     for (let n = 0; n < 4; n++) {
       const copy = createBall(from.position, R);
@@ -168,7 +164,6 @@ test("5,000 random balls all come to rest, and a click and E free each one that 
     const speed = between(0, 1) ** 2 * 6;
     ball.velocity.set(Math.sin(way) * speed, between(-2, 2), Math.cos(way) * speed);
     ball.spin.set(between(-30, 30), between(-30, 30), between(-30, 30));
-    // Not from inside something: what is solid there is only a surface.
     if (solids.forBall.some((solid) => solid.resolve(ball.position.clone(), R + 0.002))) continue;
     wake(ball);
     const start = `${ball.position.toArray()} at ${ball.velocity.toArray()}`;

@@ -1,9 +1,3 @@
-"""Small signed-distance toolkit: numpy fields in metres, meshed by Blender's bundled OpenVDB.
-
-A field is a function of (x, y, z) arrays that returns distances; negative is inside. Smooth unions give
-the blended shells that box and bevel modelling cannot.
-"""
-
 import bpy
 import numpy as np
 import openvdb as vdb
@@ -15,7 +9,6 @@ def sphere(p, c, r):
 
 
 def ellipsoid(p, c, r):
-    """Bounded approximation: exact on the surface, close near it."""
     x, y, z = (p[0] - c[0], p[1] - c[1], p[2] - c[2])
     k0 = np.sqrt((x / r[0]) ** 2 + (y / r[1]) ** 2 + (z / r[2]) ** 2)
     k1 = np.sqrt((x / r[0] ** 2) ** 2 + (y / r[1] ** 2) ** 2 + (z / r[2] ** 2) ** 2)
@@ -29,7 +22,6 @@ def round_box(p, c, half, r):
 
 
 def capsule(p, a, b, ra, rb=None):
-    """Segment a-b with radius ra at a and rb at b."""
     rb = ra if rb is None else rb
     a, b = np.asarray(a, float), np.asarray(b, float)
     d = b - a
@@ -48,7 +40,6 @@ def cylinder(p, c, r, half_h, edge=0.0, axis=2):
 
 
 def ring(p, c, big_r, half_w, half_h, edge):
-    """Rounded-rectangle section swept around +Z."""
     rad = np.sqrt((p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)
     dr = np.abs(rad - big_r) - (half_w - edge)
     dz = np.abs(p[2] - c[2]) - (half_h - edge)
@@ -67,7 +58,6 @@ def smax(a, b, k):
 
 
 def to_mesh(name, field, lo, hi, voxel, mat, coll):
-    """Mesh the zero surface of `field` inside the box lo..hi."""
     axes = [np.arange(lo[i], hi[i] + voxel, voxel, dtype=np.float32) for i in range(3)]
     p = np.meshgrid(*axes, indexing="ij", sparse=True)
     band = voxel * 3

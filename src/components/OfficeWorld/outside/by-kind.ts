@@ -1,10 +1,5 @@
 import { BufferAttribute, type BufferGeometry } from "three";
 
-/**
- * Sorts the triangles of a geometry by the kind of their surface, the first number of `info`, into one group for each
- * list of kinds. A shader takes far longer to compile than its share when it knows all kinds, so each group wears one
- * that knows only its own.
- */
 export function groupByKind(geometry: BufferGeometry, lists: readonly (readonly number[])[]): void {
   const { index } = geometry;
   if (!index) throw new Error("A geometry without an index has no triangles to sort.");

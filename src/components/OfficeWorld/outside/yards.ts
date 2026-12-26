@@ -9,10 +9,7 @@ import { ink, inPane, PANE, PATTERN, SURFACE, type Ink } from "./quarter-writer.
 import { random } from "./random.ts";
 import { GRID } from "./traffic-roads.ts";
 
-/** What lies and stands around a house: gravel, walls, the drive, a pool, chairs, bins, and what grows there. */
-
 const colors = (...hex: string[]): Color[] => hex.map((c) => new Color(c));
-/** Gravel of the desert, each with the tone of the beds in it. */
 const GRAVELS = [colors("#c4a582", "#9b6a50"), colors("#b08468", "#d3c0a4"), colors("#aaa093", "#b98f6e"), colors("#cdb798", "#8f8578"), colors("#a9785c", "#c9ad8c")];
 const WALLS = colors("#bda58a", "#ab917a", "#c9b9a4", "#b08d74");
 const CONCRETE = colors("#c9beb0", "#bdb1a2", "#d0c3b0");
@@ -25,9 +22,7 @@ const DARK = new Color("#33302d");
 const WOOD = new Color("#8a6142");
 const IRON = new Color("#3a3431");
 
-/** What wins where two things lie on the same ground. */
 const RANK = { yard: 0, lawn: 1, path: 2, deck: 3, pool: 4 } as const;
-/** Metres of the yard over the street, and how far it stands out from the ground under it in depth. */
 const FLOOR = { up: 0.04, lift: 100 } as const;
 
 export type Growing = {
@@ -36,7 +31,6 @@ export type Growing = {
   cypress: (x: number, z: number, high: number, lot: Lot) => void;
 };
 
-/** One more number from 0 to 1 for a lot, apart from the row of numbers that its house draws. */
 const luck = (what: number, seed: number): number => random(what * 7919 + Math.floor(seed * 1e6))();
 
 export class Yard {
@@ -69,12 +63,10 @@ export class Yard {
     return ink(SURFACE.plain, color, { code, seed: this.site.lot.seed });
   }
 
-  /** A flat patch on the ground. */
   private lay(rect: Rect, rank: number, color: Color, code: number, pane: Ink["pane"] = [0, 0, 0, 0]): void {
     this.floor.push({ rank, layer: { rect, paint: { ink: ink(SURFACE.plain, color, { code, lift: FLOOR.lift, pane, seed: this.site.lot.seed }), origin: [0, 0] } } });
   }
 
-  /** All patches as one surface, none on another. */
   private spread(): void {
     const layers = [...this.floor].sort((a, b) => a.rank - b.rank).map(({ layer }) => layer);
     for (const { rect: { u, v }, paint: { ink: paint, origin: [ou, ov] } } of sideBySide(layers)) {
@@ -105,19 +97,16 @@ export class Yard {
     const block = this.solid(color, PATTERN.block);
     const cap = this.solid(color.clone().multiplyScalar(1.22));
     const t = 0.1;
-    /** The cap reaches this far over the wall. */
     const o = 0.035;
     const run = (rect: Rect, high: number): void => {
       site.box(rect, [0, high], block, cap);
       if (level !== 1) return;
       site.box({ u: [rect.u[0] - o, rect.u[1] + o], v: [rect.v[0] - o, rect.v[1] + o] }, [high, high + 0.07], cap, cap);
     };
-    /** The wall on a border of the lot. Beside the motel and the court it stands on our own ground alone. */
     const border = (at: number, beyond: readonly [x: number, z: number]): [number, number] => {
       if (!onSite(...beyond)) return [at - t, at + t];
       return at > 0 ? [at - 2 * t - o, at - o] : [at + o, at + 2 * t + o];
     };
-    // Each lot has the wall on the side of +X, so that two neighbours share one. The first of a row has both.
     const side = lot.mirror ? -1 : 1;
     const start = this.home.door.v + 1.2;
     if (level < 3) {
@@ -130,7 +119,6 @@ export class Yard {
       run({ u: [end(-half), end(half)], v: border(lot.deep, site.at(0, lot.deep + 1)) }, 1.8);
     }
     if (level !== 1) return;
-    // From the house to the wall beside it: a piece of wall on one side, a gate of planks on the other.
     run({ u: [7.9, half - t], v: [from + 4, from + 4.18] }, 1.75);
     site.box({ u: [-half + t, -7.95], v: [from + 2.2, from + 2.27] }, [0.08, 1.72], this.solid(this.rnd() < 0.6 ? WOOD : IRON, PATTERN.planks));
   }
@@ -142,14 +130,12 @@ export class Yard {
     const split = home.door.v + 1.4;
     this.lay({ u: [-half, half], v: [0, split] }, RANK.yard, gravel[0], PATTERN.gravel, inPane(gravel[1], 0.9));
     this.lay({ u: [-half, half], v: [split, lot.deep] }, RANK.yard, second[0], PATTERN.gravel, inPane(second[1], 0.55));
-    // The drive meets the kerb over the walk.
     const concrete = this.pick(CONCRETE);
     const { off } = GARAGE;
     const end = home.drive ?? from;
     this.lay({ u: [-off - 2.8, -off + 2.8], v: [-GRID.walk + 0.02, end] }, RANK.path, concrete, PATTERN.concrete);
     if (site.level === 1)
       for (const s of [-1, 1]) {
-        // The kerb slopes down to the drive on both sides.
         const wing = ink(SURFACE.plain, concrete, { lift: FLOOR.lift, seed: lot.seed });
         const [a, b, y] = [-off + s * 2.8, -off + s * 3.7, FLOOR.up];
         site.face([a, y, -GRID.walk + 0.02, b, y, -GRID.walk + 0.02, a, y, -GRID.walk + 0.75], [0, 1, 0], wing, [0, 0, 0.9, 0, 0, 0.7]);
@@ -161,7 +147,6 @@ export class Yard {
       this.lay({ u: [-off + 2.8, u + 0.6], v: [from - 1.6, from - 0.4] }, RANK.path, concrete, PATTERN.concrete);
       this.lay({ u: [u - 0.6, u + 0.6], v: [from - 0.4, v] }, RANK.path, concrete, PATTERN.concrete);
     }
-    // The terrace.
     const paved = rnd() < 0.5;
     this.lay({ u: [home.patio - 3.2, home.patio + 3.4], v: [home.back, home.back + 3.3] }, RANK.path, paved ? this.pick(PAVERS) : concrete, paved ? PATTERN.pavers : PATTERN.concrete);
   }
@@ -172,7 +157,6 @@ export class Yard {
     const [u0, u1] = [home.door.u + 1.2, half - 0.9];
     const v1 = home.door.v - 1.4;
     const place = (): [number, number] => site.at(u0 + rnd() * (u1 - u0), 0.8 + rnd() * (Math.min(v1, 6.6) - 0.8));
-    // A lawn, cacti between agaves, or shrubs alone. The relatives have the garden of their large sister.
     const own: Partial<Record<Lot["kind"], number>> = { fifties: 0.1, desert: 0.4, patio: 0.8 };
     const style = own[lot.kind] ?? rnd();
     if (style < 0.22) {
@@ -185,10 +169,8 @@ export class Yard {
       if (level === 1) for (const [dx, dz, r] of [[0, 0, 0.3], [0.62, 0.2, 0.22], [0.2, 0.62, 0.25]]) plants.barrel(bx + dx, bz + dz, r);
     }
     if (style >= 0.22) for (let k = 0; k < (level === 1 ? 4 : 1); k++) plants.rock(...place(), 0.22 + rnd() * 0.42);
-    // Shrubs under the windows.
     for (let u = 2.4; u < 7.6; u += level === 1 ? 1.15 : 2.4) if (rnd() < 0.72) plants.shrub(...site.at(u + rnd() * 0.4, v1 + 0.5 + rnd() * 0.3), 0.36 + rnd() * 0.26, level);
     if (level !== 1) return;
-    // The mailbox by the drive, and now and then a hoop over the garage.
     const pole = this.solid(rnd() < 0.5 ? WOOD : IRON);
     const u = -GARAGE.off + 3.3;
     site.box({ u: [u - 0.05, u + 0.05], v: [0.12, 0.22] }, [0, 1.05], pole, null);
@@ -199,7 +181,6 @@ export class Yard {
       site.box({ u: [h - 0.02, h + 1.1], v: [3.0, 3.06] }, [2.75, 3.5], this.solid(new Color("#e8e8e4")));
       site.box({ u: [h + 0.3, h + 0.8], v: [2.55, 3] }, [2.92, 2.96], this.solid(new Color("#d2562c")));
     }
-    // Bins beside the garage.
     for (const [k, color] of BINS.entries()) {
       if (k === 2 && rnd() < 0.5) continue;
       const [bu, bv] = [-8.42, from + 0.4 + k * 0.7];
@@ -215,7 +196,6 @@ export class Yard {
     if (level !== 1) return;
     const { back, patio } = home;
     const { deep } = lot;
-    // A table with chairs on the terrace, and a grill.
     const cloth = this.solid(this.pick(CLOTH));
     if (rnd() < 0.7) {
       const [tu, tv] = [patio + 1.4, back + 1.7];
@@ -230,16 +210,13 @@ export class Yard {
     const dice = rnd();
     const far = patio > 0 ? -corner : corner;
     if (dice < 0.24) {
-      // A trampoline.
       const [x, z] = site.at(far, deep - 3);
       site.out.drum(x, z, STREET_Y, STREET_Y + 0.8, 1.75, 1.75, 14, this.solid(new Color("#2c5f9e")), this.solid(new Color("#26282b")));
     } else if (dice < 0.5) {
-      // A shed.
       const rect: Rect = { u: [far - 1.3, far + 1.3], v: [deep - 2.6, deep - 0.6] };
       site.box(rect, [0, 2], this.solid(new Color("#cbb594"), PATTERN.planks), null);
       site.hip(rect, 2, { tiles: new Color("#6f6a63"), fascia: new Color("#e6dcc8"), seed: lot.seed, pitch: 0.42, flatTiles: true }, 0.15);
     } else if (dice < 0.72) {
-      // Raised beds.
       for (const k of [0, 1]) site.box({ u: [far - 1.1, far + 1.1], v: [deep - 3.4 + k * 1.6, deep - 2.5 + k * 1.6] }, [0, 0.42], this.solid(WOOD, PATTERN.planks), this.solid(LAWN[k], PATTERN.lawn));
     }
   }
@@ -250,14 +227,12 @@ export class Yard {
     this.site.out.drum(x, z, STREET_Y, STREET_Y + y - 0.05, 0.05, 0.05, 4, paint);
   }
 
-  /** A parasol: eight cloths on a pole. */
   private parasol(u: number, v: number, paint: Ink): void {
     const [x, z] = this.site.at(u, v);
     this.site.out.drum(x, z, STREET_Y, STREET_Y + 2.3, 0.03, 0.03, 4, this.solid(STEEL));
     this.site.out.drum(x, z, STREET_Y + 1.95, STREET_Y + 2.5, 1.45, 0.03, 8, paint);
   }
 
-  /** A chair to lie on, its back raised toward `away`. */
   private lounger(u: number, v: number, paint: Ink): void {
     const { site } = this;
     site.box({ u: [u - 0.33, u + 0.33], v: [v - 0.55, v + 0.7] }, [0.22, 0.32], paint);
@@ -281,7 +256,6 @@ export class Yard {
       const paved = this.pick(PAVERS);
       this.lay({ u: [u - wide / 2 - 1.5, u + wide / 2 + 1.5], v: [v - deep / 2 - 1.5, v + deep / 2 + 1] }, RANK.deck, paved, PATTERN.pavers);
     }
-    // The picture of the water holds its stone edge too: 0 has straight sides, 1 the round form of a kidney.
     const paint = ink(SURFACE.water, new Color("#e3d8c5"), {
       code: lit ? 1 : 0,
       seed: lot.seed,
@@ -299,7 +273,6 @@ export class Yard {
     if (home.lit > 0 && hung < 0.3) this.strings(u, wide, v, deep);
   }
 
-  /** Small lamps on strings from the terrace to poles behind the pool. */
   private strings(u: number, wide: number, v: number, deep: number): void {
     const { site, home } = this;
     const bulb = ink(SURFACE.lamp, new Color(1, 0.66, 0.3), { extra: 0.4 });
@@ -324,7 +297,6 @@ export class Yard {
     return [x, y, z];
   }
 
-  /** Palms, trees and shrubs. */
   private green(): void {
     const { site, home, rnd, half, plants, grow } = this;
     const { lot, level } = site;

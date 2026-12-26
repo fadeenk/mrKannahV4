@@ -1,11 +1,9 @@
-/** A promise that something else settles. Promise.withResolvers is too new for some browsers we serve. */
 export type Deferred<T> = {
   promise: Promise<T>;
   resolve: (value: T) => void;
   reject: (reason: unknown) => void;
 };
 
-/** `work`, or an error as soon as the visitor leaves: work that stops in the middle never settles by itself. */
 export function orLeave<T>(work: Promise<T>, leaving: AbortSignal): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const leave = (): void => reject(leaving.reason as Error);

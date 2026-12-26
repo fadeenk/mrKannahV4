@@ -10,7 +10,6 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 
-/** 1 inside a box around (x, y), with an edge as soft as the pixel. */
 const inBox = (p: V2, x: F | number, y: F | number, halfX: F | number, halfY: F | number, soft: F): F => {
   const d = abs(p.sub(vec2(x as number, y as number)));
   return smoothstep(soft, soft.negate(), d.x.sub(halfX as number)).mul(smoothstep(soft, soft.negate(), d.y.sub(halfY as number)));
@@ -19,17 +18,11 @@ const inBox = (p: V2, x: F | number, y: F | number, halfX: F | number, halfY: F 
 type Pane = {
   levels: Levels;
   seed: F;
-  /** 0 nobody in, 1 a lit room, 2 lit behind curtains, 3 a screen's light, 4 the hall. */
   use: F;
   normal: V3;
-  /** Share of the sun or the moon that reaches the pane. */
   sunny: F;
 };
 
-/**
- * What a pane of the house shows, without geometry: the view ray goes on through the glass into a furnished room.
- * By day the light falls in through the window, at night a lamp hangs in the room.
- */
 export const housePane = ({ levels, seed, use, normal: n, sunny }: Pane): V3 =>
   Fn(() => {
     const at = attribute<"vec2">("cell", "vec2").toVar();
@@ -51,13 +44,11 @@ export const housePane = ({ levels, seed, use, normal: n, sunny }: Pane): V3 =>
     const onLevel = step(toLevel.sub(1e-3), reach).mul(onBack.oneMinus()).toVar();
     const soft = pixel.mul(reach.mul(0.25).add(1)).toVar();
 
-    // White walls, and one in a colour of the desert.
     const white = vec3(0.7, 0.63, 0.53);
     const accent = mix(mix(vec3(0.5, 0.21, 0.11), vec3(0.2, 0.27, 0.22), step(0.4, rnd(5))), vec3(0.56, 0.38, 0.19), step(0.7, rnd(5)));
     const p = hit.xy.toVar();
     const wall = mix(white, accent, step(0.45, rnd(3))).toVar();
     const side = mix(-1, 1, step(0.5, rnd(13)));
-    // Against the back wall: a shelf with books, or a kitchen, and a picture over a sofa.
     const shelfAt = side.mul(half.mul(0.58)).toVar();
     const cook = step(0.62, rnd(17)).toVar();
     const shelf = inBox(p, shelfAt, 1.12, half.mul(0.34), 1.12, soft).toVar();
@@ -80,7 +71,6 @@ export const housePane = ({ levels, seed, use, normal: n, sunny }: Pane): V3 =>
     wall.assign(mix(mix(wall, vec3(0.05, 0.036, 0.028), frame), mix(art, vec3(0.75, 0.26, 0.1), sun), sheet));
     const sofa = max(inBox(p, sofaAt, 0.3, 0.95, 0.3, soft), inBox(p, sofaAt, 0.55, 0.88, 0.22, soft));
     wall.assign(mix(wall, mix(vec3(0.42, 0.36, 0.28), vec3(0.3, 0.13, 0.07), step(0.55, rnd(19))), sofa));
-    // The hall: a wall of slats behind a long desk.
     const lath = mix(0.55, 1, smoothstep(0.2, 0.3, abs(fract(p.x.mul(7)).sub(0.5))));
     const hallWall = mix(vec3(0.42, 0.24, 0.12).mul(mix(lath, float(0.8), far)), vec3(0.75, 0.64, 0.48), inBox(p, 0, 0.55, 1.4, 0.55, soft));
     wall.assign(mix(wall, hallWall, isHall));
@@ -95,7 +85,6 @@ export const housePane = ({ levels, seed, use, normal: n, sunny }: Pane): V3 =>
     const seen = vec3(at, 0).add(go.mul(lampAt.z.div(go.z)));
     const off = seen.sub(lampAt).xy.toVar();
 
-    // Linen at both sides; drawn, it shows only the light behind it.
     const drawn = step(1.5, use).mul(step(use, 2.5)).toVar();
     const wavy = at.x.add(sin(at.y.mul(2.3).add(seed.mul(9))).mul(0.012));
     const folds = mix(sin(wavy.mul(52).add(sin(wavy.mul(19)).mul(1.4))).mul(0.5).add(0.5), 0.5, smoothstep(0.02, 0.05, pixel)).toVar();
@@ -116,12 +105,10 @@ export const housePane = ({ levels, seed, use, normal: n, sunny }: Pane): V3 =>
       const spot = vec2(at.x.sub(lampAt.x).mul(0.7), at.y.sub(1.5).mul(0.8));
       const glow = linen.mul(exp(dot(spot, spot).mul(-0.9)).mul(0.75).add(0.28));
       const on = step(0.5, use);
-      // A dark room still has the light of the street in it.
       const dim = mix(color, linen, cloth).mul(vec3(0.014, 0.014, 0.02));
       out.addAssign(mix(dim, mix(lit, glow, cloth).mul(tint).mul(mix(0.92, 1.25, isHall)), on).mul(levels.night));
     });
     If(levels.night.lessThan(0.999), () => {
-      // Daylight that falls in: strong on the floor before the glass, weak in the depth of the room.
       const falls = exp(hit.z.mul(-0.5)).mul(mix(0.36, 0.62, onLevel.mul(step(go.y, 0)))).add(0.05);
       const patch = onLevel.mul(step(go.y, 0)).mul(smoothstep(1.5, 1.2, hit.z)).mul(sunny).mul(0.5);
       const inside = color.mul(vec3(0.86, 0.9, 0.94)).mul(falls.add(patch));

@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-/** One value that an object's reaction writes and its panel shows. */
 export class Cell<T> {
   private readonly listeners = new Set<() => void>();
 

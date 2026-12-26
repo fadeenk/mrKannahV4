@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BPM } from "./groove-score.ts";
@@ -7,7 +6,6 @@ import { keepStep } from "./tune.ts";
 const FRAME = 1 / 60;
 const BEAT = 60 / BPM;
 
-/** How far two beats are apart on the round of four that the lamps show. */
 const apart = (a: number, b: number): number => {
   const d = (((a - b) % 4) + 4) % 4;
   return Math.min(d, 4 - d);

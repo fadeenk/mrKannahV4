@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { Vector3 } from "three";
@@ -35,7 +34,6 @@ test("after a minute with random controls the drone is in free air and finds its
     for (let t = 0; t < 60; t += FRAME) {
       left -= FRAME;
       if (left <= 0) {
-        // Mostly ahead and down, because that is where the houses are.
         left = 0.3 + rnd() * 2;
         Object.assign(pilot, { forward: rnd() * 1.6 - 0.4, right: rnd() * 1.4 - 0.7, up: rnd() * 1.6 - 1.1, boost: rnd() < 0.5 });
         Object.assign(turn, { yaw: (rnd() - 0.5) * 3, pitch: (rnd() - 0.5) * 1.2 });

@@ -1,4 +1,3 @@
-/** Throws each thing away, also when another one fails at it. */
 export function disposeAll(things: Iterable<{ dispose: () => void } | null>): void {
   for (const thing of things) {
     try {

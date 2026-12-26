@@ -7,15 +7,9 @@ import { covered, hash2 } from "./rooms";
 type F = Node<"float">;
 type V3 = Node<"vec3">;
 
-/**
- * One picture of the great ball. `p` is the place on it as a unit vector from the balcony's side: x to the right, y up,
- * z toward the viewer. What one sees above the roofs has its middle at 25 degrees up. `age` is seconds, or 0 to 1 for
- * the moonrise. The answer is linear light, about 0.1 to 0.5 on average.
- */
 type Draw = (p: V3, age: F, clouds: Texture) => V3;
 
 const TAU = Math.PI * 2;
-/** Soft step whose edge is at least as wide as a pixel. */
 const edge = (at: F, soft: number): F => {
   const w = max(at.fwidth(), soft);
   return smoothstep(w.negate(), w, at);
@@ -25,7 +19,6 @@ const lonOf = (p: V3): F => atan(p.x, p.z);
 const latOf = (p: V3): F => asin(p.y.clamp(-1, 1));
 const toward = (lon: F, lat: F): V3 => vec3(sin(lon).mul(cos(lat)), sin(lat), cos(lon).mul(cos(lat)));
 
-/** Drops fall on dark water, and each sends out three rings. */
 const rings: Draw = (p, age, clouds) => {
   const swell = texture(clouds, vec2(lonOf(p).mul(0.2).add(age.mul(0.004)), p.y.mul(0.5).sub(age.mul(0.006)))).r;
   const sum = mix(vec3(0.004, 0.008, 0.05), vec3(0.006, 0.045, 0.12), smoothstep(-0.4, 0.95, p.y)).mul(swell.mul(0.9).add(0.45)).toVar();
@@ -39,7 +32,6 @@ const rings: Draw = (p, age, clouds) => {
     const w = a.mul(0.022).add(0.032).toVar();
     const waves = bump(d.sub(reach), w).add(bump(d.sub(reach.mul(0.66)), w).mul(0.62)).add(bump(d.sub(reach.mul(0.36)), w).mul(0.36));
     const strength = smoothstep(0, 0.07, a).mul(a.oneMinus().pow(1.5));
-    // The far side of a ring is lit more than the near one, as a wave would be.
     const lit = p.y.sub(middle.y).div(max(d, 0.02)).mul(0.3).add(0.85);
     const color = mix(vec3(0.08, 0.6, 0.95), vec3(0.5, 0.2, 1), (i * 0.37) % 1);
     sum.addAssign(color.mul(waves).mul(strength).mul(lit).mul(1.7));
@@ -47,7 +39,6 @@ const rings: Draw = (p, age, clouds) => {
   return sum;
 };
 
-/** A great pale moon climbs from behind a dark ridge. */
 const moonrise: Draw = (p, age, clouds) => {
   const lon = lonOf(p).toVar();
   const lat = latOf(p).toVar();
@@ -67,7 +58,6 @@ const moonrise: Draw = (p, age, clouds) => {
   return mix(mix(sky.add(halo), face, disc), vec3(0.006, 0.005, 0.017), land);
 };
 
-/** Four rows of dunes that wander past each other under a low sun. */
 const dunes: Draw = (p, age) => {
   const lon = lonOf(p).toVar();
   const lat = latOf(p).toVar();
@@ -84,7 +74,6 @@ const dunes: Draw = (p, age) => {
   ] as const;
   rows.forEach(({ base, high, wide, pace, lit, dark }, i) => {
     const at = lon.add(age.mul(pace)).mul(wide).add(i * 2.3).toVar();
-    // Long backs and short, steep fronts.
     const wave = sin(at.add(sin(at).mul(0.45))).add(sin(at.mul(2.3).add(i * 1.7)).mul(0.22));
     const crest = wave.mul(high).add(base).toVar();
     const down = crest.sub(lat).toVar();
@@ -96,7 +85,6 @@ const dunes: Draw = (p, age) => {
   return color;
 };
 
-/** The whole ball is a striped world. Its bands turn at different speeds. */
 const planet: Draw = (p, age, clouds) => {
   const axis = vec3(-0.33, 0.93, 0.16).normalize();
   const side = vec3(0.94, 0.34, 0).normalize();
@@ -111,7 +99,6 @@ const planet: Draw = (p, age, clouds) => {
   const color = mix(vec3(0.012, 0.17, 0.27), vec3(0.88, 0.5, 0.21), smoothstep(0.25, 0.72, wide)).toVar();
   color.assign(mix(color, vec3(0.68, 0.11, 0.05), smoothstep(0.55, 0.95, thin).mul(0.8)));
   color.mulAssign(curls.g.mul(0.4).add(0.8));
-  // One old storm in the southern stripes.
   const at = vec2(turn.add(1.55).div(TAU).add(0.5).fract().sub(0.5).mul(TAU).mul(0.62), s.sub(0.3)).mul(vec2(3.6, 8)).toVar();
   const eye = at.length().toVar();
   const swirl = sin(eye.mul(7).add(atan(at.y, at.x).mul(2)).sub(age.mul(0.25))).mul(0.12).add(0.88);
@@ -119,7 +106,6 @@ const planet: Draw = (p, age, clouds) => {
   return color.mul(0.66);
 };
 
-/** Clear water rises up the ball, with light that plays in it. */
 const water: Draw = (p, age, clouds) => {
   const lon = lonOf(p).toVar();
   const lat = latOf(p).toVar();
@@ -127,7 +113,6 @@ const water: Draw = (p, age, clouds) => {
   const wave = sin(lon.mul(4).add(age.mul(0.9))).mul(0.034).add(sin(lon.mul(7.3).sub(age.mul(1.35))).mul(0.018));
   const level = mix(-0.42, 1.02, up).add(wave.mul(up.mul(-0.5).add(1.2))).toVar();
   const deep = level.sub(lat).toVar();
-  // Light that a moving surface throws: lines of a grid, bent three times.
   const bent = vec2(lon, lat.mul(1.2)).mul(6.5).toVar();
   for (const [a, b, pace] of [[0.9, 1.1, 0.42], [1.5, 1.3, -0.35], [2.1, 1.9, 0.5]] as const)
     bent.addAssign(vec2(sin(bent.y.mul(a).add(age.mul(pace))), cos(bent.x.mul(b).sub(age.mul(pace * 0.8)))).mul(0.62));
@@ -140,15 +125,12 @@ const water: Draw = (p, age, clouds) => {
   return mix(air, body, edge(deep, 0.01)).add(top);
 };
 
-/** A small drone flies the outline of a flower and leaves a line of light behind it. */
 const line: Draw = (p, age) => {
   const DRAWN = 17;
   const LEAN = 0.52;
-  // Flat coordinates around the middle of what one sees.
   const at = vec2(p.x, p.y.mul(Math.cos(LEAN)).sub(p.z.mul(Math.sin(LEAN)))).toVar();
   const front = smoothstep(0, 0.12, p.y.mul(Math.sin(LEAN)).add(p.z.mul(Math.cos(LEAN))));
   const r = at.length().toVar();
-  /** Around the flower from its top, 0 to 1. */
   const turn = fract(atan(at.x, at.y).div(TAU).add(1)).toVar();
   const outline = (t: F, size: number, deep: number): F => cos(t.mul(TAU * 6)).mul(deep).add(size);
   const lineAt = (size: number, deep: number): F => {
@@ -161,19 +143,15 @@ const line: Draw = (p, age) => {
   const hue = (t: F): V3 => vec3(0.5, 0.52, 0.62).add(vec3(0.46, 0.44, 0.38).mul(cos(t.add(vec3(0.62, 0.3, 0.02)).mul(TAU))));
   const color = hue(turn).toVar();
   const outer = lineAt(0.44, 0.13).toVar();
-  // Near its middle the flower has no line, though each angle of it lies near one.
   const clear = smoothstep(0.1, 0.26, r);
   const fresh = exp(behind.max(0).mul(-7)).mul(0.6).add(0.62);
   const px = max(r.fwidth(), 0.004);
   const bright = bump(outer, max(px, 0.017)).mul(1.15).add(bump(outer, 0.055).mul(0.2)).mul(clear).mul(drawn).mul(fresh);
-  // When the line is closed, the flower fills with light from its middle, and a second one opens in it.
   const open = smoothstep(DRAWN, DRAWN + 5, age).toVar();
   const inside = smoothstep(0.02, -0.16, r.sub(outline(turn, 0.44, 0.13))).mul(smoothstep(open.mul(0.9), open.mul(0.9).sub(0.4), r)).mul(open);
   const inner = bump(lineAt(0.19, 0.05), max(px, 0.014)).mul(open).mul(0.7);
   const night = mix(vec3(0.02, 0.016, 0.06), vec3(0.006, 0.008, 0.028), smoothstep(0, 1.1, r));
-  // It begins in the last light of an evening, so the change from a bright picture is a soft one.
   const evening = mix(vec3(0.42, 0.13, 0.1), vec3(0.035, 0.075, 0.22), smoothstep(-0.35, 0.75, latOf(p))).mul(smoothstep(11, 1.5, age));
-  // The drone: four rotors around a lit body. After the last petal it flies away.
   const away = smoothstep(DRAWN, DRAWN + 3.4, age).toVar();
   const ahead = min(head, 1);
   const from = vec2(sin(ahead.mul(TAU)), cos(ahead.mul(TAU))).mul(outline(ahead, 0.44, 0.13).add(away.mul(away).mul(0.75)));
@@ -189,7 +167,6 @@ const line: Draw = (p, age) => {
     .add(vec3(0.95, 1, 0.98).mul(drone).mul(front));
 };
 
-/** A globe of neon lines that turns slowly. */
 const globe: Draw = (p, age) => {
   const axis = vec3(0.24, 0.95, 0.2).normalize();
   const side = vec3(0.97, -0.245, 0).normalize();

@@ -1,13 +1,3 @@
-// Starts the fountain show of /office-next as a visitor does, leaves it in every way there is, and checks what is left.
-//
-//   node design/office/next/show.mjs [--part early|start|ways|focus|shapes|phone] [--base http://localhost:3120] [--backend webgpu|webgl2] [--memory]
-// early: pressed before the water exists, by a visitor who also waits for the daylight, and a show that does not load.
-// start: the press, its frames, the way there and the end of the show by itself. ways: every way out, and ten more starts (--memory prints
-// what the graphics card holds after each).
-// focus: started in the places bar, by mouse and with the keyboard. shapes: less motion, the panel, the dragon, a click.
-// phone: a tap, and an upright picture. Each part takes about a minute.
-// open-world.mjs says how to point it at Playwright. Exits 1 when a check fails or the console has a problem.
-
 import { parseArgs } from "node:util";
 import { openWorld } from "./open-world.mjs";
 
@@ -20,9 +10,7 @@ const { values: opt } = parseArgs({
   },
 });
 const PARTS = opt.part ? [opt.part] : ["early", "start", "ways", "focus", "shapes", "phone"];
-/** Behind the button, where it is in reach. */
 const RAIL = [[2.5, 1.3, 1.16], Math.PI, -0.35];
-/** The slowest frame after the press, ms. */
 const LONGEST = 50;
 
 let failed = 0;
@@ -33,7 +21,6 @@ const check = (name, ok, detail = "") => {
 const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 const n = (list, digits = 2) => list.map((v) => v.toFixed(digits)).join(", ");
 
-/** The water compiles only after `window.water.resolve()`, and not at all after `window.water.reject()`. */
 const holdWater = (page) =>
   page.addInitScript(() => {
     window.water = Promise.withResolvers();
@@ -101,7 +88,6 @@ async function visit(phone, before) {
   return { browser, page, problems, read, until, toRail, started, over };
 }
 
-/** The visitor asks for the show with the places bar. */
 const askInBar = async ({ page, until }) => {
   await page.keyboard.press("8");
   await page.getByRole("button", { name: "Start Fountain show" }).evaluate((b) => b.click());
@@ -171,7 +157,6 @@ async function early() {
 }
 
 async function start({ page, read, until, toRail, started, over }) {
-  // The daylight comes in after Enter and has slow frames of its own.
   check("the daylight is here", await until(() => document.querySelector("[data-day=here]"), null, 45_000));
   check("the button glows when the drone is near", await toRail());
   check("the page names it", /Start\s*Fountain show/.test(await page.locator("body").innerText()));
@@ -239,7 +224,6 @@ async function ways({ page, read, until, toRail, started, over }) {
         delete document.hidden;
         document.dispatchEvent(new Event("visibilitychange"));
       }),
-    // Escape with a held mouse frees it and gives no key event.
     "a freed mouse": () => page.evaluate(() => document.exitPointerLock()),
     "a place": () => page.keyboard.press("5"),
     "the start (R)": () => page.keyboard.press("r"),
@@ -248,7 +232,6 @@ async function ways({ page, read, until, toRail, started, over }) {
   check("the page holds the mouse", await page.evaluate(() => document.pointerLockElement !== null));
   let i = 0;
   for (const [name, leave] of Object.entries(OUT)) {
-    // Every second time by day, which the show borrows the night from.
     const byDay = i++ % 2 === 1;
     if (((await read()).light === "day") !== byDay) await page.keyboard.press("n");
     await until((light) => document.querySelector("[data-ready]").dataset.mode === light, byDay ? "day" : "night");
@@ -273,7 +256,6 @@ async function ways({ page, read, until, toRail, started, over }) {
     if (opt.memory) console.log("      geometries and textures", home.memory.join(" "));
   }
 
-  // The world is complete by now, by day and at night, so whatever is new comes from the show.
   await toRail();
   const first = await read();
   for (let k = 0; k < 10; k++) {
@@ -289,7 +271,6 @@ async function ways({ page, read, until, toRail, started, over }) {
   check("ten more starts leave nothing behind", starts === 10 && geometries[1] <= geometries[0] && textures[1] <= textures[0], `${starts} starts, geometries ${geometries.join(" to ")}, textures ${textures.join(" to ")}`);
 }
 
-/** Where the button is on the page. */
 const buttonAt = (page) =>
   page.evaluate(() => {
     const { camera, scene, renderer } = window.officeWorld.context;
@@ -298,7 +279,6 @@ const buttonAt = (page) =>
     return [box.left + ((at.x + 1) / 2) * box.width, box.top + ((1 - at.y) / 2) * box.height];
   });
 
-/** The farthest point of the lake's shore in the picture, across and up, -1 to 1. */
 const shore = (page) =>
   page.evaluate(() => {
     const { camera, scene } = window.officeWorld.context;
@@ -316,9 +296,7 @@ const shore = (page) =>
   });
 
 async function focus({ page, read, until, toRail, started, over }) {
-  // The words beside the drone hold a button of the same name.
   const button = page.getByRole("navigation", { name: "Places in the studio" }).getByRole("button", { name: "Start Fountain show" });
-  /** A flight by hand has closed the list of the bar. */
   const list = async () => {
     await page.keyboard.press("8");
     await button.waitFor({ timeout: 5000 });
@@ -335,7 +313,6 @@ async function focus({ page, read, until, toRail, started, over }) {
     await page.waitForTimeout(400);
     return { on, during, after: await read() };
   };
-  /** Space climbs, and presses no button. */
   const climbs = async () => {
     const before = await read();
     await page.keyboard.press("Space", { delay: 400 });
@@ -363,7 +340,6 @@ async function focus({ page, read, until, toRail, started, over }) {
 }
 
 async function shapes({ page, read, until, toRail, started, over }) {
-  // The city's panel, with the keyboard alone.
   await page.evaluate(() => window.officeWorld.place([1.62, 1.42, 1.1], Math.PI, -0.12));
   await until(() => window.heard.near === "city");
   await page.keyboard.press("e");
@@ -379,7 +355,6 @@ async function shapes({ page, read, until, toRail, started, over }) {
   await page.keyboard.press("Enter");
   check("and the keyboard ends it there", await over());
 
-  // The dragon has the sky.
   await toRail();
   await page.evaluate(() => window.officeWorld.context.signals.emit("dragon", true));
   await page.keyboard.press("e");
@@ -399,7 +374,6 @@ async function shapes({ page, read, until, toRail, started, over }) {
   await page.keyboard.press("Escape");
   await over();
 
-  // Less motion.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.waitForTimeout(500);
   await toRail();
@@ -435,7 +409,6 @@ async function phone({ page, toRail, started, over }) {
 
 const DO = { start, ways, focus, shapes, phone };
 for (const part of PARTS) {
-  // It opens its own two visits, which begin before the world has loaded.
   if (part === "early") {
     await early().catch((error) => check(part, false, String(error).slice(0, 400)));
     continue;

@@ -1,21 +1,11 @@
 import { BufferAttribute, BufferGeometry, Color } from "three";
 import { random } from "./random.ts";
 
-/**
- * What a face of our house is made of. house-material.ts reads it for each pixel. A line is something plain and thin: its
- * `cell` and `use` hold how far each corner is from its middle, x, y and z, or 0 along its length.
- */
 export const PART = { stucco: 0, stone: 1, plain: 2, pane: 3, leaves: 4, lamp: 5, slats: 6, paving: 7, blade: 8, frond: 9, water: 10, line: 11 } as const;
 export type Part = (typeof PART)[keyof typeof PART];
 
-/** Steps in a seed: a varying is not the same number on every pixel of a face, so the shader rounds it. */
 export const SEEDS = 1024;
 
-/**
- * The lamp that lights a face at night. A point lamp has its place and its power in watts. A row of lamps in the
- * ground that graze a wall has the place of one along the wall, their height, the metres from one to the next, and,
- * below zero, the height over which their light falls to a third.
- */
 export type Lamp = readonly [x: number, y: number, z: number, power: number];
 export const NO_LAMP: Lamp = [0, 0, 0, 0];
 export const graze = (along: number, y: number, gap: number, tall: number): Lamp => [along, y, gap, -tall];
@@ -27,28 +17,19 @@ export const ALL: Sides = { front: true, back: true, left: true, right: true, to
 export type Look = {
   part: Part;
   color: Color;
-  /** Different for each room and plant, 0 to 1. */
   seed?: number;
-  /** A pane: 0 nobody in, 1 a lit room, 2 lit behind curtains, 3 a screen's light. Slats: 0 upright, 1 lying, 2 under a ceiling. Paving: 0 slabs, 1 gravel. */
   use?: number;
   lamp?: Lamp;
-  /** Light from the rooms behind it at night, 0 to 1. */
   glow?: number;
 };
 
-/** The size of the room behind a pane, metres: half its width, its height, and how deep it is. */
 export type Room = { half: number; tall: number; deep: number };
-/** A byte of the pane's colour stands for this share of a metre. */
 export const ROOM_BYTE = 1 / 25;
 
-/** Leaves give way to the drone. */
 const SOFT: readonly number[] = [PART.leaves, PART.frond, PART.blade];
-/** Faces that the writer has room for at first: a little more than the house has. */
 const ROOM_FOR = 106_000;
-/** A box thinner than this in two directions is a line: the page never draws it thinner than a pixel, see house-material.ts. */
 const THIN = 0.07;
 
-/** Gathers the house into one geometry, and remembers its solid boxes for the shadows. */
 export class HouseWriter {
   readonly solids: Solid[] = [];
   readonly rnd: () => number;
@@ -60,7 +41,6 @@ export class HouseWriter {
   private info: Float32Array;
   private lamps: Float32Array;
   private index: Uint32Array;
-  /** The corners of the faces that stop the drone, three for each triangle. */
   private readonly hard: number[] = [];
 
   constructor(room = ROOM_FOR, seed = 118) {
@@ -89,7 +69,6 @@ export class HouseWriter {
     this.index = twice(this.index);
   }
 
-  /** Four corners, counter-clockwise from outside, with the normals of the four when they differ. */
   quad(corners: readonly number[], n: readonly number[], look: Look, cells: readonly number[] = [0, 0, 1, 0, 1, 1, 0, 1], room?: Room): void {
     const face = this.faces++;
     if (face * 6 === this.index.length) this.grow();
@@ -115,7 +94,6 @@ export class HouseWriter {
       info[three + 2] = use;
       for (let k = 0; k < 4; k++) lamps[four + k] = lamp[k];
     }
-    // The page turns the normal of a face it sees from behind, so each face must wind the way its normal points.
     const ax = corners[6] - corners[0];
     const ay = corners[7] - corners[1];
     const az = corners[8] - corners[2];
@@ -133,7 +111,6 @@ export class HouseWriter {
     if (!SOFT.includes(part)) this.hard.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
 
-  /** Copies what another writer holds: scaled, turned around its foot, and lit by its own lamp. It must be soft, like a plant. */
   stamp(model: HouseWriter, x: number, y: number, z: number, wide: number, high: number, turn: number, lamp: Lamp): void {
     const first = this.faces * 4;
     const count = model.faces * 4;
@@ -155,7 +132,6 @@ export class HouseWriter {
       position[three] = x + (px * c - pz * s) * wide;
       position[three + 1] = y + model.position[v * 3 + 1] * high;
       position[three + 2] = z + (px * s + pz * c) * wide;
-      // A turned normal must not pass the end of its byte.
       normal[four] = Math.max(-127, Math.min(127, nx * c - nz * s));
       normal[four + 1] = model.normal[v * 4 + 1];
       normal[four + 2] = Math.max(-127, Math.min(127, nx * s + nz * c));
@@ -168,7 +144,6 @@ export class HouseWriter {
     for (let i = 0; i < model.faces * 6; i++) index[at + i] = first + model.index[i];
   }
 
-  /** An upright box. `casts` false leaves it out of the shadows, for what is thinner than they can show. */
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, look: Look, sides: Sides = ALL, casts = true): void {
     const first = this.faces;
     if (sides.front) this.quad([x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1], [0, 0, 1], look);
@@ -190,12 +165,10 @@ export class HouseWriter {
     }
   }
 
-  /** Something that throws a shadow and is drawn elsewhere, or not as a box. */
   shade(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): void {
     this.solids.push({ x0, x1, y0, y1, z0, z1 });
   }
 
-  /** A round post or trunk with smooth sides. */
   drum(x: number, z: number, y0: number, y1: number, r0: number, r1: number, sides: number, look: Look, lid = false): void {
     for (let i = 0; i < sides; i++) {
       const [a, b] = [(i / sides) * Math.PI * 2, ((i + 1) / sides) * Math.PI * 2];
@@ -232,7 +205,6 @@ export class HouseWriter {
     return g;
   }
 
-  /** Only the corners of what is hard, for a Collider. */
   hardFaces(): BufferGeometry {
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(this.position.slice(0, this.faces * 12), 3));
@@ -241,10 +213,6 @@ export class HouseWriter {
   }
 }
 
-/**
- * An upright side of a volume. `u` runs to the right for someone who stands before it, `y` up, and `out` toward
- * that person, so that one piece of code makes a window on any side.
- */
 export class Side {
   private readonly w: HouseWriter;
   private readonly x: number;
@@ -268,7 +236,6 @@ export class Side {
     return [this.x + this.tx * u + this.nx * out, y, this.z + this.tz * u + this.nz * out];
   }
 
-  /** A box by its bounds on this side. Its back is left out, and with `stands` its foot as well. */
   box(u0: number, u1: number, y0: number, y1: number, o0: number, o1: number, look: Look, casts = true, back = false, stands = false): void {
     const [ax, , az] = this.at(u0, 0, o0);
     const [bx, , bz] = this.at(u1, 0, o1);
@@ -278,21 +245,18 @@ export class Side {
     this.w.box(Math.min(ax, bx), Math.max(ax, bx), y0, y1, Math.min(az, bz), Math.max(az, bz), look, sides, casts);
   }
 
-  /** A flat piece that faces the viewer. */
   face(u0: number, u1: number, y0: number, y1: number, out: number, look: Look, cells?: readonly number[], room?: Room): void {
     if (u1 - u0 < 0.001 || y1 - y0 < 0.001) return;
     const p = [this.at(u0, y0, out), this.at(u1, y0, out), this.at(u1, y1, out), this.at(u0, y1, out)].flat();
     this.w.quad(p, [this.nx, 0, this.nz], look, cells, room);
   }
 
-  /** Something solid behind the wall that only its shadow tells of. */
   shade(u0: number, u1: number, y0: number, y1: number, o0: number, o1: number): void {
     const [a, , b] = this.at(u0, 0, o0);
     const [c, , d] = this.at(u1, 0, o1);
     this.w.shade(Math.min(a, c), Math.max(a, c), y0, y1, Math.min(b, d), Math.max(b, d));
   }
 
-  /** The wall, `thick` metres for the shadows, with its holes left out, each hole as [u0, u1, y0, y1]. */
   wall(u0: number, u1: number, y0: number, y1: number, holes: readonly (readonly [number, number, number, number])[], look: Look, thick: number): void {
     const cuts = [...new Set([y0, y1, ...holes.flatMap((h) => [h[2], h[3]])])].filter((y) => y >= y0 && y <= y1).sort((a, b) => a - b);
     cuts.slice(1).forEach((top, i) => {
@@ -312,7 +276,6 @@ export class Side {
     });
   }
 
-  /** The four inner sides of a hole that goes `deep` into the wall. */
   reveal(u0: number, u1: number, y0: number, y1: number, deep: number, look: Look, floor = look, ceiling = look): void {
     const q = (a: number[], b: number[], c: number[], d: number[], n: readonly number[], l: Look): void => this.w.quad([...a, ...b, ...c, ...d], n, l);
     const t = [this.tx, 0, this.tz];

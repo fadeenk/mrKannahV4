@@ -5,7 +5,6 @@ import { useCell } from "../objects/play/cell";
 import { unlocked } from "../scene/skins/unlock.ts";
 import styles from "./landing-news.module.css";
 
-/** What the landing pad tells a screen reader, and the dark moment of a start with less motion. */
 export default function LandingNews(): JSX.Element {
   const dark = useCell(padDark);
   const [words, setWords] = useState("");

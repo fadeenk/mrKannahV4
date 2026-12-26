@@ -22,36 +22,27 @@ import { enclosed, openAir, toGap } from "./surroundings";
 import { tinyVisit } from "./tiny-visit";
 import { Weather } from "./weather";
 
-/** Two touches of the same kind closer than this, seconds, are heard as one. */
 const APART = { bounce: 0.06, bump: 0.14, net: 0.4 };
 
-/** Seconds between two turns of the dials. They glide, so more turns would cost more and sound the same. */
 const TURN = 0.03;
 
-/** What the ears need to know each frame. */
 export type Hearing = {
-  /** World to camera space. */
   view: Matrix4;
   camera: Vector3;
   drone: Drone;
   ball: Vector3;
-  /** 0 to 1 each. */
   night: number;
   rain: number;
-  /** The middle of the object in reach. */
   object: Vector3;
-  /** The head of the dragon, while it is there. */
   dragon: Vector3;
   fountains: Fountains;
 };
 
 const NET = new Vector3(GOAL.x, GOAL.height * 0.6, GOAL.mouthZ / 2);
 const LAKE = new Vector3(lakeMiddle().x, WATER_Y + 12, lakeMiddle().z);
-/** An eye farther than this from the drone, metres, is on its way without it. */
 const APART_FROM_DRONE = 6;
 const DOORWAY = new Vector3(DOOR.x, DOOR.sill + DOOR.high / 2, DOOR.lip);
 
-/** Every sound of the office in one context, live or offline. Nothing in here knows the page. */
 export class Soundscape {
   readonly mixer: Mixer;
   readonly deck: Deck;
@@ -94,7 +85,6 @@ export class Soundscape {
     const now = this.mixer.ctx.currentTime;
     if (now - this.turned < TURN) return;
     this.turned = now;
-    // The visitor hears from between the drone and the eye that follows it, or from an eye that left it.
     const left = camera.distanceTo(drone.position) > APART_FROM_DRONE;
     const ear = this.ear.lerpVectors(drone.position, camera, left ? 1 : 0.5);
     const closed = enclosed(drone.position);
@@ -183,10 +173,8 @@ export class Soundscape {
     this.endChoir = on ? startChoir(this.mixer, this.noise, this.dragon.input, soon(this.mixer.ctx)) : null;
   }
 
-  /** Draws the crowd ahead of its cheer. */
   readonly prepareCrowd = once(async () => void (this.crowdSound = await makeCrowd(this.noise)));
 
-  /** `age` is how long the party has been on, seconds, or null when nobody cheers. */
   setCrowd(age: number | null): void {
     if (age === null) {
       this.endCrowd?.();
@@ -196,7 +184,6 @@ export class Soundscape {
     }
   }
 
-  /** The moment to play a touch, or null when one of its kind has only just sounded. */
   private start(kind: keyof typeof APART): number | null {
     const at = soon(this.mixer.ctx);
     if (at - this.last[kind] < APART[kind]) return null;

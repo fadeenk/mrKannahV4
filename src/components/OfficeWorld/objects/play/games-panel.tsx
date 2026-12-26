@@ -6,7 +6,6 @@ import { useCell } from "./cell";
 import styles from "./panels.module.css";
 import { hauntRoll } from "./state";
 
-/** The haunt that the die on the shelf just picked, and the favourite board games. */
 export default function GamesPanel({ act }: PanelProps): JSX.Element {
   const roll = useCell(hauntRoll);
   const landed = roll !== null && roll.value !== null;

@@ -4,18 +4,12 @@ import type { Levels } from "../render/levels";
 import type { Lit } from "../render/body.ts";
 import type { Frame } from "../scene/feature";
 
-/** How fast the hint comes and goes, 1/s. */
 const COMES = 6;
 const GOES = 8;
-/** Below this it is gone. */
 const GONE = 0.01;
 
 type Shown = Lit & { object: WorldObject };
 
-/**
- * The hint of light on the thing that the visitor means. One thing fades out while the next fades in. There is one
- * box for the things that share their meshes with others, so there the next one waits until the last is out.
- */
 export class Glow {
   private readonly levels: Pick<Levels, "hint" | "focusAt">;
 
@@ -29,7 +23,6 @@ export class Glow {
 
   update({ dt }: Pick<Frame, "dt">, wanted: WorldObject | null): void {
     const { lit } = this;
-    // Every frame, because the ball rolls away.
     if (wanted) this.levels.focusAt.value.set(...wanted.at);
     if (wanted && !lit.some(({ object }) => object === wanted)) this.begin(wanted);
     for (let i = lit.length - 1; i >= 0; i--) {

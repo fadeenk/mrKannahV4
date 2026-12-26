@@ -46,41 +46,30 @@ import { decodeLight, lightAnywhere, type Outdoors, type ProbeGrid, type RoomRef
 type V3 = Node<"vec3">;
 type F = Node<"float">;
 
-/** "lamp" burns in the source material's own emission by night. */
 export type EmitterKind = "led" | "monitor" | "inlay" | "gallery" | "lamp";
 
-/** Outer face of the window's frame; the balcony begins past it. */
 const ROOM_ENDS = 0.17;
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
-/** Lightmap units in which a normal bright wall sits; darker places mirror less of the bright room. */
 const FULL_REFLECTION = 0.3;
-/** Warm level of the gallery bar's diffuser at night. */
 const GALLERY = [1, 0.76, 0.48] as const;
 const GALLERY_STRENGTH = 7;
 
-/** 1x1 black stand-in on UV1: it holds a lightmap slot until its atlas loads. */
 function blankLightmap(): Texture {
   const t = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, RGBAFormat);
   t.colorSpace = NoColorSpace;
   t.channel = 1;
-  // The filters of a real lightmap: on WebGPU the sampler made for this texture stays when the lightmap arrives.
   t.magFilter = LinearFilter;
   t.minFilter = LinearMipmapLinearFilter;
   t.needsUpdate = true;
   return t;
 }
 
-/**
- * One stand-in for each slot: three joins two slots of a shader that hold the same texture while it is built, and
- * the night would then show the light of the day for good.
- */
 const blankLightmaps = (): Record<LightmapKind, Texture> => ({
   day: blankLightmap(),
   night: blankLightmap(),
   glow: blankLightmap(),
 });
 
-/** Share of the sky that a sphere hides from a surface; exact for a sphere above the horizon. */
 const hiddenBySphere = Fn(([centre, radius]: [V3, F]) => {
   const to = centre.sub(positionWorld).toVar();
   const d2 = max(dot(to, to), radius.mul(radius)).toVar();
@@ -88,12 +77,10 @@ const hiddenBySphere = Fn(([centre, radius]: [V3, F]) => {
   return facing.mul(radius.mul(radius)).div(d2);
 });
 
-/** Fine structure of a surface, laid over it along the room's axes. */
 type Structure = { normal: V3; color: Node<"vec4">; roughness: F };
 
 type SurfaceLight = { diffuse: DiffuseLightNode; mirror: ReflectedLightNode };
 
-/** A surface of the static room: light from its lightmap, reflections from the room capture. */
 export class BakedSurface extends MeshStandardNodeMaterial {
   nightMap: Texture;
   glowMap: Texture;
@@ -124,14 +111,9 @@ export class BakedSurface extends MeshStandardNodeMaterial {
   }
 }
 
-/**
- * A thing that rests somewhere until it is used: a card, a book. At rest it wears its lightmap; away from its
- * place it takes the probe light. `Surfaces.loosen` moves it between the two.
- */
 export class RestingSurface extends MeshStandardNodeMaterial {
   nightMap: Texture;
   glowMap: Texture;
-  /** 0 at rest, 1 away. */
   loose = 0;
   private readonly _light: SurfaceLight;
 
@@ -152,7 +134,6 @@ export class RestingSurface extends MeshStandardNodeMaterial {
   }
 }
 
-/** A thing that moves, or a metal: light from the probe grid, reflections from the room capture. */
 export class ProbeLitSurface extends MeshPhysicalNodeMaterial {
   private readonly _light: SurfaceLight;
 
@@ -170,7 +151,6 @@ export class ProbeLitSurface extends MeshPhysicalNodeMaterial {
   }
 }
 
-/** Every material of the world, built on shared nodes so that they compile to a handful of programs. */
 export class Surfaces {
   private readonly blank = blankLightmaps();
   private readonly detail = detailTexture();
@@ -226,13 +206,11 @@ export class Surfaces {
     };
   }
 
-  /** Bumps, tone and roughness from the detail texture, projected along the axis the surface faces. */
   private fineStructure(): Structure {
     const number = (name: string): F => materialReference(name, "float") as unknown as F;
     const facing = normalWorldGeometry.abs();
     const alongX = step(facing.y, facing.x).mul(step(facing.z, facing.x));
     const alongY = float(1).sub(alongX).mul(step(facing.z, facing.y));
-    // The two room axes that lie in the surface.
     const across = mix(vec3(1, 0, 0), vec3(0, 0, 1), alongX);
     const up = mix(vec3(0, 1, 0), vec3(0, 0, 1), alongY);
     const p = vec2(dot(positionWorld, across), dot(positionWorld, up)).mul(number("detailScale")).div(DETAIL_TILE);
@@ -242,9 +220,7 @@ export class Surfaces {
     const slope = texel.xy.mul(2).sub(1).mul(number("detailBump"));
     const flat = mix(slope.yx, slope, turned);
     const bumped = across.mul(flat.x).add(up.mul(flat.y));
-    // The structure fades where the screen can no longer show it, so it does not shimmer.
     const near = smoothstep(4.5, 1.2, positionView.length());
-    // Not transformDirection: it divides by the length, which is zero where the structure is flat.
     const normal = normalViewGeometry.add(cameraViewMatrix.mul(vec4(bumped, 0)).xyz.mul(near));
     const tone = texel.z.sub(0.5).mul(number("detailTone")).mul(near);
     const base = vec4(materialColor as unknown as Node<"vec4">);
@@ -255,14 +231,12 @@ export class Surfaces {
     };
   }
 
-  /** Light that no bake can hold: the lamp's first bounce, and the flash of a goal. */
   private liveLight(): V3 {
     const { bounce, bounceNormal, bounceLight, goal, party, goalAt, strips } = this.levels;
     return Fn(() => {
       const to = bounce.sub(positionWorld).toVar();
       const d2 = dot(to, to).toVar();
       const dir = to.div(max(d2, 1e-6).sqrt()).toVar();
-      // Wrapped at the receiver: the lit patch is wide, so surfaces beside it are not cut off hard.
       const received = clamp(dot(normalWorld, dir).add(0.25).div(1.25), 0, 1);
       const sent = clamp(dot(dir.negate(), bounceNormal), 0, 1);
       const warm = bounceLight.mul(received.mul(sent)).div(d2.add(0.09));
@@ -278,10 +252,6 @@ export class Surfaces {
     })();
   }
 
-  /**
-   * The material for one static mesh; meshes that share a source material and an atlas share it. Only an emitter
-   * may come without an atlas.
-   */
   forStatic(source: MeshStandardMaterial, atlas: string | null, emitter: EmitterKind | null): BakedSurface {
     const key = `${source.uuid}|${atlas ?? ""}|${emitter ?? ""}`;
     const known = this.byKey.get(key);
@@ -299,7 +269,6 @@ export class Surfaces {
     });
     if (emitter) {
       m.emissiveNode = this.emitters[emitter];
-      // The frame behind the display is milky by day; the other lamps are dark until they shine.
       m.color = emitter === "monitor" ? new Color(0.42, 0.44, 0.43) : new Color(0.02, 0.02, 0.02);
     }
     this.byKey.set(key, m);
@@ -311,7 +280,6 @@ export class Surfaces {
     this.atlases.set(atlas, [...(this.atlases.get(atlas) ?? []), m]);
   }
 
-  /** The material for a mesh of a movable node that rests on its lightmap. Each node has its own. */
   forResting(source: MeshStandardMaterial, atlas: string, node: Object3D): RestingSurface {
     const key = `${source.uuid}|${node.uuid}`;
     const known = this.byKey.get(key);
@@ -324,14 +292,12 @@ export class Surfaces {
     return m;
   }
 
-  /** Tells a movable node how far it is from its resting place: 0 there, 1 away. Call it while the node moves. */
   loosen(node: Object3D, amount: number): void {
     node.traverse((o) => {
       if (o instanceof Mesh && o.material instanceof RestingSurface) o.material.loose = amount;
     });
   }
 
-  /** The material for a mesh that moves, or for a metal, whose diffuse bake is black. */
   forLive(source: MeshStandardMaterial): ProbeLitSurface {
     const key = `${source.uuid}|live`;
     const known = this.byKey.get(key);
@@ -342,14 +308,12 @@ export class Surfaces {
     return m;
   }
 
-  /** A bare probe-lit material for things made in code. */
   live(): ProbeLitSurface {
     const m = new ProbeLitSurface(this.probed);
     m.outputNode = this.levels.hint.shown;
     return m;
   }
 
-  /** Clear glass: only its reflections, added over what is behind it. */
   forGlass(source: MeshStandardMaterial): ProbeLitSurface {
     const key = `${source.uuid}|glass`;
     const known = this.byKey.get(key);

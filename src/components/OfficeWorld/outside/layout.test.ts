@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HeightMap } from "./city-map.ts";
@@ -8,19 +7,15 @@ import { buildQuarter } from "./quarter-plan.ts";
 import { TowersPlan } from "./towers-plan.ts";
 
 const [EX, EY, EZ] = RAIL_EYE;
-/** Pixels at distance 1 in a picture of 1280 x 720 with the camera's 60 degrees. */
 const FOCAL = 360 / Math.tan(Math.PI / 6);
-/** The full moon as sky-moon.ts hangs it: degrees to the visitor's left, up, and its radius. */
 const MOON = { az: -23, up: 21.5, radius: 8.6 };
 
-/** Pixels from the rail: how wide and high, how much of it over the horizon, and where its middle is with the pyramid on the left. */
 function seen(id: string): { wide: number; high: number; over: number; middle: number } {
   const { x, z, wide, high } = standOf(id);
   const size = FOCAL / (z - EZ);
   return { wide: wide * size, high: high * size, over: (STREET_Y + high - EY) * size, middle: 640 - DIRECTION * (x - EX) * size };
 }
 
-/** Height and middle of each landmark in the picture that was judged. A change here asks for a new look. */
 const JUDGED: Record<string, readonly [high: number, middle: number]> = {
   "gold-hotel": [123, 88],
   pyramid: [85, 235],
@@ -92,7 +87,6 @@ test("the rules for the lake and for near trees leave the right places free", ()
   assert.ok(beforeLake(lake.x, lake.z - 60) && !beforeLake(lake.x + 60, lake.z - 60) && !beforeLake(lake.x, 200));
   const toward = (id: string, z: number): number => EX + ((standOf(id).x - EX) * (z - EZ)) / (standOf(id).z - EZ);
   for (const { id, key } of LANDMARKS) if (key) assert.ok(beforeKey(toward(id, 40), 40), `a palm may hide ${id}`);
-  // Between the pyramid and the tower, and between the ball and the tall tower, a palm may frame the picture.
   for (const az of [20, -31.7]) assert.ok(!beforeKey(EX + (40 - EZ) * Math.tan((DIRECTION * az * Math.PI) / 180), 40));
   assert.ok(!beforeKey(toward("wheel", NEAR_TREES.z + 1), NEAR_TREES.z + 1));
 });
@@ -123,7 +117,6 @@ test("the towers that are drawn stay inside the sky and keep the lake free", () 
       const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
       const where = `${part} at ${x.toFixed(0)}, ${y.toFixed(0)}, ${z.toFixed(0)}`;
       assert.ok(Math.hypot(x, y, z) < 590, `${where} reaches the sky's sphere`);
-      // The rim of the wheel hangs over the corner of the lake, high enough to see the water under it.
       const high = y - STREET_Y;
       assert.ok(!beforeLake(x, z) || high < 1 || high > 7, `${where} hides the water`);
     }

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { Vector3 } from "three";
@@ -14,7 +13,6 @@ const OVER_THE_CITY = { position: new Vector3(1.6, 6, 30) };
 
 let signals: Signals;
 let wish: ShowWish;
-/** How often the show was asked, and heard it. */
 let starts: number;
 
 beforeEach(() => {
@@ -24,7 +22,6 @@ beforeEach(() => {
   starts = 0;
 });
 
-/** The show has had its first frame. */
 function comes(at = RAIL): void {
   signals.on("askShow", (on) => on && starts++);
   wish.update("here", at);

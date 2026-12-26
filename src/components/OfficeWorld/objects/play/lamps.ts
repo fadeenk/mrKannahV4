@@ -11,16 +11,10 @@ import {
 import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import { attribute, vec3 } from "three/tsl";
 
-/** A small flat patch of light that lies on something: its middle, its two half sides, and what it stands for. */
 export type Lamp = { at: Vector3; across: Vector3; along: Vector3; means: readonly [number, number, number, number] };
 
-/** Something about each pixel of a patch; `at` runs from -1 to 1 over it. */
 type Patch<T extends "float" | "vec3"> = (at: Node<"vec2">, means: Node<"vec4">) => Node<T>;
 
-/**
- * One mesh of many patches, added over the picture. `cover` is the share of what lies behind that a patch hides, 0 to
- * 1: added light alone has no colour left on a bright board by day.
- */
 export function lampMesh(name: string, lamps: readonly Lamp[], light: Patch<"vec3">, cover?: Patch<"float">): Mesh {
   const position: number[] = [];
   const place: number[] = [];
@@ -60,7 +54,6 @@ export function lampMesh(name: string, lamps: readonly Lamp[], light: Patch<"vec
   return mesh;
 }
 
-/** A patch that lies flat, seen from above; `x` and `z` are half sides. */
 export function flat(at: Vector3, x: number, z: number, means: Lamp["means"]): Lamp {
   return { at, across: new Vector3(x, 0, 0), along: new Vector3(0, 0, -z), means };
 }

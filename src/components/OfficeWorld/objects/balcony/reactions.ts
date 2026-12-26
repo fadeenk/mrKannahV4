@@ -3,7 +3,6 @@ import type { WorldContext } from "../../scene/feature";
 import type { Reaction } from "../types";
 import { tellWeather } from "./weather-now";
 
-/** The candle in the lantern goes out, or burns again. */
 export function toggleLantern({ levels }: WorldContext): Reaction {
   const { lantern, wish } = weatherOf(levels);
   return {
@@ -16,12 +15,10 @@ export function toggleLantern({ levels }: WorldContext): Reaction {
   };
 }
 
-/** The button on the rail. Everything it needs is there already: show/index.ts made it and the button. */
 export function startShow({ signals }: WorldContext): Reaction {
   return { use: () => signals.emit("askShow", true) };
 }
 
-/** The buttons of the city's panel: "rain" brings rain and "clear" ends it, for the whole visit; "show" starts the fountains. */
 export function changeRain({ levels, signals }: WorldContext): Reaction {
   const weather = weatherOf(levels);
   return {

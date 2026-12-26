@@ -4,35 +4,23 @@ import { ROW_Z } from "./layout.ts";
 import { FIRST_STREET } from "./quarter-lots.ts";
 import { AHEAD, GRID, isCool, LAMP, LANES, LAST_STREET, STOP, type Heading } from "./traffic-roads.ts";
 
-/**
- * Every street lamp of the quarter, once: the poles, their heads, the light on the ground and the light on the walls
- * all read this list, so no light lies where no lamp hangs.
- */
-
 export type StreetLamp = {
-  /** Foot of the pole, on the walk. */
   x: number;
   z: number;
-  /** The way its arm points: over the road. */
   heading: Heading;
-  /** Middle of the head, over the road. */
   head: { x: number; z: number };
   cool: boolean;
 };
 
-/** From the kerb to the pole, and from there to the middle of the head. */
 export const POLE = 0.45;
 export const ARM = LAMP.over + POLE;
 
 const SODIUM = [1, 0.5, 0.17] as const;
 const LED = [1, 0.77, 0.54] as const;
-/** Light right under a head. At `hang` metres beside that spot a third of it is left. */
 const POOL = { power: 2.3, hang: 7.8, reach: 25 } as const;
 
-/** Metres that the lamps of a cross street stand aside: from the rail, none before the motel crosses its pool. */
 const ASIDE: Partial<Record<number, number>> = { 0: -3.3 };
 
-/** Lamps along one road: on both sides of the boulevard, on one side of a quiet street, none in a junction. */
 function along(alongX: boolean, number: number, from: number, to: number): StreetLamp[] {
   const found: StreetLamp[] = [];
   const isRoad = !alongX && number === 0;
@@ -69,7 +57,6 @@ export const poolOf = ({ head, cool }: StreetLamp): Lamp => ({ ...head, color: c
 
 let drawn: { near: DataTexture; far: DataTexture } | undefined;
 
-/** The light of all street lamps on the ground, seen from above: fine near the balcony, coarse over the whole quarter. */
 export function streetPictures(): { near: DataTexture; far: DataTexture } {
   if (drawn) return drawn;
   const [near, far] = [new LampMap(NEAR_STREETS), new LampMap(STREETS)];

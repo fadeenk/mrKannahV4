@@ -11,23 +11,17 @@ import { DOOR_STARS, HIDING_PLACES, ORB_COUNT, ORB_RADIUS, SHELF_STARS, SILL, ty
 import { finds, nearness, sees } from "./sight.ts";
 import { tumble } from "./tumble.ts";
 
-/** Seconds after a find: the ball has risen, its light has crossed the room, the ball stands on the sill. */
 const RISEN = 0.8;
 const HOME = 2.3;
-/** Metres. */
 const RISE = 0.07;
-/** Glow of a hidden ball, of one at rest on the sill, and of one that was just found. */
 const HIDDEN_GLOW = 0.05;
 const DARK_GLOW = 0.16;
 const REST_GLOW = 0.22;
 const FULL_GLOW = 1.35;
 const TRAIL_SECONDS = 0.11;
-/** The travelling light grows with its distance, so it still shows down in the street. */
 const LIGHT_RADIUS = 0.055;
-/** Glow of the ball that rolls out of the tiny door, and the seconds until that light is gone and its stars look up. */
 const ROLL_GLOW = 0.5;
 const LIE_DOWN = 1.6;
-/** Seconds after a knock that opens nothing: then the ball lies on the deck all the same. */
 const PATIENCE = 7;
 
 const easeOut = (t: number): number => 1 - (1 - MathUtils.clamp(t, 0, 1)) ** 3;
@@ -36,20 +30,14 @@ const bump = (t: number, middle: number, width: number): number => Math.exp(-(((
 
 type Orb = {
   stars: number;
-  /** Seconds since it was found; -1 while it waits. */
   found: number;
-  /** Null until the part of the world that holds it shows. */
   place: Vector3 | null;
-  /** Behind the tiny door until the first knock: not in the world yet. */
   waits: boolean;
   home: Vector3;
-  /** Way of its light to the sill, made at the find. */
   way: CatmullRomCurve3 | null;
-  /** Way of its light down to the street. */
   call: CatmullRomCurve3;
   facing: number;
   glow: number;
-  /** Room above its hiding place to rise in, metres. */
   headroom: number;
 };
 
@@ -59,10 +47,8 @@ const turned = new Quaternion();
 const DOWN = new Vector3(0, -1, 0);
 const UP = new Vector3(0, 1, 0);
 
-/** Lets a ball fall from a point onto what is below it, and moves it out of what it touches at the sides. */
 function settle(world: WorldContext, above: Vec3): Vector3 {
   const at = new Vector3(...above);
-  // Five feelers, because one alone can fall through the gap between two boards.
   let drop = 3;
   for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
     middle.set(at.x + x * ORB_RADIUS * 0.5, at.y, at.z + z * ORB_RADIUS * 0.5);
@@ -73,7 +59,6 @@ function settle(world: WorldContext, above: Vec3): Vector3 {
   return at;
 }
 
-/** Follows the middle of the four-star ball. The room's file draws it, and objects/play brings it to life. */
 function shelfBall(room: Object3D): (out: Vector3) => Vector3 {
   const node = room.getObjectByName("DYN_dragonball");
   if (!node) throw new Error("world.glb has no DYN_dragonball");
@@ -90,7 +75,6 @@ function shelfBall(room: Object3D): (out: Vector3) => Vector3 {
   };
 }
 
-/** Seven balls: one on the shelf, six in hiding. A find sends a ball to the window sill; all seven call the dragon. */
 class Hunt {
   private readonly orbs: Orb[];
   private readonly look;
@@ -98,12 +82,9 @@ class Hunt {
   private readonly shelfCentre;
   private readonly stop: (() => void)[];
   private readonly cast: Parameters<typeof sees>[2];
-  /** Seconds since the last ball was found; -1 while some are missing. */
   private sinceAll = -1;
-  /** The way out of the tiny door, and the seconds since the ball set out on it. */
   private roll: Roll | null = null;
   private rolled = 0;
-  /** Seconds since a knock that nobody has answered yet; -1 without one. */
   private knocked = -1;
   private gone = false;
 
@@ -124,7 +105,6 @@ class Hunt {
         if (id === "dragonball") this.find(shelf);
         if (id === DOOR.id && this.knocked < 0) this.knocked = 0;
       }),
-      // Somebody comes after all, and brings the ball.
       signals.on("tinyMoment", (moment) => {
         if (moment === "knock") this.knocked = -1;
       }),
@@ -137,7 +117,6 @@ class Hunt {
     const home = new Vector3(MathUtils.lerp(SILL.x0, SILL.x1, seat / (HIDING_PLACES.length - 1)), SILL.y + ORB_RADIUS, SILL.z);
     if (stars === SHELF_STARS) this.shelfCentre(home);
     const [x, y, z] = CALL_PLACE;
-    // Out through the raised sash, over the railing, and down between the towers, each a little apart.
     const apart = seat - 2.5;
     const call = new CatmullRomCurve3([
       home.clone(),
@@ -152,7 +131,6 @@ class Hunt {
     return { stars, found: -1, place: null, waits, home, way: null, call, facing: 0, glow: 0, headroom: 0 };
   }
 
-  /** Puts a ball in its place, once the part of the world that holds it shows. */
   private async hide({ stars, above, part, spare }: HidingPlace): Promise<void> {
     let from: Vec3 = above;
     if (part) {
@@ -173,7 +151,6 @@ class Hunt {
     orb.facing = Math.atan2(this.world.drone.position.x - orb.place.x, this.world.drone.position.z - orb.place.z);
   }
 
-  /** The ball comes out of the tiny door, once. Without a way, or with less motion, it lies on the deck at once. */
   private letOut(rolls: boolean): void {
     const orb = this.orbs[DOOR_STARS - 1];
     if (!orb.waits) return;
@@ -182,7 +159,6 @@ class Hunt {
     doorBall.write(this.roll ? "rolls" : "lies");
   }
 
-  /** Whether it is still on its way out of the door. */
   private rolls(orb: Orb): boolean {
     return orb.stars === DOOR_STARS && this.roll !== null && this.rolled < this.roll.seconds;
   }
@@ -227,7 +203,6 @@ class Hunt {
     });
   };
 
-  /** Writes where one ball is and how it shines. Returns its glow. */
   private pose(orb: Orb, i: number, { dt, time, calm }: Frame): number {
     const { drone, levels } = this.world;
     const at = this.look.at[i];
@@ -245,7 +220,6 @@ class Hunt {
     middle.copy(home && !onShelf ? orb.home : orb.place);
     const roll = orb.stars === DOOR_STARS && !home ? this.roll : null;
     if (t < 0) roll?.at(this.rolled, middle, turned);
-    /** 0 while it rolls, to 1 when it has come to rest and looks like the others. */
     const calmed = roll ? easeBoth((this.rolled - roll.seconds) / LIE_DOWN) : 1;
 
     let size = 1;
@@ -254,7 +228,6 @@ class Hunt {
     let ringSize = 0;
     const near = nearness(drone.position, middle);
     if (t < 0) {
-      // At night with the headlight off, only its own light can show it.
       glow += DARK_GLOW * levels.night.value * (1 - levels.lampOn.value);
       glow += near * (calm ? 0.55 : 0.5 + 0.22 * Math.sin(time * 4.1 + orb.stars));
       glow = Math.max(glow, ROLL_GLOW * (1 - calmed));
@@ -284,7 +257,6 @@ class Hunt {
     glow = this.answer(orb, i, glow, calm);
     orb.glow = calm ? MathUtils.damp(orb.glow, glow, 6, dt) : glow;
 
-    // The stars turn to the drone, and once around while the ball rises.
     toward.subVectors(drone.position, middle);
     const wanted = Math.atan2(toward.x, toward.z);
     const off = MathUtils.euclideanModulo(wanted - orb.facing + Math.PI, Math.PI * 2) - Math.PI;
@@ -295,7 +267,6 @@ class Hunt {
     this.look.face[i].set(Math.sin(angle) * Math.cos(tilt), Math.sin(tilt), Math.cos(angle) * Math.cos(tilt), orb.stars);
     const lean = calmed < 1 ? tumble(this.look.face[i], turned, calmed) : 0;
 
-    // The model of the room draws the ball on the shelf; here it only gets its light.
     at.set(middle.x, middle.y, middle.z, onShelf ? 0 : ORB_RADIUS * size);
     toward.subVectors(middle, levels.lampPosition.value);
     const far = toward.length();
@@ -306,14 +277,12 @@ class Hunt {
     const night = MathUtils.lerp(0.4, 1, levels.night.value);
     this.glows.head[halo].set(middle.x, middle.y, middle.z, ORB_RADIUS * (3.1 + orb.glow * 1.3));
     this.glows.tail[halo].set(middle.x, middle.y, middle.z, orb.glow * (onShelf ? 0.3 : 0.5) * night);
-    // Before the glass of the shelf ball, which has no light of its own for the hunt.
     const before = ORB_RADIUS * (onShelf ? 1.15 : 0.65);
     this.glows.ring[halo].set(ringSize, ring * 0.42 * night, before, t < 0 || home ? 1 : 0);
     if (!calm) this.travel(orb, light, t, onShelf);
     return orb.glow;
   }
 
-  /** The seven answer each other: they pulse in the order of their stars, swell, and let their lights go. */
   private answer(orb: Orb, i: number, glow: number, calm: boolean): number {
     const t = this.sinceAll - CALL.answer;
     if (t < 0) return glow;
@@ -325,7 +294,6 @@ class Hunt {
     return MathUtils.lerp(glow + pulse + swell, REST_GLOW * 0.7, spent);
   }
 
-  /** The light that leaves a ball: to the sill after a find, and to the street when all seven call. */
   private travel(orb: Orb, slot: number, t: number, onShelf: boolean): void {
     let way: CatmullRomCurve3 | null = null;
     let along = 0;

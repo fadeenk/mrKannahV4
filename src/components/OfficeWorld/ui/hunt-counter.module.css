@@ -62,7 +62,6 @@
   }
 }
 
-/* As short as the boost beside it (boost-pill.module.css): the words for all seven take two lines. */
 @media (max-width: 640px), (max-width: 1000px) and (orientation: landscape) {
   .counter {
     box-sizing: border-box;

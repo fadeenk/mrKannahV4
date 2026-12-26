@@ -12,11 +12,9 @@ import { free, hinge, marked, meshesNamed, need, putInRoom, type Thing } from ".
 import { ROOM_TILES } from "./room-tiles.ts";
 import { drawHaunt, hauntRoll } from "./state";
 
-/** Speed at which a used box starts to tip, rad/s, and what pulls it back, rad/s^2. At 7 degrees Betrayal meets Tsuro. */
 const TIP = 1;
 const TIP_BACK = 5.5;
 const TIP_BOUNCE = 0.34;
-/** Distance from its place in the bake at which the die has all its light from the open air. */
 const LOOSE = 0.05;
 
 type Box = { hinge: Object3D; at: Vector3; rest: Quaternion; axis: Vector3; angle: number; speed: number };
@@ -24,13 +22,11 @@ type Box = { hinge: Object3D; at: Vector3; rest: Quaternion; axis: Vector3; angl
 const tilt = new Quaternion();
 const UP = new Vector3(0, 1, 0);
 
-/** The die's own cube turns with the node; its sides do not follow the node's axes. */
 function cubeTurn(faces: readonly DieFace[]): Quaternion {
   const side = faces.reduce((a, b) => (Math.abs(b.normal.y) < Math.abs(a.normal.y) ? b : a)).normal;
   return new Quaternion().setFromAxisAngle(UP, Math.atan2(-side.z, side.x));
 }
 
-/** The five game boxes and the haunt die: any of them throws the die. */
 export class Games implements Thing {
   private readonly die: Object3D;
   private readonly faces: readonly DieFace[];
@@ -60,7 +56,6 @@ export class Games implements Thing {
 
     for (const id of ["betrayal", "tsuro", "exit_cabin", "exit_pharaoh", "exit_advent"]) this.addBox(id);
     this.table = this.readTable();
-    // The tiles lie flat, and a visitor reads the names on them from a low angle.
     for (const { material } of meshesNamed(room, "S_playground_HLbetrayal_RoomTile")) {
       const { map } = material as MeshStandardMaterial;
       if (map) map.anisotropy = Math.max(map.anisotropy, 8);
@@ -86,7 +81,6 @@ export class Games implements Thing {
     foot.y = centre.y - size.z / 2;
     const parts = meshesNamed(room, `S_playground_HL${id.replace("_", "")}_`).filter((m) => !m.name.includes("RoomTile"));
     const rest = new Quaternion();
-    // Turning about up x front tips the top of the box toward the room.
     const axis = new Vector3().crossVectors(UP, front).normalize();
     this.boxes.set(id, { hinge: hinge(room, foot, rest, parts), at: foot, rest, axis, angle: 0, speed: 0 });
   }
@@ -106,7 +100,6 @@ export class Games implements Thing {
     };
   }
 
-  /** A box or the die was used. */
   useBox(id: string): void {
     const box = this.boxes.get(id);
     if (box && !this.calm && box.angle === 0) box.speed = TIP;
@@ -133,7 +126,6 @@ export class Games implements Thing {
     hauntRoll.write({ haunt, value: null });
   }
 
-  /** The number on top of the die as it lies. */
   private read(): number {
     tilt.copy(this.pose.rotation).multiply(this.fromCube);
     const height = ({ normal }: DieFace): number => normal.clone().applyQuaternion(tilt).y;
@@ -143,7 +135,6 @@ export class Games implements Thing {
   private show(): void {
     const { die, pose, world } = this;
     putInRoom(die, pose.position, tilt.copy(pose.rotation).multiply(this.fromCube));
-    // Once turned, the light baked on each face is on the wrong side, so the die never goes back to it.
     world.surfaces.loosen(die, this.thrown ? Math.min(1, pose.position.distanceTo(this.home) / LOOSE + this.since * 6) : 1);
     this.castShadow();
   }

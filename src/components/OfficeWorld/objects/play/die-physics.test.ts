@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Quaternion, Vector3 } from "three";
@@ -6,7 +5,6 @@ import { DIE_HALF, levelled, poseAt, throwDie, type DiePose, type DieTable } fro
 
 const FLOOR = 0.105;
 
-/** The left bay of the shelf: the Tsuro box behind the die, the pile of room tiles beside it. */
 const TABLE: DieTable = {
   floor: FLOOR,
   blocks: [
@@ -21,7 +19,6 @@ const TABLE: DieTable = {
   home: { x: 1.85, z: -0.35 },
 };
 
-/** The same numbers on every run. */
 function dice(seed: number): () => number {
   let s = seed;
   return () => {

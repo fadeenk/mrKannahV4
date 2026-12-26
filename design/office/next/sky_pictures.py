@@ -1,12 +1,3 @@
-# Makes the picture of the moon from NASA's maps, with the Python that comes with Blender:
-#
-#   ".../Blender 5.3/5.3/python/bin/python.exe" -I design/office/next/sky_pictures.py
-#
-# It needs these files in design/office/next/assets/ (ignored by git):
-#   nasa-svs-4720/lroc_color_4k.tif          https://svs.gsfc.nasa.gov/4720  CGI Moon Kit, lroc_color_16bit_srgb_4k.tif
-#   nasa-svs-4720/ldem_16.tif                the same page
-# and writes static/models/world/sky/.
-
 from pathlib import Path
 
 import numpy as np
@@ -35,7 +26,6 @@ def write(name, picture, quality):
 
 
 def sample(picture, x, y):
-    """Bilinear, wrapped around in x."""
     h, w = picture.shape[:2]
     x0, y0 = np.floor(x).astype(int), np.clip(np.floor(y).astype(int), 0, h - 2)
     fx, fy = (x - x0)[..., None], np.clip(y - y0, 0, 1)[..., None]
@@ -45,7 +35,6 @@ def sample(picture, x, y):
 
 
 def soft(picture, sigma):
-    """A Gaussian blur."""
     reach = 3 * sigma
     k = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
     k /= k.sum()
@@ -59,15 +48,12 @@ def soft(picture, sigma):
 
 
 MOON = 768
-#: Where the sun stands, seen from the middle of the moon: x right, y up, z to the viewer.
 SUN = np.array([-0.56, 0.3, 0.78])
-#: Real heights hardly show at this size.
 RELIEF = 1.3
 
 
 def moon():
     color = read("nasa-svs-4720/lroc_color_4k.tif")[..., :3]
-    # Heights in km, averaged to the detail that the picture can hold.
     height = read("nasa-svs-4720/ldem_16.tif")[..., 0].reshape(1440, 2, 2880, 2).mean((1, 3)) * RELIEF
     height = soft(height[..., None], 1)[..., 0]
     rows, cols = height.shape
@@ -77,13 +63,11 @@ def moon():
     north = -np.gradient(height, step, axis=0)
     slope = np.stack([east, north], -1)
 
-    # Four looks per pixel in each direction, so that no single peak at the edge of the shadow shows as a dot.
     light = sum(moon_seen(color, slope, i, j) for i in range(4) for j in range(4)) / 16
     write("moon.webp", np.sqrt(np.clip(light / np.percentile(light, 99.9) * 0.985, 0, 1)), 86)
 
 
 def moon_seen(color, slope, i, j):
-    # Half a pixel of moon beyond the rim keeps the edge that the page cuts clean.
     c = np.arange(MOON) / MOON * 2 - 1
     x, y = np.meshgrid((c + (i + 0.5) / 2 / MOON) * 1.004, -(c + (j + 0.5) / 2 / MOON) * 1.004)
     r = np.sqrt(x * x + y * y)
@@ -100,12 +84,10 @@ def moon_seen(color, slope, i, j):
     sun = SUN / np.linalg.norm(SUN)
     lit = normal @ sun
     lit = (np.sqrt(lit * lit + 0.05**2) + lit) / 2
-    # The moon's dust sends light back the way it came, so its disc is far flatter than that of a ball.
     seen = np.maximum(normal[..., 2], 0.02)
     shade = lit / (lit + seen) * 1.35 + lit * 0.35
     light = albedo * (shade * (0.72 + 0.28 * z))[..., None]
     light += 0.004 * albedo / albedo.max()
-    # The page cuts the disc out, so what lies beyond the rim costs only bytes.
     return light * np.clip((1.03 - r) / 0.02, 0, 1)[..., None]
 
 

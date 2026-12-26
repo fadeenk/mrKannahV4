@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BoxGeometry, Vector3, type BufferGeometry } from "three";
@@ -15,7 +14,6 @@ function slab(w: number, h: number, d: number, x: number, y: number, z: number):
   return new BoxGeometry(w, h, d).translate(x, y, z);
 }
 
-/** A 4 m floor whose top is at y = 0, with a wall whose face is at x = -1. */
 function room(): Collider {
   return new Collider(mergeGeometries([slab(4, 0.2, 4, 0, -0.1, 0), slab(0.2, 2, 4, -1.1, 1, 0)]));
 }

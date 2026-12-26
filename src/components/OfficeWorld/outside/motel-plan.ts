@@ -47,14 +47,10 @@ import {
 } from "./motel-pieces.ts";
 import { BLOCK, MotelWriter, paint, PART, type Paint } from "./motel-writer.ts";
 
-/** The motel, piece by piece. Between two pieces the page may draw a frame. */
-
 const PLINTH = BASE_Y - STREET_Y;
 const LEAF = paint("#6d8f76", 0.2);
-/** Behind neon, so that one reads it by day. */
 const BOARD = paint("#0f3b40", 0.45);
 const SIGN_PLATE = paint("#1a6f73", 0.4, PART.label, { use: 0 });
-/** Height of the walls of the two low wings, under their roofs. */
 const EAVES = 2 * STOREY - 0.2;
 
 type Wing = { rooms: number; deep: number; wall: Paint; ends: Paint; back: Paint; shift: number; first: number };
@@ -62,7 +58,6 @@ type Wing = { rooms: number; deep: number; wall: Paint; ends: Paint; back: Paint
 export class MotelPlan {
   readonly w = new MotelWriter();
 
-  /** Rooms on two floors behind open galleries, with a coloured door for each. The origin is the lower left corner of the front. */
   private *wing({ rooms, deep, wall, ends, back, shift, first }: Wing): Generator<void> {
     const { w } = this;
     const { wide, gallery } = ROOM;
@@ -106,9 +101,7 @@ export class MotelPlan {
       yield;
       for (let i = 0; i <= rooms; i++) w.block(i * wide - 0.05, i * wide + 0.05, y, ceiling, gallery - 0.3, gallery + 0.05, WHITE, "fblr");
     }
-    // The back: baths with small windows, pipes, and the grilles of the coolers.
     w.at(long, 0, -deep, 2, () => {
-      // One lamp for two rooms: at the seams the light of both neighbours is the same.
       for (let x = 0; x < long; x += 2 * wide)
         w.lit(x + wide, 2.15, 0.5, 46, () => {
           const to = Math.min(x + 2 * wide, long);
@@ -134,7 +127,6 @@ export class MotelPlan {
     this.ends(long, deep, ends);
   }
 
-  /** A wall that closes the end of a wing past the last room, and runs out as far as the gallery. */
   private ends(long: number, deep: number, of: Paint): void {
     const { w } = this;
     w.lit(long + 1.2, 0.3, 0.6, 60, () => w.block(long, long + 0.36, -PLINTH, EAVES + 0.5, -deep - 0.12, ROOM.gallery + 0.5, of, "fblrt"));
@@ -145,7 +137,6 @@ export class MotelPlan {
     const { w } = this;
     const { x1, front, rooms, deep } = FAR_WING;
     const long = rooms * ROOM.wide;
-    // `at` ends before a generator goes on, so each step sets the frame down again.
     yield* this.inFrame(this.wing({ rooms, deep, wall: BRICK, ends: LEDGE, back: CREAM, shift: 0, first: 1 }), x1, BASE_Y, front, 2);
     w.at(x1, BASE_Y, front, 2, () => {
       const [low, high] = [EAVES + 0.12, EAVES + 1.0];
@@ -153,7 +144,6 @@ export class MotelPlan {
       foldedRoof(w, -0.02, long, rooms, low, high, -deep - 0.5, out, thick, flare);
       foldLight(w, -0.02, long, rooms, low, high, out, thick, flare, NEON.coral);
       w.box(-0.015, 0.02, -PLINTH, EAVES, -deep, 0, BRICK, "l");
-      // Glass closes the front under each fold, and a wall the back.
       for (let i = 0; i < rooms; i++) {
         const [a, b, c] = [i * ROOM.wide, (i + 0.5) * ROOM.wide, (i + 1) * ROOM.wide];
         const top = high - thick;
@@ -166,14 +156,12 @@ export class MotelPlan {
       w.sheet([0, low, 0], [long, low, 0], [long, high - 0.1, 0], [0, high - 0.1, 0]);
       w.sheet([0, low, -deep], [long, low, -deep], [long, high - 0.1, -deep], [0, high - 0.1, -deep]);
     });
-    // A bridge joins the upper galleries of the two wings.
     const y = BASE_Y + STOREY;
     const [a, b, c, d] = [FAR_WING.x1, SIDE_WING.front - ROOM.gallery, FAR_WING.front - ROOM.gallery, FAR_WING.front];
     w.block(a, b, y - 0.2, y, c, d, WHITE, "fbu", TERRAZZO, AQUA);
     w.quad([a, y, d, b, y, d, b, y, c, a, y, c], [0, 1, 0], TERRAZZO, [0, 0, 2, 0, 2, 1.6, 0, 1.6]);
     w.at(b, y, c + 0.1, 2, () => rail(w, 0.05, b - a - 0.05, 0, 0, [TEAL]));
     w.at(a, y, d - 0.1, 0, () => rail(w, 0.05, b - a - 0.05, 0, 0, [SUN]));
-    // Blocks close the gap between the wings at the back wall.
     w.at(b + 1.6, BASE_Y, 52.2, 2, () => {
       for (const turn of [0, 2]) w.at(turn ? 11 * BLOCK : 0, 0, 0, turn, () => w.breeze(0, 11 * BLOCK, 0, 8 * BLOCK, 0.05, { ...paint("#ccc9bf", 0.1, PART.breeze), use: 0, seed: 0.4 }));
       w.box(-0.05, 11 * BLOCK + 0.05, 8 * BLOCK, 8 * BLOCK + 0.09, -0.1, 0.1, WHITE, "fblrtu");
@@ -188,7 +176,6 @@ export class MotelPlan {
     const long = rooms * ROOM.wide;
     yield* this.inFrame(this.wing({ rooms, deep, wall: CREAM, ends: BRICK, back: CREAM, shift: 3, first: 9 }), front, BASE_Y, z0, 3);
     w.at(front, BASE_Y, z0, 3, () => {
-      // Two roofs that rise from one valley like the wings of a butterfly.
       const thick = 0.16;
       const [valley, low] = [-3.4, EAVES + 0.24];
       const [out, back] = [ROOM.gallery + 1.05, -deep - 0.75];
@@ -200,7 +187,6 @@ export class MotelPlan {
       w.tube([[a - 0.035, low - thick / 2, valley], [a - 0.035, hf - thick / 2, out + 0.03]], 0.026, 6, NEON.teal);
       w.tube([[a - 0.035, hb - thick / 2, back], [a - 0.035, low - thick / 2, valley]], 0.026, 6, NEON.teal);
       const at = (z: number): number => (z > valley ? low + (z - valley) * 0.2 : low + (valley - z) * 0.21) - thick;
-      // A band of glass between the wall and the roof.
       for (let i = 0; i < rooms; i++) {
         pane(w, i * ROOM.wide + 0.05, (i + 1) * ROOM.wide - 0.05, EAVES + 0.06, at(0) + 0.03, 0, 2);
         w.box(i * ROOM.wide - 0.05, i * ROOM.wide + 0.05, EAVES, at(0), -0.02, 0.03, WHITE, "flr");
@@ -229,7 +215,6 @@ export class MotelPlan {
       w.sheet([0, EAVES, -deep], [end, EAVES, -deep], [end, at(-deep), -deep], [0, at(-deep), -deep]);
       for (const x of [3.2, 11.4, 19.6]) roofCooler(w, x, at(-6.3) + thick - 0.12, -6.3, 0.02);
       for (const x of [6.8, 8.1, 15.2, 16.5, 23.3]) w.tube([[x, at(-6.9), -6.9], [x, at(-6.9) + 0.75, -6.9]], 0.06, 7, ALU);
-      // The end that looks at our balcony carries a picture of glass tiles.
       w.at(0, 0, 0, 3, () => {
         w.box(-deep, 0, -PLINTH, EAVES, 0, 0, CREAM, "f");
         w.solid(-deep - 0.1, 0, -PLINTH, 0.35, 0, 0.3);
@@ -243,7 +228,6 @@ export class MotelPlan {
     });
   }
 
-  /** Runs a generator step by step in a frame of its own. */
   private *inFrame(steps: Generator<void>, x: number, y: number, z: number, turn: number): Generator<void> {
     for (let done = false; !done; ) {
       this.w.at(x, y, z, turn, () => (done = steps.next().done === true));
@@ -251,7 +235,6 @@ export class MotelPlan {
     }
   }
 
-  /** Four floors of flats with balconies, and a glass house on their roof. */
   private *tall(): Generator<void> {
     const { w } = this;
     const { x0, x1, z0, z1, floors } = TALL;
@@ -259,7 +242,6 @@ export class MotelPlan {
     const top = floors * STOREY;
     w.solid(x0, x1, STREET_Y, BASE_Y + top, z0, z1);
     const slab = (long: number): void => {
-      // A little higher than the slabs of the balconies, whose faces would share its planes.
       for (let j = 1; j <= floors; j++) w.box(-0.02, long + 0.02, j * STOREY - 0.21, j * STOREY + 0.006, 0, 0.07, WHITE, "ftu");
     };
     const flat = (from: number, y: number, k: number, lit: boolean): void => {
@@ -285,20 +267,17 @@ export class MotelPlan {
           w.pierced(0, long, 0, STOREY - 0.2, 0, BRICK, [[0.45, long - 0.45]], 0.86, 2.2);
           glazed(w, 0.45, long - 0.45, 0.86, 2.2, 0, 3);
           w.box(0.45, long - 0.45, 0.08, 0.78, 0, 0.03, accent, "flrtu");
-          // A shelf over the window keeps the sun out.
           w.box(0.3, long - 0.3, 2.26, 2.32, 0, 0.55, WHITE, "flrtu");
         }),
       );
     };
 
-    // Toward the balcony: two rows of balconies, and the stairs behind breeze blocks near the road.
     w.at(x1, BASE_Y, z0, 2, () => {
       for (let j = 0; j < floors; j++)
         for (let k = 0; k < 2; k++) {
           if (j === 0) w.wall(k * 4.35, (k + 1) * 4.35, -PLINTH, STOREY - 0.2, 0, BRICK);
           else flat(0.25 + k * 4.1, j * STOREY, j * 2 + k, (j + k) % 3 !== 1);
         }
-      // Two balconies stand a hand apart: too narrow for the drone to turn.
       for (let j = 1; j < floors; j++) w.solid(4.25, 4.45, j * STOREY - 0.2, j * STOREY + 1.06, 0, 1.3);
       w.wall(0, 0.25, -PLINTH, top, 0.004, BRICK);
       w.wall(8.45, 9, -PLINTH, top, 0, BRICK);
@@ -307,7 +286,6 @@ export class MotelPlan {
     yield;
     this.stairTower();
     yield;
-    // The side at the court.
     w.at(x1, BASE_Y, z1, 1, () => {
       for (let j = 0; j < floors; j++) {
         for (let k = 0; k < 2; k++) window(0.15 + k * 3.95, j * STOREY, 3.95, [TEAL, SUN, MIST][(j + k) % 3]);
@@ -322,7 +300,6 @@ export class MotelPlan {
       w.wall(0, 0.15, 0, top, 0, BRICK);
       w.wall(12.15, deep, 0, top, 0, BRICK);
       slab(deep);
-      // Cold drinks and ice for the guests.
       w.lit(3.6, 2.2, 1.6, 40, () => {
         machine(w, 2.4, 0, 0.02, "ICE", TEAL);
         machine(w, 3.75, 0, 0.02, "SODA", CORAL);
@@ -330,7 +307,6 @@ export class MotelPlan {
       w.solid(3.35, 3.75, 0, 1.85, 0, 0.74);
     });
     yield;
-    // The side at the road.
     w.at(x0, BASE_Y, z0, 3, () => {
       w.lit(3.4, 0.4, 1.4, 90, () => w.block(2.9, 3.8, -PLINTH, top + 0.5, 0, 0.3, LEDGE, "flrt"));
       for (let j = 0; j < floors; j++) for (let k = 0; k < 2; k++) window(4 + k * 4.05, j * STOREY, 4.05, [SUN, TEAL, CORAL][(j * 2 + k) % 3]);
@@ -339,7 +315,6 @@ export class MotelPlan {
       w.wall(12.1, deep, 0, top, 0, BRICK);
       slab(deep);
     });
-    // The back.
     w.at(x0, BASE_Y, z1, 0, () => {
       w.lit(wide / 2, 2.3, 0.7, 120, () => {
         w.box(0, wide, -PLINTH, 0.9, 0, 0, TEAL_BRICK, "f");
@@ -360,7 +335,6 @@ export class MotelPlan {
     this.terrace(BASE_Y + top);
   }
 
-  /** Stairs behind a screen of breeze blocks, lit from inside, around the corner at the road. */
   private stairTower(): void {
     const { w } = this;
     const { x1, z0, floors } = TALL;
@@ -386,7 +360,6 @@ export class MotelPlan {
     });
   }
 
-  /** The roof of the tall part: a terrace with shade, and a house of glass under folds. */
   private terrace(y: number): void {
     const { w } = this;
     const { x0, x1, z0, z1 } = TALL;
@@ -413,7 +386,6 @@ export class MotelPlan {
         for (const x of [9.3, 12.3]) w.ball(x, floor + 2.24, 41.9, 0.09, GLOBE, 8, 6);
       });
     });
-    // The glass house looks at the balcony.
     const high = 2.62;
     const [folds, low, ridge] = [4, high + 0.14, high + 0.82];
     const [l, r] = [x1 - 0.3, x0 + 0.3];
@@ -450,7 +422,6 @@ export class MotelPlan {
     });
   }
 
-  /** A box of glass, and before it a folded roof over the drive. */
   private lobby(): void {
     const { w } = this;
     const { x0, x1, z0, z1, high } = LOBBY;
@@ -469,11 +440,9 @@ export class MotelPlan {
       front(wide, 5);
       w.at(0, 0, -deep, 3, () => front(deep, 2));
       w.at(wide, 0, 0, 1, () => front(deep, 2));
-      // The way in, with the word over it.
       w.box(3.72, 5.08, 2.2, 2.3, 0, 0.09, ALU, "ftulr");
       for (const x of [4.36, 4.44]) w.box(x - 0.015, x + 0.015, 0.75, 1.35, 0.03, 0.1, STEEL, "flrtu");
       neonWord(w, "OFFICE", 4.4 - widthOf("OFFICE", 0.36) / 2, 2.42, 0.09, 0.36, 0.022, NEON.coral);
-      // The folds.
       const [u0, u1] = [x1 - CANOPY.x1, x1 - CANOPY.x0];
       const [back, out] = [z0 - CANOPY.z1, z0 - CANOPY.z0 - 0.7];
       const thick = 0.13;
@@ -495,17 +464,14 @@ export class MotelPlan {
       });
       foldLight(w, u0, u1, folds, low, ridge, out, thick, 0.7, NEON.teal);
     });
-    // A low piece joins the lobby and the house, under the first balconies.
     w.block(9, 17.2, STREET_Y, BASE_Y + STOREY - 0.24, z1, TALL.z0, TEAL_BRICK, "lr", COATED);
     w.quad([9, BASE_Y + STOREY - 0.24, TALL.z0, 17.2, BASE_Y + STOREY - 0.24, TALL.z0, 17.2, BASE_Y + STOREY - 0.24, z1, 9, BASE_Y + STOREY - 0.24, z1], [0, 1, 0], COATED, [0, 0, 8.2, 0, 8.2, 2.1, 0, 2.1]);
   }
 
-  /** A slab of stone with the five letters, and a star of rods on its top. */
   private sign(): void {
     const { w } = this;
     const { x, z, half, thick, top, star, ray } = SIGN;
     for (const [turn, out] of [[2, -1], [0, 1]] as const) {
-      // Lamps in the ground graze the stone.
       w.lit(x, STREET_Y + 0.4, z + out * 1.5, 150, () => w.at(x, STREET_Y, z, turn, () => w.box(-half, half, 0, top, -thick, thick, LEDGE, "f")));
       w.at(x, STREET_Y, z + out * (thick + 0.22), turn, () => {
         [..."MOTEL"].forEach((letter, i) => {
@@ -537,7 +503,6 @@ export class MotelPlan {
     w.tube([[x, STREET_Y + top, z], [x, y, z]], 0.045, 8, STEEL);
     const rods = 34;
     for (let k = 0; k < rods; k++) {
-      // Steps of the golden angle spread the rods over a ball.
       const up = 1 - (2 * (k + 0.5)) / rods;
       const flat = Math.sqrt(1 - up * up);
       const [dx, dz] = [Math.cos(k * 2.39996) * flat, Math.sin(k * 2.39996) * flat];
@@ -550,7 +515,6 @@ export class MotelPlan {
       }
     }
     w.ball(x, y, z, 0.24, GLOBE, 14, 9);
-    // The drone meets the star as one round thing.
     const r = ray * 0.72;
     const p = (i: number, k: number): [number, number, number] => {
       const [a, b] = [(i / 4) * Math.PI, (k / 8) * Math.PI * 2];
@@ -559,7 +523,6 @@ export class MotelPlan {
     for (let i = 0; i < 4; i++) for (let k = 0; k < 8; k++) w.sheet(p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k));
   }
 
-  /** Stairs with solid sides from the court to the upper gallery. */
   private stairs(): void {
     const { w } = this;
     const { x0, x1, z0, z1, steps } = STAIR;
@@ -577,7 +540,6 @@ export class MotelPlan {
         }
         if (i % 3 === 2) w.solid(x0, x1, STREET_Y, y - rise, z - 2 * run, end);
       }
-      // A rail with one sloping panel on each side.
       for (const x of [x0 + 0.05, x1 - 0.05]) {
         const [a, b] = [[x, BASE_Y + rise + 0.95, z0 + 0.05] as const, [x, landing + 0.98, z1] as const];
         w.tube([a, b], 0.03, 6, STEEL);
@@ -594,7 +556,6 @@ export class MotelPlan {
         w.sheet([x, y0 - 1, a[2]], [x, y1 - 1, b[2]], [x, y1, b[2]], [x, y0, a[2]]);
       }
     });
-    // The landing, over a closed store.
     const [c, d] = [z1, FAR_WING.front];
     w.block(x0, FAR_WING.x0 - 0.36, STREET_Y, landing - 0.2, c, d, TEAL_BRICK, "flb");
     w.block(x0 - 0.04, FAR_WING.x0 - 0.3, landing - 0.2, landing, c, d + 0.04, WHITE, "fblru", TERRAZZO, AQUA);

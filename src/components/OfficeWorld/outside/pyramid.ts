@@ -12,16 +12,12 @@ import { weatherOf } from "./weather";
 
 type F = Node<"float">;
 
-/** Rows of glass up the slope and panes along a row, drawn metres. */
 const ROW = 1.8;
 const PANE = 1.45;
-/** One lamp of an edge with the gap after it, metres, and the seconds that a soft wave of light takes to the tip. */
 const LAMP = 3.4;
 const CLIMB = 21;
-/** The cap of light at the tip: metres down the slope. */
 const CAP = 3.1;
 
-/** The pyramid: dark glass that mirrors the sky, four edges of lamps, and the lion and the needle before it. */
 export function buildPyramid(levels: Levels, clouds: Texture): Mesh {
   const { clock } = weatherOf(levels);
   const { half, slope, edge } = pyramidSize();
@@ -40,7 +36,6 @@ export function buildPyramid(levels: Levels, clouds: Texture): Mesh {
     const high = at.y.sub(STREET_Y).max(0).toVar();
     const onGlass = is(PYRAMID.glass).toVar();
 
-    // Glass: fine rows, each at its own small angle, so the sky in it breaks into bands.
     const cell = p.div(vec2(PANE, ROW)).toVar();
     const fine = w.div(vec2(PANE, ROW)).toVar();
     const near = smoothstep(0.75, 0.25, fine.y).toVar();
@@ -56,7 +51,6 @@ export function buildPyramid(levels: Levels, clouds: Texture): Mesh {
     const seen = covered(cell.y, float(0.3), float(0.72), fine.y).mul(covered(cell.x, float(0.12), float(0.88), fine.x)).clamp(0, 1);
     const rooms = mix(0.04, step(0.96, pane), near.mul(smoothstep(0.8, 0.35, fine.x))).mul(seen).mul(vec3(1, 0.55, 0.22)).mul(0.17);
 
-    // Edges: lamps on a line that is never thinner than a pixel. Three soft waves climb to the tip.
     const up = p.y.div(slope).toVar();
     const inFrom = float(half).mul(float(1).sub(up)).sub(abs(p.x)).mul(slope / Math.hypot(slope, half)).toVar();
     const pixel = inFrom.fwidth().max(1e-3).toVar();
@@ -70,7 +64,6 @@ export function buildPyramid(levels: Levels, clouds: Texture): Mesh {
     const cap = vec3(0.8, 0.9, 1).mul(smoothstep(CAP + 0.5, CAP - 0.5, fromTip).mul(rows).mul(1.9).add(fromTip.div(5.5).negate().exp().mul(0.13)));
     const glass = mirror.mul(1.5).add(rooms).add(streetGlow(high).mul(0.09)).add(edges).add(cap);
 
-    // Sand: gold lamps on the ground before the lion light it from below and in front.
     const lampward = vec3(DIRECTION * -0.32, -0.42, -0.85);
     const stripes = covered(p.y.add(abs(p.x).mul(0.35)).mul(1.75), float(0), float(0.5), w.y.mul(1.75).add(w.x.mul(0.6)).clamp(1e-3, 1)).clamp(0, 1).mul(is(PYRAMID.cloth));
     const soft = max(w.x, w.y).mul(0.6).toVar();
@@ -78,7 +71,6 @@ export function buildPyramid(levels: Levels, clouds: Texture): Mesh {
       const d = vec2(abs(p.x).sub(x).div(rx), p.y.sub(y).div(ry)).length();
       return smoothstep(float(1).add(soft.div(ry)), float(1).sub(soft.div(ry)).max(0), d);
     };
-    // Two eyes under dark brows, and a mouth.
     const features = spot(0.42, 12.95, 0.2, 0.24).mul(0.85).max(spot(0.42, 13.55, 0.28, 0.12).mul(0.6)).max(spot(0, 11.05, 0.36, 0.13).mul(0.55)).mul(is(PYRAMID.face));
     const stone = mix(paint, vec3(0.025, 0.07, 0.22), stripes).mul(features.oneMinus()).toVar();
     const lit = max(dot(n, lampward), 0).mul(0.95).add(max(n.y.negate(), 0).mul(0.2)).add(0.07).mul(high.div(26).negate().exp());

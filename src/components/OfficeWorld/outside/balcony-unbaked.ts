@@ -9,12 +9,6 @@ import type { Levels } from "../render/levels";
 type F = Node<"float">;
 type V3 = Node<"vec3">;
 
-/**
- * Stands in for the light maps of a balcony that comes straight from the modeller (`?preview=balcony`): the sun's
- * shadows of its furniture and plants, and the warm light that sunlit walls send back. A baked balcony never uses it.
- */
-
-/** The balcony as the sun sees it, moved along the light to z = 0, metres. */
 const VIEW = { x0: -0.75, x1: 3.45, y0: -1.55, y1: 2.85, size: 1400, from: -1 } as const;
 
 export function isBaked(root: Object3D): boolean {
@@ -25,7 +19,6 @@ export function isBaked(root: Object3D): boolean {
   return baked;
 }
 
-/** How far forward the first thing in the sun's way is, for each cell of the view. */
 function sunPicture(root: Object3D): DataTexture {
   const { x0, x1, y0, y1, size, from } = VIEW;
   const depth = new Float32Array(size * size).fill(from);

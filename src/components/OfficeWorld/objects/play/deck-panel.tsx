@@ -8,7 +8,6 @@ import own from "./deck-panel.module.css";
 import { deckPlays } from "./deck-plays";
 import styles from "./panels.module.css";
 
-/** The DJ request app, with its recording, and the switch of the deck itself. */
 export default function DeckPanel({ act }: PanelProps): JSX.Element {
   const item = playgroundItem("dj");
   const plays = useCell(deckPlays);

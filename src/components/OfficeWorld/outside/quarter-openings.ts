@@ -12,22 +12,17 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 
-/** Windows, doors, garage doors, vents and porches: one flat face each, with its depth worked out from the view ray. */
-
 const WARM = vec3(1, 0.5, 0.19);
 const COOL = vec3(0.74, 0.86, 1);
 const SCREEN = vec3(0.34, 0.52, 1);
 const CLOTH = vec3(0.7, 0.62, 0.5);
 const WHITE = vec3(0.78, 0.74, 0.66);
 const BRONZE = vec3(0.07, 0.055, 0.045);
-/** Metres that a pane lies behind the wall, and how deep a porch goes. */
 const RECESS = 0.1;
 const PORCH = 1.35;
 
-/** 1 where `d` metres is inside, with a soft edge of one pixel. */
 const inside = (d: F, wide: F): F => clamp(float(0.5).sub(d.div(wide)), 0, 1);
 
-/** What a pane mirrors by day: sky in its upper part, the sunlit houses and dark trees across from it below. */
 function dayMirror({ ray, n, stain }: Pixel, up: F, own: F): V3 {
   const rise = ray.reflect(n).y.add(up.mul(0.42)).add(own.sub(0.5).mul(0.16)).add(0.12).toVar();
   const skyline = stain.r.mul(0.16).add(stain.g.mul(0.1)).sub(0.06);
@@ -51,11 +46,9 @@ export function drawOpening(px: Pixel, look: Look): void {
   const wide = max(w.x, w.y).toVar();
   const lit = mod(px.code, 4).toVar();
   const bronze = step(3.5, px.code).toVar();
-  /** 1 where the pane is large enough on the screen to look through it. */
   const close = smoothstep(0.2, 0.08, wide).toVar();
   const { albedo, dim, atNight, byDay } = look;
 
-  /** Metres outside the opening's outline. The arched ones end in half a circle. */
   const outline = (q: V2): F => {
     const box = max(abs(q.x).sub(half.x), abs(q.y).sub(half.y));
     const spring = half.y.sub(half.x);
@@ -64,11 +57,9 @@ export function drawOpening(px: Pixel, look: Look): void {
   };
   const t = vec3(n.z, 0, n.x.negate());
   const inward = max(dot(ray, n).negate(), 0.05);
-  /** How far the view moves across the wall for each metre it goes in. */
   const slope = vec2(dot(ray, t), ray.y).div(inward).toVar();
   const hole = inside(outline(p), wide).toVar();
 
-  /* The band around the hole, with a sill that throws a line of shade. */
   const isDoor = step(SHAPE.door - 0.5, shape).mul(step(shape, SHAPE.garageWithGlass + 0.5)).toVar();
   const leaf = albedo.toVar();
   albedo.assign(mix(albedo, WHITE, max(isDoor, isPorch)));
@@ -78,7 +69,6 @@ export function drawOpening(px: Pixel, look: Look): void {
 
   If(hole.greaterThan(0.001), () => {
     If(isPorch.greaterThan(0.5), () => {
-      // A little room with a floor, a lamp in its ceiling and the door in its back wall.
       const side = half.x.add(0.12).mul(slope.x.sign());
       const toSide = side.sub(p.x).div(mix(slope.x, 1e-3, step(abs(slope.x), 1e-3)));
       const toFloor = half.y.negate().sub(p.y).div(min(slope.y, -1e-3));
@@ -102,10 +92,8 @@ export function drawOpening(px: Pixel, look: Look): void {
       const q = p.add(slope.mul(RECESS)).toVar();
       const dq = outline(q).toVar();
       const pane_ = inside(dq, wide).mul(hole).toVar();
-      // The side of the hole that the view meets before the pane.
       albedo.assign(mix(albedo, albedo.mul(0.55), hole));
 
-      // How much of the pane lies in the sun: the edge of the wall throws its shade on it.
       const sunIn = max(dot(n, TO_CITY_SUN), 0.02);
       const shadeOf = vec2(dot(TO_CITY_SUN, t), TO_CITY_SUN.y).div(sunIn).mul(RECESS).toVar();
       const sunny = inside(outline(q.add(shadeOf)), max(wide, 0.05)).toVar();
@@ -123,7 +111,6 @@ export function drawOpening(px: Pixel, look: Look): void {
         const grid = mix(vec2(2, 3), vec2(cols, rows), isGarage).toVar();
         const f = c.mul(grid).fract().toVar();
         const relief = panel(f, w.mul(grid).div(size)).toVar();
-        // Dark lines between the boards of a garage door, where it folds.
         const fold = covered(c.y.mul(rows), float(0.06), float(1), w.y.mul(rows).div(size.y)).mul(0.5).add(0.5);
         relief.mulAssign(mix(1, fold, isGarage));
         const cell = floor(c.mul(grid)).toVar();
@@ -140,11 +127,9 @@ export function drawOpening(px: Pixel, look: Look): void {
           albedo.assign(mix(albedo, leaf.mul(slats).mul(0.8), hole));
         })
         .Else(() => {
-          /* A window: frame and bars, then glass, then cloth, then the room. */
           const isFrosted = is(SHAPE.frosted).toVar();
           const frameColor = mix(WHITE, BRONZE, bronze);
           const rim = mix(float(0.055), 0.035, bronze).toVar();
-          // Few large panes have stout frames, many small ones have thin bars.
           const bar = mix(float(0.05), 0.022, step(2.5, cols).mul(step(1.5, rows))).toVar();
           const across = bar.mul(0.5).mul(vec2(cols, rows)).div(size).toVar();
           const cw = w.mul(vec2(cols, rows)).div(size).toVar();
@@ -153,7 +138,6 @@ export function drawOpening(px: Pixel, look: Look): void {
           albedo.assign(mix(albedo, frameColor.mul(sunny.mul(0.45).add(0.55)), pane_));
           albedo.mulAssign(glass.oneMinus());
 
-          // Cloth: a blind that hangs from the top, or a curtain at each side. A bathroom has clouded glass instead.
           const isDrape = step(0.55, fract(seed.mul(7.3))).toVar();
           const soft = max(wide.div(size.x), 0.02);
           const hanging = smoothstep(soft.negate(), soft, c.y.sub(float(1).sub(extra)));
@@ -175,13 +159,11 @@ export function drawOpening(px: Pixel, look: Look): void {
 
           const inRoom = mix(room.mul(vec3(0.05, 0.043, 0.035)), CLOTH.mul(tone).mul(sunny.mul(px.open).mul(0.42).add(0.2)), cloth);
           const mirror = dayMirror(px, c.y.sub(0.5), own).mul(mix(0.55, 0.95, slant));
-          // The sun itself, in the few panes that hang right for it.
           const glint = SUNLIGHT.mul(exp(dot(ray.reflect(n.add(vec3(own.sub(0.5).mul(0.05), own.sub(0.4).mul(0.12), 0)).normalize()), TO_CITY_SUN).sub(1).mul(300))).mul(5);
           byDay.addAssign(inRoom.add(mirror).mul(sunny.mul(0.25).add(0.75)).add(glint).mul(glass));
         });
     });
   });
-  // Stains under a sill and dust on everything.
   albedo.mulAssign(texture(shade.clouds, vec2(at.x.add(at.z).mul(0.21), at.y.mul(0.11))).level(float(1)).g.mul(0.16).add(0.91));
   dim.assign(mix(0.7, 1, smoothstep(0, 0.9, px.pane.y.mul(PANE).mul(0.5).sub(p.y).add(0.35))));
 }

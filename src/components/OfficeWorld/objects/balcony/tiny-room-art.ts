@@ -1,10 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 import type { Region } from "./tiny-shapes.ts";
 
-/** Draws what hangs and lies in the room behind the tiny door: one sheet for all of it. */
-
 const SHEET = 1024;
-/** Pixels of the sheet: x, y, width, height. */
 const AREAS = {
   wall: [0, 0, 512, 440],
   floor: [0, 512, 440, 508],
@@ -24,7 +21,6 @@ export const PICTURES = Object.fromEntries(
 
 type Ctx = CanvasRenderingContext2D;
 
-/** The same numbers on every visit. */
 function numbers(seed: number): () => number {
   let s = seed;
   return () => {
@@ -58,7 +54,6 @@ function wall(c: Ctx, w: number, h: number): void {
       const x = (col + (row % 2) / 2) * step;
       const y = row * step * 0.9 + 12;
       if ((row + col) % 2) {
-        // A small gear.
         c.fillStyle = "#c98a4b";
         for (let t = 0; t < 8; t++) {
           c.save();
@@ -70,7 +65,6 @@ function wall(c: Ctx, w: number, h: number): void {
         disc(c, x, y, 5, "#c98a4b");
         disc(c, x, y, 2, "#ecd7a6");
       } else {
-        // A sprig with two leaves.
         c.strokeStyle = c.fillStyle = "#6f9a7c";
         c.lineWidth = 1.4;
         c.beginPath();
@@ -131,7 +125,6 @@ function floor(c: Ctx, w: number, h: number): void {
     c.fillRect(i * wide, joint, wide, 1.5);
     for (const y of [joint - 5, joint + 6]) for (const x of [0.25, 0.75]) disc(c, (i + x) * wide, y, 1.1, "rgba(20, 12, 8, 0.8)");
   }
-  // Below the bench it is never swept.
   const shade = c.createLinearGradient(w * 0.72, 0, w * 0.86, 0);
   shade.addColorStop(0, "rgba(15, 8, 4, 0)");
   shade.addColorStop(1, "rgba(15, 8, 4, 0.45)");
@@ -160,7 +153,6 @@ function rug(c: Ctx, w: number, h: number): void {
   c.restore();
   c.fillStyle = "#e8d3a4";
   for (let i = 0; i < 9; i++) for (const y of [50, h - 58]) c.fillRect(104 + i * 21, y, 9, 9);
-  // The weave.
   c.globalAlpha = 0.16;
   c.fillStyle = "#1c0b06";
   for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 1.6);
@@ -168,7 +160,6 @@ function rug(c: Ctx, w: number, h: number): void {
   c.globalAlpha = 1;
 }
 
-/** The big robot of the bookshelf, as a painting of an elder. */
 function portrait(c: Ctx, w: number, h: number): void {
   const back = c.createRadialGradient(w * 0.45, h * 0.35, 10, w / 2, h / 2, h * 0.7);
   back.addColorStop(0, "#6c8a78");
@@ -185,14 +176,12 @@ function portrait(c: Ctx, w: number, h: number): void {
   for (const side of [-1, 1]) {
     disc(c, x + side * 27, 122, 15, "#4fe3c1");
     disc(c, x + side * 27 - 4, 117, 4, "#dffcf4");
-    // White brows of age.
     c.strokeStyle = "#f7f3ea";
     c.lineWidth = 6;
     c.beginPath();
     c.arc(x + side * 27, 126, 25, -Math.PI / 2 - 0.65, -Math.PI / 2 + 0.65);
     c.stroke();
   }
-  // A brass monocle on a chain.
   c.strokeStyle = "#d9a441";
   c.lineWidth = 5;
   c.beginPath();
@@ -222,7 +211,6 @@ function portrait(c: Ctx, w: number, h: number): void {
   disc(c, x + 9, 30, 10, "#4fe3c1");
 }
 
-/** A drawing of the visitor's drone, seen from above. */
 function plan(c: Ctx, w: number, h: number): void {
   c.fillStyle = "#24548a";
   c.fillRect(0, 0, w, h);
@@ -266,7 +254,6 @@ function pegs(c: Ctx, w: number, h: number): void {
   for (let y = 9; y < h; y += 14) for (let x = 9; x < w; x += 14) disc(c, x, y, 2, "#4a2f18");
 }
 
-/** The painted boards at the foot of the walls. */
 function boards(c: Ctx, w: number, h: number): void {
   const wide = w / 17;
   for (let i = 0; i < 17; i++) {

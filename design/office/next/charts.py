@@ -1,10 +1,3 @@
-"""The charts of the light maps: an even scale for all of them, and no two on the same texels.
-
-  blender -b design/office/next/work/prepared.blend --python-exit-code 1 --python design/office/next/charts.py
-
-checks the prepared room. world.py calls both functions while it prepares one.
-"""
-
 import contextlib
 
 import bpy
@@ -15,11 +8,6 @@ LM_UV = "Lightmap"
 
 @contextlib.contextmanager
 def even_scale():
-    """Blender lays a chart out with the side ratio of the picture that is active in its material.
-
-    In one map for many materials such a chart comes out stretched, and the packer sets it on top of others. An empty
-    picture node counts as square.
-    """
     added = []
     for m in bpy.data.materials:
         if m.node_tree:
@@ -35,7 +23,6 @@ def even_scale():
 
 
 def overlapping(objs):
-    """Object -> indices of its faces that lie on another face in the light map."""
     bpy.context.scene.tool_settings.use_uv_select_sync = True
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -50,7 +37,6 @@ def overlapping(objs):
 
 
 def texels(uv, res):
-    """The texels whose centre lies in a face, as numbers y * res + x."""
     found = []
     for k in range(1, len(uv) - 1):
         a, b, c = uv[0] * res, uv[k] * res, uv[k + 1] * res
@@ -69,8 +55,6 @@ def texels(uv, res):
 
 
 def shared(objs, res):
-    """The number of texels that two charts share, and the names of the objects they belong to. A chart may fold onto
-    itself: that costs a little light in a crease and marks no other face."""
     from bpy_extras.mesh_utils import mesh_linked_uv_islands
     owned = []
     for o, faces in overlapping(objs).items():
@@ -90,7 +74,6 @@ def shared(objs, res):
 
 
 def check(atlases):
-    """Atlas -> {"res", "objects"}: raises when a light map has two charts on the same texels."""
     faults = []
     for name, atlas in atlases.items():
         count, names = shared([bpy.data.objects[n] for n in atlas["objects"]], atlas["res"])

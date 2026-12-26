@@ -2,11 +2,9 @@ import { BufferAttribute, BufferGeometry } from "three";
 import { AIRSPACE } from "../../../data/office-world.ts";
 import { OPEN_AIR } from "./sites.ts";
 
-/** Metres around the air whose surfaces a drone at its edge can still touch. */
 const ROOM = 0.3;
 const boxes = [...AIRSPACE.slice(2), ...OPEN_AIR].map(({ min, max }) => ({ min: min.map((v) => v - ROOM), max: max.map((v) => v + ROOM) }));
 
-/** The triangles that the drone can touch from the air outside, for a Collider. `soft` names the vertices of leaves and cloth, which give way. */
 export function reachable(geometry: BufferGeometry, soft?: (vertex: number) => boolean): BufferGeometry {
   const at = geometry.getAttribute("position");
   const count = geometry.index?.count ?? at.count;

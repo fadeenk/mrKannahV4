@@ -1,24 +1,17 @@
-/** Everybody who may walk through the quarter, dressed by hand. The first ones are there on the weakest device too. */
-
 export type Outfit = {
-  /** Metres, and how broad the body is: 1 is usual. */
   tall: number;
   broad?: number;
-  /** How large the head is for the body: more for a child. */
   head?: number;
-  /** Narrow waist, wide hips. */
   waisted?: boolean;
   skin: string;
   hair: string;
   cut: "short" | "bob" | "long" | "tail" | "bun" | "bald";
   hat?: { kind: "cap" | "sun"; color: string };
   top: { color: string; sleeves: "none" | "short" | "long"; loose?: boolean };
-  /** A dress takes the colour of the top. */
   legs: { kind: "trousers" | "shorts" | "skirt" | "dress"; color: string };
   shoes: string;
   bag?: { kind: "tote" | "backpack"; color: string };
   umbrella?: string;
-  /** Who or what comes along, and its colour. */
   with?: "dog" | "stroller" | "bicycle" | "child";
   tint?: string;
 };

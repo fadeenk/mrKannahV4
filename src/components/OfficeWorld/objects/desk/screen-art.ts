@@ -8,10 +8,6 @@ import {
 } from "@site/src/data/office";
 import { BOLD, SANS, SERIF, canvasOf, cover, fillRound, loadFonts, loadPicture, setFont, stack, wrap } from "./print";
 
-/**
- * The page on the desk display, drawn with the layout of src/components/OfficeScene/diegetic/display-os.tsx and
- * its stylesheet, in the same 920 x 517.5 pixels. At rest the display shows a screenshot of that page.
- */
 const PAGE = { width: 920, height: 517.5 } as const;
 const PIXELS = 1600;
 
@@ -34,12 +30,10 @@ const NIGHT: Theme = {
   tag: "rgba(37,194,160,0.15)", tagText: "#5eead4", outline: "rgba(37,194,160,0.4)", outlineText: "#5eead4",
 };
 
-/** The window that an app opens in, and the place of its recording there. */
 const WINDOW = { x: 186, y: 90.5, w: 722, h: 417 } as const;
 const BODY = { x: WINDOW.x + 15, y: WINDOW.y + 43, w: WINDOW.w - 30 } as const;
 const MEDIA = { x: BODY.x, y: BODY.y, w: ((BODY.w - 12) * 1.25) / 2.25, h: (((BODY.w - 12) * 1.25) / 2.25) * (10 / 16) } as const;
 
-/** Those boxes as shares of the page, from its top left corner: x, y, width, height. */
 const share = (b: { x: number; y: number; w: number; h: number }) =>
   [b.x / PAGE.width, b.y / PAGE.height, b.w / PAGE.width, b.h / PAGE.height] as const;
 export const WINDOW_SHARE = share(WINDOW);
@@ -70,7 +64,6 @@ function line(ctx: Ctx, text: string, x: number, y: number, size: number, color:
   return ctx.measureText(text).width;
 }
 
-/** A button of the page. Returns where the next one starts. */
 function button(ctx: Ctx, theme: Theme, text: string, x: number, y: number, solid: boolean): number {
   setFont(ctx, 11.5, BOLD);
   const w = ctx.measureText(text).width + 22;
@@ -157,7 +150,6 @@ function about(ctx: Ctx, theme: Theme): void {
   button(ctx, theme, "Book a 30-min call", button(ctx, theme, "Read full /about story →", BODY.x, y, true), y, false);
 }
 
-/** Pills in rows. Returns where the last row ends. */
 function tags(ctx: Ctx, theme: Theme, texts: readonly string[], x: number, y: number, width: number): number {
   let left = x;
   let top = y;
@@ -201,7 +193,6 @@ function project(ctx: Ctx, theme: Theme, app: MonitorAppItem, picture: HTMLImage
   button(ctx, theme, "All showcase", button(ctx, theme, "Open write-up →", x, next, true), next, false);
 }
 
-/** The month as a plain sheet: the scheduler itself is on the page beside the view. */
 function calendar(ctx: Ctx, theme: Theme): void {
   const h = 330;
   panel(ctx, BODY.x, BODY.y, BODY.w, h, 8, theme.card, theme.edge);
@@ -230,7 +221,6 @@ function calendar(ctx: Ctx, theme: Theme): void {
   line(ctx, "Live scheduler inside studio desktop", BODY.x, BODY.y + h + 21, 11, theme.quiet, 400);
 }
 
-/** The display with one app open. */
 export async function drawScreen(app: MonitorAppItem, night: boolean): Promise<HTMLCanvasElement> {
   const poster = app.recording?.poster ?? app.youtubePoster;
   const [picture] = await Promise.all([

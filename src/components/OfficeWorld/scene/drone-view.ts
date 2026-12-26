@@ -23,14 +23,12 @@ import type { ProbeLitSurface, Surfaces } from "../render/surfaces";
 import { coat, LIFT, spreading } from "./drone-coat";
 
 const ROTOR_RADIUS = 0.0238;
-/** The blades turn far faster than the screen can show; this slower turn reads as motion and does not flicker. */
 const SHOWN_SPIN = 21;
 
 type Look = Partial<
   Pick<ProbeLitSurface, "roughness" | "metalness" | "clearcoat" | "clearcoatRoughness" | "transparent" | "opacity">
 > & { color: readonly [number, number, number] };
 
-/** The blades show as a smear in the air, and as blades while they stand still. */
 const BLADES = { turning: 0.32, still: 0.94 } as const;
 
 const LOOKS: Record<string, Look> = {
@@ -41,19 +39,13 @@ const LOOKS: Record<string, Look> = {
   DroneBlade: { color: [0.7, 0.76, 0.75], roughness: 0.35, transparent: true, opacity: BLADES.turning },
 };
 
-/** A dark colour lifts itself at least this much, so that the drone never sinks into the dark shelf. */
 const LEAST_LIFT = 0.012;
-/** Share of the headlight's glare that a visitor gets who looks at the drone from the front. */
 const LENS_WATCHED = 0.16;
-/** Light of the pad's ring on the shell above it. Chosen by eye. */
 const FROM_RING = 0.55;
-/** The line on the edge with a charge: times its usual light, where the charge is and where it is spent. */
 const CHARGED_EDGE = 1.05;
 const SPENT_EDGE = 0.22;
-/** How fast the drone stops to bob when it is guided, 1/s. */
 const STEADY = 5;
 
-/** The drone the visitor sees: the model, its turning rotors, its lights, and where its lamp points. */
 export class DroneView {
   readonly root = new Group();
   private readonly body = new Group();
@@ -61,13 +53,11 @@ export class DroneView {
   private readonly lamp: Object3D;
   private readonly power = uniform(0.4);
   private readonly blur = uniform(0);
-  /** The lens of the headlight looks at the visitor: less than 1 keeps it from hiding the drone. */
   private readonly lens = uniform(1);
   private readonly disc: MeshBasicNodeMaterial;
   private readonly blades: { opacity: number }[] = [];
   private turn = 0;
   private hover = 0;
-  /** How much it bobs in the air, 0 to 1. */
   private bob = 1;
 
   constructor(model: Object3D, surfaces: Surfaces, levels: Levels) {
@@ -81,7 +71,6 @@ export class DroneView {
 
     const made = new Map<string, ProbeLitSurface>();
     const mint = levels.mint.mul(this.power.mul(3.2).add(3.4)).add(levels.mint.mul(levels.goal.mul(9)));
-    // One material has the headlight in the nose, which has a switch, and the light in the tail, which has none.
     const warm = levels.lampColor.mul(16).mul(this.power.mul(0.5).add(0.7)).mul(levels.lampOn).mul(this.lens);
     const lights = mix(warm, mint, step(0, positionLocal.z));
     const shell = this.shell(levels);
@@ -129,7 +118,6 @@ export class DroneView {
     if (this.rotors.length !== 4) throw new Error(`drone.glb has ${this.rotors.length} rotors, expected 4`);
   }
 
-  /** The paint, and the light it gives off. */
   private shell(levels: Levels): { color: Node<"vec3">; glow: Node<"vec3"> } {
     const { done, burn } = spreading();
     const color = mix(vec3(coat.before), vec3(coat.now), done);
@@ -139,7 +127,6 @@ export class DroneView {
     return { color, glow: lift.add(vec3(coat.now).mul(burn)).add(under) };
   }
 
-  /** The line on the edge. With a charge it is a gauge: a bright arc around the tail, which grows short. */
   private edge(levels: Levels): Node<"float"> {
     const from = positionLocal.x.atan(positionLocal.z).abs().div(Math.PI);
     const full = smoothstep(coat.left.mul(1.06).sub(0.05), coat.left.mul(1.06), from).oneMinus();
@@ -148,7 +135,6 @@ export class DroneView {
     return mix(float(1), mix(float(SPENT_EDGE), lit, full), coat.charge);
   }
 
-  /** The smear of fast blades: faint, brighter toward the tip, with the drone's own lights in it. */
   private blurMaterial(levels: Levels): MeshBasicNodeMaterial {
     const m = new MeshBasicNodeMaterial();
     m.name = "RotorBlur";
@@ -170,14 +156,12 @@ export class DroneView {
   }
 
   update(drone: Drone, delta: number, shown: number, calm: boolean): void {
-    // Here and not in a feature: every feature reads the camera, to find what the visitor points at.
     drone.watch?.(delta);
     this.hover += delta;
     this.root.position.copy(drone.position);
     this.bob = MathUtils.damp(this.bob, drone.guide ? 0 : 1, STEADY, delta);
     if (!calm) this.root.position.y += Math.sin(this.hover * 1.9) * 0.0022 * this.bob;
     this.root.rotation.set(0, drone.yaw, 0);
-    // The body turns its nose a little toward where the pilot looks, on top of the lean of the flight.
     this.body.rotation.set(drone.pitch * 0.45 - drone.leanForward, 0, -drone.leanRight, "YXZ");
     this.turn += delta * SHOWN_SPIN * (0.7 + drone.effort * 0.6) * drone.rotors;
     for (const r of this.rotors) r.node.rotation.y = this.turn * r.spin;
@@ -190,7 +174,6 @@ export class DroneView {
     this.root.updateMatrixWorld(true);
   }
 
-  /** Where the lamp sits, in the world. */
   lampPosition(out: Vector3): Vector3 {
     return this.lamp.getWorldPosition(out);
   }

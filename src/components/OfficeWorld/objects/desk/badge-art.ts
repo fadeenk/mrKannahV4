@@ -14,7 +14,6 @@ import { CARD_LINE, CARD_PHOTO_SRC, CARD_QR_CAPTION, CARD_QR_SRC } from "@site/s
 import type { Faces } from "./card-art";
 import { BOLD, DISPLAY, INK, fillRound, loadFonts, loadPicture, printed, roundPhoto, setFont } from "./print";
 
-/** The badge with the layout of src/components/OfficeScene/diegetic/badge-face.ts, in its millimetres. */
 export const BADGE_MM = { width: 86, height: 130, radius: 3 } as const;
 const PX_PER_MM = 11;
 const MIDDLE = BADGE_MM.width / 2;
@@ -32,7 +31,6 @@ type Ctx = CanvasRenderingContext2D;
 function card(ctx: Ctx): void {
   ctx.fillStyle = "#f6f7f6";
   fillRound(ctx, 0, 0, BADGE_MM.width, BADGE_MM.height, BADGE_MM.radius);
-  // The slot that the clip goes through.
   ctx.fillStyle = "#d6d9d7";
   fillRound(ctx, MIDDLE - 7.5, 6.5, 15, 3.6, 1.8);
 }
@@ -121,7 +119,6 @@ function profiles(ctx: Ctx): void {
   });
 }
 
-/** `front` has the contact details, `back` the QR code. */
 export async function badgeFaces(): Promise<Faces> {
   const [photo, qr] = await Promise.all([loadPicture(CARD_PHOTO_SRC), loadPicture(CARD_QR_SRC), loadFonts()]);
   const { width, height } = BADGE_MM;

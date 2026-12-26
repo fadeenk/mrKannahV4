@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -6,13 +5,10 @@ import { COVER, SCREEN, SIGN, TALK } from "./layout.ts";
 
 type Piece = typeof SCREEN;
 
-/** A millimetre: closer than an eye can tell. */
 const EVEN = 0.001;
 
-/** What the frame and its white mat take on each side of a picture: BAR and MAT in back_stage.py. */
 const BORDER = 0.0145 + 0.018;
 
-/** Edges on the wall. The room sees -Z on the left and +Z on the right. */
 const edges = ({ at, half }: Piece) => ({
   left: at[2] - half[2],
   right: at[2] + half[2],

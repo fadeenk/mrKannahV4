@@ -11,7 +11,6 @@ import type { Faces } from "./card-art";
 import { Hold, Track, dropPrint, mover, part, printFace, printGlow, showPrint, type View } from "./held";
 
 const STRAP_WIDTH = 0.0207;
-/** The card hangs this far back from the strap, toward the wall. */
 const SET_BACK = 0.004;
 const CARD_THICK = 0.004;
 const LIFT = 0.0002;
@@ -22,7 +21,6 @@ const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const REST_ACROSS = new Vector3(0, 0, -1);
 
-/** The strap as a flat ribbon that bends between the hook and the badge. */
 class Ribbon {
   readonly geometry = new BufferGeometry();
   private readonly at = new BufferAttribute(new Float32Array((RIBBON_STEPS + 1) * 6), 3);
@@ -37,7 +35,6 @@ class Ribbon {
     const uv = new Float32Array((RIBBON_STEPS + 1) * 4);
     const index: number[] = [];
     for (let i = 0; i <= RIBBON_STEPS; i++) {
-      // The strap's print starts at the hook, its left edge first.
       uv.set([0, i / RIBBON_STEPS, 1, i / RIBBON_STEPS], i * 4);
       const a = i * 2;
       if (i < RIBBON_STEPS) index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
@@ -48,12 +45,10 @@ class Ribbon {
     this.geometry.setIndex(index);
   }
 
-  /** `end` is where the badge hangs, `right` the badge's own right. */
   lay(end: Vector3, right: Vector3): void {
     const { bend, point, along, across, face } = this;
     const straight = along.subVectors(end, HOOK).length();
     along.normalize();
-    // A strap that is not taut hangs in a curve: down, or off the wall when it hangs straight.
     const sag = Math.sqrt(Math.max(0, STRAP - straight) * straight * 0.375);
     bend.set(0.35, -1, 0).addScaledVector(along, -bend.dot(along)).normalize();
     bend.multiplyScalar(sag * 2).addScaledVector(HOOK, 0.5).addScaledVector(end, 0.5);
@@ -78,17 +73,14 @@ class Ribbon {
   }
 }
 
-/** Half the depth of the box that a click on the held badge meets, metres. */
 const HELD_DEPTH = 0.012;
 
-/** The badge on its lanyard: the air of the drone moves it. Used, it comes up with its front, and then turns over. */
 export function makeBadge(world: WorldContext, faces: Faces, view: View): Reaction {
   const { room, surfaces, drone } = world;
   const node = mover(room, "DYN_badge");
   const strap = mover(room, "DYN_lanyard");
   const parent = node.parent as Object3D;
 
-  /** Hangs from the end of the strap: +X to its right, +Y up, +Z out of its printed face. */
   const tag = new Group();
   tag.name = "Badge";
   const swing = new Swing();
@@ -105,7 +97,6 @@ export function makeBadge(world: WorldContext, faces: Faces, view: View): Reacti
   back.mesh.position.set(0, -DROP, -SET_BACK - CARD_THICK / 2 - LIFT);
   back.mesh.rotation.y = Math.PI;
   for (const side of [front, back]) {
-    // The canvas is clear outside the round corners.
     side.material.alphaTest = 0.5;
     tag.add(side.mesh);
   }
@@ -119,7 +110,6 @@ export function makeBadge(world: WorldContext, faces: Faces, view: View): Reacti
   const band = new Mesh(ribbon.geometry, cloth);
   band.castShadow = band.receiveShadow = true;
   band.frustumCulled = false;
-  // The baked strap hangs there until the one that moves can be drawn, and if it never can.
   let over = false;
   world.compile(band).then(
     () => {
@@ -191,13 +181,11 @@ export function makeBadge(world: WorldContext, faces: Faces, view: View): Reacti
 
       hold.follow(track, dt, calm);
       heldEnd.copy(held.at).addScaledVector(up.copy(Y).applyQuaternion(held.turn), DROP);
-      // On the way down the place where it is wanted goes from the drone to the wall.
       const down = track.out ? 0 : 1 - share;
       wantedEnd.lerpVectors(heldEnd, swing.restEnd, down);
       wantedCard.lerpVectors(held.at, swing.restCard, down);
       if (calm) swing.place();
       else swing.step(dt, share);
-      // The strap untwists by itself; a gust turns the badge a little.
       twist.v += swing.push.z * dt * 0.12;
       const code = badgeSide.read() === "code";
       stepSpring(twist, code && track.at > 0.45 ? 1 : 0, dt, code ? 42 : 60, code ? 7.5 : 9, calm);

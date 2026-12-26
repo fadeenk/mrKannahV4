@@ -1,38 +1,28 @@
 import { MathUtils, Vector3 } from "three";
 
-/** Metres, from world.glb and design/office/v2/layout.py. The badge hangs flat on the wall that faces +X. */
 export const HOOK = new Vector3(0.036, 1.425, -2.46);
 export const STRAP = 0.336;
-/** From the end of the strap down to the middle of the card. */
 export const DROP = 0.094;
 
 const GRAVITY = 9.81;
 const SUBSTEP = 1 / 240;
-/** Speed that the air takes, 1/s, and what a knock on the wall gives back. */
 const DRAG = 1.9;
 const BOUNCE = 0.28;
-/** The pull that brings the badge up to the drone and lets it down again: stiffness and damping. */
 const PULL = 150;
 const PULL_DAMP = 21;
-/** The end of the strap is light against the card. */
 const STRAP_SHARE = 0.85;
 
-/** Air from the rotors reaches this far, metres. */
 const WASH = 0.42;
-/** Faster than this, m/s, the drone moves the badge no more. */
 const WASH_SPEED = 1.6;
 
 type Bob = { at: Vector3; speed: Vector3 };
 
-/** The end of the strap and the middle of the card, as two weights on a line that hangs from the hook. */
 export class Swing {
   readonly end: Bob;
   readonly card: Bob;
   readonly restEnd: Vector3;
   readonly restCard: Vector3;
-  /** Air that moves the badge, m/s². */
   readonly push = new Vector3();
-  /** Where the pull wants the end of the strap and the card. */
   readonly wantedEnd = new Vector3();
   readonly wantedCard = new Vector3();
   private readonly link = new Vector3();
@@ -46,12 +36,10 @@ export class Swing {
     this.card = { at: this.restCard.clone(), speed: new Vector3() };
   }
 
-  /** Metres per second of both together. */
   get speed(): number {
     return this.end.speed.length() + this.card.speed.length();
   }
 
-  /** Sets the air of a drone that is near. Returns how strong it is, 0 to 1. */
   blow(drone: { position: Vector3; velocity: Vector3 }, time: number): number {
     const { push, card } = this;
     push.subVectors(card.at, drone.position);
@@ -65,9 +53,7 @@ export class Swing {
     return near;
   }
 
-  /** `pull` is how firmly the badge is held where it is wanted, 0 to 1. */
   step(dt: number, pull: number): void {
-    // Steps of one size: the speeds below are a way over a time, and a last short step would make them huge.
     const steps = Math.max(1, Math.ceil(dt / SUBSTEP));
     const h = dt / steps;
     if (h < 1e-5) return;
@@ -80,7 +66,6 @@ export class Swing {
     }
   }
 
-  /** Puts it where it is wanted, as far as the strap allows, without any movement. */
   place(): void {
     this.end.at.copy(this.wantedEnd);
     this.card.at.copy(this.wantedCard);

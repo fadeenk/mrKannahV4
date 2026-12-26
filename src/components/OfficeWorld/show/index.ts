@@ -12,21 +12,15 @@ import { showEye, stillEye, type Eye } from "./show-eye.ts";
 import { forgetShow, fountainsNow, showDark, showNews } from "./show-now";
 import { Water } from "./water";
 
-/** Milliseconds a frame for the plan of all pieces, until it is written. */
 const WRITES = 4;
-/** The page is dark after this long, seconds, and the picture changes then. */
 const DIP = 0.25;
-/** A flight key that is down so soon after the press was down before it, seconds. */
 const PRESS = 0.3;
-/** Seconds that the page says why there is no show now. */
 const REFUSES = 7;
 
-/** `opens`: the page goes dark before the still view of a visitor who asked for less motion. `closes`: on the way back. */
 type State = "idle" | "opens" | "plays" | "closes";
 
 const facing = new Vector3();
 
-/** The fountains with their show: what the button starts, where the eye goes meanwhile, and every way back. */
 class FountainShow implements Feature {
   private readonly programme = new Programme();
   private readonly water: Water;
@@ -35,33 +29,25 @@ class FountainShow implements Feature {
   private readonly night: BorrowedNight;
   private readonly leaving = new AbortController();
   private readonly off: (() => void)[];
-  /** It answers the button from its first frame on, which brings the clock and the choice of less motion. */
   private answers = false;
-  /** What else ends the show. It listens only then: a wish from before the start belongs to the use of objects. */
   private whileOn: (() => void)[] = [];
   private button: ShowButton | null = null;
 
   private state: State = "idle";
-  /** Seconds in this state, and since the press. */
   private since = 0;
   private age = 0;
-  /** The visitor asked for less motion, now and when this show began. */
   private calm = false;
   private still = false;
   private from: Eye = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
-  /** The clock of the world stands still for less motion, but the water of the calm show moves. */
   private extra = 0;
   private refused = 0;
-  /** The show has the picture. */
   private leads = false;
-  /** The visitor flew out of it. */
   private flown = false;
 
   private dragon = false;
   private panel = false;
   private flying = false;
   private locked = false;
-  /** Flight keys that were down at the press: they count again once the visitor lets go of them. */
   private readonly held = { forward: 0, right: 0, up: 0 };
   private fresh = false;
 
@@ -87,23 +73,19 @@ class FountainShow implements Feature {
       () => {
         const { locked } = this;
         this.locked = document.pointerLockElement !== null;
-        // Escape frees the mouse and gives no key event. Another window that takes the focus frees it too.
         if (locked && !this.locked && document.hasFocus()) this.finish();
       },
       { signal },
     );
-    // A hidden page draws no frame in which the view could go dark.
     document.addEventListener("visibilitychange", () => document.hidden && this.comeBack(), { signal });
   }
 
-  /** Compiles everything ahead of the first press, and writes the plan of all pieces. */
   async prepare(): Promise<void> {
     const { world, water } = this;
     const write = async (): Promise<void> => {
       while (!water.prepare(WRITES)) await new Promise(requestAnimationFrame);
     };
     await Promise.all([world.compile(water.root), write()]);
-    // Not earlier: a visitor who leaves stops the compile for good, and then nobody disposes this show.
     this.listen();
     world.scene.add(water.root);
     void world.part("balcony").then(
@@ -116,7 +98,6 @@ class FountainShow implements Feature {
         world.scene.add(button.mesh);
         this.button = button;
       },
-      // The world reports a part that fails. Without a rail there is no button.
       () => undefined,
     );
   }
@@ -162,7 +143,6 @@ class FountainShow implements Feature {
     this.world.drone.watch = this.watch;
   }
 
-  /** Goes dark and then back to the drone. `free`: something else flies the drone from now on. */
   private finish(free = false): void {
     if (this.state === "idle") return;
     if (free) this.freeDrone();
@@ -171,7 +151,6 @@ class FountainShow implements Feature {
     this.enter("closes");
   }
 
-  /** The visitor has the drone again, in the dark. */
   private comeBack(): void {
     if (this.state === "idle") return;
     const { drone, signals, cut } = this.world;
@@ -193,7 +172,6 @@ class FountainShow implements Feature {
   }
 
   private readonly hold = (): void => undefined;
-  /** The autopilot first ends the flight that led to the button. */
   private holdDrone(): void {
     const { drone } = this.world;
     if (this.flying || drone.guide) return;
@@ -207,7 +185,6 @@ class FountainShow implements Feature {
     drone.velocity.set(0, 0, 0);
   }
 
-  /** The eye of the frame that comes. The clock moves on in `update`, which no other object can take away. */
   private readonly watch = (dt: number): void => this.look(this.age + dt);
 
   private look(age: number): void {
@@ -256,7 +233,6 @@ class FountainShow implements Feature {
       if (this.state !== "closes") this.holdDrone();
     }
     if (this.leads) {
-      // An object with an eye of its own, such as the tiny door, may have taken the camera or moved it.
       world.drone.watch = this.watch;
       this.look(this.age);
     }

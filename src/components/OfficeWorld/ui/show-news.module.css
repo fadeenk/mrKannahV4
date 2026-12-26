@@ -8,7 +8,6 @@
   white-space: nowrap;
 }
 
-/* The same darkness as between two places (places-bar.module.css), over a view that moved farther. */
 .dark {
   position: absolute;
   inset: 0;
@@ -60,7 +59,6 @@
   outline-offset: 3px;
 }
 
-/* The drone flies away first, and then the words come. */
 @keyframes endIn {
   from {
     opacity: 0;

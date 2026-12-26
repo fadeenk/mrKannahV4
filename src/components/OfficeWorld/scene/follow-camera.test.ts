@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Vector3 } from "three";
@@ -9,7 +8,6 @@ import { FollowCamera } from "./follow-camera.ts";
 
 const FRAME = 1 / 60;
 
-/** Flies straight ahead without a wall. Says how wide the lens is, as a tangent, and how far behind the camera is, at the end. */
 function fly(from: Vector3, seconds: number, boost: boolean, calm = false): { lens: number; behind: number; jump: number } {
   const drone = createDrone(from, Math.PI);
   const camera = new LensCamera(60, 16 / 9);
@@ -18,7 +16,6 @@ function fly(from: Vector3, seconds: number, boost: boolean, calm = false): { le
   let jump = 0;
   for (let t = 0; t < seconds; t += FRAME) {
     updateDrone(drone, { forward: 1, right: 0, up: 0, boost }, FRAME, []);
-    // It hangs in place: only the camera counts here.
     drone.position.copy(from);
     follow.update(drone, FRAME, [], calm);
     if (t > 0) jump = Math.max(jump, last.distanceTo(camera.position));
@@ -48,7 +45,6 @@ test("indoors a boost opens the lens, and calm keeps it still", () => {
   }
 });
 
-/** Flies out through the window, or back. Says how much the picture changes in one frame at the most, as a share. */
 function through(from: number, to: number, calm: boolean): { step: number; seconds: number; lens: number; drone: [number, number] } {
   const drone = createDrone(new Vector3(1.6, 1.4, from), Math.PI);
   const camera = new LensCamera(60, 16 / 9);
@@ -115,7 +111,6 @@ test("the push over the rail leaves the camera behind for a moment, and calm kee
 });
 
 test("close under a sign or a canopy the camera stays below it, with the drone", () => {
-  // Three metres thick: whatever gets into it is lifted out through its top.
   const canopy = new Blocks([boxBlock([-60, 60], [-6, -3], [20, 80])]);
   for (let gap = 0.034; gap < 0.12; gap += 0.004) {
     const drone = createDrone(new Vector3(0, -6 - gap, 50), 0);

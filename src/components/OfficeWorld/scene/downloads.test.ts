@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -10,7 +9,6 @@ const QUICK = { silence: 150, pauses: [5, 10] };
 
 let server: Server;
 let base = "";
-/** Answers by path; each gets how often the path was asked for before. */
 const answers: Record<string, (res: ServerResponse, before: number) => void> = {
   "/good": (res) => res.end(FILE),
   "/gone": (res) => res.writeHead(404).end(),

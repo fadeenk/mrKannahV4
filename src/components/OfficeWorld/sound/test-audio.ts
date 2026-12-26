@@ -1,5 +1,3 @@
-/** For tests: an audio context without a sound, which remembers what each sound was told and when. */
-
 type Turn = { to: number; at: number; seconds: number };
 
 class Param {
@@ -31,7 +29,6 @@ class Param {
 
 const PARAMS = ["gain", "frequency", "Q", "detune", "pan", "playbackRate", "positionX", "positionY", "positionZ"];
 
-/** Every kind of node: its parameters, and the moments at which it starts and stops. */
 export class SilentNode {
   readonly kind: string;
   readonly starts: number[] = [];
@@ -57,7 +54,6 @@ export class SilentNode {
   }
 }
 
-/** Every node since the last `quiet()`. */
 export let made: SilentNode[] = [];
 export function quiet(): void {
   made = [];
@@ -92,7 +88,6 @@ Object.assign(globalThis, {
   ),
 });
 
-/** What a sound needs of the mixer and of the noises. */
 export const mixer = { ctx: { currentTime: 0 }, dry: new SilentNode("Gain"), room: new SilentNode("Gain"), hall: new SilentNode("Gain") };
 const buffer = new SilentBuffer({ length: 1 });
 export const noise = { pink: buffer, white: buffer, brown: buffer, drops: buffer, sill: buffer };

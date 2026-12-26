@@ -1,8 +1,3 @@
-"""The wood of a bonsai: a trunk and branches drawn by hand, twigs that grow into the foliage, and one bark over it.
-
-Lengths are metres, Blender axes, with the front of the tree towards -Y and the pot's feet at z = 0.
-"""
-
 import math
 
 import bpy
@@ -15,7 +10,6 @@ def unit(v):
 
 
 def waves(p, size, seed, count=14):
-    """Smooth noise in about -1..1: waves of roughly the given size in random directions."""
     rng = np.random.default_rng(seed)
     p = np.asarray(p, float)
     k = unit(rng.normal(size=(count, p.shape[-1]))) * rng.uniform(0.6, 1.6, (count, 1)) * 2 * math.pi / size
@@ -23,7 +17,6 @@ def waves(p, size, seed, count=14):
 
 
 def curve(points, step):
-    """A smooth line through the points (any number of columns, the first three are the place), in even steps."""
     p = np.asarray(points, float)
     e = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
     out = []
@@ -39,8 +32,6 @@ def curve(points, step):
 
 
 class Strand:
-    """A piece of wood without a fork: places, radii, and the frame that its bark is wrapped around."""
-
     def __init__(self, p, r, flare=0.0):
         self.p, self.r, self.flare = np.asarray(p, float), np.asarray(r, float), flare
         d = np.diff(self.p, axis=0)
@@ -55,13 +46,11 @@ class Strand:
         self.t, self.n, self.b = t, n, np.cross(t, n)
 
     def wrap(self, tile):
-        """How often the bark repeats around the strand, and how far along it lies at each place."""
         self.around = max(1, round(2 * math.pi * float(np.percentile(self.r, 75)) / tile))
         per = self.around / (2 * math.pi * np.maximum(self.r, 0.0008))
         self.v = np.r_[0, np.cumsum((per[1:] + per[:-1]) / 2 * self.len)]
 
     def locate(self, q):
-        """Distance to the line, angle, place in the bark along the strand, and radius, for each point."""
         a, d = self.p[:-1], np.diff(self.p, axis=0)
         rel = q[:, None] - a[None]
         t = np.clip((rel * d).sum(-1) / np.maximum(self.len**2, 1e-12), 0, 1)
@@ -76,8 +65,6 @@ class Strand:
 
 
 class Wood:
-    """Nodes with a parent. Strands drawn by hand keep their radius; grown twigs get theirs from what they carry."""
-
     def __init__(self, seed):
         self.rng = np.random.default_rng(seed)
         self.pos, self.parent = np.zeros((0, 3)), np.zeros(0, int)
@@ -94,7 +81,6 @@ class Wood:
         return np.arange(first, first + len(pos))
 
     def draw(self, points, parent=-1, step=0.004):
-        """A strand through points of (x, y, z, radius). Returns its nodes."""
         c = curve(points, step)
         if parent >= 0:
             c = c[1:]
@@ -104,12 +90,10 @@ class Wood:
         return ids
 
     def root(self, points):
-        """A root over the soil; it only takes part in the bark."""
         c = curve(points, 0.004)
         self.roots.append(Strand(c[:, :3], c[:, 3]))
 
     def branch(self, trunk, height, heading, length, rise, sag, r0, r1, kink=0.10):
-        """Leaves the trunk at a height and heading (degrees; -90 is the front), sags by `sag` and ends `rise` higher."""
         at = trunk[np.abs(self.pos[trunk, 2] - height).argmin()]
         a = math.radians(heading)
         out, side = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
@@ -121,7 +105,6 @@ class Wood:
         return self.draw(pts, int(at))
 
     def grow(self, seeds, targets, step=0.0045, reach=0.09, kill=0.008, pull=(0, 0, 0), wander=0.12, limit=150):
-        """Twigs from the seed nodes to the targets: each target pulls the nearest tip until a twig arrives."""
         ids, pos = np.asarray(seeds), self.pos[seeds]
         chain = self.chains
         self.chains += 1
@@ -152,7 +135,6 @@ class Wood:
         return np.concatenate(made) if made else np.zeros(0, int)
 
     def settle(self, tip=0.0005, power=2.35):
-        """Radii: a grown twig is as thick as all it carries asks for, and thinner than what carries it."""
         n = len(self.pos)
         load, self.kids = np.zeros(n), [[] for _ in range(n)]
         for i in range(n):
@@ -173,7 +155,6 @@ class Wood:
         self.dir = unit(np.where((self.parent >= 0)[:, None], d, [0, 0, 1.0]))
 
     def strands(self):
-        """Every fork ends the thinner strand's parent; the thicker one runs on."""
         out, start = [], [(i, -1) for i in range(len(self.pos)) if self.parent[i] < 0]
         while start:
             i, parent = start.pop()
@@ -196,10 +177,7 @@ class Wood:
         return out
 
 
-# ---------------------------------------------------------------- from strands to a mesh
-
 def tube(st, sides, shape=None, caps=True, tip=True):
-    """Points and triangles of one strand. `shape` gives a factor of the radius for (angle, places)."""
     a = np.linspace(0, 2 * math.pi, sides, endpoint=False)
     r = st.r.copy()
     if st.flare:
@@ -229,7 +207,6 @@ def to_mesh(name, v, f):
 
 
 def through(v, f, *modifiers):
-    """The mesh after Blender's modifiers, given as (type, settings)."""
     ob = bpy.data.objects.new("work", to_mesh("work", v, f))
     bpy.context.scene.collection.objects.link(ob)
     for kind, settings in modifiers:
@@ -267,7 +244,6 @@ class Smoother:
         return out.reshape(x.shape)
 
     def smooth(self, v, rounds):
-        """Taubin's two steps: it rounds the joints and keeps the thickness."""
         for _ in range(rounds):
             v = v + 0.52 * (self.mean(v) - v)
             v = v - 0.54 * (self.mean(v) - v)
@@ -275,7 +251,6 @@ class Smoother:
 
 
 def sample(img, u, v):
-    """A grey picture that repeats, read between its pixels; v counts up."""
     h, w = img.shape
     x, y = (u % 1) * w - 0.5, ((1 - v) % 1) * h - 0.5
     x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
@@ -285,11 +260,6 @@ def sample(img, u, v):
 
 
 def bark(strands, thick, tile, relief, height, faces, ground, shape, voxel=0.0009):
-    """One skin over all wood thicker than `thick`, with the bark's relief as real shape; thinner twigs are plain tubes.
-
-    `relief` is the bark's depth on the trunk, metres. `ground` gives the soil's height: what lies under it goes.
-    Returns places, triangles, normals, and uv for each corner.
-    """
     big = [s for s in strands if s.r.max() >= thick]
     thin = [s for s in strands if s.r.max() < thick]
     trunk = max(s.r.max() for s in big)

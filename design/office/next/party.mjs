@@ -1,14 +1,3 @@
-// The party for the fifth goal and the gold trophy that stays: with real goals, the ball thrown into the net.
-//
-//   node design/office/next/party.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//     [--part play,solid,waits,sound,calm,touch,again] [--light night|day] [--shots <folder>]
-// play: five goals, the flashes in each second, the pace of the frames, the light afterwards, and no second party.
-// solid: the drone and the ball fly into the trophy and get away, and R leaves it there. waits: the dragon and the
-// fountain show go first. sound: the crowd follows the sound switch; nothing plays through the speakers. calm: a visitor
-// who asked for less motion. touch: phones, where no word may cover a button, the drone or the line of news. again: the
-// next visit starts without the trophy. Each part is a visit of its own, about 40 s long. open-world.mjs says how to
-// point it at Playwright. Exits 1 when a check fails or the console has a problem.
-
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -33,7 +22,6 @@ const check = (name, ok, detail = "") => {
 const AT_GOAL = [[2.5, 0.62, -1.75], Math.PI + 0.12, -0.28];
 const TROPHY = { x: 3.195, z: -0.265, wide: 0.079, high: 0.4 };
 
-/** Runs in the page before it: counts the shaders that are built while somebody waits, and the starts of the crowd. */
 function watch() {
   window.built = 0;
   window.crowd = [];
@@ -55,7 +43,6 @@ function watch() {
     return sound;
   };
   const { start, stop } = AudioBufferSourceNode.prototype;
-  // No other sound is a single piece as long as the cheer.
   const cheers = (source) => source.buffer?.duration > 12 && !source.loop && source.context instanceof AudioContext;
   AudioBufferSourceNode.prototype.start = function (at, from) {
     if (cheers(this)) window.crowd.push({ from, ends: false });
@@ -85,7 +72,6 @@ async function visit({ viewport = { width: 1280, height: 720 }, dpr = 1, context
   const enter = async () => {
     await page.getByRole("button", { name: "Enter" }).click();
     await comes(() => ["party", "sound", "show"].every((name) => window.officeWorld.features.get(name)), null, 50_000);
-    // What the room has under the confetti is known now, and nothing else compiles.
     await comes(() => window.officeWorld.features.get("party").laid && !window.officeWorld.turns.busy, null, 50_000);
     if (opt.light === "day") {
       await page.waitForSelector('[data-day="here"]', { timeout: 60_000 });
@@ -112,7 +98,6 @@ async function visit({ viewport = { width: 1280, height: 720 }, dpr = 1, context
       },
       [at, speed],
     );
-  /** Goals with the ball itself. */
   const score = async (times) => {
     for (let i = 0; i < times; i++) {
       const before = await page.evaluate(() => window.officeWorld.state.goals);
@@ -132,7 +117,6 @@ async function visit({ viewport = { width: 1280, height: 720 }, dpr = 1, context
   return { ...opened, enter, place, throwBall, score, comes, shot, said, word, trophy, finish };
 }
 
-/** Notes each frame from now on: how long it took, and the light of the room in it. */
 const record = (page) =>
   page.evaluate(() => {
     const world = window.officeWorld;
@@ -158,7 +142,6 @@ const record = (page) =>
     };
   });
 
-/** The seconds of the flashes: a rise and a fall by a tenth of the full range, or a fall and a rise (WCAG 2.3.1). */
 function flashes(frames, light) {
   const turns = [];
   let [low, high, last] = [Infinity, -Infinity, ""];
@@ -390,7 +373,6 @@ const PARTS = {
       await page.touchscreen.tap(width / 2, height * 0.7);
       await v.score(5);
       await v.comes(() => window.heard[0] === true, null, 3000);
-      // As long as the line of news that comes with the party.
       await page.evaluate(() => window.officeWorld.context.signals.emit("lost", "test"));
       for (const [size, wait] of [["large", 700], ["small", 1900]]) {
         await page.waitForTimeout(wait);
@@ -423,7 +405,6 @@ const PARTS = {
     await page.waitForTimeout(1200);
     await page.evaluate(() => void (window.firstWorld = window.officeWorld));
     await page.evaluate(() => document.exitPointerLock());
-    // Leaves in the middle of the party, and comes back without a new load of the page. The test server has no other pages.
     const gone = () => v.comes(() => !document.querySelector("[data-backend]"), null, 8000);
     if (await page.evaluate(() => "officePage" in window)) {
       await page.evaluate(() => window.officePage.leave());

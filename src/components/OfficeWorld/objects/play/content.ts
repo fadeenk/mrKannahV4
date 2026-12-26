@@ -13,7 +13,6 @@ export function playgroundItem(id: PlaygroundItemId): PlaygroundItem {
   return item;
 }
 
-/** The picture that hangs in each frame (design/office/v2/layout.py FRAMES). */
 const PICTURES: Record<FrameId, string> = {
   patent_sound: "recognition-patent-2020.jpg",
   patent_meeting: "recognition-patent-2019.jpg",

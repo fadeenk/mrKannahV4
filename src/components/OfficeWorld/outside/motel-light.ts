@@ -10,9 +10,6 @@ type F = Node<"float">;
 type V3 = Node<"vec3">;
 type Point = readonly [x: number, y: number, z: number];
 
-/** The lamps that light the court at night, and what wet ground and water mirror of the house. */
-
-/** Neon along an edge, or a row of lamps, as one line. `power` is its light at a distance of one metre. */
 type Line = { from: Point; to: Point; color: Point; power: number };
 const EAVES = BASE_Y + 2 * STOREY;
 export const NEON_LINES: readonly Line[] = [
@@ -20,7 +17,6 @@ export const NEON_LINES: readonly Line[] = [
   { from: [SIDE_WING.front - 2.75, EAVES + 1, SIDE_WING.z0], to: [SIDE_WING.front - 2.75, EAVES + 1, SIDE_WING.z1], color: [0.08, 0.85, 0.8], power: 0.22 },
   { from: [CANOPY.x0, BASE_Y + 3.7, CANOPY.z0 - 0.3], to: [CANOPY.x1, BASE_Y + 3.7, CANOPY.z0 - 0.3], color: [0.08, 0.85, 0.8], power: 0.24 },
 ];
-/** The lamps at the doors, for the ground before them: each wall has its own lamp. */
 export const DOOR_LINES: readonly Line[] = [
   { from: [FAR_WING.x0, BASE_Y + 2, FAR_WING.front - 0.4], to: [FAR_WING.x1, BASE_Y + 2, FAR_WING.front - 0.4], color: [1, 0.68, 0.4], power: 0.3 },
   { from: [SIDE_WING.front - 0.4, BASE_Y + 2, SIDE_WING.z0], to: [SIDE_WING.front - 0.4, BASE_Y + 2, SIDE_WING.z1], color: [1, 0.68, 0.4], power: 0.3 },
@@ -40,7 +36,6 @@ export const linesOn = (lines: readonly Line[], at: V3, n: V3): V3 =>
     return sum;
   })();
 
-/** Light of the garden lamps, the canopy, the sign and the pool. */
 export const shinesOn = (at: V3, n: V3): V3 =>
   Fn(() => {
     const sum = vec3(0).toVar();
@@ -48,7 +43,6 @@ export const shinesOn = (at: V3, n: V3): V3 =>
     return sum;
   })();
 
-/** A front of rooms as a mirror shows it. `u` counts rooms, `y` metres over the lower floor. */
 const front = (levels: Levels, u: F, y: F, shift: number, neon: V3): V3 =>
   Fn(() => {
     const room = floor(u);
@@ -71,7 +65,6 @@ const front = (levels: Levels, u: F, y: F, shift: number, neon: V3): V3 =>
     return mix(day, night, levels.night);
   })();
 
-/** What someone sees who looks from the court along `dir`, for water and wet ground: the two wings, the tall part, and the sky. */
 export const courtMirror = (levels: Levels, from: V3, dir: V3): V3 =>
   Fn(() => {
     const up = vec3(dir.x, max(abs(dir.y), 0.02), dir.z).toVar();
@@ -99,11 +92,9 @@ export const courtMirror = (levels: Levels, from: V3, dir: V3): V3 =>
     return color;
   })();
 
-/** Mirror images of the lamps. `tight` is how sharp the surface keeps them. */
 export const lampGlints = (from: V3, dir: V3, tight: F): V3 =>
   Fn(() => {
     const sum = vec3(0).toVar();
-    // The last lamp lies in the pool, whose water shows it by itself.
     for (const { at, color, watts } of SHINES.slice(0, -1)) {
       const way = vec3(...at).sub(from).toVar();
       const far = max(way.length(), 0.3).toVar();
@@ -112,7 +103,6 @@ export const lampGlints = (from: V3, dir: V3, tight: F): V3 =>
     return sum;
   })();
 
-/** The drone's own lamp on a surface at `at` that looks along `n`. */
 export const headlightOn = ({ lampPosition, lampDirection, lampColor, lampPower }: Levels, at: V3, n: V3): V3 =>
   Fn(() => {
     const to = lampPosition.sub(at).toVar();

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Frustum, Matrix4, PerspectiveCamera, Vector3 } from "three";
@@ -6,7 +5,6 @@ import { carShows } from "./car-sight.ts";
 import { drives } from "./quarter-lots.ts";
 import { STREET_Y } from "./traffic-roads.ts";
 
-/** Half a length of the longest car that stands at home, metres. */
 const HALF = 3;
 
 function view(at: readonly [number, number, number], yaw: number, pitch: number): { sight: Frustum; seen: (p: Vector3) => boolean } {

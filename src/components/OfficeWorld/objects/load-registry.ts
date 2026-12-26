@@ -3,11 +3,8 @@ import * as nodeModule from "node:module";
 import { fileURLToPath } from "node:url";
 import type { WorldObject } from "./types";
 
-/** For tests: the real files of the world, in Node, which knows neither the alias @site nor imports without an ending. */
-
 type Next<T> = (url: string, context: { parentURL?: string }) => T;
 type Hook = (url: string, context: { parentURL?: string }, next: Next<object>) => object;
-/** Newer than the types of Node in this Repo. */
 const { registerHooks, stripTypeScriptTypes } = nodeModule as unknown as {
   registerHooks: (hooks: { resolve: Hook; load: Hook }) => { deregister: () => void };
   stripTypeScriptTypes: (code: string, options: { mode: "transform" }) => string;
@@ -15,15 +12,12 @@ const { registerHooks, stripTypeScriptTypes } = nodeModule as unknown as {
 
 const ROOT = new URL("../../../../", import.meta.url);
 const ENDINGS = ["", ".ts", ".tsx", "/index.ts"];
-/** The panels stay unloaded, so nothing else of React is needed. */
 const REACT = "data:text/javascript,export const lazy = (load) => load; export const useSyncExternalStore = () => null";
 
-/** Node alone only takes types away, and some files use more of the language. */
 function toJavaScript(url: string): string {
   return stripTypeScriptTypes(readFileSync(fileURLToPath(url), "utf8"), { mode: "transform" });
 }
 
-/** `file` is a path from src/components/OfficeWorld/. */
 export async function loadFile<T>(file: string): Promise<T> {
   const hooks = registerHooks({
     resolve: (name, context, next) => {

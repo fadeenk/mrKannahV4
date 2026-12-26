@@ -20,7 +20,6 @@ function List({ of, about }: { of: readonly Podcast[]; about: boolean }): JSX.El
   );
 }
 
-/** The list of /podcasts: his favorites with his words on them, then the names of the rest that he listens to. */
 export default function PodcastsPanel(): JSX.Element {
   const active = podcasts.filter((p) => p.state === "active");
   return (

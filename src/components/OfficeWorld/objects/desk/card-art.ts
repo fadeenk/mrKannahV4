@@ -15,16 +15,13 @@ import {
 } from "./print";
 
 type Testimonial = (typeof PINNED_TESTIMONIALS)[number];
-/** The two sides of a card, and the tab on its top edge. */
 export type Faces = { front: CanvasTexture; back: CanvasTexture; tab?: CanvasTexture };
 
-/** Millimetres, as modelled in design/office/v2/build_office.py. */
 const ENGAGEMENT_MM = { width: 100, height: 135 } as const;
 export const TAB_MM = { width: 72, height: 22 } as const;
 const PIN_MM = { width: 162, height: 108 } as const;
 const PX_PER_MM = 8;
 
-/** The proof line of an engagement card, as /office words it. */
 function proofLine(offer: OfficeEngagement): string | null {
   return offer.proof ? `Proof: ${offer.proof.client} — ${offer.proof.note}` : null;
 }
@@ -80,7 +77,6 @@ export async function engagementFaces(offer: OfficeEngagement): Promise<Faces> {
 export async function quoteFaces(person: Testimonial): Promise<Faces> {
   const [photo] = await Promise.all([loadPicture(person.img), loadFonts()]);
   const { width, height } = PIN_MM;
-  /** The resting side has the layout of the print in world.glb, so the change to it does not show. */
   const front = printed(width, height, PX_PER_MM, (ctx) => {
     sheet(ctx, width, height);
     roundPhoto(ctx, photo, width * 0.1975, height * 0.5278, width * 0.1235, INK.line);

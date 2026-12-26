@@ -21,18 +21,14 @@ import { GOAL, NET_PROFILE } from "../sim/goal.ts";
 import type { Levels } from "../render/levels";
 import type { ProbeLitSurface, Surfaces } from "../render/surfaces";
 
-/** Size of one mesh of the net and thickness of its cord, metres. */
 const CELL = 0.034;
 const CORD = 0.0019;
 const STEP = 0.03;
-/** The net is tied to the bars: it swings freely only this far away from them, metres. */
 const TIED = 0.09;
-/** The net stays this far in front of the wall, and of the skirting board below, metres. */
 const OFF_WALL = 0.004;
 const OFF_SKIRTING = 0.019;
 const SKIRTING = 0.085;
 
-/** The net as finely split sheets with UVs in metres: the top, the back that hangs from the wall, and both sides. */
 function netGeometry(): BufferGeometry {
   const position: number[] = [];
   const uvs: number[] = [];
@@ -40,7 +36,6 @@ function netGeometry(): BufferGeometry {
   const index: number[] = [];
   const x0 = GOAL.x - GOAL.width / 2;
 
-  /** `at` gives a point, its UV in metres and how far it is from the nearest bar. */
   const sheet = (
     rows: number,
     columns: number,
@@ -81,7 +76,6 @@ function netGeometry(): BufferGeometry {
     });
     down += length;
   }
-  /** The hanging edge at the back, by height: 0 on the floor, 1 where it hangs on the wall. */
   const back = NET_PROFILE.slice(1).reverse();
   const hanging = (share: number): readonly [number, number] => {
     const y = MathUtils.lerp(back[0][1], back[back.length - 1][1], share);
@@ -108,7 +102,6 @@ function netGeometry(): BufferGeometry {
   return g;
 }
 
-/** The goal's net: cords drawn in the shader, and a bulge that swings out where the ball hits. */
 export class GoalNet {
   readonly mesh: Mesh;
   private readonly material: ProbeLitSurface;
@@ -124,7 +117,6 @@ export class GoalNet {
     m.alphaTest = 0.35;
     m.alphaToCoverage = true;
     m.opacityNode = Fn(() => {
-      // Diagonal cords: a diamond net hangs like a real one.
       const p = uv();
       const q = vec2(p.x.add(p.y), p.x.sub(p.y)).div(CELL * Math.SQRT2);
       const line = abs(fract(q).sub(0.5));
@@ -134,7 +126,6 @@ export class GoalNet {
         smoothstep(soft.add(half), soft.mul(-0.2).add(half * 0.6), d);
       return cord(line.x, wide.x).max(cord(line.y, wide.y)).toFloat();
     })();
-    // The shadow map is too coarse for the soft edges above: there the cords are plain lines, a little thicker.
     m.maskShadowNode = Fn(() => {
       const p = uv();
       const q = vec2(p.x.add(p.y), p.x.sub(p.y)).div(CELL * Math.SQRT2);
@@ -164,14 +155,12 @@ export class GoalNet {
 
   private speed = new Vector3();
 
-  /** Called while the ball touches the net: it is dragged along with the ball. */
   hit(at: Vector3, velocity: Vector3): void {
     this.hitAt.value.copy(at);
     this.speed.addScaledVector(velocity, 0.55).clampLength(0, 1.6);
   }
 
   update(delta: number): void {
-    // A damped spring back to rest.
     const dt = Math.min(delta, 0.03);
     this.speed.addScaledVector(this.push.value, -190 * dt).multiplyScalar(Math.exp(-6.5 * dt));
     this.push.value.addScaledVector(this.speed, dt).clampLength(0, 0.11);

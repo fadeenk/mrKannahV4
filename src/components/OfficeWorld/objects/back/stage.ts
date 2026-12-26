@@ -2,7 +2,6 @@ import { lazy } from "react";
 import type { WorldObject } from "../types";
 import { COVER, LAMP_AT, SCREEN, STAGE_VIEWS, TALK } from "./layout";
 
-/** The On Air corner. */
 export const STAGE_OBJECTS: readonly WorldObject[] = [
   {
     id: "arkus_video",
@@ -48,7 +47,6 @@ export const STAGE_OBJECTS: readonly WorldObject[] = [
     part: "back",
     at: [3.505, 0.744, -0.262],
     half: [0.142, 0.096, 0.082],
-    // Up to the handle, and short of the headphones beside it. Its aerial is all the chrome there is.
     body: {
       own: /^S_back_(ArtRadioDial|Chrome)$/,
       shared: /^S_back_(BackRubber|Brass|CeramicCharcoal|CreamLacquer|Felt|LeatherTan|Oak|Steel)$/,
@@ -66,7 +64,6 @@ export const STAGE_OBJECTS: readonly WorldObject[] = [
     part: "back",
     at: LAMP_AT,
     half: [0.15, 0.13, 0.15],
-    // With its barn doors and its clamp, but without the pipe over it.
     body: {
       own: /^S_back_LampStage$/,
       shared: /^S_back_(AluBlack|FrameBlack|Steel)$/,

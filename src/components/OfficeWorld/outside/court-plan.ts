@@ -6,20 +6,11 @@ import { STREET_Y } from "./layout.ts";
 import { random } from "./random.ts";
 import { SITES } from "./sites.ts";
 
-/**
- * The Spanish court as a building of its own in the quarter: wings of two to four floors around a patio that opens
- * toward our balcony, with an arched tower, terraces, a tiled fountain and a gate with a bell. Metres over the street;
- * -Z looks at the balcony and +X at the road.
- */
-
-/** What shades the street and the ground around it: boxes for the height map of the quarter. */
 export type Mass = { x: P2; z: P2; high: number };
 
 const { x0: X0, x1: X1, z0: Z0, z1: Z1, high: HIGH } = SITES.court;
-/** Heights of the floors, and of the ground of the court. */
 const F = [0.12, 3.35, 6.45, 9.55] as const;
 const GROUND = F[0];
-/** The wings: beside the road, at the back, and at the visitor's right with its higher part behind. */
 const ROAD = { x: [-31.2, -22.8], z: [61, 82.6], eave: 6.3 } as const;
 const BACK = { x: [-58, -31.2], z: [73.6, 82.6], eave: 9.45 } as const;
 const STEP = { x: [-67.5, -58], z: [61.5, 71.5], top: F[2] } as const;
@@ -28,15 +19,12 @@ const GARDEN_HOUSE = { x: [-76, -67.5], z: [66.5, 79.5], eave: 6.2 } as const;
 const KITCHEN = { x: [-75, -69.5], z: [60.5, 66.5], eave: 3.25 } as const;
 const PORCH = { x: [-30.4, -23.6], z: [56.6, 61], top: 3.3 } as const;
 const TOWER = { x: [-36.2, -31.2], z: [70.4, 75.4], sill: 10.1, wall: 12.6 } as const;
-/** The arcade before the back wing: its front, its ends, and how many arches it has. */
 const ARCADE = { z: 70.8, x: [-56.6, -36.2], bays: 7, thick: 0.4, spring: 1.8 } as const;
-/** The way through the road's wing, and the line of the fountain and the gate. */
 const PASSAGE = { z: 64.9, half: 1.35 } as const;
 export const AXIS = { x: -46.4, z: 64.9 } as const;
 const STAIR = { x: [-58, -56.6], z: [64.6, 70.3], steps: 19 } as const;
 const WALL = { z: 57.2, high: 2.45, thick: 0.34 } as const;
 
-/** The open ground between the wings. */
 export const PATIO_AREA = { x0: STEP.x[1], x1: ROAD.x[0], z0: WALL.z, z1: BACK.z[0] } as const;
 
 export const MASSES: readonly Mass[] = [
@@ -51,7 +39,6 @@ export const MASSES: readonly Mass[] = [
   { x: [-57, ROAD.x[0]], z: [ARCADE.z, BACK.z[0]], high: 6.2 },
 ];
 
-/** Rooms behind the walls: nobody sees into them but through the glass, and nothing gets there. `roof` marks those with a roof over them. */
 export const INDOORS: readonly { x: P2; z: P2; y: P2; roof: boolean }[] = [
   { x: ROAD.x, z: [ROAD.z[0], PASSAGE.z - PASSAGE.half], y: [GROUND, F[1]], roof: false },
   { x: ROAD.x, z: [PASSAGE.z + PASSAGE.half, ROAD.z[1]], y: [GROUND, F[1]], roof: false },
@@ -65,7 +52,6 @@ export const INDOORS: readonly { x: P2; z: P2; y: P2; roof: boolean }[] = [
   { x: TOWER.x, z: TOWER.z, y: [GROUND, TOWER.sill], roof: false },
 ];
 
-/** What an opening is: its size, its frame and what hangs before it. */
 type Kind = "small" | "shut" | "box" | "grille" | "arch" | "door" | "french" | "balcony" | "gate";
 type Spot = readonly [u: number, kind: Kind];
 type Rows = { shade?: Paint; lit?: number; frame?: Paint; deep?: number; plain?: boolean };
@@ -80,12 +66,10 @@ export class CourtPlan {
   readonly rnd = random(4417);
   readonly p = new CourtParts(this.w, this.rnd);
 
-  /** The lamps, with their heights as the world counts them. */
   get lamps(): Lamp[] {
     return this.p.lamps.map(({ at, power, reach }) => ({ at: [at[0], at[1] + STREET_Y, at[2]], power, reach }));
   }
 
-  /** The parts of the building, each small enough to be drawn between two frames of the page. */
   readonly pieces: readonly (() => void)[] = [
     () => this.ground(),
     () => this.roadWing(),
@@ -114,7 +98,6 @@ export class CourtPlan {
     return this;
   }
 
-  /** The finished building in plain numbers. */
   built(): BuiltCourt {
     return { drawn: this.w.drawn, solid: this.w.solids, lamps: this.lamps };
   }
@@ -125,7 +108,6 @@ export class CourtPlan {
   private front(z: number): Face {
     return new Face(this.w, "front", z);
   }
-  /** Looks to the road. */
   private left(x: number): Face {
     return new Face(this.w, "left", x);
   }
@@ -133,9 +115,6 @@ export class CourtPlan {
     return new Face(this.w, "right", x);
   }
 
-  // ------------------------------------------------------------------ walls with their windows
-
-  /** One floor of a wall with its openings. `floor` is where the rooms begin, `y` where the wall does. */
   private storey(face: Face, u0: number, u1: number, y: number, top: number, floor: number, spots: readonly Spot[], wall: Paint, { shade = SAGE, lit = 0.45, frame = WOOD, deep = 0.24, plain = false }: Rows = {}): void {
     const { p, w } = this;
     const made = spots.map(([u, kind]): [Hole, Kind] => {
@@ -151,7 +130,6 @@ export class CourtPlan {
     });
     for (const [hole, kind] of made) {
       if (kind !== "balcony") continue;
-      // Over the way through the wing its brackets stand clear of the arch.
       const over = Math.abs(Math.abs(hole.u0 + hole.u1) / 2 - PASSAGE.z) < 0.01 && floor === F[1];
       p.balcony(face, hole.u0 - (over ? 1.35 : 0.72), hole.u1 + (over ? 1.35 : 0.72), floor, face.at(0, 0, 1)[2] > Z1 ? 0.7 : 0.8, wall, over ? 0.16 : 0.3);
     }
@@ -182,7 +160,6 @@ export class CourtPlan {
     }
   }
 
-  /** A closed door of upright boards with iron straps and nails, in an arched hole. */
   private plankDoor(face: Face, hole: Hole, wall: Paint, paint: Paint): void {
     const { w } = this;
     const deep = 0.26;
@@ -202,12 +179,9 @@ export class CourtPlan {
     return [x, z];
   }
 
-  /** A soft edge under the eaves, or between two floors. */
   private moulding(face: Face, u0: number, u1: number, y: number, paint: Paint, k = 1): void {
     this.w.soft(() => face.prism([[0, y], [0.04 * k, y], [0.08 * k, y + 0.06 * k], [0.08 * k, y + 0.11 * k], [0.02, y + 0.16 * k], [0, y + 0.16 * k]], u0, u1, paint));
   }
-
-  // ------------------------------------------------------------------ the wing beside the road
 
   private roadWing(): void {
     const { p } = this;
@@ -247,7 +221,6 @@ export class CourtPlan {
     this.storey(street, x0, x1, F[1], top, F[1], [[-29.6, "shut"], [-27, "balcony"], [-24.4, "shut"]], LIME, { shade: TEAL, plain: true });
     this.moulding(street, x0, x1, F[1] - 0.2, LIME);
 
-    // The lamp in the passage, and stones for wheels at its corners.
     p.body([-27, 2.62, PASSAGE.z], 1.7, 0.2);
     p.lamp([-27, 2.3, PASSAGE.z], 26, 5.4);
   }
@@ -257,7 +230,6 @@ export class CourtPlan {
     this.p.chimney(-25.6, 71.6, 6.9, 8.75);
   }
 
-  /** The low rooms before that wing, with a terrace on top. */
   private porch(): void {
     const { p, w } = this;
     const [[x0, x1], [z0, z1]] = [PORCH.x, PORCH.z];
@@ -277,9 +249,6 @@ export class CourtPlan {
     this.bench([-26.6, -24.9], [58.5, 59.1], top);
   }
 
-  // ------------------------------------------------------------------ the wing at the back
-
-  /** The middles of the bays of the arcade, as the wall toward the balcony counts them. */
   private get bays(): number[] {
     const wide = (ARCADE.x[1] - ARCADE.x[0]) / ARCADE.bays;
     return Array.from({ length: ARCADE.bays }, (_, i) => -ARCADE.x[1] + wide * (i + 0.5));
@@ -332,7 +301,6 @@ export class CourtPlan {
       const m = (hole.u0 + hole.u1) / 2;
       this.p.plaque(face, m + wide / 2, 2.62, 0.17, this.bays.indexOf(m) % 2 ? ARCS : TILES);
     }
-    // Columns of stone, and half ones where the arcade meets the walls.
     for (let i = 0; i <= ARCADE.bays; i++) {
       const cx = x1 - wide * i;
       const cz = z + thick / 2;
@@ -342,7 +310,6 @@ export class CourtPlan {
       w.soft(() => w.lathe(cx, cz, [[0.215, GROUND + 0.16], [0.215, GROUND + 0.21], [0.17, GROUND + 0.26], [0.155, GROUND + 0.75], [0.14, spring - 0.31], [0.165, spring - 0.29], [0.145, spring - 0.26], [0.225, spring - 0.09]], 12, STONE));
       w.stopBox([cx - 0.14, cx + 0.14], [GROUND, spring], [cz - 0.14, cz + 0.14], "tu");
     }
-    // Between the feet of the arches lies the flat end of each pier.
     const [a, b] = [x0, x1];
     face.tiles(-b, -a, 3.06, 3.21, 0.016, TILES);
     this.moulding(face, -b, -a, 3.22, LIME, 0.8);
@@ -351,14 +318,12 @@ export class CourtPlan {
     w.soft(() => {
       for (const px of spread(a + 0.2, b - 0.2, 0.85)) w.block([px - 0.06, px + 0.06], [2.9, 3.05], [z + thick, BACK.z[0]], WOOD, "tfb");
     });
-    // The end under the stairs, and the end at the tower.
     this.left(x0).rect(-BACK.z[0], -z, 0, F[1], 0, LIME);
     this.right(TOWER.x[0]).rect(TOWER.z[0], BACK.z[0], 0, F[1], 0, LIME);
     for (const [i, u] of this.bays.entries()) {
       p.body([-u, 2.42, 72.3], 1.35, 0.5);
       p.lamp([-u, 2.18, 72.3], i === 3 ? 26 : 19, 4.4);
     }
-    // Rows of tiles along the foot of the inner wall, between the doors.
     const wall = this.back(BACK.z[0]);
     const cuts = this.bays.map((u, i) => [u, i === 3 ? 1.12 : i % 2 ? 0.62 : 0] as const).filter(([, half]) => half > 0);
     let from = -TOWER.x[0];
@@ -372,7 +337,6 @@ export class CourtPlan {
     p.garden.pot([-54.1, GROUND, 73.1], 0.27, 0.46, "agave");
   }
 
-  /** The wooden gallery on the arcade, under a roof of its own. */
   private gallery(): void {
     const { p, w } = this;
     const [x0, x1] = [ARCADE.x[0], ARCADE.x[1]];
@@ -393,14 +357,12 @@ export class CourtPlan {
       });
     }
     face.box(-x1, -STAIR.x[0], low, high, -0.09, 0.09, WOOD, "");
-    // The balustrade: boards cut to the shape of a vase.
     w.stop([face.at(-x1, y, 0), face.at(-x0, y, 0), face.at(-x0, y + 1, 0), face.at(-x1, y + 1, 0)]);
     w.soft(() => {
       face.box(-x1, -x0, y + 0.93, y + 1, -0.05, 0.05, WOOD, "lr");
       face.box(-x1, -x0, y + 0.09, y + 0.15, -0.035, 0.035, WOOD, "lr");
       const cut: P2[] = [[0.04, 0.15], [0.03, 0.24], [0.058, 0.42], [0.022, 0.68], [0.045, 0.8], [0.045, 0.93]];
       for (const u of spread(-x1 + 0.1, -x0 - 0.1, 0.155)) {
-        // Drawn as strips, because a fan over a hollow outline would fill it.
         for (let k = 1; k < cut.length; k++) {
           const [[h0, v0], [h1, v1]] = [cut[k - 1], cut[k]];
           w.poly([face.at(u - h0, y + v0, 0.012), face.at(u + h0, y + v0, 0.012), face.at(u + h1, y + v1, 0.012), face.at(u - h1, y + v1, 0.012)], face.dir(0, 0, 1), WOOD, [[0, v0], [0.08, v0], [0.08, v1], [0, v1]]);
@@ -416,12 +378,9 @@ export class CourtPlan {
       p.lamp([-this.bays[i], 4.95, 72.2], 13, 4.2);
     }
     for (const [i, what] of [[0, "bloom"], [2, "agave"], [5, "bush"]] as const) p.garden.pot([-this.bays[i] - 1.2, y, 73.2], 0.2, 0.34, what);
-    // A bougainvillea climbs the last column and lies on the roof of the gallery.
     p.garden.climber(this.back(z), [[55.3, 0.1], [55.5, 1.4], [55.3, 2.9], [55.6, 4.2], [54.9, 5.5]], 0.8);
     p.garden.overhang(face, 54.2, 5.95, 1.7, 0.9, 60);
   }
-
-  // ------------------------------------------------------------------ the tower
 
   private tower(): void {
     const { p, w } = this;
@@ -439,7 +398,6 @@ export class CourtPlan {
     face.band({ ...door, u0: door.u0 - 0.3, u1: door.u1 + 0.3, rise: 1.15 }, 0.09, 0, 0.06, STONE, true);
     const slits: Spot[] = [[m - 1.35, "small"], [m + 1.35, "small"]];
     this.storey(face, u0, u1, F[1], F[2], F[1], [slits[0], [m, "arch"], slits[1]], LIME, { lit: 1 });
-    // The tall window with the finest balcony of the house.
     const tall: Hole = { u0: m - 0.62, u1: m + 0.62, y0: F[2], y1: F[2] + 1.75, rise: 0.62, steps: 10 };
     w.flat([face.at(u0, F[2]), face.at(u1, F[2]), face.at(u1, sill), face.at(u0, sill)], () => {
       face.wall(u0, u1, F[2], sill, [tall], LIME);
@@ -475,7 +433,6 @@ export class CourtPlan {
     ];
   }
 
-  /** The open room on the tower: three arches to each side, a lamp, and a pointed roof with a weather vane. */
   private towerRoom(): void {
     const { p, w } = this;
     const [[x0, x1], [z0, z1]] = [TOWER.x, TOWER.z];
@@ -500,7 +457,6 @@ export class CourtPlan {
       f.tiles(a, b, wall - 0.24, wall - 0.09, 0.016, TILES);
       f.behind(thick).wall(-b + thick, -a - thick, sill, wall, holes.map((h) => ({ ...h, u0: -h.u1, u1: -h.u0 })), OCHRE);
     }
-    // The roof of the back wing ends under this floor.
     w.floor([x0, x1], [z0, z1], sill + 0.15, PAVING);
     w.ceiling([x0, x1], [z0, z1], wall, WOOD);
     const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -510,7 +466,6 @@ export class CourtPlan {
     p.body([cx, wall - 0.75, cz], 2.4, 0.6);
     p.lamp([cx, wall - 1.05, cz], 34, 4.8);
     const peak = p.hipRoof(TOWER.x, TOWER.z, wall + 0.03, 0.6, 0.42, "fbrl");
-    // A ball and a weather vane with a star.
     w.soft(() => {
       w.lathe(cx, cz, [[0.16, peak - 0.05], [0.12, peak + 0.06], [0.05, peak + 0.1], [0.1, peak + 0.2], [0.1, peak + 0.26], [0.03, peak + 0.34], [0.012, peak + 0.4], [0.01, peak + 0.86]], 12, IRON);
       const star = peak + 0.74;
@@ -527,9 +482,6 @@ export class CourtPlan {
     w.stopBox([cx - 0.05, cx + 0.05], [peak - 0.05, peak + 0.4], [cz - 0.05, cz + 0.05], "u");
   }
 
-  // ------------------------------------------------------------------ the wing on the visitor's right
-
-  /** Two floors with a terrace on top. */
   private step(): void {
     const { p } = this;
     const [[x0, x1], [z0, z1]] = [STEP.x, STEP.z];
@@ -567,7 +519,6 @@ export class CourtPlan {
     p.garden.overhang(this.back(z0), 60.6, top + 0.92, 1.4, 1.3, 60);
   }
 
-  /** The highest house, four floors. */
   private highest(): void {
     const { p } = this;
     const [[x0, x1], [z0, z1]] = [HIGHEST.x, HIGHEST.z];
@@ -602,8 +553,6 @@ export class CourtPlan {
     p.chimney(-64.6, 78.8, 13.2, 14.85, 0.4);
   }
 
-  // ------------------------------------------------------------------ the garden house behind on the right
-
   private gardenHouse(): void {
     const { p } = this;
     const [[x0, x1], [z0, z1]] = [GARDEN_HOUSE.x, GARDEN_HOUSE.z];
@@ -618,7 +567,6 @@ export class CourtPlan {
     this.storey(yard, x0, x1, 0, F[1], GROUND, [[-74.2, "arch"], [-71.7, "door"], [-69.2, "arch"]], SAND);
     this.storey(yard, x0, x1, F[1], top, F[1], [[-74.2, "shut"], [-71.7, "shut"], [-69.2, "shut"]], SAND);
     this.left(x1).rect(-z1, -z0, 0, top, 0, SAND);
-    // The air ends a hand before this wall. No drone fits there, so it is kept out of the whole strip.
     this.w.stopBox([X0, x0], [0, top], [z0, z1]);
     p.lantern(yard, -73, 2.5, 8, 4, 1.1);
     p.lantern(far, 74.4, 2.5, 8, 4, 1.1);
@@ -634,9 +582,6 @@ export class CourtPlan {
     p.chimney(-74, 64.6, 3.5, 5.3, 0.5);
   }
 
-  // ------------------------------------------------------------------ the patio
-
-  /** Stairs with painted risers from the patio to the gallery. */
   private stair(): void {
     const { p, w } = this;
     const { x, z, steps } = STAIR;
@@ -653,9 +598,7 @@ export class CourtPlan {
     });
     w.stop([[x0, GROUND + rise + 0.03, z[0] - 0.03], [x1, GROUND + rise + 0.03, z[0] - 0.03], [x1, F[1] + 0.03, z[1]], [x0, F[1] + 0.03, z[1]]]);
     w.stop([[x0, GROUND, z[0] - 0.03], [x1, GROUND, z[0] - 0.03], [x1, GROUND + rise + 0.03, z[0] - 0.03], [x0, GROUND + rise + 0.03, z[0] - 0.03]]);
-    // The landing before the gallery.
     w.floor([x0, x[1]], [z[1], BACK.z[0]], F[1], PAVING);
-    // Its side: a wall that climbs with the steps, capped with clay.
     const [from, to] = [z[0] - 0.35, ARCADE.z];
     const height = (at: number): number => Math.min(F[1] + 0.95, GROUND + 0.95 + ((at - z[0] + 0.2) / (z[1] - z[0])) * (F[1] - GROUND));
     const cuts = [from, z[1] - 0.2, to];
@@ -680,7 +623,6 @@ export class CourtPlan {
         w.poly([[l, ya, a], [r, ya, a], [r, ya + 0.05, a], [l, ya + 0.05, a]], [0, 0, -1], cap, [[0, 0], [1, 0], [1, 0.9], [0, 0.9]]);
       });
     }
-    // The post at its foot carries a pot, and a row of tiles climbs beside the steps.
     p.garden.pot([(x1 + x[1]) / 2, height(from) + 0.05, from + 0.17], 0.13, 0.22, "agave");
     const side = this.left(x[1]);
     side.tiles(-69.8, -68.3, 0.9, 1.8, 0.016, TILES);
@@ -692,7 +634,6 @@ export class CourtPlan {
   private fountain(): void {
     const { p, w } = this;
     const { x, z } = AXIS;
-    // A star with eight points: two squares, one turned by an eighth.
     const star = (r: number, y: number): P3[] =>
       Array.from({ length: 16 }, (_, i) => {
         const a = (i / 16) * Math.PI * 2 + Math.PI / 8;
@@ -722,7 +663,6 @@ export class CourtPlan {
     ring(star(r - 0.32, top), star(r - 0.32, 0.2), side(r - 0.32, -1), GLAZE);
     const pool = star(r - 0.32, 0.44);
     w.poly([[x, 0.44, z], ...pool, pool[0]], [0, 1, 0], { part: PART.water, color: new Color(0.03, 0.17, 0.2) });
-    // The stem, its two bowls, and the water that runs over their edges.
     const bowl = (y: number, r0: number): P2[] => [[0.13, y - 0.2], [r0 * 0.5, y - 0.12], [r0 * 0.88, y - 0.02], [r0, y + 0.08], [r0 * 0.96, y + 0.12], [r0 * 0.86, y + 0.06]];
     w.soft(() => {
       w.lathe(x, z, [[0.34, 0.2], [0.34, 0.66], [0.2, 0.74], [0.14, 1.1], [0.2, 1.22], [0.13, 1.3]], 16, STONE);
@@ -731,7 +671,6 @@ export class CourtPlan {
       w.lathe(x, z, bowl(2.0, 0.44), 20, STONE);
       w.lathe(x, z, [[0.07, 2.0], [0.05, 2.22], [0.1, 2.3], [0.1, 2.38], [0.02, 2.5]], 10, STONE);
       for (const [y, s] of [[1.5, 0.78], [2.08, 0.4]] as const) w.poly(Array.from({ length: 20 }, (_, i): P3 => [x + Math.cos((i / 20) * -6.2832) * s, y, z + Math.sin((i / 20) * -6.2832) * s]), [0, 1, 0], { part: PART.water, color: new Color(0.05, 0.12, 0.13) });
-      // Thin streams run over both edges and fall in a bow.
       for (const [count, r0, y0, y1, out] of [[8, 0.43, 2.12, 1.5, 0.16], [12, 0.84, 1.54, 0.44, 0.27]] as const)
         for (let i = 0; i < count; i++) {
           const a = ((i + 0.5) / count) * Math.PI * 2;
@@ -743,14 +682,12 @@ export class CourtPlan {
     p.lamp([x, 0.75, z - 1.2], 9, 3.4);
     p.lamp([x, 0.75, z + 1.2], 9, 3.4);
 
-    // A narrow channel of blue tiles leads its water to the arcade.
     const [c0, c1] = [z + r + 0.5, ARCADE.z - 0.9];
     w.floor([x - 0.2, x + 0.2], [c0, c1], GROUND + 0.02, { part: PART.water, color: new Color(0.03, 0.17, 0.2) });
     for (const s of [-1, 1]) w.block(s < 0 ? [x - 0.35, x - 0.2] : [x + 0.2, x + 0.35], [GROUND - 0.04, GROUND + 0.05], [c0 - 0.15, c1 + 0.15], GLAZE, "u", 0.15);
     for (const at of [c0 - 0.15, c1]) w.block([x - 0.2, x + 0.2], [GROUND - 0.04, GROUND + 0.05], [at, at + 0.15], GLAZE, "u", 0.15);
   }
 
-  /** Beds with box hedges and orange trees, and the old olive tree with its round bench. */
   private patio(): void {
     const { p, w } = this;
     const { garden } = p;
@@ -766,7 +703,6 @@ export class CourtPlan {
       garden.bed(grown(x, -0.6), grown(z, -0.6), y, Math.round((x[1] - x[0]) * 2.4), ["lavender", "bloom", "sage"]);
       for (const tree of ORANGES) if (tree.x > x[0] && tree.x < x[1] && tree.z > z[0] && tree.z < z[1]) garden.tree([tree.x, tree.y, tree.z], tree.tall, tree.fruit);
     }
-    // The bench round the olive tree has eight sides of painted tiles.
     const { x: ox, z: oz } = OLIVE;
     const at = (r: number, h: number, i: number): P3 => [ox + Math.cos(((i + 0.5) / 8) * Math.PI * 2) * r, h, oz + Math.sin(((i + 0.5) / 8) * Math.PI * 2) * r];
     for (let i = 0; i < 8; i++) {
@@ -781,7 +717,6 @@ export class CourtPlan {
     p.body([ox + 1.1, 2.75, oz - 0.5], 1.2, 0.9);
     p.lamp([ox + 1.1, 2.4, oz - 0.5], 12, 4.4);
     for (const [px, pz, what] of [[-37.4, 70.1, "tree"], [-31.8, 67.4, "bloom"], [-31.8, 62.9, "agave"], [-55.9, 59, "tree"], [-55.9, 63.4, "bloom"], [-49.4, 64.9, "agave"], [-43.4, 64.9, "agave"]] as const) garden.pot([px, y, pz], what === "tree" ? 0.32 : 0.25, what === "tree" ? 0.52 : 0.4, what);
-    // Two low stone posts with lanterns light the crossing of the ways.
     for (const [lx, lz] of [[-48.1, 58], [-44.7, 58], [-38.2, 66.9], [-38.2, 62.9]] as const) {
       w.block([lx - 0.13, lx + 0.13], [y, y + 0.95], [lz - 0.13, lz + 0.13], LIME, "u");
       w.soft(() => w.block([lx - 0.17, lx + 0.17], [y + 0.95, y + 1.01], [lz - 0.17, lz + 0.17], STONE));
@@ -791,9 +726,6 @@ export class CourtPlan {
     }
   }
 
-  // ------------------------------------------------------------------ the gate, the walls and the ground
-
-  /** The gate toward the balcony: an arch under a curved gable, with a bell. */
   private gate(): void {
     const { p, w } = this;
     const { x } = AXIS;
@@ -802,7 +734,6 @@ export class CourtPlan {
     const half = 1.95;
     const [high, niche] = [3.45, 0.3];
     const hole: Hole = { u0: -1, u1: 1, y0: GROUND, y1: 2.15, rise: 1, steps: 14 };
-    // A round top between two hollow shoulders, as a height for each place across it.
     const topAt = (u: number): number => {
       const a = Math.min(1, Math.abs(u) / half);
       return high + (a < 0.42 ? 0.66 + 0.84 * Math.sqrt(1 - (a / 0.42) ** 2) : 0.66 * (1 - Math.sin(((a - 0.42) / 0.58) * (Math.PI / 2))) + 0.02);
@@ -827,7 +758,6 @@ export class CourtPlan {
             strip(high, high, high + 0.3, high + 0.3);
             strip(arch(across[i - 1]), arch(across[i]), ya, yb);
           });
-          // The bell leaves no way through, so the drone meets a whole wall there.
           w.stop([f.at(a, high), f.at(b, high), f.at(b, yb), f.at(a, ya)]);
         } else strip(high, high, ya, yb);
         const l = Math.hypot(b - a, yb - ya) || 1;
@@ -847,7 +777,6 @@ export class CourtPlan {
     w.soft(() => {
       w.lathe(x, z, [[0.2, high + 0.4], [0.16, high + 0.49], [0.115, high + 0.7], [0.06, high + 0.78], [0, high + 0.79]], 12, BRONZE);
       w.tube([[x - niche, high + 0.83, z], [x + niche, high + 0.83, z]], 0.028, 5, WOOD);
-      // Two low doors stand open to the court.
       for (const s of [-1, 1]) {
         const at = x + s * 0.97;
         for (let i = 0; i < 6; i++) w.block([at - 0.025, at + 0.025], [GROUND + 0.05, GROUND + 1.35 - 0.02 * i], [z + 0.32 + i * 0.158, z + 0.47 + i * 0.158], DOOR, "u");
@@ -856,7 +785,6 @@ export class CourtPlan {
     for (const s of [-1, 1]) w.stopBox([x + s * 0.97 - 0.03, x + s * 0.97 + 0.03], [GROUND, GROUND + 1.35], [z, z + 1.27], "u");
   }
 
-  /** A garden wall along X under round tiles. The side toward the balcony has green niches, and flowers hang over it. */
   private gardenWall(x0: number, x1: number, z: number, seed: number): void {
     const { p, w } = this;
     const { high, thick } = WALL;
@@ -909,7 +837,6 @@ export class CourtPlan {
     const { w } = this;
     this.gardenWall(X0 + 0.5, AXIS.x - 1.95, WALL.z, 0);
     this.gardenWall(AXIS.x + 1.95, PORCH.x[0], WALL.z, 1);
-    // The yard behind the garden house ends at the street with a wall and a wooden gate.
     this.gardenWall(X0 + 0.5, -73.4, Z1 - 0.5, 1);
     this.gardenWall(-70.2, HIGHEST.x[0], Z1 - 0.5, 1);
     const face = this.front(Z1 - 0.5);
@@ -920,7 +847,6 @@ export class CourtPlan {
     });
   }
 
-  /** What lies before the wall toward the balcony, beside the road, and behind the walls on the right. */
   private garden(): void {
     const { p } = this;
     const { garden } = p;
@@ -933,14 +859,12 @@ export class CourtPlan {
     garden.bed([-76, -51.5], [54.2, 55.4], y, 26, ["sage", "lavender", "green"]);
     garden.bed([-22.4, -21], [67, 82.2], y, 18, ["sage", "lavender", "bloom"]);
     garden.bed([-22.4, -21], [57, 62.6], y, 7, ["sage", "lavender"]);
-    // The kitchen garden behind the wall on the right.
     garden.bed([-76.2, -58.6], [58, 59.8], y, 30, ["green", "sage", "bloom", "lavender"]);
     for (const tree of ORANGES) if (tree.x < STEP.x[1]) garden.tree([tree.x, tree.y, tree.z], tree.tall, tree.fruit);
     garden.pot([-76.4, GROUND, 82], 0.3, 0.5, "tree");
     garden.pot([-68.3, GROUND, 82], 0.28, 0.44, "agave");
   }
 
-  /** Paved ways and planted ground, side by side, so that no two floors fight for the same pixel. */
   private ground(): void {
     const { w } = this;
     const paved: [P2, P2, Paint][] = [
@@ -972,16 +896,11 @@ export class CourtPlan {
           from = i;
         }
     }
-    // Light from below would shine through the hair cracks where the corner of one piece meets the side of another.
     w.soft(() => w.floor([X0, X1], [Z0 + 0.12, Z1], GROUND - 0.05, EARTH));
-    // Its edge toward the pavement.
     this.left(X1).rect(-Z1, -Z0, 0, GROUND, 0, STONE);
     this.front(Z1).rect(X0, X1, 0, GROUND, 0, STONE);
   }
 
-  // ------------------------------------------------------------------ things on the terraces
-
-  /** The edge of a terrace: a soft wall under a cap of clay, with painted tiles in it. The wall below goes on into it. */
   private parapet(face: Face, u0: number, u1: number, y: number, high: number, paint = LIME): void {
     const thick = 0.22;
     face.box(u0, u1, y, y + high, -thick, 0, paint, "ut");
@@ -994,7 +913,6 @@ export class CourtPlan {
     }
   }
 
-  /** Beams on round posts over a terrace, with a bougainvillea on them. `thick` is how much of it there is. */
   private pergola(x: P2, z: P2, y: number, high: number, thick: number): void {
     const { w, p, rnd } = this;
     const [x0, x1, z0, z1] = [x[0], x[1], z[0], z[1]];
@@ -1029,7 +947,6 @@ export class CourtPlan {
     for (const a of [0.6, 2.7, 4.8]) w.stopBox([x + Math.cos(a) * 0.85 - 0.17, x + Math.cos(a) * 0.85 + 0.17], [y, y + 0.49], [z + Math.sin(a) * 0.85 - 0.17, z + Math.sin(a) * 0.85 + 0.17], "u");
   }
 
-  /** A seat of masonry with tiles on its front, and cushions on a terrace. */
   private bench(x: P2, z: P2, y: number, cushions = true): void {
     const { w } = this;
     w.block(x, [y, y + 0.4], z, LIME, "u");
@@ -1046,8 +963,6 @@ export class CourtPlan {
   }
 }
 
-/** The dark between two boards. */
 const GAP: Paint = { part: PART.plain, color: new Color(0.012, 0.007, 0.005) };
 const EARTH: Paint = { part: PART.earth, color: new Color("#a98a62") };
-/** Dug and watered, in the beds of the patio. */
 const SOIL: Paint = { part: PART.earth, color: new Color("#6a4a31") };

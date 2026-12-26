@@ -14,14 +14,11 @@ const POST: Look = { color: new Color("#d9d3c6"), wash: 0.7 };
 const MACHINE: Look = { color: new Color("#a7a49c") };
 export const STONE = "#d9ceb8";
 
-/** What stands at the feet of the row: casinos, shops, decks for cars, porches, signs, screens, palms and a bridge. */
 export class FeetWriter extends RowWriter {
-  /** `light` is what lamps at its foot throw on a wall, or the light of a sign or a line. */
   protected paint(style: StyleName, hex: string, light?: Light, more: Partial<Paint> = {}): Paint {
     return { style, color: plainColor(hex), flood: light && colorOf(...light), seed: this.rnd(), ...more };
   }
 
-  /** Two places on a front, `t0` and `t1` of the way along it and `off` metres before it. */
   protected along([[ax, az], [bx, bz]]: readonly [Spot, Spot], t0: number, t1: number, off = 0): [Spot, Spot] {
     const long = Math.hypot(bx - ax, bz - az);
     const [nx, nz] = [(-(bz - az) / long) * off, ((bx - ax) / long) * off];
@@ -29,7 +26,6 @@ export class FeetWriter extends RowWriter {
     return [at(t0), at(t1)];
   }
 
-  /** A flat box whose face is a sign of neon, a screen or a lit board. It runs from the viewer's left to the right. */
   protected panel([[ax, az], [bx, bz]]: readonly [Spot, Spot], y0: number, y1: number, shows: SignName | "screen" | "plain", light: Light, board = "#1d1c22", deep = 1): void {
     const { blocks } = this;
     const long = Math.hypot(bx - ax, bz - az);
@@ -50,12 +46,10 @@ export class FeetWriter extends RowWriter {
     blocks.quad([dx, top, dz, cx, top, cz, ax, top, az, bx, top, bz], [0, 1, 0], side, flat);
   }
 
-  /** A flat box straight to the viewer. `x0` is its left edge as the viewer sees it, so it is the greater one. */
   protected box(x0: number, x1: number, z: number, deep: number, zones: readonly Zone[], lid = "#8b857b", from = 0): void {
     this.stack([[x0, z], [x1, z]], deep, zones, { lid, from });
   }
 
-  /** Boxes, pipes and a hut on a flat roof. */
   protected machines(x0: number, x1: number, z0: number, z1: number, y: number, count: number): void {
     const { rnd, shapes } = this;
     for (let i = 0; i < count; i++) {
@@ -66,7 +60,6 @@ export class FeetWriter extends RowWriter {
     }
   }
 
-  /** A palm as the row has them in lines: a slim trunk with a lamp at its foot, and drooping fronds. */
   protected palm(x: number, z: number, high: number, from = 0): void {
     const { rnd, shapes } = this;
     const y = STREET_Y + from;
@@ -88,7 +81,6 @@ export class FeetWriter extends RowWriter {
     }
   }
 
-  /** `count` things in a line. The first few differ, and the rest repeat them. */
   private rowOf(count: number, place: (i: number) => Spot, draw: (x: number, z: number) => void): void {
     const kinds: { x: number; z: number; again: (x: number, z: number) => void }[] = [];
     for (let i = 0; i < count; i++) {
@@ -108,7 +100,6 @@ export class FeetWriter extends RowWriter {
     );
   }
 
-  /** Round trees close together. */
   protected trees([ax, az]: Spot, [bx, bz]: Spot, count: number, r: number, from = 0): void {
     const { rnd, shapes } = this;
     this.rowOf(
@@ -121,12 +112,10 @@ export class FeetWriter extends RowWriter {
     );
   }
 
-  /** Slim dark cones of cypress. */
   protected cypress(x: number, z: number, high: number, from = 0): void {
     this.shapes.rod([x, STREET_Y + from, z], [x, STREET_Y + from + high, z], high * 0.13, HEDGE, 0.08, 6);
   }
 
-  /** A roof on columns before a door: lit from below, with a line of light round its edge. */
   protected porch(x: number, z: number, wide: number, deep: number, high: number, edge: Light, thick = 1.3): void {
     const { blocks, shapes } = this;
     const [x0, x1] = [x + wide / 2, x - wide / 2];
@@ -141,14 +130,12 @@ export class FeetWriter extends RowWriter {
     this.pavement(x0 + 2, x1 - 2, z - 7, z + deep, ["#ffc98a", 1.3]);
   }
 
-  /** Paved ground with lamps on it, a hand high over the grounds of the row. */
   protected pavement(x0: number, x1: number, z0: number, z1: number, light: Light, high = 0.45): void {
     const y = STREET_Y + high;
     const [a, b] = [Math.max(x0, x1), Math.min(x0, x1)];
     this.blocks.quad([b, y, z1, a, y, z1, a, y, z0, b, y, z0], [0, 1, 0], this.paint("ground", "#a39884", light), [b, z1, a, z1, a, z0, b, z0]);
   }
 
-  /** An upright sign tower: a shaft with a picture on it and an invented sign on top. */
   protected pylon(x: number, z: number, wide: number, high: number, shows: SignName, light: Light, shaft: string): void {
     const [l, r] = [x + wide / 2, x - wide / 2];
     const head = Math.min(wide * 0.9, high * 0.42);
@@ -157,7 +144,6 @@ export class FeetWriter extends RowWriter {
     this.panel([[l - wide * 0.07, z], [r + wide * 0.07, z]], high * 0.2, high - head - 0.7, "screen", ["#ffffff", 0.85], "#1d1c22", 2);
   }
 
-  /** A deck for cars: open floors with white lamps, and a stair tower at one end. */
   protected decks(x0: number, x1: number, z: number, deep: number, floors: number): void {
     const high = floors * 1.7 + 0.5;
     this.box(x0, x1, z, deep, [{ to: high, paint: this.paint("decks", "#c9c2b4") }], "#7d7a75");
@@ -165,7 +151,6 @@ export class FeetWriter extends RowWriter {
     this.machines(x0, x1, z + 2, z + deep, high, 2);
   }
 
-  /** A long low house of doors and shop windows under a line of neon. */
   protected shops(x0: number, x1: number, z: number, deep: number, high: number, hex: string, line: Light): void {
     this.box(x0, x1, z, deep, [
       { to: high * 0.66, paint: this.paint("shops", hex, ["#ffdcb0", 0.35]) },
@@ -175,7 +160,6 @@ export class FeetWriter extends RowWriter {
     this.machines(x0, x1, z + 2, z + deep, high, Math.round(Math.abs(x0 - x1) / 9));
   }
 
-  /** A casino: a lit front with a marquee over its doors, blind walls, and a roof full of machines. */
   protected casino(x0: number, x1: number, z: number, deep: number, high: number, hex: string, line: Light, sign: SignName, signLight: Light): void {
     const middle = (x0 + x1) / 2;
     const wide = x0 - x1;
@@ -185,7 +169,6 @@ export class FeetWriter extends RowWriter {
       { to: high, paint: this.paint("neon", "#3b3532", line), out: 1 },
     ]);
     const half = Math.min(wide * 0.24, 9);
-    // The head over the doors: running lamps round a sign.
     this.box(middle + half, middle - half, z - 5, 6, [
       { to: 5.6, paint: this.paint("bulbs", "#5a4632", ["#ffca70", 2.3]) },
       { to: high + 0.6, paint: this.paint("plain", "#5c2f38", ["#ff9d5c", 0.8]) },
@@ -195,7 +178,6 @@ export class FeetWriter extends RowWriter {
     this.machines(x0, x1, z + 3, z + deep, high, Math.round(wide / 7));
   }
 
-  /** A covered bridge for people over a street, with a stair house at each end. */
   protected bridge([ax, az]: Spot, [bx, bz]: Spot, y: number, line: Light): void {
     const { shapes } = this;
     this.stack([[ax, az], [bx, bz]], 2.6, [

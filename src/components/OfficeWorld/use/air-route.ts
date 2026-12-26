@@ -7,39 +7,27 @@ import { netSheets } from "../sim/goal.ts";
 import type { Crown } from "../sim/solids.ts";
 import { openness, OpenRoutes } from "./open-route.ts";
 
-/** Finds a way through the air of the room that the drone fits through, and rounds its corners. */
-
 const CELL = 0.08;
-/** Flat like the drone, but tall enough that no thin shelf hides between two cells. */
 const SQUASH = 0.6;
-/** Room the drone keeps where it can, and the least it goes through to leave or reach a tight spot. */
 const EASY = DRONE_RADIUS + 0.024;
 const TIGHT = DRONE_RADIUS + 0.004;
-/** Something solid within these reaches makes the drone fly slowly, m/s. */
 const CAREFUL = DRONE_RADIUS + 0.09;
 const NARROW = DRONE_RADIUS + 0.045;
 const CLOSE_SPEED = 1.2;
 const NARROW_SPEED = 0.8;
 const TIGHT_SPEED = 0.5;
-/** How much longer a metre feels in a tight cell, and beside something solid. */
 const TIGHT_COST = 6;
 const BESIDE_COST = 1.7;
-/** Over 1 the search goes straighter for the goal, and looks at fewer cells. */
 const GREED = 1.25;
 const MAX_CELLS = 16_000;
-/** Room around the ball's middle that a route stays out of. */
 const BALL_ROOM = 0.24;
 const STEP = 0.04;
-/** How far from a tight end the tight measure counts. */
 const LEAVE = 0.18;
 const MAX_CUT = 0.42;
-/** Out in the open the curves are wide, and so is the one over the rail. */
 const OPEN_CUT = 14;
 const GATE_CUT = 2.2;
-/** Metres between the points of a route: close at home, wider out in the open. */
 const POINTS_APART = 0.03;
 const OPEN_APART = 0.25;
-/** Metres of free air that say something about the speed. */
 const FAR_LOOK = 6;
 
 const BLOCKED = 0;
@@ -47,7 +35,6 @@ const SNUG = 1;
 const OPEN = 2;
 type Air = typeof BLOCKED | typeof SNUG | typeof OPEN;
 
-/** Whole-number cell coordinates packed into one number: 10 bits each, enough for 80 m. */
 const key = (i: number, j: number, k: number): number => ((i + 512) << 20) | ((j + 512) << 10) | (k + 512);
 const part = (packed: number, shift: number): number => ((packed >> shift) & 1023) - 512;
 
@@ -59,14 +46,12 @@ const NEIGHBOURS: readonly (readonly [number, number, number, number])[] = Array
 }).filter(([, , , far]) => far > 0);
 
 const GAP = new Vector3(...WINDOW_GAP.min).add(new Vector3(...WINDOW_GAP.max)).multiplyScalar(0.5);
-/** Before the rail, under the slab's edge: here the flights from the quarter come in, and here the small cells begin. */
 const GATE = new Vector3(1.6, 1.8, 3.3);
 
 const probe = new Vector3();
 const moved = new Vector3();
 const heading = new Vector3();
 
-/** Smallest first. */
 class Queue {
   private readonly items: number[] = [];
   private readonly costs: number[] = [];
@@ -113,36 +98,27 @@ class Queue {
 }
 
 export type Route = {
-  /** Points a few centimetres apart, from the start to the goal. */
   points: Vector3[];
-  /** The top speed at each point, m/s: slower where something solid is close. */
   limit: number[];
-  /** How open the air is at each point: 0 at home and beside a wall, 1 far from everything. */
   open: number[];
-  /** False when the goal cannot be reached: the route then ends at the closest place that can. */
   complete: boolean;
 };
 
-/** What a route goes around. */
 type RouteSolids = { readonly forDrone: readonly Solid[]; readonly crowns?: readonly Crown[] };
 
 export class AirRoutes {
   private readonly cells = new Map<number, Air>();
   private known: readonly Solid[] = [];
-  /** Cells looked at by the last search, for tests. */
   looked = 0;
 
   private readonly solids: RouteSolids;
-  /** The net stops only the ball, but a drone that flies through it on its own looks wrong. */
   private readonly net = new Collider(netSheets());
 
   constructor(solids: RouteSolids) {
     this.solids = solids;
   }
 
-  /** The way from one point to another, around everything solid and around the ball. */
   find(from: Vector3, to: Vector3, ball?: Vector3): Route {
-    // A part of the world that came or went changes the air.
     const { forDrone } = this.solids;
     if (this.known.length !== forDrone.length || this.known.some((s, i) => s !== forDrone[i])) {
       this.cells.clear();
@@ -158,9 +134,7 @@ export class AirRoutes {
     return this.route(this.round(near.corners, ball), near.complete);
   }
 
-  /** In the room and on the balcony. */
   private findNear(from: Vector3, to: Vector3, ball?: Vector3): { corners: Vector3[]; complete: boolean } {
-    // Through the window it goes by way of the gap: a search that heads straight for the wall looks everywhere else first.
     const legs = outdoors(from) === outdoors(to) ? [from, to] : [from, GAP, to];
     const corners = [from.clone()];
     let complete = true;
@@ -172,7 +146,6 @@ export class AirRoutes {
     return { corners: this.straighten(corners, ball), complete };
   }
 
-  /** From or to somewhere over the quarter, by way of the gate over the rail when the other end is at home. */
   private findFar(from: Vector3, to: Vector3, awayFrom: boolean, awayTo: boolean, ball?: Vector3): Route {
     const open = new OpenRoutes(this.solids.forDrone, this.solids.crowns);
     const corners = [from.clone()];
@@ -184,7 +157,6 @@ export class AirRoutes {
     return this.route(this.round(corners, ball, open), complete, open);
   }
 
-  /** Adds a leg of a way to the legs before it. */
   private join(corners: Vector3[], leg: { corners: Vector3[]; complete: boolean }): { complete: boolean } {
     corners.push(...leg.corners.slice(1));
     return leg;
@@ -192,7 +164,6 @@ export class AirRoutes {
 
   private route(line: readonly Vector3[], complete: boolean, far?: OpenRoutes): Route {
     const points = resample(line);
-    // Between the window and the gate everything is as in the room.
     const free = points.map((p) => (far && (p.z > GATE.z || fromHome(p) > 0) ? Math.min(far.roomAt(p, FAR_LOOK), p.distanceTo(GATE)) : 0));
     const open = free.map(openness);
     const limit = points.map((p, n) => {
@@ -204,7 +175,6 @@ export class AirRoutes {
     return { points, limit, open, complete };
   }
 
-  /** Whether a body of the drone's shape and the given radius touches nothing at a point inside the airspace. */
   fits(point: Vector3, radius = EASY): boolean {
     if (confine(moved.copy(point))) return false;
     for (const collider of this.solids.forDrone) {
@@ -223,14 +193,11 @@ export class AirRoutes {
     return known;
   }
 
-  /** Whether the drone can fly straight between two points with room to spare. */
   clear(a: Vector3, b: Vector3, ball?: Vector3): boolean {
     const far = heading.subVectors(b, a).length();
     if (far < 1e-6) return true;
     heading.divideScalar(far);
-    // The quick test first: a wall in between ends it.
     for (const collider of this.solids.forDrone) if (collider.cast(a, heading, far) < far) return false;
-    // A tight spot at one end is no reason to creep out of it cell by cell.
     const tightStart = this.fits(a) ? 0 : LEAVE;
     const tightEnd = this.fits(b) ? 0 : LEAVE;
     const steps = Math.ceil(far / STEP);
@@ -301,13 +268,11 @@ export class AirRoutes {
       corners.push(centre(cell, new Vector3()));
     corners.push(from.clone());
     corners.reverse();
-    // The last bit from the cell to the goal itself, when the drone fits there.
     const complete = reached && this.fits(to, TIGHT);
     if (complete) corners.push(to.clone());
     return { corners, complete };
   }
 
-  /** The free cell around a point, or null when it is deep inside something. */
   private nearestCell(point: Vector3): number | null {
     const middle = cellAt(point);
     if (this.air(middle) !== BLOCKED) return middle;
@@ -330,13 +295,11 @@ export class AirRoutes {
     return best;
   }
 
-  /** Leaves out the corners that a straight flight can skip. */
   private straighten(corners: readonly Vector3[], ball?: Vector3): Vector3[] {
     const kept = [corners[0]];
     let at = 0;
     while (at < corners.length - 1) {
       let next = at + 1;
-      // Doubling steps find the far end fast, halving steps find the last corner in sight.
       let jump = 2;
       while (next < corners.length - 1) {
         const try_ = Math.min(at + jump, corners.length - 1);
@@ -354,7 +317,6 @@ export class AirRoutes {
     return kept;
   }
 
-  /** Turns each corner into an arc that still clears everything. */
   private round(corners: readonly Vector3[], ball?: Vector3, far?: OpenRoutes): Vector3[] {
     if (corners.length < 3) return corners.map((c) => c.clone());
     const out = [corners[0].clone()];
@@ -402,7 +364,6 @@ function curve(corner: Vector3, into: Vector3, onward: Vector3, cut: number): Ve
   });
 }
 
-/** Points close together along a line of points, and wider apart far from home. */
 function resample(line: readonly Vector3[]): Vector3[] {
   const out = [line[0].clone()];
   const gapAt = (p: Vector3): number => Math.min(OPEN_APART, POINTS_APART + fromHome(p) * 0.04);

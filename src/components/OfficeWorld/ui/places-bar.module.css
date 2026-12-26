@@ -8,7 +8,6 @@
   white-space: nowrap;
 }
 
-/* For a visitor who asked for less motion: the drone changes place while the view is dark. */
 .dark {
   position: absolute;
   inset: 0;
@@ -24,7 +23,6 @@
   transition-duration: 120ms;
 }
 
-/* The bar owns the dock at the bottom of the page. It leaves the corner to the Credits link. */
 .bar {
   position: absolute;
   bottom: var(--bottom);
@@ -65,7 +63,6 @@
   margin: 0;
 }
 
-/* The objects of the place, above it. Its box hangs on .bar, so the places can scroll without it. */
 .objects {
   position: absolute;
   bottom: calc(100% + 0.5rem);
@@ -131,7 +128,6 @@
   outline-offset: -3px;
 }
 
-/* Where the drone is, and where it is going. */
 .place::after,
 .object::after {
   content: "";
@@ -163,7 +159,6 @@
   }
 }
 
-/* Far out over the city, the way home shows. */
 .bar[data-far="true"] .place[data-home="true"] {
   box-shadow: inset 0 0 0 1px var(--mint);
   color: #ffffff;
@@ -187,7 +182,6 @@
   font-size: 0.7rem;
 }
 
-/* While the visitor flies, the bar steps back until something points at it. */
 .bar[data-quiet="true"]:not(:hover, :focus-within) {
   opacity: 0.66;
 }
@@ -197,7 +191,6 @@
   background: rgba(14, 18, 23, 0.34);
 }
 
-/* Beside an open panel: in the middle of what is left, and without the list, which would cover the object. */
 @media (min-width: 641px) and (min-height: 481px) {
   .bar[data-reading="true"] {
     left: calc((100% - var(--panel)) / 2);
@@ -209,7 +202,6 @@
   }
 }
 
-/* Here the places no longer fit beside the panel: the row goes on past the edge. */
 @media (min-width: 641px) and (max-width: 1080px) and (min-height: 481px) {
   .bar[data-reading="true"] .places {
     mask-image: linear-gradient(90deg, #000 calc(100% - 2.6rem), rgba(0, 0, 0, 0.12));
@@ -217,7 +209,6 @@
 }
 
 @media (max-width: 640px), (max-height: 480px) {
-  /* The Credits link has moved to the top, so the bar gets the whole width. */
   .bar {
     max-width: calc(100% - 2 * var(--side));
   }
@@ -227,12 +218,10 @@
     padding: 0 0.95rem;
   }
 
-  /* The row goes on past the edge. */
   .places {
     mask-image: linear-gradient(90deg, #000 calc(100% - 2.6rem), rgba(0, 0, 0, 0.12));
   }
 
-  /* One row for both: the objects take the place of the other places, behind a way back. */
   .bar[data-open="true"] .places > li:not([data-open="true"]) {
     display: none;
   }

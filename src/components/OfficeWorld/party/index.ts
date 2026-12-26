@@ -8,22 +8,16 @@ import { PartyTime } from "./party-time.ts";
 import { Trophy } from "./trophy";
 import { placeIsFree, standSolid } from "./trophy-place.ts";
 
-/** Specks of dust in the room for each piece of confetti: a weak computer gets fewer of both. */
 const DUST_PER_PIECE = 5;
-/** Milliseconds a frame in which the confetti finds out what is under it, until it knows. */
 const LOOKS = 1.2;
-/** A piece lies where the thing under it is this even, metres, this far around it. */
 const EVEN = 0.004;
 const AROUND = 0.012;
-/** Seconds in which the light goes back when the dragon or the show cuts the party short. */
 const QUICK = 0.5;
-/** Things that move when they are used: a piece on one of them would stay in the air. */
 const MOVES = /^DYN_/;
 
 const DOWN = new Vector3(0, -1, 0);
 const from = new Vector3();
 
-/** The party for the fifth goal: the light of the room, the confetti, and the trophy that stays. */
 class Party implements Feature {
   private readonly time: PartyTime;
   private readonly weather: Weather;
@@ -31,12 +25,9 @@ class Party implements Feature {
   private readonly confetti: Confetti;
   private readonly trophy: Trophy;
   private solid: (() => void) | null = null;
-  /** Boxes of the things that move; null until the room is whole. */
   private moving: Box3[] | null = null;
   private laid = false;
-  /** Seconds since the party began, also after its end. */
   private age = 0;
-  /** What is left of the light of a party that was cut short. */
   private left = 0;
 
   constructor(private readonly world: WorldContext) {
@@ -48,7 +39,6 @@ class Party implements Feature {
     this.root.add(this.confetti.mesh, this.trophy.root);
   }
 
-  /** Compiles everything long before the fifth goal. */
   async prepare(): Promise<void> {
     const { world, confetti, trophy } = this;
     await world.compile(this.root);
@@ -65,7 +55,6 @@ class Party implements Feature {
     return boxes;
   }
 
-  /** Height of the thing at this place, or null where a piece would not lie flat and still. */
   private under(x: number, z: number): number | null {
     const down = (dx: number, dz: number): number =>
       TOP - this.world.solids.cast(from.set(x + dx, TOP, z + dz), DOWN, TOP + 0.05);

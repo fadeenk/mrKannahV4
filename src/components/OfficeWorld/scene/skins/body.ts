@@ -34,24 +34,16 @@ export type V2 = Node<"vec2">;
 export type V3 = Node<"vec3">;
 export type V4 = Node<"vec4">;
 
-/** The rotors' ducts from above, millimetres: how far their middles are from the drone's middle, and their radius. */
 export const DUCT = { x: 37, z: 36.5, hole: 26.2, rim: 34.5 } as const;
 
-/** The shell where a pixel shows it, in the drone's own space: x to its right, y up, z to its tail. Millimetres. */
 export type Body = {
   at: V3;
   normal: V3;
-  /** From the eye to the shell. */
   eye: V3;
-  /** From the drone's middle to the eye: the same for the whole drone. */
   viewer: V3;
-  /** 1 in the hollow walls of the ducts. A sharp mirror there would squeeze the whole room into a crumpled spot. */
   hollow: F;
-  /** 1 where the shell faces the eye, 0 at its outline. */
   facing: F;
-  /** Light that reaches a groove of the shell, 0 to 1. */
   open: F;
-  /** Size of a pixel on the shell. */
   pixel: F;
 };
 
@@ -59,7 +51,6 @@ export type SkinTools = {
   surfaces: Surfaces;
   levels: Levels;
   body: Body;
-  /** Seconds. It stands still for a visitor who asked for less motion. */
   clock: F;
 };
 
@@ -72,7 +63,6 @@ export function bodyOf(shell: Mesh): Body {
   const from = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.mul(size).add(middle);
   const normal = vec3(normalLocal).normalize();
   const eye = vec3(at.sub(from).normalize());
-  // All four ducts lie on each other here.
   const out = at.xz.abs().sub(vec2(DUCT.x, DUCT.z));
   const inward = dot(normal.xz.mul(at.xz.sign()), out).negate().div(max(out.length(), 1));
   return {
@@ -87,17 +77,13 @@ export function bodyOf(shell: Mesh): Body {
   };
 }
 
-/** The normal for the light, bent against a slope that lies in the shell's surface. */
 export const bent = (normal: V3, slope: V3): V3 => vec3(transformNormalToView(normal.sub(slope).normalize()));
 
-/** Where the eye sees to in the mirror of the shell, in the room's axes. */
 export const mirrored = (): V3 =>
   vec3(positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix));
 
-/** 0 where the shell bends so fast that a line in its mirror is thinner than a pixel: such a line would crawl. */
 export const still = (to: V3): F => smoothstep(0.5, 0.12, fwidth(to.y));
 
-/** The light of a studio for polished metal: a soft bright sky, a low band of light and a dark floor. */
 export const studio = Fn(([to]: [V3]): V3 => {
   const sky = smoothstep(0.05, 0.95, to.y).mul(0.55);
   const low = to.y.sub(0.1).div(0.13);
@@ -105,7 +91,6 @@ export const studio = Fn(([to]: [V3]): V3 => {
   return vec3(sky.add(band).add(0.03));
 });
 
-/** Two soft lamps in the gloss of a clear coat: they draw the shape of the shell where the room is dark. */
 export const gloss = Fn(([facing, night]: [F, F]): V3 => {
   const to = mirrored().toVar();
   const box = (from: number, wide: number): F => smoothstep(wide, wide * 0.55, to.y.sub(from).abs());
@@ -114,7 +99,6 @@ export const gloss = Fn(([facing, night]: [F, F]): V3 => {
   return vec3(lamps.mul(mirrors).mul(still(to)).mul(night.mul(1.4).add(0.3)));
 });
 
-/** A number from 0 to 1 that belongs to a cell of a grid. */
 export const chance = Fn(([cell]: [V2]): F => {
   const p = cell.xyx.mul(0.1031).fract().toVar();
   p.addAssign(dot(p, p.yzx.add(33.33)));
@@ -127,7 +111,6 @@ export const chance3 = Fn(([cell]: [V3]): V3 => {
   return vec3(p.xxy.add(p.yxx).mul(p.zyx).fract());
 });
 
-/** Noise and its slope in one go: xyz is the slope and w the height, about -0.7 to 0.7. */
 export const hills = Fn(([p]: [V3]): V4 => {
   const cell = p.floor().toVar();
   const f = p.fract().toVar();
@@ -154,7 +137,6 @@ export const hills = Fn(([p]: [V3]): V4 => {
   return vec4(all.xyz.add(slope), all.w).mul(1.41);
 });
 
-/** A bell: 1 in the middle, about a third at `wide`. */
 export const bell = (x: F, wide: number | F): F => {
   const t = x.div(wide);
   return exp(t.mul(t).negate());

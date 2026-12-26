@@ -9,12 +9,10 @@ import { openPicture } from "./house-shade";
 import { HouseShadows } from "./house-shadows";
 import { reachable } from "./reach.ts";
 
-/** Stands in for a picture until the balcony part brings it. */
 function blank(rgb: readonly [number, number, number], name: string): DataTexture {
   const t = new DataTexture(new Uint8Array([...rgb, 255]), 1, 1);
   t.name = name;
   t.wrapS = t.wrapT = RepeatWrapping;
-  // The filters of the real picture: on WebGPU the sampler made for this one stays when the picture arrives.
   t.magFilter = LinearFilter;
   t.minFilter = LinearMipmapLinearFilter;
   t.colorSpace = SRGBColorSpace;
@@ -22,28 +20,19 @@ function blank(rgb: readonly [number, number, number], name: string): DataTextur
   return t;
 }
 
-/** Milliseconds of a frame that the building of the house may take before it waits for the next one. */
 const SLICE = 6;
-/** Milliseconds that the shader of its shadows may take to compile, and how many of them one frame counts at most. */
 const PATIENCE = 60_000;
 const LONG_FRAME = 250;
 
-/** What a step of the work asks for: go on when there is time left, or wait for the next frame. */
 type Pause = "frame" | void;
 
 type Around = Pick<WorldContext, "renderer" | "compile" | "solids"> & {
-  /** Hears of the mesh when it is about to show. */
   onMesh: (mesh: Mesh) => void;
 };
 
-/**
- * The house around the balcony part, in one draw. Nobody sees it from the first view, so it grows after the first
- * picture, a little in each frame.
- */
 export class House {
   readonly group = new Group();
   private readonly shadows = new HouseShadows();
-  // Two pictures, because nodes that start with the same one share one slot for good.
   private readonly stand = { plaster: blank([222, 218, 210], "PlasterBlank"), stone: blank([196, 170, 134], "StoneBlank") };
   private work: Generator<Pause, void> | null;
   private frames = 0;
@@ -58,7 +47,6 @@ export class House {
     this.work = this.build(levels, clouds, around);
   }
 
-  /** Once per frame. The first call comes before the first picture. */
   update(): void {
     if (this.frames++ === 0 || !this.work) return;
     const until = performance.now() + SLICE;
@@ -73,7 +61,6 @@ export class House {
     }
   }
 
-  /** The balcony hangs on without the house. */
   private stop(error: unknown): void {
     if (this.gone) return;
     console.warn("[office-next] our house did not get up.", error);
@@ -99,7 +86,6 @@ export class House {
     this.made = houseMaterial(levels, { shade: this.shadows.picture, open: this.open }, clouds, this.stand);
     mesh.material = this.made.material;
     this.dress();
-    // A hidden tab draws no frames, so nobody sees there that the shader is ready.
     for (let waited = 0, last = performance.now(); !this.shadows.draw(renderer, plan.solids); ) {
       if (waited > PATIENCE) throw new Error("its shadows did not compile");
       yield "frame";
@@ -120,7 +106,6 @@ export class House {
       .catch((error: unknown) => this.stop(error));
   }
 
-  /** Gives it the plaster and the stone of the balcony part. */
   wear(balcony: Object3D): void {
     balcony.traverse((o) => {
       if (!(o instanceof Mesh)) return;

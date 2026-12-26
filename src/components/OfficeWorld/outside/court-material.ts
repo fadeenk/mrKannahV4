@@ -15,10 +15,8 @@ import { weatherOf } from "./weather";
 
 type V3 = Node<"vec3">;
 
-/** Half the width of the thinnest wire on the picture, pixels. A thinner one stays as wide and gets clearer instead. */
 const THINNEST = 0.6;
 
-/** The one material of the Spanish court. */
 export function courtMaterial(levels: Levels, shade: QuarterShade, light: CourtLight): MeshBasicNodeMaterial {
   const { clouds } = shade;
   const { clock, wet } = weatherOf(levels);
@@ -28,7 +26,6 @@ export function courtMaterial(levels: Levels, shade: QuarterShade, light: CourtL
   const m = new MeshBasicNodeMaterial();
   m.name = "Court";
   m.side = DoubleSide;
-  // Only the wires let anything through. They come last in the geometry, and the depth keeps the rest in order.
   m.transparent = true;
   m.forceSinglePass = true;
 
@@ -63,7 +60,6 @@ export function courtMaterial(levels: Levels, shade: QuarterShade, light: CourtL
     const wire = step(PART.wire - 0.5, kind).toVar();
     const n = mix(normal.normalize().mul(faceDirection), wireNormal(normal, ray, cell.x), wire).normalize().toVar();
 
-    // All slopes are taken here, and all depths compared, before the shader branches.
     const wide = max(abs(dFdx(cell)), abs(dFdy(cell))).max(1e-4).toVar();
     const level = step(0.7, abs(n.y)).toVar();
     const sideways = step(0.5, abs(n.x)).toVar();
@@ -73,7 +69,6 @@ export function courtMaterial(levels: Levels, shade: QuarterShade, light: CourtL
     const mist = texture(clouds, vec2(at.x.add(at.z).mul(0.0016).add(clock.mul(0.0012)), at.y.mul(0.0052))).r.toVar();
     const around = reachOf(levels, own, at, n, high);
     const open = light.open(at, n).mul(tone.a).toVar();
-    // A street lamp hangs lower than the roofs, so it lights walls and ground alone.
     const streets = around.streets.mul(mix(1, smoothstep(6.4, 4.4, high), step(0.25, n.y)));
     const reach = { ...around, open, streets };
 
@@ -93,7 +88,6 @@ export function courtMaterial(levels: Levels, shade: QuarterShade, light: CourtL
       soaks: float(0.2).toVar(),
       thin: float(0).toVar(),
     };
-    /** Light that needs no lamp: panes and the lamps themselves. */
     const glow = vec3(0).toVar();
     const clearness = float(1).toVar();
     const is = (part: number): Node<"bool"> => kind.lessThan(part + 0.5) as unknown as Node<"bool">;
@@ -119,7 +113,6 @@ export function courtMaterial(levels: Levels, shade: QuarterShade, light: CourtL
       .ElseIf(is(PART.mouth), () => drawMouths(spot, skin))
       .Else(() => {
         skin.gloss.assign(0.3);
-        // Falling water: strands that slide down and let the stone behind them show.
         If(spot.use.greaterThan(0.5), () => {
           const strand = texture(clouds, vec2(cell.x.mul(0.05).add(info.y), cell.y.mul(0.55).sub(clock.mul(0.9)))).level(float(0));
           clearness.assign(strand.g.mul(1.1).sub(0.12).clamp(0.12, 0.8).mul(cell.x.mul(cell.x).mul(0.6).oneMinus()));
@@ -128,7 +121,6 @@ export function courtMaterial(levels: Levels, shade: QuarterShade, light: CourtL
       });
 
     const { albedo, dim, thin } = skin;
-    // Rain wets what lies open to the sky and runs down the walls a little.
     const film = wet.mul(night).mul(skin.soaks).mul(smoothstep(-0.1, 0.75, n.y).mul(0.85).add(0.15)).mul(smoothstep(0.25, 0.6, open)).toVar();
     const sharp = max(skin.gloss, film).toVar();
     const lamps = light.lamps(at, skin.normal, ray, sharp, thin).toVar();
@@ -154,7 +146,6 @@ export function courtMaterial(levels: Levels, shade: QuarterShade, light: CourtL
     });
     If(night.lessThan(0.999), () => {
       const day = dayOn(reach, skin.normal, 1).toVar();
-      // The sun shines through leaves from behind.
       day.addAssign(SUNLIGHT.mul(max(dot(skin.normal, TO_CITY_SUN).negate(), 0)).mul(reach.inSun).mul(thin));
       color.addAssign(albedo.mul(day).mul(dim).mul(night.oneMinus()));
     });

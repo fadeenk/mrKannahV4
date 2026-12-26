@@ -4,12 +4,6 @@ import type { Level } from "./quarter-lots.ts";
 import { grown, type V3 } from "./quarter-writer.ts";
 import { random } from "./random.ts";
 
-/**
- * Everything that grows in the quarter, and the stones between it, in one geometry of its own. Each plant is drawn
- * a few times as a model around the origin; copies of the models, turned and scaled, make the gardens.
- */
-
-/** What a plant's face is: a leaf that lets light through, bark with rings, the ribs of a cactus, stone. */
 export const GROWTH = { leaf: 0, bark: 1, ribs: 2, stone: 3 } as const;
 type Growth = (typeof GROWTH)[keyof typeof GROWTH];
 
@@ -20,7 +14,6 @@ const FEATHER = colors("#6c8350", "#7d8f5b", "#5d7a48");
 const DRY = colors("#a88a5d", "#94754c");
 const TRUNK = new Color("#8d7760");
 const DATE_TRUNK = new Color("#77604a");
-/** How a tuft of leaves is cut: into broad leaves or into feathers. A whole face has none. */
 const CUT = { none: 0, broad: 1, feather: 2 } as const;
 const TREES = {
   mesquite: { leaves: colors("#66754a", "#5a6b41"), cut: CUT.feather, bark: new Color("#5b4535"), wide: 0.62, flat: 0.52, foot: 0.32 },
@@ -32,7 +25,6 @@ export type TreeKind = keyof typeof TREES;
 const CYPRESS = new Color("#37482a");
 const SHRUBS = colors("#7f8f5e", "#96a07e", "#6f7f45", "#a08f4f");
 const BLOOMS = colors("#a65f9a", "#c94f63", "#d99a3c");
-/** Leaves and flowers of the climbers on white walls. */
 const CLIMBER = colors("#4f6b35", "#c2377f", "#d4569b", "#a92c74");
 const AGAVE = colors("#8fa89d", "#7f9a86", "#9db39a");
 const CACTUS = colors("#6f8a55", "#7c9460");
@@ -43,15 +35,12 @@ type Leaf = {
   color: Color;
   growth?: Growth;
   sway?: number;
-  /** How much light reaches it, 0 to 1. */
   shade?: number;
-  /** How strongly a lamp at the plant's foot shines on it, against the rest of the plant. */
   catches?: number;
 };
 
 export type Model = { corners: number; position: Float32Array; normal: Int8Array; tone: Uint8Array; mark: Uint8Array; leaf: Uint8Array; index: Uint32Array };
 
-/** Corners and triangles that the gardens need today; more fit too. */
 const START = { corners: 270_000, triangles: 172_000 } as const;
 const byte = (v: number): number => Math.max(0, Math.min(255, Math.round(v * 255)));
 
@@ -141,13 +130,11 @@ export class PlantWriter {
     index[this.indices++] = c;
   }
 
-  /** The model of this name. The first time, `draw` draws it around the origin. */
   protected model(name: string, draw: () => void): Model {
     const known = this.models.get(name);
     if (known) return known;
     this.room(4000, 3000);
     const [corner, index] = [this.corners, this.indices];
-    // A model draws its own numbers: who is the first to plant it must not matter.
     const { rnd } = this;
     this.rnd = random([...name].reduce((sum, letter) => Math.imul(sum, 31) + letter.charCodeAt(0), 7));
     draw();
@@ -168,7 +155,6 @@ export class PlantWriter {
     return made;
   }
 
-  /** Puts a copy of a model at a place: turned at random, `wide` and `high` times its size. */
   private put(model: Model, x: number, y: number, z: number, wide: number, high = wide, lit = 0): void {
     const { rnd } = this;
     this.room(model.corners, model.index.length / 3);
@@ -204,13 +190,11 @@ export class PlantWriter {
     this.indices += q.length;
   }
 
-  /** One of a few models of the same kind. */
   private one(name: string, level: Level, many: number, draw: (n: number) => void): Model {
     const n = Math.floor(this.rnd() * many);
     return this.model(`${name} ${level} ${n}`, () => draw(n));
   }
 
-  /** A tube through points with a radius at each. `round` closes its end. */
   private tube(points: readonly V3[], radii: readonly number[], sides: number, round = false): void {
     let last = -1;
     points.forEach(([x, y, z], k) => {
@@ -220,7 +204,6 @@ export class PlantWriter {
       const from = points[Math.max(0, k - 1)];
       const [ax, az] = [next[0] - from[0], next[2] - from[2]];
       const long = Math.hypot(ax, az);
-      // The rings lie flat where the tube stands, and upright where it runs along the ground.
       const level = Math.abs(next[1] - from[1]) < long * 0.8;
       for (let i = 0; i <= sides; i++) {
         const a = (i / sides) * Math.PI * 2;
@@ -241,9 +224,6 @@ export class PlantWriter {
     for (let i = 0; i < sides; i++) this.triangle(last + i, tip, last + i + 1);
   }
 
-  /* Palms */
-
-  /** A trunk one metre high and one wide at its foot, that narrows to the share `top`. */
   private trunk(name: string, color: Color, top: number, level: Level): Model {
     return this.model(`${name} trunk ${level}`, () => {
       const pieces = level === 1 ? 6 : level === 2 ? 3 : 1;
@@ -258,7 +238,6 @@ export class PlantWriter {
     });
   }
 
-  /** Bends what was written since corner `from` toward the crown: the trunk leans and straightens again. */
   private bend(from: number, high: number, lean: V3): void {
     const { position } = this;
     for (let i = from; i < this.corners; i++) {
@@ -268,10 +247,6 @@ export class PlantWriter {
     }
   }
 
-  /**
-   * A fan palm. `stout` has a thick trunk and a long beard of dry leaves, the other kind is thin and tall.
-   * `lean` is where its crown stands beside its foot, `lit` how strongly a lamp at the foot shines on it.
-   */
   fanPalm(x: number, z: number, high: number, stout: boolean, lean: V3, level: Level, lit = 0): void {
     const from = this.corners;
     this.put(this.trunk(stout ? "stout" : "fan", TRUNK, stout ? 0.66 : 0.48, level), x, STREET_Y, z, stout ? 0.52 : 0.3, high, lit);
@@ -287,7 +262,6 @@ export class PlantWriter {
     const { rnd } = this;
     const leaves = level === 1 ? 28 : level === 2 ? 15 : 7;
     for (let i = 0; i < leaves; i++) {
-      // Steps of the golden angle spread the fans over a ball, the first ones upright and the last ones hanging.
       const share = (i + 0.5) / leaves;
       const rise = 1.35 - share * 2.05 + (rnd() - 0.5) * 0.25;
       this.use({ color, shade: 0.62 + 0.38 * (1 - share), catches: 0.6 });
@@ -295,12 +269,10 @@ export class PlantWriter {
     }
   }
 
-  /** One fan on its stalk: blades that part at their ends and hang a little. */
   private fan(turn: number, rise: number, stalk: number, r: number, level: Level, share: number): void {
     const [c, s, u, o] = [Math.cos(turn), Math.sin(turn), Math.sin(rise), Math.cos(rise)];
     const [dx, dz] = [c * o, s * o];
     const n: V3 = [dx * 0.35 - u * c * 0.55, Math.max(0.2, o) + 0.25, dz * 0.35 - u * s * 0.55];
-    // Each fan turns a little about its stalk, so that none is seen edge-on from all sides.
     const twist = (this.rnd() - 0.5) * 1.5;
     const [ct, st] = [Math.cos(twist), Math.sin(twist)];
     const [ox, oy, oz] = [-s * ct - c * u * st, o * st, c * ct - s * u * st];
@@ -329,7 +301,6 @@ export class PlantWriter {
     }
   }
 
-  /** Dry leaves that hang around the trunk under the crown. */
   private beard(long: number, wide: number, level: Level): void {
     const { rnd } = this;
     const color = this.pick(DRY);
@@ -360,7 +331,6 @@ export class PlantWriter {
     }
   }
 
-  /** A date palm: a rough trunk and long feathers that arch over. */
   datePalm(x: number, z: number, high: number, lean: V3, level: Level, lit = 0): void {
     const from = this.corners;
     this.put(this.trunk("date", DATE_TRUNK, 0.72, level), x, STREET_Y, z, 0.42, high, lit);
@@ -381,7 +351,6 @@ export class PlantWriter {
     const fall = 0.42 + o * 0.28;
     const wideAt = (t: number): number => (level === 3 ? 0.42 : 0.5) * Math.sin(Math.min(1, t * 1.15 + 0.16) * Math.PI) ** 0.6 + 0.04;
     const steps = level === 1 ? 8 : level === 2 ? 4 : 2;
-    /** A corner at the share `t` of the stem, `w` beside it, a little ahead and under it. */
     const put = (t: number, w: number, ahead = 0, sink = 0): number => {
       const along = long * t * o + ahead;
       return this.corner(c * along - s * w, long * (t * u - t * t * fall) - sink, s * along + c * w, c * 0.35, 0.9, s * 0.35, (0.15 + t * 0.85) * 127);
@@ -393,7 +362,6 @@ export class PlantWriter {
       const middle = level === 1 ? put(tm, 0) : 0;
       for (const side of [1, -1]) {
         if (level === 1) {
-          // Two leaflets on each side of a step, with air between them.
           this.triangle(a, middle, put(t0, side * wideAt(t0), 0.3, 0.13));
           this.triangle(middle, b, put(tm, side * wideAt(tm), 0.3, 0.13));
         } else {
@@ -405,15 +373,11 @@ export class PlantWriter {
     }
   }
 
-  /* Trees and small plants */
-
-  /** A few limbs, and a thin cloud of leaves that shows the sky through it. */
   tree(x: number, z: number, high: number, kind: TreeKind, level: Level, lit = 0): void {
     const model = this.one(kind, level, level === 1 ? 3 : 2, (n) => this.drawTree(kind, n, level));
     this.put(model, x, STREET_Y, z, high * (0.92 + this.rnd() * 0.16), high, lit);
   }
 
-  /** A tree one metre high. */
   private drawTree(kind: TreeKind, variant: number, level: Level): void {
     const { rnd } = this;
     const { leaves, cut, bark, wide, flat, foot } = TREES[kind];
@@ -431,7 +395,6 @@ export class PlantWriter {
     const count = level === 1 ? 190 : level === 2 ? 52 : 14;
     const size = (level === 1 ? 0.08 : level === 2 ? 0.138 : 0.29) * (0.75 + wide * 0.5);
     for (let i = 0; i < count; i++) {
-      // Points spread evenly over a ball, pushed toward its skin, on lumps.
       const up = 1 - (2 * (i + 0.5)) / count;
       const a = i * 2.39996 + rnd() * 0.5;
       const ring = Math.sqrt(1 - up * up);
@@ -439,12 +402,10 @@ export class PlantWriter {
       const deep = (level === 3 ? 0.62 : 0.55 + 0.45 * Math.sqrt(rnd())) * lump;
       const [c, s] = [Math.cos(a) * ring, Math.sin(a) * ring];
       this.use({ color, sway: 0.35, shade: 0.5 + 0.5 * Math.min(1, 0.55 + up * 0.45) * (0.4 + deep * 0.7), catches: 0.7 });
-      // The lower side is flat: goats and gardeners cut it at one height.
       this.clump(c * wide * deep, middle + (up < 0 ? up * 0.55 : up) * half * deep, s * wide * deep, c, up * 0.9 + 0.25, s, size * (0.75 + rnd() * 0.5), cut);
     }
   }
 
-  /** A tuft of leaves: a square that is tilted at random. The material cuts it into leaves. */
   private clump(x: number, y: number, z: number, nx: number, ny: number, nz: number, size: number, cut: number): void {
     const { rnd } = this;
     this.cut = cut;
@@ -471,7 +432,6 @@ export class PlantWriter {
       this.use({ color: CYPRESS, sway: 0.12, shade: 0.9 });
       const from = this.corners;
       this.tube(points, radii, around, true);
-      // Branches stand out here and there; the last corner of a ring lies on its first.
       for (let k = 0; k <= rows; k++)
         for (let i = 0; i <= around; i++) {
           const o = from + k * (around + 1) + i;
@@ -489,7 +449,6 @@ export class PlantWriter {
           mark[o * 4 + 2] = byte(0.45 + (r - 0.78) * 1.3);
         }
       if (level !== 1) return;
-      // Near by, tufts of leaves break up the skin.
       const count = 150;
       for (let i = 0; i < count; i++) {
         const t = 0.03 + (0.92 * (i + 0.5)) / count;
@@ -499,14 +458,12 @@ export class PlantWriter {
         this.use({ color: CYPRESS, sway: 0.12, shade: 0.55 + rnd() * 0.45 });
         const first = this.corners;
         this.clump(c * r, 0, s * r, c, 0.3, s, 0.24, CUT.feather);
-        // The model is one metre high and is drawn out to its full height, so its tufts are flat here.
         for (let k = first; k < this.corners; k++) this.position[k * 3 + 1] = t + this.position[k * 3 + 1] * 0.22;
       }
     });
     this.put(model, x, STREET_Y + 0.1, z, 1, high);
   }
 
-  /** A round desert shrub, some of them in bloom. */
   shrub(x: number, z: number, r: number, level: Level): void {
     const model = this.one("shrub", level, level === 1 ? 5 : 3, (k) => {
       const { rnd } = this;
@@ -525,7 +482,6 @@ export class PlantWriter {
     this.put(model, x, STREET_Y, z, r);
   }
 
-  /** A ball of flowers and leaves, `y` metres over the street. A row of them climbs a wall. */
   bloom(x: number, y: number, z: number, r: number, level: Level): void {
     const model = this.one("bloom", level, 3, (k) => {
       const { rnd } = this;
@@ -542,7 +498,6 @@ export class PlantWriter {
     this.put(model, x, STREET_Y + y, z, r);
   }
 
-  /** A rosette of thick pointed leaves. */
   agave(x: number, z: number, r: number, level: Level): void {
     const model = this.one("agave", level, 3, (k) => {
       const count = level === 1 ? 16 : 7;
@@ -569,7 +524,6 @@ export class PlantWriter {
     this.put(model, x, STREET_Y, z, r);
   }
 
-  /** A column with one to three arms. */
   column(x: number, z: number, high: number, level: Level): void {
     const model = this.one("column", level, 3, (arms) => {
       const { rnd } = this;
@@ -609,7 +563,6 @@ export class PlantWriter {
     g.setAttribute("mark", new BufferAttribute(this.mark.subarray(0, corners * 4), 4, true));
     g.setAttribute("leaf", new BufferAttribute(this.leaf.subarray(0, corners * 4), 4, true));
     g.setIndex(new BufferAttribute(this.index.subarray(0, this.indices), 1));
-    // As in quarter-writer.ts.
     g.boundingSphere = new Sphere(new Vector3(0, STREET_Y + 8, 14), 660);
     return g;
   }

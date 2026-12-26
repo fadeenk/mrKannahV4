@@ -2,17 +2,12 @@ import type { Vec3 } from "@site/src/data/office-scene";
 import type { WorldPart } from "@site/src/data/office-world";
 import type { PlaceId } from "./types.ts";
 
-/** Where the shortcut buttons fly to, in the order of the bar. */
 export type Place = {
   id: PlaceId;
   label: string;
-  /** What is there, said to a screen reader on arrival. */
   about: string;
-  /** Id of the object the place is for: the one E uses on arrival. */
   object: string;
-  /** Where the drone hovers and looks: metres and radians, heading 0 looks at -Z and PI/2 at the desk wall. */
   view: { at: Vec3; yaw: number; pitch: number };
-  /** The part of the world that brings what is there, when it comes after Enter, and what the page calls it until then. */
   comes?: { part: WorldPart; name: string };
 };
 

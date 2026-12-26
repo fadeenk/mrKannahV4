@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Box3, Mesh, Vector3 } from "three";
@@ -6,14 +5,11 @@ import { partOf } from "../render/body.ts";
 import { loadScene } from "../use/test-room.ts";
 import { loadObjects } from "./load-registry.ts";
 
-/** The hint finds a thing by the names in the model files, so a new export that changes them must not lose it. */
-
 const OBJECTS = await loadObjects();
 const files = await Promise.all(["world", "back", "balcony", "bonsai"].map((name) => loadScene(`static/models/world/${name}.glb`)));
 const meshes: Mesh[] = [];
 for (const file of files) file.traverse((node) => void (node instanceof Mesh && meshes.push(node)));
 
-/** Code makes these: the light in the pad, the card on its strap and the button on the rail. */
 const MADE_BY_CODE = new Set(["landing_pad", "badge", "show"]);
 
 const boxOf = ({ at, half }: { at: readonly number[]; half: readonly number[] }) =>
@@ -56,7 +52,6 @@ test("the meshes of an object touch the box one points at", () => {
   assert.deepEqual(away, []);
 });
 
-/** The light behind the monitor and the stand of the dragon ball stay as they are. */
 const LEFT_OUT = new Set(["S_apps_MonitorBacklight", "S_playground_FrameBlack"]);
 
 test("no mesh in the box of an object is forgotten", () => {

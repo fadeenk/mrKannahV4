@@ -1,13 +1,3 @@
-// Flies over the balcony's rail and out over the quarter, and looks at the place and the speed of every frame.
-//
-//   node design/office/next/rail.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//     [--part out,hover,back,gap,wall,edges,mute,calm] [--log <file.json>] [--shots <folder>]
-// out: over the rail, without and with boost: one push each, seen and heard. hover: to and fro on the line. back: into
-// the room at full speed. gap: between two houses. wall and edges: straight at a wall and at each edge of the air. mute:
-// the push with the sound off. calm: less motion keeps the speed and leaves the camera where it was.
-// --log keeps every frame, --shots a strip of the push. open-world.mjs says how to point it at Playwright.
-// Exits 1 when a check fails or the console has a problem.
-
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -25,15 +15,12 @@ const { values: opt } = parseArgs({
 const parts = opt.part.split(",");
 if (opt.shots) mkdirSync(opt.shots, { recursive: true });
 
-/** Top speeds in the room, m/s (sim/drone.ts), the front rail, and where the button "Balcony" leaves the drone. */
 const [CRUISE, BOOST] = [1.05, 2.7];
 const RAIL_Z = 1.585;
 const BALCONY = [1.62, 1.32, 0.95];
 const OUT = Math.PI;
-/** Between the motel and the houses behind it, over 20 m long and 8.6 m wide, and a free way of 33 m to a large wall. */
 const GAP = { at: [33, -12, 57], yaw: Math.PI / 2 };
 const WALL = { at: [-61, -7.5, 38], yaw: OUT };
-/** Far enough before each edge of the air to get to the top speed: OPEN_AIR in outside/sites.ts. */
 const EDGES = [
   { name: "left", at: [42, 4, 45], yaw: -Math.PI / 2, axis: 0, edge: 64, keys: ["w", "Shift"] },
   { name: "right", at: [-58, 4, 45], yaw: Math.PI / 2, axis: 0, edge: -80, keys: ["w", "Shift"] },
@@ -50,7 +37,6 @@ const check = (name, ok, detail = "") => {
 const n = (v, digits = 1) => v.toFixed(digits);
 const log = {};
 
-/** Notes each frame of the world, each push and how many sounds began with it. `strip` also keeps small pictures. */
 function watchFlight() {
   const world = window.officeWorld;
   const { drone, camera, signals } = world.state;
@@ -103,12 +89,10 @@ const { browser, page, problems } = await openWorld({
     }),
 });
 await page.getByRole("button", { name: "Enter" }).click();
-// The quarter gets up in pieces after Enter, and the drone needs its walls.
 await page.waitForFunction(() => ["use", "sound"].every((name) => window.officeWorld.features.has(name)) && window.officeWorld.arrivals.wanted === null && !window.officeWorld.turns.busy, null, { timeout: 60_000 });
 await page.waitForTimeout(1000);
 await page.evaluate(watchFlight);
 
-/** Holds keys from a place on for some seconds. `stop` ends the flight early. */
 async function fly({ at, yaw, keys, seconds, name, strip = false, stop = "false" }) {
   await page.evaluate(
     ([at, yaw, strip]) => {
@@ -119,7 +103,6 @@ async function fly({ at, yaw, keys, seconds, name, strip = false, stop = "false"
   );
   await page.waitForTimeout(200);
   for (const key of keys) await page.keyboard.down(key);
-  // Nothing counts from the moment on when the keys come up.
   await page.waitForFunction(([stop]) => new Function("frame", `return ${stop}`)(window.flight.frames.at(-1)) && !(window.flight.on = false), [stop], { timeout: seconds * 1000 }).catch(() => undefined);
   const flown = await page.evaluate(() => {
     window.flight.on = false;
@@ -131,11 +114,9 @@ async function fly({ at, yaw, keys, seconds, name, strip = false, stop = "false"
 }
 
 const most = (frames, key) => frames.reduce((best, frame) => Math.max(best, frame[key]), 0);
-/** What a flight over the rail shows: the speed on its way, how soon it is fast, and the hardest pull. */
 function measure({ frames }) {
   const over = frames.findIndex(({ crossed }) => crossed);
   const past = frames.slice(over);
-  // The push is as good as over at the end, and the drone is not yet at the motel's sign, where it slows down.
   const top = past.at(-1).speed;
   const full = past.find(({ speed }) => speed >= 0.95 * top);
   const at = [1, 2, 4, 8, 12].map((far) => past.find((frame) => frame.at[2] >= RAIL_Z + far)?.speed ?? NaN);
@@ -144,7 +125,6 @@ function measure({ frames }) {
 const say = ({ at, top, most, seconds, pull, behind }) =>
   `at 1, 2, 4, 8 and 12 m: ${at.map((v) => n(v)).join(", ")} m/s; at most ${n(most)}, then ${n(top)}; fast after ${n(seconds, 2)} s; pull ${n(pull, 0)} m/s²; camera ${behind.map((v) => n(v, 2)).join(" to ")} m behind`;
 
-/** A row of pictures around the push, with the metres and the speed under each. */
 async function strip(name) {
   const url = await page.evaluate(async () => {
     const { pictures, pushes } = window.flight;
@@ -200,7 +180,6 @@ if (parts.includes("hover")) {
 }
 if (parts.includes("back")) {
   const { frames, pushes } = await fly({ at: [1.515, 1.25, 42], yaw: 0, keys: ["Shift", "w"], seconds: 9, stop: "frame.at[2] < -0.1", name: "back" });
-  // The start of the flight is not the way back.
   const way = frames.filter(({ at, time }) => at[2] > 0 && time > frames[0].time + 1.5);
   const hard = way.reduce((a, b) => (b.pull > a.pull ? b : a));
   const atRail = frames.find(({ at }) => at[2] < RAIL_Z);

@@ -1,12 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute } from "three";
 import { slopeTriangles, type Slope } from "./goal.ts";
 
-/**
- * Two places take the ball in and let neither the drone nor a kick get at it. These sheets close them from above and
- * in front, only for the ball, and roll it back into the room.
- */
 const NOOKS: readonly Slope[] = [
-  // Behind the stool of the On Air corner: SEAT and TABLE in design/office/next/parts/back_stage.py.
   [
     3.87,
     4.45,
@@ -16,7 +11,6 @@ const NOOKS: readonly Slope[] = [
       [-0.37, 0.12],
     ],
   ],
-  // Between the plant and the corner of the room.
   [
     3.88,
     4.49,

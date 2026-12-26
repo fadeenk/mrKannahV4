@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AIRSPACE, SUN_DIRECTION } from "../../../data/office-world.ts";
@@ -18,7 +17,6 @@ const corners: Corner[] = Array.from({ length: at.count }, (_, i) => ({ x: at.ge
 const GREEN: readonly number[] = [PART.leaves, PART.frond, PART.blade];
 const WALLS: readonly number[] = [PART.stucco, PART.stone];
 
-/** The pavement of the street before the house. */
 const PAVEMENT_Z = 5.5;
 const MOST_TRIANGLES = 210_000;
 
@@ -38,7 +36,6 @@ test("the house stays on its plot, behind the pavement, and stands on the street
 
 test("nothing of the house stands in the drone's air, but the balcony's own slabs and what lies flat on the wall", () => {
   const { min, max } = AIRSPACE[AIRSPACE.length - 1];
-  /** Slab edges, the roof's edge, lamps and leaves come this far out of the wall. */
   const flat = WALL_Z + 0.19;
   const inAir = corners.filter(({ x, y, z }) => x > min[0] && x < max[0] && y > min[1] && y < max[1] && z > flat && z < max[2]);
   const ours = inAir.filter(({ x, y, z }) => x >= ROOF_SLAB.x0 - 0.01 && x <= ROOF_SLAB.x1 + 0.01 && z <= ROOF_SLAB.edge + 0.02 && y >= ROOF_SLAB.y1 && y < ROOF_SLAB.y1 + 0.06);
@@ -97,7 +94,6 @@ test("plants near the drone are single leaves, and sheets of leaves keep away", 
   assert.ok(corners.some((c) => GREEN.includes(c.part) && c.x > min[0] && c.x < max[0] && c.y > min[1] && c.y < max[1]));
 });
 
-/** Metres that the first thing in the sun's way stands forward, for a place on the wall. */
 function blocked(x: number, y: number): number {
   const slant = [...SUN_SLANT, 1];
   let first = -Infinity;
@@ -120,7 +116,6 @@ test("everything that throws a shadow stands behind the front of the picture of 
 });
 
 test("the walls of our own room stand in no neighbour's loggia", () => {
-  // The room is 4.5 m wide, and its walls are 0.19 m thick (design/office/v2/layout.py).
   const [x0, x1] = [-0.19, 4.69];
   const sides = corners.filter((c) => WALLS.includes(c.part) && c.y > -0.1 && c.y < 2.7 && c.z > -1.7 && c.z < 0.1);
   assert.ok(sides.length > 0);

@@ -3,9 +3,6 @@ import { ALL, NO_LAMP, PART, Side, type HouseWriter, type Lamp, type Look, type 
 import { Plants } from "./house-plants.ts";
 import { FLOORS_DOWN, STOREY } from "./layout.ts";
 
-/** The pieces that our house and its neighbours are put together from: windows, loggias, railings, terraces. */
-
-/** Top of the floor `j`, counted from the balcony's own floor, and the ceiling over it. */
 export const floorAt = (j: number): number => -0.02 + j * STOREY;
 export const SLAB = 0.215;
 export const ceilingAt = (j: number): number => floorAt(j + 1) - SLAB;
@@ -24,11 +21,8 @@ const LINEN = new Color(0.52, 0.47, 0.39);
 const RUST = new Color(0.4, 0.13, 0.055);
 const POTS = [new Color("#8d5a40"), new Color("#4b443d"), new Color("#b7a88f")];
 
-/** Watts of the round lamp in a loggia's ceiling. */
 const LOGGIA_WATTS = 26;
-/** Plants on floors above this have single leaves, because the drone comes near them. */
 const CLOSE_Y = -3.3;
-/** Behind this stand the houses that show from far away only: soft plants will do there. */
 const BEHIND_Z = -20;
 
 export type Bay = {
@@ -36,13 +30,9 @@ export type Bay = {
   u1: number;
   kind: "loggia" | "window" | "slot" | "door" | "blank";
   deep?: number;
-  /** Bronze plates around a window that shade it. */
   hood?: number;
-  /** What stands at the edge of a loggia. */
   edge?: "planter" | "rail" | "none";
-  /** Who is behind it, if not left to chance: see `use` in house-writer.ts. */
   use?: number;
-  /** From where to where a sliding screen of slats stands before it, as shares of its width. */
   screen?: readonly [number, number];
 };
 
@@ -65,13 +55,11 @@ export class HouseKit {
     return this.w.rnd();
   }
 
-  /** What goes on behind a pane: see `use` in house-writer.ts. */
   protected someone(): number {
     const pick = this.rnd();
     return pick < 0.32 ? 0 : pick < 0.74 ? 1 : pick < 0.92 ? 2 : 3;
   }
 
-  /** Glass from floor to ceiling, or in a window, with its frame. `cells` counts from the middle of the room and its floor. */
   protected glazing(s: Side, u0: number, u1: number, y0: number, y1: number, out: number, floor: number, use: number, near: boolean, bars: number, lamp: Lamp = NO_LAMP, room?: Room): void {
     const middle = (u0 + u1) / 2 + (this.rnd() - 0.5) * 0.5;
     const half = Math.max((u1 - u0) / 2 + 0.45, 1.7);
@@ -102,7 +90,6 @@ export class HouseKit {
     } else if (!isDoor) s.box(u0 - 0.04, u1 + 0.04, y0 - 0.06, y0, 0, 0.055, stone());
   }
 
-  /** Posts, a flat handrail, and bars between them. */
   protected railing(s: Side, u0: number, u1: number, y: number, out: number, near: boolean, from = 0.1, lamp: Lamp = NO_LAMP): void {
     const look = plain(BRONZE, lamp);
     const top = y + 1.065;
@@ -120,7 +107,6 @@ export class HouseKit {
     }
   }
 
-  /** A trough with what grows in it. `over` lets some of it hang down before the trough. */
   protected trough(s: Side, u0: number, u1: number, y: number, o0: number, o1: number, high: number, look: Look, over: number, near: boolean, blooms = 0): void {
     s.box(u0, u1, y, y + high, o0, o1, look, true, true, true);
     const lamp = look.lamp ?? NO_LAMP;
@@ -161,7 +147,6 @@ export class HouseKit {
     else this.plants.agave(x, y + r * 1.65, z, r * 1.7, lamp, this.rnd() < 0.4);
   }
 
-  /** A low chair with cushions that looks toward `turn` quarters of a circle from +Z. */
   protected lounger(x: number, y: number, z: number, long: number, lamp: Lamp, rust = false): void {
     const { w } = this;
     const [a, b] = [x - long / 2, x + long / 2];
@@ -173,7 +158,6 @@ export class HouseKit {
     if (rust) w.box(a + 0.1, a + 0.48, y + 0.38, y + 0.7, z - 0.22, z - 0.1, plain(RUST, lamp));
   }
 
-  /** A chair at a table; `way` is 1 where its back is on the side of +Z. */
   protected chair(x: number, y: number, z: number, way: 1 | -1, lamp: Lamp): void {
     const { w } = this;
     const [seat, steel] = [plain(CEDAR, lamp), plain(BRONZE, lamp)];
@@ -186,7 +170,6 @@ export class HouseKit {
     }
   }
 
-  /** A deep outdoor room with glass at its back, a lamp in its ceiling, and something green at its edge. */
   protected loggia(s: Side, bay: Bay, j: number, wall: Look, near: boolean, open: { left?: boolean; right?: boolean } = {}): void {
     const { u0, u1, deep = 1.6, edge = "planter", screen } = bay;
     const [y0, y1] = [floorAt(j), ceilingAt(j)];
@@ -199,7 +182,6 @@ export class HouseKit {
     const inner = stucco(wall.part === PART.stone ? BONE : wall.color, lamp, glow * 0.25);
     const floor = paving(PAVER, lamp, glow);
     const ceiling = slats(CEDAR, 2, lamp);
-    // The sides; an open corner keeps only the piece beside the glass.
     const side = (u: number, n: 1 | -1, isOpen?: boolean): void => {
       const front = isOpen ? -deep + 0.25 : 0;
       const [p, q] = n === 1 ? [-deep, front] : [front, -deep];
@@ -222,7 +204,6 @@ export class HouseKit {
     s.face(u0, g0, y0, head, -deep, inner);
     s.face(g1, u1, y0, head, -deep, inner);
     this.glazing(s, g0, g1, y0 + 0.02, head, -deep, y0, use, near, Math.max(2, Math.round((g1 - g0) / 1.15)), lamp);
-    // The lamp: a small ring in the ceiling, and a sconce on the plain piece of wall.
     const [a, b] = [(u0 + u1) / 2 - 0.07, (u0 + u1) / 2 + 0.07];
     s.box(a - 0.02, b + 0.02, y1 - 0.02, y1, -deep * 0.42 - 0.09, -deep * 0.42 + 0.09, plain(BRONZE, NO_LAMP), false, true);
     w.quad([...s.at(a, y1 - 0.022, -deep * 0.42 - 0.07), ...s.at(b, y1 - 0.022, -deep * 0.42 - 0.07), ...s.at(b, y1 - 0.022, -deep * 0.42 + 0.07), ...s.at(a, y1 - 0.022, -deep * 0.42 + 0.07)], [0, -1, 0], {
@@ -252,7 +233,6 @@ export class HouseKit {
     } else this.railing(s, u0, u1, y0, -0.06, near, 0.1, lamp);
   }
 
-  /** The way through the side of a corner pier, so that a loggia is open on two sides. `x0` and `x1` bound the wall. */
   protected corner(x0: number, x1: number, z0: number, z1: number, j: number, outer: 1 | -1, wall: Look, near: boolean): void {
     const { w } = this;
     const [y0, y1] = [floorAt(j), ceilingAt(j)];
@@ -263,7 +243,6 @@ export class HouseKit {
     this.railing(side, 0, z1 - z0, y0, -0.2, near);
   }
 
-  /** The wall of a volume between two floors with everything that is cut into it. */
   protected storeys(s: Side, u0: number, u1: number, from: number, to: number, wall: Look, bays: (j: number) => readonly Bay[], isNear: (j: number) => boolean, thick = 1.6, corners?: { left?: boolean; right?: boolean }): void {
     for (let j = from; j <= to; j++) {
       const near = isNear(j);
@@ -287,18 +266,15 @@ export class HouseKit {
     }
   }
 
-  /** A flat roof with a thin bronze edge that reaches past the walls. */
   protected slimRoof(x0: number, x1: number, y: number, z0: number, z1: number, reach: number, front: number, thick = 0.17): void {
     this.w.box(x0 - reach, x1 + reach, y, y + thick, z0 - reach, z1 + front, plain(BRONZE), { ...ALL, top: false });
     this.w.quad([x0 - reach, y + thick, z1 + front, x1 + reach, y + thick, z1 + front, x1 + reach, y + thick, z0 - reach, x0 - reach, y + thick, z0 - reach], [0, 1, 0], { part: PART.paving, color: new Color("#9c9384"), use: 1 });
   }
 
-  /** Bronze posts with slats over them: shade on a terrace. */
   protected pergola(x0: number, x1: number, z0: number, z1: number, y: number, high: number, lamp: Lamp): void {
     const { w } = this;
     for (const x of [x0, x1 - 0.1]) for (const z of [z0, z1 - 0.1]) w.box(x, x + 0.1, y, y + high, z, z + 0.1, plain(BRONZE, lamp));
     for (const z of [z0, z1 - 0.1]) w.box(x0, x1, y + high, y + high + 0.1, z, z + 0.1, plain(BRONZE, lamp));
-    // Lower and farther apart than a carpenter would set them: sun and moon come through in stripes that the picture of the shadows can hold.
     const count = Math.round((x1 - x0) / 0.32);
     for (let i = 0; i < count; i++) {
       const x = x0 + ((i + 0.5) / count) * (x1 - x0);
@@ -307,7 +283,6 @@ export class HouseKit {
     this.hanging(lamp[0], y + high + 0.02, lamp[2]);
   }
 
-  /** A small round lamp under a roof whose lower side is at `y`. */
   protected hanging(x: number, y: number, z: number): void {
     this.w.drum(x, z, y - 0.09, y, 0.08, 0.05, 12, plain(BRONZE));
     this.w.box(x - 0.045, x + 0.045, y - 0.1, y - 0.085, z - 0.045, z + 0.045, { part: PART.lamp, color: new Color(1, 0.66, 0.34), use: 1 }, { ...ALL, top: false }, false);

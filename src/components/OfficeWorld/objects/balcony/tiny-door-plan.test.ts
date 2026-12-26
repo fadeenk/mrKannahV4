@@ -5,7 +5,6 @@ import { DOOR, FRONT, ROOM, Visit, WIDE, type Scene } from "./tiny-door-plan.ts"
 const FRAME = 1 / 60;
 const FAR = { x: 2.38, y: 0.12, z: 0.42 };
 const BALL = 0.0297;
-/** Half of the robot, from its middle to its hands at its sides, and to its back. */
 const ROBOT = { side: 0.026, back: 0.016 };
 
 const blank = (): Scene => ({ moment: "shut", leaf: 0, lamp: 1, robot: { x: 0, z: 0 }, ball: null, waves: false });
@@ -30,7 +29,6 @@ function visitFrom(ball: boolean): Visit {
   return visit;
 }
 
-/** Shortest way from a point to the leaf at an angle. */
 function toLeaf(x: number, z: number, angle: number): number {
   const [ax, az] = [Math.cos(angle), -Math.sin(angle)];
   const [px, pz] = [x - DOOR.hingeX, z - DOOR.hingeZ];

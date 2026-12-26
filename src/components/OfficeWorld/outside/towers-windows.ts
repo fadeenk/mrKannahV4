@@ -1,18 +1,11 @@
 import { DataTexture, NearestFilter, NoColorSpace, RepeatWrapping, RGBAFormat, UnsignedByteType } from "three";
 import { random } from "./random.ts";
 
-/** Windows and floors that the picture holds before it repeats. No tower has as many floors. */
 export const WINDOWS = 128;
 export const FLOORS = 64;
 
-/** Mean of what the picture holds, for walls whose windows are smaller than a pixel. */
 export type WindowMeans = { rooms: number; halls: number; tint: number; shut: number };
 
-/**
- * One texel for each window: R how bright a guest's room is, G the same for halls that burn all night, B the colour of
- * its lamp from warm to cool, A how far its curtains are shut. People are out or asleep in most rooms, a whole floor
- * is dark here and there, and two windows side by side often belong to one room.
- */
 export function windowPicture(): { map: DataTexture; means: WindowMeans } {
   const rnd = random(2207);
   const data = new Uint8Array(WINDOWS * FLOORS * 4);

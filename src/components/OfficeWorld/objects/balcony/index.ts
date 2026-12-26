@@ -3,7 +3,6 @@ import { FLAME } from "../../outside/balcony-layout";
 import type { WorldObject } from "../types";
 import { SHOW_BUTTON } from "./show-button-place";
 
-/** What the visitor can use outside the window. The model is design/office/next/parts/balcony.py. */
 export const BALCONY_OBJECTS: readonly WorldObject[] = [
   {
     id: "city",
@@ -11,11 +10,9 @@ export const BALCONY_OBJECTS: readonly WorldObject[] = [
     verb: "Look out",
     place: "balcony",
     part: "balcony",
-    // The middle of the handrail.
     at: [1.65, 1.04, 1.585],
     half: [0.44, 0.024, 0.036],
     allAround: true,
-    // All of the rail, from wall to wall.
     body: { shared: /^S_balcony_BalconySteel$/, box: { at: [1.65, 1.037, 1.585], half: [1.39, 0.01, 0.034] } },
     view: { at: [1.62, 1.42, 1.1], yaw: Math.PI, pitch: -0.02 },
     Panel: lazy(() => import("./city-panel")),
@@ -41,7 +38,6 @@ export const BALCONY_OBJECTS: readonly WorldObject[] = [
     part: "balcony",
     at: [FLAME[0], 0.742, FLAME[2]],
     half: [0.082, 0.107, 0.082],
-    // From its foot on the table to its handle.
     body: {
       gain: 1.15,
       shared: /^S_balcony_Balcony(Steel|Small|Glass)$/,
@@ -56,10 +52,8 @@ export const BALCONY_OBJECTS: readonly WorldObject[] = [
     verb: "Knock",
     place: "balcony",
     part: "balcony",
-    // From the lamp on its left to the letter box on its right, and up to the keystone.
     at: [2.668, 0.0535, 0.229],
     half: [0.075, 0.0705, 0.0213],
-    // With its frame, its step, its lamp and its letter box.
     body: {
       own: /^(DYN_tinydoor|TinyDoorHinge)$/,
       shared: /^S_balcony_Balcony(Small|Steel)$/,

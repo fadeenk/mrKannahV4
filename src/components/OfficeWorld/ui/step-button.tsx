@@ -4,12 +4,10 @@ import styles from "./step-button.module.css";
 type StepButtonProps = {
   by: 1 | -1;
   disabled?: boolean;
-  /** In a panel Tab reaches it; over the view it comes and goes with the flight. */
   inPanel?: boolean;
   onClick: () => void;
 };
 
-/** Goes to the thing beside this one. */
 export default function StepButton({ by, disabled, inPanel = false, onClick }: StepButtonProps): JSX.Element {
   return (
     <button

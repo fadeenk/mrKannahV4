@@ -39,7 +39,6 @@ import { DOOR, type Scene } from "./tiny-door-plan.ts";
 import { block, drum, PAINT, plate, Shapes, turn } from "./tiny-shapes.ts";
 import { TinySurface } from "./tiny-surface";
 
-/** Millimetres, from the floor between the wheels. It faces +z. */
 const WHEEL = 8;
 const NECK = 38;
 const SHOULDER = [17.4, 32, 0] as const;
@@ -47,11 +46,9 @@ const UPPER_ARM = 10.5;
 const HAND = 14;
 const EYES = 53.2;
 
-/** What the shader draws: the face on the visor, and the stripes of the scarf. */
 const FACE = 1;
 const KNIT = 2;
 
-/** Angles, radians. */
 const ARM_UP = 1.95;
 const ARM_REST = 0.17;
 const FOREARM_UP = 0.8;
@@ -61,7 +58,6 @@ const TILT = 0.3;
 const BODY_TURNS = 0.72;
 const HEAD_TURNS = 1.1;
 
-/** Its bones, in the order in which they are made. "near" is the arm at +x, which waves. */
 const NAMES = ["root", "body", "wheels", "head", "antenna", "nearArm", "nearHand", "farArm", "farHand"] as const;
 type Joint = (typeof NAMES)[number];
 const joint = (name: Joint): number => NAMES.indexOf(name);
@@ -72,7 +68,6 @@ function wheels(s: Shapes): void {
     const lies = { at: [side * 13.2, WHEEL, 0], turn: [0, 0, (-side * Math.PI) / 2] } as const;
     s.add(turn([[4, 0], [6.4, 0], [7.5, 0.5], [WHEEL, 1.6], [WHEEL, 4], [7.5, 5.1], [6.4, 5.6], [5.4, 5.6], [5, 5]], 32), PAINT.rubber, lies);
     s.add(turn([[5.2, 4.6], [2.2, 4.6], [2, 5.1], [1.6, 5.5], [0, 5.6]], 28), PAINT.ceramic, lies);
-    // Spokes show that it turns.
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2;
       s.add(new SphereGeometry(0.95, 10, 8), PAINT.mint, {
@@ -87,7 +82,6 @@ function trunk(s: Shapes): void {
   s.bone = joint("body");
   s.add(block(24, 9, 18, 4), PAINT.charcoal, { at: [0, 10.4, 0] });
   s.add(block(30, 25, 23, 7.5, 5), PAINT.ceramic, { at: [0, 23.4, 0] });
-  // A seam runs around it, as around the big one.
   s.add(plate(29.9, 22.9, 7.4, 0.5), PAINT.charcoal, { at: [0, 15.6, 0] });
 
   s.add(block(18, 11.4, 2, 2.2), PAINT.cream, { at: [0, 25.2, 11] });
@@ -133,7 +127,6 @@ function arm(s: Shapes, side: number): void {
   s.bone = joint(side > 0 ? "nearHand" : "farHand");
   s.add(new SphereGeometry(2.3, 14, 10), PAINT.steel, { at: at(0, -UPPER_ARM) });
   s.add(turn([[0, 0], [2.1, 0.1], [2.9, 1], [3, 6], [2.5, 7.2], [0, 7.4]], 20), PAINT.ceramic, { at: at(0, -UPPER_ARM - 8.4) });
-  // A mitten: palm, three fingers and a thumb that points forward.
   s.add(block(4.6, 4.6, 3.2, 1.5), PAINT.mint, { at: at(0, -UPPER_ARM - 10) });
   for (const f of [-1, 0, 1])
     s.add(new CapsuleGeometry(0.82, 2.2, 4, 10), PAINT.mint, {
@@ -143,7 +136,6 @@ function arm(s: Shapes, side: number): void {
   s.add(new CapsuleGeometry(0.85, 1.8, 4, 10), PAINT.mint, { at: at(-2.6, -UPPER_ARM - 10.2, 0.6), turn: [0, 0, side * -0.75] });
 }
 
-/** Where each bone turns, millimetres, and the bone it hangs on. */
 const JOINTS: Record<Joint, { at: readonly [number, number, number]; on?: Joint }> = {
   root: { at: [0, 0, 0] },
   body: { at: [0, WHEEL, 0], on: "root" },
@@ -175,12 +167,10 @@ const hand = new Vector3();
 const flat = new Vector2();
 const other = new Vector2();
 
-/** The robot behind the tiny door: a small cousin of the one on the bookshelf. */
 export class TinyRobot {
   readonly root = new Group();
   private readonly bones = skeleton();
   private readonly made: { dispose: () => void }[] = [];
-  /** Lids shut, eyes happy, light of the face; where the eyes look on the visor, millimetres. */
   private readonly face = { shut: uniform(0), happy: uniform(0), power: uniform(1), look: uniform(new Vector2()) };
   private readonly at: Record<"turn" | "yaw" | "pitch" | "tilt" | "lean" | "wave" | "push" | "sway", Spring> = {
     turn: spring(),
@@ -245,7 +235,6 @@ export class TinyRobot {
     const m = new TinySurface(levels, "door");
     m.name = "TinyRobot";
     m.colorNode = Fn(() => {
-      // Rows of stitches, and a cream stripe now and then.
       const along = p.x.atan(p.z).mul(8.1).mul(is(KNIT)).toVar();
       const rows = along.mul(1.15).add(p.y.mul(0.8)).fract().sub(0.5).abs().mul(2);
       const stripe = smoothstep(0.42, 0.5, along.add(p.y.mul(0.55)).mul(0.16).fract().sub(0.5).abs());
@@ -258,7 +247,6 @@ export class TinyRobot {
     return m;
   }
 
-  /** The dark spot below it, which the light of the lamp alone does not give. */
   private shadow(): Mesh {
     const m = new MeshBasicNodeMaterial();
     m.name = "TinyRobotGround";
@@ -274,12 +262,10 @@ export class TinyRobot {
     return mesh;
   }
 
-  /** It jumps for joy, on a second knock. */
   hop(): void {
     this.hopped = 0;
   }
 
-  /** Before it comes in sight again. */
   rest(): void {
     for (const s of Object.values(this.at)) s.x = s.v = 0;
     this.speed = this.here = this.waved = 0;
@@ -287,7 +273,6 @@ export class TinyRobot {
     this.lastZ = NaN;
   }
 
-  /** Moves it to where the scene has it. It looks at `drone`, or before it while it pushes the ball. */
   update(dt: number, time: number, { robot, moment, waves }: Scene, drone: Vector3, calm: boolean): void {
     const { bones, at, root, face } = this;
     root.position.set(robot.x, DOOR.sill, robot.z);
@@ -309,7 +294,6 @@ export class TinyRobot {
     const yaw = go(at.yaw, MathUtils.clamp(heading - turned, -HEAD_TURNS, HEAD_TURNS), 150, 21);
     const up = pushes ? 0.18 : Math.atan2(dy, Math.hypot(dx, dz));
     const pitch = go(at.pitch, MathUtils.clamp(up, -0.4, 0.75), 120, 18);
-    // First it looks with its head to one side, then it knows its guest.
     const asks = this.here > 0.12 && this.here < 0.75;
     const tilt = go(at.tilt, asks ? TILT : waves ? -0.1 : 0, 110, 13);
     const lean = go(at.lean, MathUtils.clamp(this.speed * 0.9, -0.3, 0.3) + (pushes ? 0.1 : 0), 190, 15);
@@ -340,7 +324,6 @@ export class TinyRobot {
     this.castOnDeck();
   }
 
-  /** Tells the light of the doorway where the robot and its raised hand stand in it. */
   private castOnDeck(): void {
     const { root, bones } = this;
     root.updateMatrixWorld(true);

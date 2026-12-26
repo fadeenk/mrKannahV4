@@ -12,10 +12,8 @@ const VIOLET: Light = ["#a050ff", 1.9];
 const RED: Light = ["#ff3a2a", 1.8];
 const GREEN: Light = ["#35ff9a", 1.6];
 
-/** Degrees from straight ahead, to the viewer's left, that stay free of plain towers: the sky behind the iron tower. */
 const FREE_SKY = [[7.5, 14.6]] as const;
 
-/** The low houses before and between the hotels, the shore behind the lake, and the plain towers far behind the row. */
 export class RowFeet extends FeetWriter {
   protected feet(placeOf: (id: string) => Stand): void {
     this.leftFeet();
@@ -25,7 +23,6 @@ export class RowFeet extends FeetWriter {
     this.farTowers(placeOf("tall-tower"));
   }
 
-  /** Before the gold hotel, beside the pyramid's foot. */
   private leftFeet(): void {
     this.decks(404, 374, 356, 20, 4);
     this.casino(368, 330, 352, 24, 8.6, "#c9a878", AMBER, "fan", ["#ffc23a", 2]);
@@ -35,7 +32,6 @@ export class RowFeet extends FeetWriter {
     this.palms([366, 380], [330, 384], 5, 8);
   }
 
-  /** Before the little skyline and the green slab, right of the pyramid's foot. */
   private middleFeet(): void {
     this.casino(168, 141, 360, 20, 8.2, "#b48a78", PINK, "star", ["#ffd23a", 2]);
     this.pylon(136.5, 350, 6.4, 17, "arrows", RED, "#8f7f70");
@@ -45,7 +41,6 @@ export class RowFeet extends FeetWriter {
     this.trees([176, 392], [150, 394], 6, 2.6);
     this.palms([190, 399], [160, 402], 6, 8);
     this.bridge([126, 348], [103, 348], 5, AMBER);
-    // Between the iron tower and the green slab.
     this.shops(116, 92, 384, 12, 6.4, "#bfae92", GREEN);
     this.box(150, 92, 398, 7, [
       { to: 4.6, paint: this.paint("lobby", STONE, ["#ffd092", 0.7]) },
@@ -53,7 +48,6 @@ export class RowFeet extends FeetWriter {
     ]);
   }
 
-  /** Before the bronze pair, the red and the blue glass and the tall tower: nothing here stands before the ball. */
   private rightFeet(): void {
     this.casino(-199, -232, 356, 24, 8.8, "#8d5f4c", AMBER, "waves", ["#ffb04a", 2]);
     this.pylon(-238, 348, 7.5, 21, "diamond", PINK, "#4a3a36");
@@ -66,7 +60,6 @@ export class RowFeet extends FeetWriter {
     this.palms([-197, 344], [-402, 340], 26, 7.4);
     this.palms([-190, 398], [-250, 404], 9, 8);
     this.trees([-256, 404], [-318, 408], 9, 2.6);
-    // Halls of the hotels behind.
     this.box(-188, -256, 412, 14, [
       { to: 5, paint: this.paint("lobby", "#8a6448", ["#ffbd72", 0.8]) },
       { to: 7.2, paint: this.paint("plain", "#7a5238", ["#ffbd72", 0.6]) },
@@ -79,7 +72,6 @@ export class RowFeet extends FeetWriter {
     ]);
   }
 
-  /** A round hall under a striped tent, with lamps along its ropes. */
   private tent(x: number, z: number, r: number, light: Light): void {
     const { shapes } = this;
     this.stack(this.arc(x, z, r, 14, 96), r, [
@@ -100,20 +92,16 @@ export class RowFeet extends FeetWriter {
     shapes.rod([x, high - 0.4, z], [x, high + 3, z], 0.22, { color: new Color("#d8b45a"), glow: colorOf(...light) }, 0.12, 4);
   }
 
-  /** Behind the lake and its drive: a terrace with villas, a glass hall, palms, cypresses, and the doors of the big hotel. */
   private shore({ x, z }: Stand, lake: Stand): void {
     const { shapes } = this;
-    // Everything here stands behind the drive, which runs between the water and the rail.
     const back = LAKE_DRIVE.z + LAKE_DRIVE.half;
     const z0 = back + 0.8;
     const [left, right] = [x + 62, x - 62];
-    // The terrace is a low plinth behind a stone rail.
     this.box(left, right, z0, 14, [{ to: 1.5, paint: this.paint("plain", "#d8cbb0", ["#ffcb8c", 0.9]) }], "#b9ab93");
     this.pavement(left, right, z0 + 0.6, z - 6, ["#ffc98a", 1.5], 1.7);
     const post: Look = { color: new Color("#e4dac4"), glow: colorOf("#ffcf96", 0.12), wash: 0.8 };
     shapes.box([right, left], [STREET_Y + 2.5, STREET_Y + 2.8], [z0, z0 + 0.4], post);
     for (let px = right + 1; px < left; px += 2) shapes.box([px - 0.22, px + 0.22], [STREET_Y + 1.5, STREET_Y + 2.5], [z0, z0 + 0.4], post);
-    // Lamps on the rail, as strings of pearls from far away.
     for (let px = right + 3; px < left; px += 6) {
       shapes.rod([px, STREET_Y + 2.8, z0 + 0.2], [px, STREET_Y + 4.6, z0 + 0.2], 0.1, post, 0.1, 3);
       shapes.ball(px, STREET_Y + 4.8, z0 + 0.2, 0.34, { color: new Color("#fff2d8"), glow: colorOf("#ffd59a", 3) }, 6, 4);
@@ -137,7 +125,6 @@ export class RowFeet extends FeetWriter {
     villa(x + 35, 10, 8.6, "#d2b08c");
     villa(x - 30, 14, 7.2, "#dfc8a2");
     villa(x - 50, 12, 8.8, "#cfae8a");
-    // A hall of glass with a round roof, warm from inside.
     const hall: Light = ["#ffd9a0", 0.7];
     this.box(x + 27, x + 13, z0 + 8, 8, [{ to: 5.4, paint: this.paint("arcade", "#d6dccf", hall) }], "#9fb8ae", 1.7);
     const glass: Look = { color: new Color("#a9c4b8"), glow: colorOf("#ffd9a0", 0.3), wash: 0.3 };
@@ -154,7 +141,6 @@ export class RowFeet extends FeetWriter {
     this.trees([x - 14, z + 0.5], [right + 6, z - 9], 12, 2.7, 1.5);
     for (const dx of [44, 29, 11.4, -11.4, -21, -40.5]) this.cypress(x + dx, z0 + 2.2, 6.4, 1.5);
 
-    // Beside the lake on both sides, behind its shores: a covered bridge, shops and two screens.
     this.bridge([x + 80, back + 1.8], [x + 62, back + 1.8], 4.6, AMBER);
     this.casino(lake.x + 107, lake.x + 75, 428, 12, 8.4, "#6f6a78", CYAN, "stripes", VIOLET);
     this.bridge([x - 60, back + 1.8], [x - 80, back + 1.8], 4.6, CYAN);
@@ -164,7 +150,6 @@ export class RowFeet extends FeetWriter {
     this.palms([x - 85, back + 1.4], [x - 150, back + 1.4], 12, 7.6);
   }
 
-  /** Whether something of the row stands on this ground already. */
   private taken(x0: number, x1: number, z0: number, z1: number): boolean {
     for (const { corners: c } of this.blocks.standing) {
       if (c[0][0] < x0 && c[1][0] < x0 && c[2][0] < x0 && c[3][0] < x0) continue;
@@ -176,7 +161,6 @@ export class RowFeet extends FeetWriter {
     return false;
   }
 
-  /** Plain towers of the city behind the row, dimmer and in more air. */
   private farTowers(tall: Stand): void {
     const { rnd, shapes } = this;
     const [ex, , ez] = RAIL_EYE;
@@ -192,7 +176,6 @@ export class RowFeet extends FeetWriter {
       const x = ex + (z - ez) * slope;
       const glassy = rnd() < 0.42;
       const wide = 9 + rnd() * 15;
-      // Behind the ball the sky stays free, and behind the wheel only low towers stand.
       const most = az < -2 && az > -27.5 ? 30 : 64;
       const high = 22 + rnd() ** 1.6 * (most - 22);
       const haze = 0.4 + ((z - 440) / 80) * 0.24;
@@ -201,7 +184,6 @@ export class RowFeet extends FeetWriter {
       const seen = z * Math.sin((az * Math.PI) / 180) * 0.35;
       const front = [[x + wide / 2, z - seen / 40], [x - wide / 2, z + seen / 40]] as const;
       if (this.taken(x - wide / 2 - 3, x + wide / 2 + 3, z - 4, z + 14)) continue;
-      // The hotel of the tall tower stands there.
       if (Math.abs(x - tall.x - 7) < wide / 2 + 35 && z < tall.z + 24) continue;
       const body = this.paint(glassy ? "farGlass" : "far", hex, glow, { haze });
       const crown = this.paint("plain", hex, rnd() < 0.4 ? ["#ffd9a8", 0.7] : glow, { haze });

@@ -1,10 +1,3 @@
-"""Draw the one picture that every small thing on the balcony shares, 4 x 4 cells of 128 px. All of it is our own work.
-
-  python design/office/next/parts/balcony_textures.py
-
-It writes design/office/next/textures/balcony/small.png. balcony_kit.CELLS names the cells in the same order.
-"""
-
 import pathlib
 
 import numpy as np
@@ -14,7 +7,7 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "textures" / "balcony" / "sm
 N = 128
 rng = np.random.default_rng(11)
 V, U = np.mgrid[0:N, 0:N] / (N - 1)
-V = 1 - V  # v runs up, as in Blender
+V = 1 - V
 
 
 def noise(cells_u, cells_v, octaves=3):
@@ -43,7 +36,6 @@ def mix(a, b, t):
 
 
 def line(d, width):
-    """1 on a line, falling to 0 at `width`."""
     return np.clip(1 - np.abs(d) / width, 0, 1)
 
 
@@ -60,7 +52,6 @@ def leaf_dark():
 
 
 def leaf_light():
-    """The skin of an agave: blue and matt, paler along its middle, with a tan edge and a dark tip."""
     side = np.abs(U - 0.5) * 2
     c = mix((86, 118, 104), (136, 160, 140), noise(3, 7) * 0.6 + (1 - side) * 0.35)
     c = mix(c, (170, 186, 164), np.clip(np.sin(V * 40 + side * 5) - 0.86, 0, 1) * 2.0 * noise(2, 3))
@@ -148,7 +139,6 @@ def brass():
 def book():
     c = mix((28, 46, 74), (40, 62, 94), noise(6, 6))
     sun = np.hypot(U - 0.5, V - 0.60)
-    # A border as wide as a pixel: hard steps show as stairs from close by.
     soft = lambda inside: np.clip(inside * N * 0.8 + 0.5, 0, 1)  # noqa: E731
     c = mix(c, (232, 170, 92), soft(0.17 - sun))
     for i, tone in enumerate(((92, 120, 138), (62, 92, 116), (222, 206, 176))):

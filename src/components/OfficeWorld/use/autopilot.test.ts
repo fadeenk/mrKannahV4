@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { BoxGeometry, Vector3, type BufferGeometry } from "three";
@@ -16,9 +15,7 @@ import { loadSolid } from "./test-room.ts";
 
 const FRAME = 1 / 60;
 const FAR_BALL = new Vector3(0.4, 0.11, -2.7);
-/** A touch softer than this, m/s, makes no sound (scene/world.ts SOFT_BUMP). */
 const SOFT = 0.25;
-/** Faster than the drone can fly, m/s: it was put somewhere. */
 const JUMP = 3.2;
 
 type Flight = { drone: Drone; seconds: number; arrived: boolean; bump: number; jumped: boolean; path: Vector3[] };
@@ -56,7 +53,6 @@ function assertLanded(name: string, { drone, seconds, arrived, bump, jumped }: F
 const box = (w: number, h: number, d: number, x: number, y: number, z: number): BufferGeometry =>
   new BoxGeometry(w, h, d).translate(x, y, z);
 
-/** A wall across the empty air of the room, with one hole of 0.4 m near the ceiling. */
 function wall(hole = true): Collider {
   const parts = [box(0.1, 2.2, 3.4, 2, 1.1, -1.4), box(0.1, 0.6, 1.6, 2, 2.45, -2.4)];
   parts.push(hole ? box(0.1, 0.6, 1.2, 2, 2.45, -0.4) : box(0.1, 0.6, 2, 2, 2.45, -0.6));
@@ -91,7 +87,6 @@ test("a route keeps out of the ball and out of the net", () => {
   assert.ok(around.complete);
   assert.ok(Math.min(...around.points.map((p) => p.distanceTo(ball))) > 0.2);
 
-  // The two ends lie beside the goal, so the straight way goes through both side nets.
   const deep = GOAL.mouthZ / 2;
   const beside = GOAL.width / 2 + 0.4;
   const over = air.find(new Vector3(GOAL.x - beside, 0.2, deep), new Vector3(GOAL.x + beside, 0.2, deep));
@@ -158,8 +153,6 @@ test("with less motion the drone changes place at once instead of flying", () =>
   assert.deepEqual([...seen], ["1.0", "3.0"]);
   assert.ok(Math.abs(drone.yaw - beyond.yaw) < 0.01);
 });
-
-// ---- In the real room, with the files that the page loads ----
 
 const spotOf = ({ view }: (typeof PLACES)[number]): Spot => ({ ...view, at: new Vector3(...view.at) });
 const room: Collider[] = [];

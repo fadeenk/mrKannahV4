@@ -6,7 +6,6 @@ import { LookAround } from "./look-around.ts";
 const DT = 1 / 60;
 const toward = (yaw: number): Vector3 => new Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
 
-/** Turns the view to `yaw` in a quarter of a second and rests there. Returns what was taken, and after how long. */
 function look(around: LookAround<string>, from: number, to: number, rest: number, find: () => string | null) {
   const steps = 15;
   for (let i = 1; i <= steps; i++) {

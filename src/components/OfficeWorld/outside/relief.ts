@@ -6,7 +6,6 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 
-/** Rings that drops make on standing water: xy is the slope of the water. One drop at a time in each cell. */
 export const rings = Fn(([at, clock, rain]: [V2, F, F]) => {
   const slope = vec2(0).toVar();
   for (let k = 0; k < 2; k++) {

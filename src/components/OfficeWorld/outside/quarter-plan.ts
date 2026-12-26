@@ -15,36 +15,22 @@ import { furnish } from "./street-furniture.ts";
 import { GRID, LAST_STREET, STOP } from "./traffic-roads.ts";
 import { Yard, type Growing } from "./yards.ts";
 
-/**
- * The quiet quarter below the balcony, drawn from code: homes of six kinds with their yards, palms, streets.
- * It is arranged for the picture and matches no real place.
- */
-
-/** The ground ends here, and the carpet of the far valley begins. The sky's sphere stands at 600 m. */
 const GROUND = 545;
-/** Where the far valley is painted on an upright band behind everything, and its pieces around. */
 const CARPET = { radius: 588, pieces: 48 } as const;
 
-/** Room for a part of the quarter; more fits too. */
 const PART = { solid: { corners: 30_000, triangles: 16_000 }, plants: { corners: 40_000, triangles: 26_000 } } as const;
 
-/** More numbers than one palm draws. Each starts its own row, so that none changes another. */
 const PALM_NUMBERS = 64;
 
-/** Metres on both sides of the welcome sign that stay free of plants. */
 export const SIGN_FREE = 4;
 
 export type Standing = { x0: number; x1: number; z0: number; z1: number; high: number; lit: number; far: number };
 export type PalmKind = "fan" | "stout" | "date";
-/** `lean` is how far its crown stands beside its foot, along X and Z. */
 export type Palm = { x: number; z: number; high: number; kind: PalmKind; lean: readonly [number, number] };
-/** `wide` is half the width of its crown, as far as it is known. */
 export type Tree = { x: number; z: number; high: number; wide: number };
 export type PlanOptions = {
-  /** Where the welcome sign stands on the island. */
   signZ?: number;
   plot?: Plot;
-  /** Draws only what stands on such ground, and nothing on the island. The default is everything. */
   shows?: (x0: number, x1: number, z0: number, z1: number) => boolean;
 };
 export type Quarter = {
@@ -52,22 +38,17 @@ export type Quarter = {
   solid: BufferGeometry;
   plants: BufferGeometry;
   triangles: number;
-  /** Light of the lamps at the houses, from above. */
   homes: DataTexture;
 };
 
 export class QuarterPlan {
-  /** What stands where, for the tests of the layout. */
   readonly houses: Standing[] = [];
   readonly palms: Palm[] = [];
   readonly trees: Tree[] = [];
-  /** What grows on the island. */
   readonly beds: { x: number; z: number; wide: number }[] = [];
   private numbers = random(0);
-  /** Numbers for what grows. Each lot and each road starts a row of its own, so that none moves the plants of another. */
   private readonly rnd = (): number => this.numbers();
   private readonly plants: PlantWriter;
-  /** Lamps at the houses, pools and lit windows. */
   readonly lamps: Lamp[] = [];
 
   private readonly heights: Heights;
@@ -86,7 +67,6 @@ export class QuarterPlan {
   }
 
   house(lot: Lot): void {
-    // Each house draws its own numbers, so that a change in one leaves the others alone.
     const rnd = random(Math.floor(lot.seed * 1e9) + 7);
     this.numbers = random(Math.floor(lot.seed * 1e9) + 4021);
     const site = new Site(this.out, lot, this.heights, this.lamps);
@@ -135,14 +115,12 @@ export class QuarterPlan {
     this.plants.cypress(x, z, high, level);
   }
 
-  /** A small lamp in the ground that shines up a trunk. */
   private footLamp(x: number, z: number): void {
     const paint = ink(SURFACE.lamp, new Color(1, 0.7, 0.4), { extra: 0.4 });
     this.out.box(x - 0.07, x + 0.07, STREET_Y, STREET_Y + 0.14, z - 0.07, z + 0.07, paint);
     this.lamps.push({ x, z, color: GLOW.soft, power: 0.8, reach: 2.8, high: 0.2 });
   }
 
-  /** Palms along the road, lower than the balcony, so that they lead the eye and hide nothing. The camera of the show passes over them. */
   road(): void {
     const { rnd } = this;
     let place = 0;
@@ -162,7 +140,6 @@ export class QuarterPlan {
     }
   }
 
-  /** Beds of low desert plants on the island, date palms far out, and nothing around the welcome sign. */
   island(): void {
     const { rnd, plants } = this;
     this.numbers = random(4022);
@@ -176,7 +153,6 @@ export class QuarterPlan {
       for (let z = z0 + 2.4; z < z1 - 1.2; z += 4.6 + rnd() * 1.6) {
         const level = levelAt(fromAir(GRID.x, GRID.x, z, z));
         const x = GRID.x + (rnd() - 0.5) * 2.6;
-        // Round one rock grows an agave, a shrub on the other side, and barrels between them.
         const turn = rnd() * 6.283;
         const around = (a: number, r: number): [number, number] => [x + Math.cos(turn + a) * r, z + Math.sin(turn + a) * r * 1.3];
         put(x, z, 0.5, (px, pz) => plants.rock(px, pz, 0.26 + rnd() * 0.24));
@@ -189,7 +165,6 @@ export class QuarterPlan {
     for (const { z0, z1 } of islands().slice(1)) for (let z = z0 + 9; z < z1 - 6; z += 21) this.palm(GRID.x, z, 4.6 + rnd() * 1.6, "date", 2);
   }
 
-  /** Trees before the places where cars leave the side streets, so that nobody sees them go. */
   private *screens(): Pieces<void> {
     const { rnd } = this;
     this.numbers = random(4023);
@@ -201,12 +176,10 @@ export class QuarterPlan {
     }
   }
 
-  /** The ground, and the band behind everything on which the far valley is painted up to the horizon. */
   private land(): void {
     const { out } = this;
     const ground = ink(SURFACE.ground, new Color(0.1, 0.1, 0.1));
     const r = GROUND;
-    // Smaller pieces keep the depth of the picture exact where flat things lie on the ground.
     const n = 12;
     for (let i = 0; i < n; i++)
       for (let k = 0; k < n; k++) {
@@ -221,12 +194,10 @@ export class QuarterPlan {
     };
     for (let i = 0; i < CARPET.pieces; i++) {
       const [[ax, az], [bx, bz]] = [at(i), at(i + 1)];
-      // The material lifts the upper edge to the height of the eye: `cell` says which corners those are.
       out.face([ax, STREET_Y - 1, az, bx, STREET_Y - 1, bz, bx, 0, bz, ax, 0, az], [0, 1, 0], far, [0, 0, 0, 0, 0, 1, 0, 1]);
     }
   }
 
-  /** Everything, with a stop after each lot and each other piece. */
   *draw(): Pieces<void> {
     const { shows } = this;
     for (const lot of quarterLots(this.plot)) {
@@ -248,7 +219,6 @@ export class QuarterPlan {
   }
 }
 
-/** The quarter as geometry, a few milliseconds of work between two stops. `heights` learns what stands where. */
 export function* quarterPieces(heights: Heights, options: PlanOptions = {}): Pieces<Quarter> {
   const isPart = Boolean(options.shows);
   const out = new QuarterWriter(isPart ? PART.solid : undefined);
@@ -265,5 +235,4 @@ export function* quarterPieces(heights: Heights, options: PlanOptions = {}): Pie
   return { plan, solid, plants: plants.geometry(), triangles: out.triangles + plants.triangles, homes: lamps };
 }
 
-/** The same without a stop. */
 export const buildQuarter = (heights: Heights, options?: PlanOptions): Quarter => atOnce(quarterPieces(heights, options));

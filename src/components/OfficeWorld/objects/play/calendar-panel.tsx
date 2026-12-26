@@ -4,7 +4,6 @@ import { BOOKING } from "@site/src/data/card-contact";
 import { PanelActions, PanelLink, PanelTitle } from "../../ui/panel-kit";
 import styles from "./panels.module.css";
 
-/** Today, and the call to book. */
 export default function CalendarPanel(): JSX.Element {
   const href = useCalUrl("office");
   const today = useMemo(

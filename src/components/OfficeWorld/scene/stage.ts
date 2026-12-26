@@ -12,7 +12,6 @@ import { disposeAll } from "./dispose-all.ts";
 import { PilotInput } from "./pilot-input";
 import { World, type WorldUrls } from "./world";
 
-/** Why there is no world: no 3D graphics, a file that did not come, or a world that ran and broke. */
 export type StopReason = "unsupported" | "load" | "stopped";
 
 export type StageEvents = {
@@ -22,9 +21,7 @@ export type StageEvents = {
   onDayReady: () => void;
   onLock: (locked: boolean) => void;
   onError: (error: unknown, reason: StopReason) => void;
-  /** Even the lightest graphics are too slow here. */
   onTooSlow: () => void;
-  /** The visitor asked for less motion. Read every frame. */
   calm: () => boolean;
 };
 
@@ -32,7 +29,6 @@ export type StageOptions = {
   urls: WorldUrls;
   link: WorldLink;
   forceWebGL: boolean;
-  /** Keeps the world for checks as window.officeWorld. */
   debug: boolean;
   preview: readonly WorldPart[];
   only: readonly string[] | null;
@@ -40,7 +36,6 @@ export type StageOptions = {
 
 const planOf = ({ canvas, quality }: Tier) => ({ canvas, fine: quality.fine > 0 });
 
-/** Owns the canvas, the renderer and the frame loop, and puts the world in them. */
 export class Stage {
   private readonly canvas = document.createElement("canvas");
   private readonly camera = new LensCamera(60, 1, 0.012, 720);
@@ -119,7 +114,6 @@ export class Stage {
     if (options.debug) (window as unknown as { officeWorld: World }).officeWorld = world;
     this.run(renderer, world, tier);
     events.onReady();
-    // The visitor flies already: what goes wrong from here on must not take the world away.
     await world.streamRest(events.onDayReady).catch((error: unknown) => console.warn("[office-next]", error));
   }
 
@@ -142,8 +136,6 @@ export class Stage {
       const delta = Math.max(0, now - last) / 1000;
       last = now;
       try {
-        // New buffers in the middle of the show or the party would be a hitch. A new size empties the canvas, so it comes
-        // before the picture.
         if (busy.size === 0) governor.frame(delta);
         world.frame(delta, this.pilot.read(), this.pilot.takeLook(delta), this.events.calm());
       } catch (error) {
@@ -152,7 +144,6 @@ export class Stage {
     });
   }
 
-  /** A window on another screen can keep its size, and then nothing else tells of the new pixels. */
   private watchScreen(): void {
     if (this.gone) return;
     const same = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
@@ -183,7 +174,6 @@ export class Stage {
     this.world?.setPicture(share, step.ease);
   }
 
-  /** The visitor pressed Enter: takes the mouse, gives the keys to the drone and starts the sound. Call it in the click. */
   enter(): void {
     this.pilot.enabled = true;
     this.pilot.lock();
@@ -208,7 +198,6 @@ export class Stage {
     disposeAll([this.pilot, this.world]);
     if (this.renderer) disposeRenderer(this.renderer).catch((error: unknown) => console.warn("[office-next]", error));
     this.canvas.remove();
-    // The sound fades out and closes it. Without that feature nobody would.
     const { speakers } = this;
     if (speakers) window.setTimeout(() => speakers.state !== "closed" && void speakers.close(), 1000);
   }

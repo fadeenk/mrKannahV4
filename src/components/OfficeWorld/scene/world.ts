@@ -67,7 +67,6 @@ import { Wardrobe } from "./skins/wardrobe";
 import { Turns } from "./turns.ts";
 
 export type WorldUrls = {
-  /** Folder of the model files, with a slash at its end. */
   models: string;
   drone: string;
   probes: string;
@@ -82,49 +81,35 @@ export type WorldOptions = {
   quality: WorldQuality;
   signals: Signals;
   audio: Promise<AudioContext>;
-  /** Parts to take from the test server's /preview/ folder, without light maps. */
   preview: readonly WorldPart[];
-  /** Names of the only features to load, for tests; null loads all. */
   only: readonly string[] | null;
   onProgress: (share: number) => void;
-  /** Aborts when the visitor leaves the page: ends the downloads and a start that still runs. */
   leaving: AbortSignal;
 };
 
-/** Room light at night over the bake, so the lamp has something to do. */
 const NIGHT_DIM = 0.72;
-/** The closed room is brighter by day than the open corner that NIGHT_MIX was set for. */
 const DAY_EXPOSURE = 0.8;
-/** By day the room looks this bright from outdoors, and how fast an eye gets used to the change, 1/s. */
 const ROOM_FROM_OUTDOORS = 0.22;
 const EYE = 3;
 const FLASH_SECONDS = 1.5;
-/** After a goal the ball waits in the net, then rolls back out. */
 const RETURN_AFTER = 1.7;
-/** A ball this far below the floor fell off the balcony. It is back on the rug after some seconds, or when it meets the street. */
 const LOST_BALL = -2;
 const LOST_SECONDS = 5;
-/** Metres from the balcony from which the page shows the way home. */
 const FAR = 10;
 const CLICK_RADIUS = 0.15;
-/** Contacts softer than this, m/s, are not worth a sound. */
 const SOFT_BUMP = 0.25;
 const SOFT_BOUNCE = 0.2;
 
-/** Who goes first when several things want to compile. */
 const NEED = { later: 0, room: 1, outdoors: 2, now: 3 } as const;
 
 const toBall = new Vector3();
 
-/** A model in its materials. */
 type Model = { root: Object3D; collider: Collider };
 
-/** A model on its way: first its files are here, and then it shows. */
 type Coming = { files: Promise<Model>; shown: Promise<Object3D> };
 
 type Joins = {
   need: () => number;
-  /** Hears of the model once it is solid and before it shows, so that what it does to the materials is compiled too. */
   dress?: (root: Object3D) => void;
 };
 
@@ -152,11 +137,9 @@ export class World {
   private readonly parts = new Map<WorldPart, Deferred<Object3D>>();
   private readonly shown = new Map<WorldPart, Deferred<void>>();
   private readonly coming = new Map<WorldPart, Coming>();
-  /** The light maps of the parts. */
   private readonly streamed = new Set<string>();
   private readonly arrivals: Arrivals;
   private readonly showWish: ShowWish;
-  /** The features that have not started yet, and have not failed to. */
   private readonly starting = new Set(Object.keys(FEATURES));
   private readonly whole = deferred<void>();
   private nightWanted = 1;
@@ -167,12 +150,9 @@ export class World {
   private lostFor = 0;
   private sinceGoal = Infinity;
   private started = false;
-  /** Mirrors keep the last picture of the room: one with the colours of the party would stay after it. */
   private party = false;
   private gone = false;
-  /** Two that compile at once break each other in three r187. */
   private readonly turns = new Turns();
-  /** Settles after the first picture, which compiles on its own. */
   private readonly begun = deferred<void>();
   private readonly railPush = new RailPush();
   private readonly stops: (() => void)[];
@@ -185,7 +165,6 @@ export class World {
   ) {
     for (const name of WORLD_PARTS) {
       const waiting = deferred<Object3D>();
-      // Nobody may be waiting for a part that fails.
       waiting.promise.catch(() => undefined);
       this.parts.set(name, waiting);
       const showing = deferred<void>();
@@ -218,7 +197,6 @@ export class World {
     this.spawnDrone();
   }
 
-  /** Loads what the first view at night needs and draws one frame of it. A start that fails leaves nothing behind. */
   static async load(
     renderer: WebGPURenderer,
     scene: Scene,
@@ -260,7 +238,6 @@ export class World {
       if (quality.fine > 0) sharpenPrints(model.scene);
       return model;
     };
-    /** The monitor stays dark without its picture; that must not keep the visitor out. */
     const picture = async (url: string): Promise<Texture> => {
       try {
         return await loadPicture(downloads, url);
@@ -303,7 +280,6 @@ export class World {
     const net = new GoalNet(surfaces, levels);
     scene.add(net.mesh);
 
-    // The ball leaves its place in the file's tree, so its position is its world position.
     scene.attach(room.ball);
     const intoWindow = new IntoWindow();
     intoWindow.add(room.root);
@@ -338,10 +314,8 @@ export class World {
       },
       options,
     );
-    // From here on the world throws away its parts itself.
     made.length = 0;
     keep(world);
-    // The city shows through the window in the first picture.
     world.features.set("outside", await makeOutside(world.context));
     stay();
     dressDrone(world.context.wardrobe);
@@ -357,13 +331,11 @@ export class World {
     return world;
   }
 
-  /** Draws a first picture and waits for the graphics card, so that Enter finds a world that already moves. */
   private async begin(): Promise<void> {
     const { reflections, pipeline, dust, scene } = this.has;
     this.step(0, { forward: 0, right: 0, up: 0, boost: false }, { yaw: 0, pitch: 0 }, true);
     reflections.capture(this.context.levels.night.value);
     pipeline.setSize(64, 64);
-    // The dust reads the lamp's shadow map, which exists only after the lamp has drawn once.
     pipeline.renderScene();
     await pipeline.prepare(dust.mesh);
     scene.add(dust.mesh);
@@ -374,15 +346,12 @@ export class World {
     this.options.onProgress(1);
   }
 
-  /** The visitor is outdoors, or on the way there. */
   private get goesOut(): boolean {
     return this.arrivals.wanted === "balcony" || isOutdoors(this.context.drone.position);
   }
 
-  /** Compiles a model for the picture and for the reflections, when its turn comes. */
   private async prepare(root: Object3D, need: () => number = () => NEED.later): Promise<void> {
     await this.turns.take(() => this.has.pipeline.prepare(root), need);
-    // What is half done goes before its equals.
     await this.turns.take(() => this.has.reflections.prepare(root), () => need() + 0.5);
   }
 
@@ -391,10 +360,6 @@ export class World {
     this.context.surfaces.setLightmap(atlas, kind, await this.has.decoder.parse(file));
   }
 
-  /**
-   * Loads everything the first view did not need. Each piece that fails leaves the others alone. The parts of the
-   * room come one after another; the one that the visitor flies to starts at once (`step`).
-   */
   async streamRest(onDayReady: () => void): Promise<void> {
     const { surfaces } = this.context;
     const all = (atlases: string[], kind: LightmapKind): Promise<unknown> =>
@@ -403,7 +368,6 @@ export class World {
       if (!this.gone) console.warn(`[office-next] ${what} did not load.`, error);
     };
     const features = this.startFeatures(report);
-    // The bonsai has a third of the room's triangles, so it follows the first picture.
     const { levels, room: tree } = this.context;
     const bonsai = this.join(`${this.options.urls.models}bonsai.glb`, tree, {
       need: () => NEED.room,
@@ -422,7 +386,6 @@ export class World {
     const room = surfaces.atlasNames().filter((a) => !this.streamed.has(a));
     await all(room, "night").catch(report("the finer night light"));
     await all(room, "glow").catch(report("the finer lamps"));
-    // A part that stays dark by day is better than no day; a dark room is not.
     const dayOfParts = (): Promise<unknown> => all(streamed, "day").catch(report("the daylight of a part"));
     const noDay = (error: unknown): void => {
       report("the daylight")(error);
@@ -454,7 +417,6 @@ export class World {
     );
   }
 
-  /** Loads a part, once. */
   private addPart(name: WorldPart): Coming {
     const known = this.coming.get(name);
     if (known) return known;
@@ -482,7 +444,6 @@ export class World {
     return part;
   }
 
-  /** Loads a model with the small light maps it needs, and puts it into the running world. */
   private join(url: string, parent: Object3D, joins: Joins): Coming {
     const files = this.fetchModel(url);
     return { files, shown: files.then((model) => this.putIn(model, parent, joins)) };
@@ -494,7 +455,6 @@ export class World {
     const known = surfaces.atlasNames();
     const collider = dressPart(root, surfaces, levels);
     const atlases = surfaces.atlasNames().filter((a) => !known.includes(a));
-    // At once: the daylight of the room must not wait for a part whose light fails here.
     for (const a of atlases) this.streamed.add(a);
     await Promise.all(atlases.flatMap((a) => [this.light(a, "night", true), this.light(a, "glow", true)]));
     return { root, collider };
@@ -517,7 +477,6 @@ export class World {
     return root;
   }
 
-  /** The visitor pressed Enter: the camera leaves the opening view. */
   enter(): void {
     this.has.view.leave();
   }
@@ -529,7 +488,6 @@ export class World {
     if (now) this.context.levels.night.value = wanted;
   }
 
-  /** A click: kicks the ball when it is under the pointer, or uses what is. Returns whether anything took it. */
   click(at: { x: number; y: number } | null): boolean {
     const { ball, solids, signals } = this.context;
     const { camera } = this.has;
@@ -547,7 +505,6 @@ export class World {
     return false;
   }
 
-  /** Back to the start: the drone over the rug, the ball on it. */
   reset(): void {
     this.spawnDrone();
     this.returnBall();
@@ -558,7 +515,6 @@ export class World {
     this.place(SPAWN.position, SPAWN.yaw, -0.12);
   }
 
-  /** Puts the drone somewhere at once, with the camera behind it. */
   place(at: Vec3, yaw: number, pitch: number): void {
     const { drone } = this.context;
     drone.position.set(...at);
@@ -579,7 +535,6 @@ export class World {
     this.sinceGoal = Infinity;
   }
 
-  /** The share of the canvas's width and height that is drawn, and how much light it leaves out. */
   setPicture(share: number, ease: Ease): void {
     this.picture = { share, ease };
     this.has.headlight.shadowEvery = ease > 0 ? 2 : 1;
@@ -663,7 +618,6 @@ export class World {
     this.started = true;
   }
 
-  /** A feature that throws is taken out, and the flight goes on without it. */
   private safely<T>(name: string, run: (feature: Feature) => T): T | undefined {
     const feature = this.features.get(name);
     if (!feature) return undefined;
@@ -674,9 +628,7 @@ export class World {
       this.features.delete(name);
       try {
         feature.dispose();
-      } catch {
-        // It was broken already.
-      }
+      } catch {}
       return undefined;
     }
   }
@@ -702,7 +654,6 @@ export class World {
     }
   }
 
-  /** For checks from the console and from the browser tests. */
   get state(): {
     drone: Drone;
     ball: Ball;
@@ -710,7 +661,6 @@ export class World {
     goals: number;
     levels: Levels;
     signals: Signals;
-    /** The headlight is on. */
     lamp: boolean;
     features: string[];
     downloaded: number;

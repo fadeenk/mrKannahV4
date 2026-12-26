@@ -14,12 +14,8 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 
-/** The ground of the court, drawn on one flat face: gravel, lawn, paving, the drive with its star, a game, and the pool. */
-
-/** How far the galleries reach out over the ground. */
 const GALLERY = ROOM.gallery + 0.12;
 
-/** Metres from the edge of the pool, below zero in the water: the rule of `toPool` in motel-layout.ts. */
 const toPool = (p: V2): F => {
   const { a, b, blend } = POOL;
   const d = length(p.sub(vec2(a.x, a.z))).sub(a.r).toVar();
@@ -33,7 +29,6 @@ const toPatch = (p: V2, { x0, x1, z0, z1, round }: Patch): F => {
   return length(max(q, 0)).add(min(max(q.x, q.y), 0)).sub(round);
 };
 
-/** A net of round cells: the way to the nearest middle and to the second one, and a number for the cell. */
 const cellsOf = (p: V2): Node<"vec3"> =>
   Fn(() => {
     const cell = floor(p).toVar();
@@ -55,9 +50,7 @@ export type GroundPixel = {
   clouds: Texture;
   at: V3;
   ray: V3;
-  /** Metres that the pixel covers on the ground. */
   wide: F;
-  /** Slow soft noise: large, fine, wisps, grain. Taken before the shader branches, as `ripple` and `net` are. */
   stain: Node<"vec4">;
   ripple: Node<"vec4">;
   net: F;
@@ -65,7 +58,6 @@ export type GroundPixel = {
   open: F;
 };
 
-/** The court's ground at a place. `atNight` and `byDay` are what shines or mirrors there. */
 export type GroundLook = { albedo: V3; normal: V3; dim: F; atNight: V3; byDay: V3 };
 
 export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, open }: GroundPixel, look: GroundLook): void {
@@ -74,20 +66,16 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
   const { albedo, normal, dim, atNight, byDay } = look;
   const p = at.xz.toVar();
   const soft = wide.mul(0.5).add(0.006).toVar();
-  /** 1 where a distance is below zero, with an edge of a pixel. */
   const inside = (d: F): F => smoothstep(soft, soft.negate(), d);
-  /** A line `half` metres wide on both sides of zero, paler instead of broken when it is thinner than a pixel. */
   const line = (d: F, half: number): F => float(half * 2).div(wide.add(half * 2)).mul(smoothstep(wide.mul(0.7).add(half), wide.mul(-0.3).add(half), abs(d)));
   const pool = toPool(p).toVar();
   const isWater = inside(pool).toVar();
-  // Wet ground and water find what they mirror, and one sum below draws it: the mirror image is the dearest part.
   const bounce = vec3(0, 1, 0).toVar();
   const share = float(0).toVar();
   const lamps = float(0).toVar();
   const tight = float(420).toVar();
 
   If(isWater.lessThan(0.999), () => {
-    // Gravel: pale stones as large as a thumb, that from afar are only patches.
     const patches = stain.r.mul(0.7).add(stain.g.mul(0.3)).toVar();
     const color = mix(vec3(0.4, 0.33, 0.255), vec3(0.5, 0.45, 0.375), smoothstep(0.35, 0.62, patches)).mul(stain.a.mul(0.26).add(0.86)).toVar();
     const polished = float(0.12).toVar();
@@ -96,7 +84,6 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     const walk = min(toPatch(p, WALKS[0]), min(toPatch(p, WALKS[1]), toPatch(p, WALKS[2]))).toVar();
     const drive = toPatch(p, DRIVE).toVar();
     const game = toPatch(p, GAME).toVar();
-    // Flat stones around the pool end on whole stones, so that the border is ragged.
     const slab = cellsOf(p.mul(1.45)).toVar();
     const joint = smoothstep(wide.mul(0.7).add(0.075), 0.03, slab.y.sub(slab.x)).mul(smoothstep(0.35, 0.1, wide)).toVar();
     const isPatio = smoothstep(0.02, -0.02, pool.add(slab.z.mul(0.9)).sub(PATIO)).mul(step(0.12, lawn)).toVar();
@@ -110,7 +97,6 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
       tilt.addAssign(vec2(fract(stone.z.mul(91)), fract(stone.z.mul(37))).sub(0.5).mul(0.7).mul(near));
     });
 
-    // The lawn, mown in stripes, with an edge of bricks.
     const isLawn = inside(lawn).toVar();
     const blades = hash2(floor(p.mul(vec2(170, 95)))).mul(smoothstep(0.02, 0.006, wide)).toVar();
     const stripes = smoothstep(-0.12, 0.12, sin(p.x.add(p.y.mul(0.35)).mul(4.6)));
@@ -119,13 +105,11 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     const edge = inside(abs(lawn.sub(0.06)).sub(0.055)).toVar();
     color.assign(mix(color, vec3(0.5, 0.27, 0.19).mul(hash2(floor(p.mul(6))).mul(0.3).add(0.8)), edge));
 
-    // The stones at the pool.
     const flag = mix(vec3(0.6, 0.5, 0.42), mix(vec3(0.62, 0.42, 0.34), vec3(0.52, 0.52, 0.47), step(0.66, slab.z)), step(0.36, slab.z)).mul(stain.a.mul(0.2).add(0.86)).toVar();
     color.assign(mix(color, mix(flag, vec3(0.36, 0.32, 0.27), joint), isPatio));
     tilt.assign(mix(tilt, vec2(slab.z.sub(0.5), fract(slab.z.mul(17)).sub(0.5)).mul(0.03), isPatio));
     polished.assign(mix(polished, 0.55, isPatio));
 
-    // Concrete with a joint at every step and a brushed surface.
     const plates = covered(p.x.div(1.6), float(0.008), float(0.992), wide.div(1.6)).mul(covered(p.y.div(1.6), float(0.008), float(0.992), wide.div(1.6)));
     const brushed = hash2(vec2(floor(p.x.mul(260)), floor(p.y.div(1.6)))).sub(0.5).mul(0.1).mul(smoothstep(0.012, 0.003, wide));
     const concrete = vec3(0.49, 0.455, 0.4).mul(stain.g.mul(0.18).add(stain.a.mul(0.14)).add(0.82)).mul(plates.mul(0.5).add(0.5)).mul(brushed.add(1)).mul(hash2(floor(p.div(1.6))).mul(0.08).add(0.96)).toVar();
@@ -133,7 +117,6 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     color.assign(mix(color, concrete, isWalk));
     polished.assign(mix(polished, 0.6, isWalk));
 
-    // The drive: dark concrete, white bays, and a star of polished stone under the canopy.
     const isDrive = inside(drive).toVar();
     const lane = vec3(0.225, 0.22, 0.21).mul(stain.g.mul(0.3).add(stain.a.mul(0.2)).add(0.74)).mul(plates.mul(0.4).add(0.6)).toVar();
     const q = p.sub(vec2((CANOPY.x0 + CANOPY.x1) / 2, 29.4)).toVar();
@@ -141,7 +124,6 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     const turn = fract(atan(q.x, q.y).div(Math.PI * 2).add(1)).mul(8).toVar();
     const beam = abs(fract(turn).sub(0.5)).toVar();
     const long = mix(1.62, 2.55, step(0.5, fract(floor(turn).mul(0.5)))).toVar();
-    // A ray as wide as its share of the circle at its foot, and a point at its end.
     const rays = beam.mul(far).mul(0.785).sub(long.sub(far).mul(0.21)).toVar();
     const chips = hash2(floor(p.mul(85))).sub(0.5).mul(smoothstep(0.02, 0.008, wide)).mul(0.24).add(1).toVar();
     const disc = mix(vec3(0.58, 0.54, 0.46), vec3(0.03, 0.27, 0.28), inside(rays).mul(step(far, long))).toVar();
@@ -153,7 +135,6 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     polished.assign(mix(polished, mix(0.62, 0.95, isDisc), isDrive));
     tilt.mulAssign(isDrive.oneMinus().mul(isWalk.oneMinus()));
 
-    // A long narrow court for a game with discs: two triangles with numbers left out, and lines.
     const isGame = inside(game).toVar();
     const g = vec2(p.x.sub((GAME.x0 + GAME.x1) / 2), abs(p.y.sub((GAME.z0 + GAME.z1) / 2))).toVar();
     const triangle = max(abs(g.x).mul(0.93).add(g.y.sub(5.6).mul(0.37)), g.y.negate().add(3.1)).toVar();
@@ -165,14 +146,12 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     color.assign(mix(color, mix(paint, vec3(0.62, 0.6, 0.53), marks), isGame));
     polished.assign(mix(polished, 0.8, isGame));
 
-    // The foot of walls and of the rim lies in a soft shade.
     const toWalls = min(min(abs(p.y.sub(FAR_WING.front - GALLERY)), abs(p.x.sub(SIDE_WING.front - GALLERY)).add(step(p.y, SIDE_WING.z0).mul(9))), 9);
     dim.assign(min(smoothstep(-0.05, 0.4, toWalls).mul(0.35).add(0.65), smoothstep(POOL.rim - 0.03, POOL.rim + 0.14, pool).mul(0.4).add(0.6)));
     albedo.assign(color);
     normal.assign(vec3(tilt.x, 1, tilt.y).normalize());
 
     If(levels.night.greaterThan(0.001).and(wet.greaterThan(0.01)), () => {
-      // Rain stands in shallow puddles on what is paved, and makes the rest dark.
       const roofed = max(toPatch(p, { ...CANOPY, round: 0.1 }).lessThan(-0.6).select(1, 0), step(FAR_WING.front - GALLERY - 0.3, p.y).mul(step(FAR_WING.x0, p.x))).toVar();
       const soaked = wet.mul(roofed.oneMinus()).toVar();
       const paved = max(max(isPatio, isWalk), max(isDrive, isGame)).toVar();
@@ -196,7 +175,6 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     const drops = rings(p, clock, rain.mul(levels.night)).mul(near).mul(0.3);
     const wave = vec3(ripple.g.sub(0.5).mul(mix(0.1, 0.2, rain)).add(drops.x), 1, ripple.b.sub(0.4).mul(mix(0.1, 0.2, rain)).add(drops.y)).normalize().toVar();
     const down = refract(ray, wave, float(1 / 1.33)).toVar();
-    // The refracted ray goes on to the floor or to the wall of the basin.
     const { a, b, deep } = POOL;
     const deepAt = (x: F): F => mix(float(deep - 0.75), deep, smoothstep(a.x - 0.5, b.x + 0.8, x));
     const across = max(length(down.xz), 0.02).toVar();
@@ -207,7 +185,6 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     const path = min(way, toFloor).toVar();
     const hit = vec3(p.x, GARDEN_Y, p.y).add(down.mul(path)).toVar();
     const depth = float(GARDEN_Y).sub(hit.y).toVar();
-    // Tiles on the wall with a dark band at the water, pale plaster on the floor with a star of tiles.
     const round = atan(hit.z.sub(POOL.middle.z), hit.x.sub(POOL.middle.x)).mul(3.2).toVar();
     const tileAt = mix(vec2(round, depth), hit.xz, isFloor).div(0.05).toVar();
     const joints = max(abs(fract(tileAt.x).sub(0.5)), abs(fract(tileAt.y).sub(0.5)));
@@ -221,13 +198,11 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
     const starry = smoothstep(0.03, -0.03, abs(fract(spin).sub(0.5)).mul(farStar).mul(0.785).sub(tip.sub(farStar).mul(0.24))).mul(step(farStar, tip));
     const ground = mix(vec3(0.62, 0.8, 0.79), vec3(0.03, 0.3, 0.4), starry);
     const stone = mix(wall, ground, isFloor).mul(grid).toVar();
-    // Water takes the red first.
     const veil = exp(vec3(0.62, 0.115, 0.085).mul(path.add(depth.mul(0.7))).negate()).toVar();
     const lines = mix(1, net.mul(1.7).add(0.45), smoothstep(0.12, 0.03, wide)).toVar();
 
     const back = ray.reflect(wave).toVar();
     const slant = float(1).sub(max(dot(ray, wave).negate(), 0)).max(0).pow(5).mul(0.96).add(0.022).toVar();
-    // Two lamps in the wall under water.
     const glow = vec3(0.012, 0.05, 0.06).toVar();
     for (const turn of [0.9, 3.7]) {
       const [x, z] = poolLine(turn, -0.05);
@@ -236,7 +211,6 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
       glow.addAssign(vec3(0.62, 0.95, 0.92).mul(1.9).div(d2.add(1.4)));
       glow.addAssign(vec3(1.6, 2.2, 2.1).mul(exp(d2.mul(-26))));
     }
-    // At the rim one pixel holds both: it mirrors for the larger share.
     If(isWater.greaterThan(0.5), () => {
       bounce.assign(back);
       tight.assign(420);
@@ -263,10 +237,8 @@ export function drawGround({ levels, at, ray, wide, stain, ripple, net, inSun, o
   albedo.assign(clamp(albedo, 0, 1));
 }
 
-/** Samples of the soft noise that `drawGround` needs, taken outside every branch. */
 export function groundNoise(clouds: Texture, at: V3, clock: F): { ripple: Node<"vec4">; net: F } {
   const ripple = texture(clouds, at.xz.mul(0.13).add(vec2(clock.mul(0.007), clock.mul(-0.0052)))).toVar();
-  // Light that the waves gather on the floor of the pool: bright lines between two slow noises.
   const one = texture(clouds, at.xz.mul(0.16).add(vec2(clock.mul(-0.009), clock.mul(0.0075)))).g;
   const two = texture(clouds, at.xz.mul(0.21).add(vec2(clock.mul(0.008), clock.mul(0.006))).add(0.37)).g;
   const net = smoothstep(0.16, 0, abs(one.sub(two))).pow2().toVar();

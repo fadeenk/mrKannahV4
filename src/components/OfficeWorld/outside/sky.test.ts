@@ -1,15 +1,12 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DIRECTION } from "./layout.ts";
 import { crestAt, mountainPictures, placeOf } from "./mountains.ts";
 import { HEAPS_SPAN, heapHeights, placeHeaps } from "./sky-heaps.ts";
 
-/** Degrees over the horizon of the highest range, for a direction to the left when the pyramid stands left. */
 const skyline = (az: number): number => Math.max(...[0, 1, 2].map((range) => crestAt(range, DIRECTION * az)));
 
 test("the mountains rise where the row leaves a gap, and never over its houses", () => {
-  // Beyond both ends, and between the pyramid and the high houses after it.
   for (const [from, to] of [[-50, -40], [25, 31], [44, 50]]) {
     let highest = 0;
     for (let az = from; az <= to; az += 0.5) highest = Math.max(highest, skyline(az));
@@ -25,7 +22,6 @@ test("the picture of the mountains has sunlit faces and shaded gullies in every 
     let [bright, dark, all] = [0, 0, 0];
     for (let i = range; i < data.length; i += 4) {
       const across = ((Math.floor(i / 4) % slopes.image.width) + 0.5) / slopes.image.width;
-      // The hills behind the house are quiet on purpose.
       if (across < placeOf(-100) || across > placeOf(100)) continue;
       all++;
       if (data[i] > 170) bright++;

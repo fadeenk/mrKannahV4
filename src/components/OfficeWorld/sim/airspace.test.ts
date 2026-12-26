@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Vector3 } from "three";
@@ -17,7 +16,6 @@ const EMPTY = new Solids();
 const still: Pilot = { forward: 0, right: 0, up: 0, boost: false };
 const hovers = (position: Vector3): Pick<Drone, "position" | "velocity"> => ({ position, velocity: new Vector3() });
 
-/** Flies with the same keys for some seconds. Calls `each` after every step. */
 function hold(drone: Drone, pilot: Partial<Pilot>, seconds: number, solids = EMPTY, each: (pull: number) => void = () => undefined): void {
   const before = new Vector3();
   for (let t = 0; t < seconds; t += FRAME) {
@@ -58,7 +56,6 @@ test("far from everything the drone is four and a half times as fast, and beside
   }
   assert.equal(last, MOST_STRETCH);
 
-  // Straight at a wall with boost: by the time it is there, it is hardly faster than in the room.
   const brave = createDrone(new Vector3(-20, -5, 30), -Math.PI / 2);
   let bump = 0;
   hold(brave, { forward: 1, boost: true }, 8, solids, () => (bump = Math.max(bump, brave.bump)));
@@ -115,10 +112,8 @@ test("the edge of the air stops nothing at once: the drone slows down softly and
     if (fromHome(at) < 4) continue;
     const drone = createDrone(at, rnd() * 6.283);
     drone.pitch = (rnd() - 0.5) * 2.4;
-    // The start of the flight is not the edge.
     hold(drone, { forward: 1, boost: true }, 1.5);
     hold(drone, { forward: 1, boost: true }, 25, EMPTY, (pull) => {
-      // At the house its own wall ends the flight, and there is none here.
       if (drone.position.z < 2) return;
       if (pull > worst) place = drone.position.toArray().map((v) => v.toFixed(1)).join(", ");
       worst = Math.max(worst, pull);
@@ -126,7 +121,6 @@ test("the edge of the air stops nothing at once: the drone slows down softly and
       assert.ok(!confine(drone.position) || free.distanceTo(drone.position) < 0.03, `the edge cut the flight at ${free.toArray()}`);
     });
   }
-  // The start with boost pulls harder in the open.
   assert.ok(worst < 30, `a pull of ${worst.toFixed(0)} m/s² at ${place}`);
 
   const along = createDrone(new Vector3(20, 0, 80), Math.PI + 0.5);

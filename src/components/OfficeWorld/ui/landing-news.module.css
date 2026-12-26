@@ -8,7 +8,6 @@
   white-space: nowrap;
 }
 
-/* The same darkness as between two places (places-bar.module.css). */
 .dark {
   position: absolute;
   inset: 0;

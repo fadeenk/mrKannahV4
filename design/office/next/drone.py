@@ -1,15 +1,3 @@
-"""The visitor's drone, modelled from code: one smooth shell with four holes, a mint line and a headlight.
-
-Frame: metres, forward = +Y, up = +Z, origin at the centre of the rotor plane. The GLB export turns that into
-three.js forward = -Z, up = +Y. The rotors are the empties ROTOR_<fl|fr|bl|br> (custom property `spin`: 1 or
--1), and the empty LAMP sits in the headlight and points along the beam.
-
-  blender -b --factory-startup --python-exit-code 1 --python design/office/next/drone.py
-
-writes static/models/world/drone.glb: decimated, with the smooth normals of the full mesh and its ambient
-occlusion as vertex colours.
-"""
-
 import math
 import pathlib
 import subprocess
@@ -26,7 +14,6 @@ import sdf as S  # noqa: E402
 
 OUT = HERE.parents[2] / "static" / "models" / "world" / "drone.glb"
 GLTF_TRANSFORM = "npx -y @gltf-transform/cli@4.5.1"
-# Triangles after decimation; everything else is exported as modelled.
 TRIS = {"Shell": 26000, "EdgeLight": 5200, "Canopy": 2600, "TailWindow": 500}
 
 MINT = (0.0185, 0.539, 0.352)
@@ -34,8 +21,6 @@ WARM = (1.0, 0.56, 0.20)
 CORNERS = {"fl": (-1, 1), "fr": (1, 1), "bl": (-1, -1), "br": (1, -1)}
 VOXEL = 0.00035
 
-
-# ---------------------------------------------------------------- materials
 
 def _mat(name, rgb, rough, metal=0.0, coat=0.0, emit=None, strength=0.0, alpha=1.0, transmission=0.0, ior=1.5):
     m = bpy.data.materials.get(name)
@@ -71,8 +56,6 @@ def materials():
     }
 
 
-# ---------------------------------------------------------------- mesh helpers
-
 def _obj(name, me, mat, coll, loc=(0, 0, 0)):
     ob = bpy.data.objects.new(name, me)
     if mat:
@@ -83,7 +66,6 @@ def _obj(name, me, mat, coll, loc=(0, 0, 0)):
 
 
 def lathe(name, profile, mat, coll, loc=(0, 0, 0), rot=None, steps=72):
-    """Revolve (radius, height) points around local +Z."""
     bm = bmesh.new()
     rings = []
     for r, h in profile:
@@ -123,7 +105,6 @@ def rod(name, a, b, r, mat, coll, sides=12):
 
 
 def rotor(name, blades, radius, chord, hub_r, spin, mats, coll, loc):
-    """Hub plus twisted blades in one object that spins around its local +Z."""
     root = bpy.data.objects.new(name, None)
     root.location = loc
     coll.objects.link(root)
@@ -172,10 +153,7 @@ def lamp(coll, loc, aim):
     return e
 
 
-# ---------------------------------------------------------------- the drone
-
 def model(m, coll):
-    """One smooth shell with four holes, a light line around its edge and a big headlight."""
     cx, cy, R = 0.0370, 0.0365, 0.0262
 
     def hull(p):
@@ -190,7 +168,6 @@ def model(m, coll):
         return S.smax(d, -S.cylinder(p, (0, 0.0660, 0.0030), 0.0108, 0.0085, 0.001, axis=1), 0.0014)
 
     def outer(p):
-        """Outside the rotor holes: the light line runs only around the outer edge."""
         q = (np.abs(p[0]), np.abs(p[1]), p[2])
         return -(S.cylinder(q, (cx, cy, 0), R + 0.0042, 0.05))
 
@@ -215,7 +192,6 @@ def model(m, coll):
         return S.smax(hull(p) - 0.0004, drop, 0.0012)
     S.to_mesh("Canopy", canopy, (-0.02, -0.045, 0.006), (0.02, 0.050, 0.024), VOXEL, m["visor"], coll)
 
-    # a warm window in the tail, so the lamp also shows from behind
     def tail(p):
         slit = S.round_box(p, (0, -0.058, 0.0062), (0.0085, 0.02, 0.0016), 0.0015)
         return S.smax(hull(p) - 0.0005, slit, 0.0005)
@@ -256,8 +232,6 @@ def build(coll):
     return root
 
 
-# ---------------------------------------------------------------- export
-
 def apply_modifiers(ob):
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
@@ -266,7 +240,6 @@ def apply_modifiers(ob):
 
 
 def lighten(ob, tris):
-    """Collapse to `tris`, then take the normals back from the full mesh, so the highlights stay smooth."""
     full = ob.copy()
     full.data = ob.data.copy()
     bpy.context.scene.collection.objects.link(full)
@@ -315,12 +288,10 @@ def main():
             lighten(o, TRIS[o.name])
         else:
             apply_modifiers(o)
-    # Spinning blades would leave a fixed shadow on the shell.
     blades = [o for o in meshes if o.name.endswith("_Blades")]
     for o in blades:
         o.hide_render = True
     bake_occlusion([o for o in meshes if o not in blades and not o.name.startswith(("Lamp", "EdgeLight", "TailWindow"))])
-    # One mesh per material keeps the draw calls low; the rotors stay apart because they turn.
     by_mat = {}
     for o in meshes:
         if not o.parent.name.startswith("ROTOR_"):

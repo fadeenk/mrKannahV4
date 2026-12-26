@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Vector3 } from "three";
@@ -20,7 +19,6 @@ test("the usual camera comes back wherever the visitor breaks off, also when the
     const eye = new PadEye(camera);
     const step = (): void => {
       updateDrone(drone, IDLE, FRAME, []);
-      // The world puts the camera behind the drone first.
       camera.position.copy(usual.copy(drone.position)).z += 0.36;
       eye.update(FRAME, 0, drone, NOTHING, false);
     };

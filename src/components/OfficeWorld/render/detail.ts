@@ -7,18 +7,11 @@ import {
   UnsignedByteType,
 } from "three";
 
-/**
- * Fine surface structure that the baked textures are too coarse to hold: the drone comes within a hand's
- * width of the walls. Generated at start, so it costs no download.
- */
-
 const SIZE = 512;
-/** Metres that one tile covers. */
 export const DETAIL_TILE = 0.24;
 
 type Height = (x: number, y: number) => number;
 
-/** Tiling value noise with `cx` by `cy` cells over the tile. */
 function noise(cx: number, cy: number, seed: number): Height {
   const table = new Float32Array(cx * cy);
   let s = seed;
@@ -45,7 +38,6 @@ function noise(cx: number, cy: number, seed: number): Height {
   };
 }
 
-/** Rolled wall paint: soft round stipple over a faint unevenness. */
 function plaster(): Height {
   const [a, b, c] = [noise(26, 26, 11), noise(61, 61, 12), noise(150, 150, 13)];
   return (x, y) => {
@@ -54,7 +46,6 @@ function plaster(): Height {
   };
 }
 
-/** Oak: long open pores along the grain, which runs along the tile's y. */
 function oak(): Height {
   const [fibre, pore, broad] = [noise(190, 7, 21), noise(120, 26, 22), noise(22, 3, 23)];
   return (x, y) => {
@@ -63,7 +54,6 @@ function oak(): Height {
   };
 }
 
-/** Plain weave, with threads of slightly different weight. */
 function weave(): Height {
   const threads = 64;
   const [warp, weft, fuzz] = [noise(threads, 3, 31), noise(3, threads, 32), noise(256, 256, 33)];
@@ -78,7 +68,6 @@ function weave(): Height {
   };
 }
 
-/** Powder-coated metal and lacquer: a very fine orange peel. */
 function lacquer(): Height {
   const [a, b] = [noise(90, 90, 41), noise(210, 210, 42)];
   return (x, y) => a(x, y) * 0.6 + b(x, y) * 0.4;
@@ -87,21 +76,15 @@ function lacquer(): Height {
 const LAYERS = [plaster, oak, weave, lacquer] as const;
 
 export type Detail = {
-  /** 1-based, because three folds a material's zero numbers into another program. */
   layer: number;
-  /** Tiles per default tile. */
   scale: number;
-  /** Slope of the bumps. */
   bump: number;
-  /** How much the structure darkens and roughens the surface. */
   tone: number;
-  /** 1 when the grain runs along the wall's horizontal, 2 when it runs up or away. */
   turn: number;
 };
 
 const NONE: Detail = { layer: 1, scale: 1, bump: 0.02, tone: 0.01, turn: 1 };
 
-/** Structure by the name of the v2 material. */
 const BY_MATERIAL: readonly (readonly [RegExp, Detail])[] = [
   [/^Plaster|^TrimWhite/, { layer: 1, scale: 1, bump: 0.3, tone: 0.1, turn: 1 }],
   [/^OakPlanks/, { layer: 2, scale: 0.8, bump: 0.42, tone: 0.3, turn: 2 }],
@@ -115,7 +98,6 @@ export function detailFor(material: string): Detail {
   return BY_MATERIAL.find(([name]) => name.test(material))?.[1] ?? NONE;
 }
 
-/** RG: slope of the height, B: the height itself; one layer for each kind of surface. */
 export function detailTexture(): DataArrayTexture {
   const data = new Uint8Array(SIZE * SIZE * 4 * LAYERS.length);
   const height = new Float32Array(SIZE * SIZE);

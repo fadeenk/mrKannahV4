@@ -1,10 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 
-/**
- * Draws the printed faces of the desk's cards, pages and badge. /office draws the same faces with parts of
- * React Three Fiber, which must stay out of this page, so the sizes and colours are repeated here.
- */
-
 export const INK = {
   forest: "#2e8555",
   forestInk: "#29784c",
@@ -20,7 +15,6 @@ export const SERIF = "WorldBesley";
 
 let fonts: Promise<void> | null = null;
 
-/** A face that fails to load leaves the browser's own font in its place. */
 export function loadFonts(): Promise<void> {
   fonts ??= Promise.all(
     (
@@ -66,7 +60,6 @@ export function printTexture(canvas: HTMLCanvasElement): CanvasTexture {
   return t;
 }
 
-/** A printed face, `width` by `height` millimetres, drawn in millimetres from its top left corner. */
 export function printed(width: number, height: number, pxPerMm: number, draw: Draw): CanvasTexture {
   return printTexture(canvasOf(width, height, pxPerMm, draw));
 }
@@ -74,10 +67,8 @@ export function printed(width: number, height: number, pxPerMm: number, draw: Dr
 export type Block = {
   text: string;
   size: number;
-  /** CSS weight and family, such as `600 ${SANS}`. */
   font?: { weight: number; family: string };
   color?: string;
-  /** Space under the block. */
   gap?: number;
   lineHeight?: number;
   centred?: boolean;
@@ -91,7 +82,6 @@ export function setFont(ctx: CanvasRenderingContext2D, size: number, font: { wei
   ctx.font = `${font.weight} ${size}px ${font.family}, system-ui, sans-serif`;
 }
 
-/** The lines that `text` takes in the current font. */
 export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
@@ -110,7 +100,6 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number)
 
 type Box = { x: number; y: number; width: number };
 
-/** Lays the blocks out from the top down and returns where the last one ends. `draw` false only measures. */
 export function stack(ctx: CanvasRenderingContext2D, blocks: readonly Block[], box: Box, scale = 1, draw = true): number {
   let y = box.y;
   ctx.textBaseline = "alphabetic";
@@ -122,7 +111,6 @@ export function stack(ctx: CanvasRenderingContext2D, blocks: readonly Block[], b
     ctx.textAlign = block.centred ? "center" : "left";
     const x = block.centred ? box.x + box.width / 2 : box.x;
     for (const line of wrap(ctx, block.text, box.width)) {
-      // Inter and Besley both rise about 0.97 em over a 1.21 em line.
       if (draw) ctx.fillText(line, x, y + (lineHeight - size * 1.21) / 2 + size * 0.97);
       y += lineHeight;
     }
@@ -132,7 +120,6 @@ export function stack(ctx: CanvasRenderingContext2D, blocks: readonly Block[], b
   return y;
 }
 
-/** The largest scale, at most `most`, at which the blocks end above `bottom`. */
 export function fit(
   ctx: CanvasRenderingContext2D,
   blocks: readonly Block[],
@@ -151,7 +138,6 @@ export function fillRound(ctx: CanvasRenderingContext2D, x: number, y: number, w
   ctx.fill();
 }
 
-/** A round photo with a thin rim. */
 export function roundPhoto(ctx: CanvasRenderingContext2D, photo: HTMLImageElement, x: number, y: number, r: number, rim: string): void {
   ctx.fillStyle = rim;
   ctx.beginPath();
@@ -165,7 +151,6 @@ export function roundPhoto(ctx: CanvasRenderingContext2D, photo: HTMLImageElemen
   ctx.restore();
 }
 
-/** Fills a box with a picture and cuts off what does not fit, like CSS `object-fit: cover`. */
 export function cover(ctx: CanvasRenderingContext2D, picture: HTMLImageElement, x: number, y: number, w: number, h: number): void {
   const { naturalWidth: pw, naturalHeight: ph } = picture;
   const scale = Math.max(w / pw, h / ph);

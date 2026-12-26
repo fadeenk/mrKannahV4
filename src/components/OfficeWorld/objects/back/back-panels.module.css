@@ -1,4 +1,3 @@
-/* Rows that are buttons: the whole width takes the click. */
 .books {
   margin: 0 0 0.4rem;
   padding: 0;
@@ -54,7 +53,6 @@
   outline-offset: -2px;
 }
 
-/* Links in a list. */
 .links {
   margin: 0 0 1rem;
   padding: 0;

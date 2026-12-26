@@ -11,20 +11,14 @@ type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 type Point = readonly [x: number, y: number, z: number];
 
-/** Rooms behind panes, drawn without geometry: the view ray goes on through the glass and lands on walls and furniture. */
-
-/** One guest room in metres: half its width, its height, and how deep it is. */
 const ROOM = { half: 1.6, tall: 2.6, deep: 3.4 } as const;
-/** Heads of all windows over the floor. */
 const HEAD = 2.16;
 
-/** 1 inside a box around (x, y), with a soft edge of a centimetre. */
 const inBox = (p: V2, x: F | number, y: F | number, halfX: number, halfY: number): F => {
   const d = abs(p.sub(vec2(x as number, y as number)));
   return smoothstep(halfX + 0.008, halfX - 0.008, d.x).mul(smoothstep(halfY + 0.008, halfY - 0.008, d.y));
 };
 
-/** A furnished guest room. `uv` runs over the pane, `ray` is the view: x along the wall, y up, z out of it. */
 const guestRoom = Fn(([uv, ray, seed, size, distance]: [V2, V3, F, V2, F]) => {
   const rnd = (k: number): F => fract(seed.mul(k).add(k * 0.137));
   const from = vec3(uv.x.sub(0.5).mul(size.x), float(HEAD).sub(uv.y.oneMinus().mul(size.y)), 0).toVar();
@@ -42,10 +36,8 @@ const guestRoom = Fn(([uv, ray, seed, size, distance]: [V2, V3, F, V2, F]) => {
   const to = hit.sub(lampAt);
   const light = float(0.1).add(float(0.7).div(dot(to, to).mul(1.1).add(0.45))).toVar();
 
-  // The back wall: wood panels behind the head of the bed, with a lamp and a picture over it.
   const p = hit.xy.toVar();
   const board = floor(p.x.div(0.14)).toVar();
-  // From afar the joints would break into dashes.
   const clear = smoothstep(26, 11, distance).toVar();
   const wood = mix(vec3(0.3, 0.17, 0.09), vec3(0.42, 0.25, 0.13), hash2(vec2(board, floor(seed.mul(50)))).sub(0.5).mul(clear).add(0.5)).mul(mix(0.98, smoothstep(0, 0.06, fract(p.x.div(0.14))).mul(0.4).add(0.6), clear));
   const wall = mix(paint, wood, step(p.y, 1.15)).toVar();
@@ -57,7 +49,6 @@ const guestRoom = Fn(([uv, ray, seed, size, distance]: [V2, V3, F, V2, F]) => {
   const level = mix(vec3(0.36, 0.22, 0.14).mul(sin(hit.x.mul(9)).mul(sin(hit.z.mul(9))).mul(0.12).add(1)), vec3(0.78, 0.74, 0.66), step(0, go.y));
   const color = mix(mix(paint.mul(0.85), level, onLevel), wall, onBack).toVar();
 
-  /** Puts a box between two corners before what the ray has met. */
   const near = float(0).add(reach).toVar();
   const put = (low: V3, high: V3, top: V3, side: V3): void => {
     const a = low.sub(from).div(go);
@@ -72,14 +63,12 @@ const guestRoom = Fn(([uv, ray, seed, size, distance]: [V2, V3, F, V2, F]) => {
     color.assign(mix(color, mix(side, top, isTop), isHit));
     near.assign(mix(near, start, isHit));
   };
-  // The bed with its cover, its head, and a small table beside it.
   const cover = mix(mix(vec3(0.12, 0.44, 0.44), vec3(0.72, 0.42, 0.12), step(0.36, rnd(19))), vec3(0.66, 0.24, 0.14), step(0.7, rnd(19)));
   put(vec3(at.sub(0.75), 0, 1.45), vec3(at.add(0.75), 0.52, 3.4), cover, cover.mul(0.8));
   put(vec3(at.sub(0.68), 0.5, 2.95), vec3(at.add(0.68), 0.66, 3.35), vec3(0.8, 0.78, 0.72), vec3(0.74, 0.71, 0.66));
   put(vec3(at.add(0.88), 0, 2.95), vec3(at.add(1.3), 0.55, 3.38), vec3(0.4, 0.24, 0.13), vec3(0.3, 0.17, 0.09));
   color.mulAssign(light);
 
-  // The lamp itself hangs or stands nearer than the wall.
   const seen = from.add(go.mul(lampAt.z.div(go.z)));
   const off = seen.sub(lampAt).xy;
   const shade = inBox(off, 0, 0, 0.15, 0.1).mul(step(lampAt.z.div(go.z), near.add(0.4)));
@@ -91,30 +80,24 @@ const guestRoom = Fn(([uv, ray, seed, size, distance]: [V2, V3, F, V2, F]) => {
 export type Pane = {
   levels: Levels;
   seed: F;
-  /** 0 nobody in, 1 a lit room, 2 drawn curtains, 3 the light of a screen. */
   use: F;
   n: V3;
-  /** Over the pane from 0 to 1, and its metres. */
   uv: V2;
   size: V2;
   ray: V3;
   distance: F;
-  /** Light by day that falls on the glass and its curtains. */
   day: V3;
 };
 
-/** What a pane shows: the sky it mirrors, and the room behind it when someone is in. */
 export const paneOf = ({ levels, seed, use, n, uv, size, ray: seen, distance, day }: Pane): V3 =>
   Fn(() => {
     const { clock } = weatherOf(levels);
     const across = vec3(n.z, 0, n.x.negate());
     const ray = vec3(dot(seen, across), seen.y, dot(seen, n)).toVar();
     const slant = float(1).sub(abs(ray.z)).max(0).pow(4);
-    // No pane hangs quite straight.
     const lean = vec3(fract(seed.mul(13.7)).sub(0.5), fract(seed.mul(29.3)).sub(0.5), 0).mul(0.05);
     const mirror = skyLight(levels, seen.reflect(n.add(lean).normalize())).mul(mix(mix(0.3, 0.12, levels.night), 0.85, slant));
     const color = vec3(0).toVar();
-    // Curtains hang at both sides; drawn ones show only their glow.
     const drawn = step(1.5, use).mul(step(use, 2.5)).toVar();
     const metres = uv.x.mul(size.x);
     const wavy = metres.add(sin(uv.y.mul(2.3).add(seed.mul(9))).mul(0.008));
@@ -125,7 +108,6 @@ export const paneOf = ({ levels, seed, use, n, uv, size, ray: seen, distance, da
     const edge = half.sub(abs(metres.sub(half)));
     const cloth = smoothstep(reach.add(0.006), reach.sub(0.006), edge).toVar();
     const pick = fract(seed.mul(5.1)).toVar();
-    // Linen, white, mustard, and the green of the sea.
     const linen = mix(
       mix(vec3(0.8, 0.74, 0.62), vec3(0.86, 0.85, 0.8), step(0.35, pick)),
       mix(vec3(0.72, 0.44, 0.13), vec3(0.2, 0.48, 0.47), step(0.84, pick)),
@@ -136,13 +118,11 @@ export const paneOf = ({ levels, seed, use, n, uv, size, ray: seen, distance, da
       const flicker = sin(clock.mul(1.7).add(seed.mul(40))).mul(0.2).add(sin(clock.mul(3.1)).mul(0.12)).add(0.75);
       const tint = mix(vec3(1, 0.7, 0.42), vec3(0.2, 0.34, 0.6).mul(flicker), screen);
       const lit = guestRoom(uv, ray, seed, size, distance).mul(tint);
-      // Light through cloth: strongest around the lamp behind it.
       const spot = vec2(uv.x.sub(fract(seed.mul(17))).mul(0.8), uv.y.sub(0.62));
       const glow = linen.mul(tint).mul(folds.mul(0.4).add(0.6)).mul(exp(dot(spot, spot).mul(-3.2)).mul(0.6).add(0.2));
       color.addAssign(mix(lit, glow, cloth).mul(1.15).mul(levels.night));
     });
     If(levels.night.lessThan(0.999), () => {
-      // By day the room lies in the light that its own window lets in.
       const inside = vec3(0.075, 0.074, 0.07).toVar();
       If(distance.lessThan(26), () => {
         inside.assign(mix(inside, guestRoom(uv, ray, seed, size, distance).mul(vec3(0.3, 0.31, 0.33)), near));
@@ -153,13 +133,8 @@ export const paneOf = ({ levels, seed, use, n, uv, size, ray: seen, distance, da
     return color.add(clamp(mirror, 0, 4));
   })();
 
-/** Globes that hang over the desk of the lobby, metres from its corner. */
 const PENDANTS = [[2.7, 2.15, 2.9], [3.7, 1.95, 2.9], [4.7, 2.15, 2.9]] as const;
 
-/**
- * The lobby behind its three walls of glass. It is one box in the world, so all sides show the same desk and seats.
- * `at` is the place on the glass, and `pixel` its metres in a pixel.
- */
 export const lobbyBehind = (levels: Levels, at: V3, ray: V3, n: V3, pixel: F): V3 =>
   Fn(() => {
     const { x0, x1, z0, z1, high } = LOBBY;
@@ -173,10 +148,8 @@ export const lobbyBehind = (levels: Levels, at: V3, ray: V3, n: V3, pixel: F): V
     const onBack = step(ends.z, reach.add(1e-4)).mul(step(0, go.z)).mul(onLevel.oneMinus()).toVar();
     const onGlass = max(onLevel, onBack).oneMinus().toVar();
 
-    // The back wall: pale oak in strips, a rack of keys behind the desk, and a clock like a star.
     const p = hit.xy.toVar();
     const strip = floor(p.x.div(0.09)).toVar();
-    // Strips and chips thinner than two pixels fade into their mean.
     const clear = smoothstep(0.034, 0.014, pixel.div(max(abs(ray.z), 0.2))).toVar();
     const oak = mix(vec3(0.42, 0.26, 0.14), vec3(0.56, 0.37, 0.21), mix(0.5, hash2(vec2(strip, 3)), clear)).mul(mix(0.97, smoothstep(0, 0.12, fract(p.x.div(0.09))).mul(0.5).add(0.5), clear));
     const back = oak.toVar();
@@ -216,7 +189,6 @@ export const lobbyBehind = (levels: Levels, at: V3, ray: V3, n: V3, pixel: F): V
       near.assign(mix(near, start, isHit));
       isThing.assign(max(isThing, isHit));
     };
-    // The desk with its pale top, a sofa and two chairs on a rug, a low table, a planter.
     put([2.0, 0, 3.0], [5.4, 1.0, 3.45], vec3(0.1, 0.42, 0.42), vec3(0.08, 0.36, 0.37));
     put([1.92, 1.0, 2.92], [5.48, 1.06, 3.55], vec3(0.82, 0.8, 0.74), vec3(0.7, 0.68, 0.62));
     put([6.6, 0.0, 1.0], [8.5, 0.02, 3.3], vec3(0.6, 0.24, 0.14), vec3(0.6, 0.24, 0.14));
@@ -237,7 +209,6 @@ export const lobbyBehind = (levels: Levels, at: V3, ray: V3, n: V3, pixel: F): V
     }
     light.addAssign(vec3(0.3, 0.2, 0.12));
     const shown = color.mul(mix(dayLight, light, levels.night)).toVar();
-    // The far panes let the eye out again.
     shown.assign(mix(shown, skyLight(levels, ray).mul(0.62), onGlass.mul(isThing.oneMinus())));
     for (const [x, y, z] of PENDANTS) {
       const to = vec3(x, y, z).sub(from).toVar();

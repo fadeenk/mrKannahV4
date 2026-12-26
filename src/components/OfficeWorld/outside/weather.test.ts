@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BREATH, PartyTime } from "../party/party-time.ts";
@@ -9,7 +8,6 @@ import { WeatherClock, weatherOf } from "./weather.ts";
 
 const FRAME = 1 / 60;
 
-/** A stormy night. `each` runs before every frame. Returns the seconds of the frames with lightning. */
 function storm(seconds: number, each: (time: number, weather: ReturnType<typeof weatherOf>) => void): number[] {
   const weather = weatherOf({} as Levels);
   weather.wish.rain = 1;
@@ -39,7 +37,6 @@ test("lightning and the party never share a second", () => {
       on = now;
       seen += now ? 1 : 0;
     });
-    // The first flash comes after 14 seconds: some goals fall beside it, and the parties of the others cover the next one.
     const goal = visit < 20 ? 13 + visit / 10 : 14 + visit;
     let scored = false;
     const lit = storm(110, (time, weather) => {

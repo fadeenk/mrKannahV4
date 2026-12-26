@@ -38,10 +38,8 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V4 = Node<"vec4">;
 
-/** What one small square shows: a torn piece of falling water, a single drop, mist that drifts, a ring on the lake. */
 const KIND = { veil: 0, drop: 1, mist: 2, ring: 3 } as const;
 
-/** How many of each a jet of 240 has. */
 const MANY: Record<JetGroup, readonly [veil: number, drop: number, mist: number, ring: number]> = {
   line: [12, 16, 0, 4],
   outer: [14, 18, 0, 5],
@@ -54,7 +52,6 @@ const MANY: Record<JetGroup, readonly [veil: number, drop: number, mist: number,
 
 const hash = (v: F): F => fract(sin(v).mul(43758.5453));
 
-/** All loose water in one draw. Each square lives one flight after another, and the clock alone says where it is. */
 export function buildSpray(levels: Levels, jets: readonly Jet[], roll: Roll, hands: Hands): Mesh {
   const { lamp, clouds } = fountainsOf(levels);
   const noise = clouds as Texture;
@@ -69,7 +66,6 @@ export function buildSpray(levels: Levels, jets: readonly Jet[], roll: Roll, han
       const count = Math.round(many * more);
       for (let k = 0; k < count; k++) {
         nozzle.push(ox + x, oz + z, (row + 0.5) / jets.length, kind === KIND.mist ? life + 3 : life);
-        // High water comes apart into bigger pieces.
         make.push(kind + GROUPS.indexOf(group) * 4, (k + rnd()) / count, rnd() * 6 + 0.1, more * Math.sqrt(BODY[group].most / 22));
       }
     });
@@ -85,7 +81,6 @@ export function buildSpray(levels: Levels, jets: readonly Jet[], roll: Roll, han
   const place = attribute<"vec4">("nozzle", "vec4") as V4;
   const own = attribute<"vec4">("make", "vec4") as V4;
   const cell = varying(positionGeometry.xy) as unknown as V2;
-  /** How much it covers, its kind, a number of its own, its age from 0 to 1. */
   const look = varying(vec4(0)) as unknown as V4;
   const light = varying(vec4(0)) as unknown as V4;
   const at = varying(vec3(0)) as unknown as Node<"vec3">;
@@ -105,24 +100,20 @@ export function buildSpray(levels: Levels, jets: readonly Jet[], roll: Roll, han
     const moment = hands.now.sub(old).toVar();
     const launch = launched(roll.texture, roll.width, hands, place.z, moment).toVar();
 
-    // Water peels off all the way up, so some of it turns over far below the top.
     const weaker = mix(float(1), one.mul(one).mul(0.4).oneMinus(), mix(1, 0, isRing)).toVar();
     launch.x.mulAssign(weaker);
     const drop = flight(launch, old);
     const { climb, down } = drop;
     const angle = two.mul(Math.PI * 2).toVar();
     const aside = vec2(sin(angle.add(Math.PI / 2)), sin(angle)).toVar();
-    // It spreads with the time in the air, and the light wind of the evening takes it along.
     const loose = old.mul(mix(0.1, 0.24, isDrop)).add(down.mul(0.36)).mul(three.mul(0.9).add(0.25));
     const wind = down.mul(down).mul(0.07).add(down.mul(0.12)).mul(isRing.oneMinus());
     const centre = drop.at.add(vec3(place.x, WATER_Y, place.y)).add(vec3(aside.x.mul(loose).add(wind), 0, aside.y.mul(loose))).toVar();
 
-    // Mist leaves the falling water, sinks slowly and grows.
     const fog = smoothstep(climb.mul(0.7), climb.add(1.2), old).mul(smoothstep(life, life.sub(3), old)).mul(isMist).toVar();
     centre.y.addAssign(isMist.mul(down.mul(down).mul(0.35).min(down.mul(4))));
     centre.x.addAssign(isMist.mul(down).mul(0.75));
 
-    // A ring starts when its water is back on the lake.
     const fall = launch.x.mul(launch.x).div(12 * 7.5).add(0.9).toVar();
     const lies = old.sub(climb).sub(fall).toVar();
     const spreads = clamp(lies.div(1.5), 0, 1).toVar();
@@ -138,7 +129,6 @@ export function buildSpray(levels: Levels, jets: readonly Jet[], roll: Roll, han
     const wide = mix(mix(veil, three.mul(0.035).add(0.03), isDrop), fog.mul(2.2).add(2).add(down.mul(0.45)), isMist).toVar();
     const least = pixel.mul(mix(0.8, 0.62, isDrop));
     const drawn = max(wide, least).toVar();
-    // A drop is drawn as long as it flies in one picture, so it reads as a streak of light.
     const viewSpeed = cameraViewMatrix.mul(vec4(drop.speed, 0)).xy.toVar();
     const fast = viewSpeed.length().toVar();
     const ahead = viewSpeed.div(max(fast, 0.01)).toVar();
@@ -146,7 +136,6 @@ export function buildSpray(levels: Levels, jets: readonly Jet[], roll: Roll, han
     const flies = mix(ahead, vec2(0, 1), mix(smoothstep(4, 0.5, fast), 1, isMist)).normalize().toVar();
     const corner = positionGeometry.xy.toVar();
     const onScreen = flies.mul(corner.y.mul(mix(long, drawn, isMist))).add(vec2(flies.y, flies.x.negate()).mul(corner.x.mul(drawn))).toVar();
-    // From the axes of the picture back into the world.
     const right = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz;
     const above = cameraWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz;
     const flat = lake.add(vec3(corner.x, 0, corner.y).mul(spreads.mul(1.5).add(0.25)));
@@ -161,7 +150,6 @@ export function buildSpray(levels: Levels, jets: readonly Jet[], roll: Roll, han
     look.assign(vec4(shows, kind, three.add(one), spreads));
     light.assign(vec4(lamp(group).rgb, two));
     at.assign(mix(upright, flat, isRing));
-    // A square that shows nothing shrinks to a point and costs no pixels.
     return mix(mix(centre, lake, isRing), at, step(0.004, shows));
   })();
 

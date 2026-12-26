@@ -10,7 +10,6 @@ const SAYS: Record<WeatherNow["sky"], { now: string; turning: string }> = {
   clear: { now: "The sky is clear.", turning: "The rain stops and the clouds open." },
 };
 
-/** What the visitor looks at from the railing, the weather there now, and two buttons to change it. */
 export default function CityPanel({ night, act }: PanelProps): JSX.Element {
   const { sky, turning, chosen } = useCell(weatherNow);
   const touch = useTouch();

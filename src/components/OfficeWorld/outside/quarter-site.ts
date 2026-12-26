@@ -5,42 +5,30 @@ import { EYES, type Level, type Lot } from "./quarter-lots.ts";
 import { ink, inPane, LIT, PANE, PATTERN, SHAPE, SURFACE, type Drawing, type Ink, type V3 } from "./quarter-writer.ts";
 import { Color } from "three";
 
-/** Learns how high things stand, for the shadows far out. */
 export type Heights = Pick<HeightMap, "raise">;
 
-/** The sides of a house as seen from its street: the front looks at the pavement, the garage stands on the left. */
 export type Side = "front" | "back" | "left" | "right";
 type Span = readonly [number, number];
 export type Rect = { u: Span; v: Span };
 
-/** What the roofs of one house share. */
 export type RoofLook = { tiles: Color; fascia: Color; seed: number; pitch: number; flatTiles: boolean };
 
 export type OpeningLook = {
   shape?: (typeof SHAPE)[keyof typeof SHAPE];
-  /** Panes across and up. */
   cols?: number;
   rows?: number;
-  /** Colour of the band around it, or of the door itself. */
   color: Color;
-  /** Width of the band around it, metres. */
   band?: number;
   bronze?: boolean;
-  /** 0 open, 1 a closed blind. */
   blind?: number;
   lit?: number;
   seed?: number;
 };
 
-/** Metres that a roof reaches past its walls. */
 export const EAVE = 0.5;
 const RAKE = 0.32;
 const CAP = new Color(1.12, 1.08, 1.04);
 
-/**
- * One lot with its own axes: `u` across it with the garage below zero, `v` inward from the pavement, `y` over the
- * street. It turns and mirrors what is written on it, and leaves out faces that no camera sees.
- */
 export class Site {
   readonly level: Level;
   private readonly ex: 1 | -1;
@@ -65,12 +53,10 @@ export class Site {
     return [this.lot.x + this.ex * u, this.lot.z + this.ez * v];
   }
 
-  /** The direction (u, v) of the lot in the world. */
   toward(u: number, v: number): [x: number, z: number] {
     return [this.ex * u, this.ez * v];
   }
 
-  /** Whether any camera can see the front of a wall at this place that looks along (nu, nv). */
   private seen(u: number, v: number, nu: number, nv: number): boolean {
     const [x, z] = this.at(u, v);
     const [nx, nz] = this.toward(nu, nv);
@@ -79,7 +65,6 @@ export class Site {
     return byX || byZ;
   }
 
-  /** A flat face of three or four corners (u, y, v), whichever way round. */
   face(corners: readonly number[], n: V3, paint: Ink, uv: readonly number[]): void {
     const world: number[] = [];
     for (let i = 0; i < corners.length; i += 3) {
@@ -93,7 +78,6 @@ export class Site {
     this.out.face(world, [nx, n[1], nz], paint, uv, way < 0);
   }
 
-  /** An upright wall on a side: `plane` is its place across that side, `a` runs along it. */
   wall(side: Side, plane: number, a: Span, y: Span, paint: Ink): void {
     const isFront = side === "front" || side === "back";
     const n = side === "front" || side === "left" ? -1 : 1;
@@ -104,30 +88,25 @@ export class Site {
     else this.face([plane, y[0], a[0], plane, y[0], a[1], plane, y[1], a[1], plane, y[1], a[0]], [n, 0, 0], paint, uv);
   }
 
-  /** A flat patch that looks up. */
   patch({ u, v }: Rect, y: number, paint: Ink): void {
     this.face([u[0], y, v[0], u[1], y, v[0], u[1], y, v[1], u[0], y, v[1]], [0, 1, 0], paint, [u[0], v[0], u[1], v[0], u[1], v[1], u[0], v[1]]);
   }
 
-  /** An upright box without a floor; null leaves its lid out. */
   box({ u, v }: Rect, y: Span, side: Ink, lid: Ink | null = side): void {
     const [x0, z0] = this.at(u[0], v[0]);
     const [x1, z1] = this.at(u[1], v[1]);
     this.out.box(Math.min(x0, x1), Math.max(x0, x1), STREET_Y + y[0], STREET_Y + y[1], Math.min(z0, z1), Math.max(z0, z1), side, lid);
   }
 
-  /** The under side of something that hangs. Only near by does a camera get under it. */
   soffit({ u, v }: Rect, y: number, paint: Ink): void {
     if (this.level === 1) this.face([u[0], y, v[0], u[1], y, v[0], u[1], y, v[1], u[0], y, v[1]], [0, -1, 0], paint, [u[0], v[0], u[1], v[0], u[1], v[1], u[0], v[1]]);
   }
 
-  /** A plate that hangs or floats, with an under side of its own. */
   slab(rect: Rect, y: Span, side: Ink, lid: Ink, under: Ink): void {
     this.box(rect, y, side, lid);
     this.soffit(rect, y[0], under);
   }
 
-  /** A thin panel that rises toward the back of the lot. */
   tilted({ u, v }: Rect, [low, high]: Span, paint: Ink): void {
     const [d, h] = [v[1] - v[0], high - low];
     const long = Math.hypot(d, h);
@@ -137,14 +116,12 @@ export class Site {
     for (const [k, a] of u.entries()) this.face([a, low, v[0], a, low, v[1], a, high, v[1]], [k ? 1 : -1, 0, 0], dark, [0, 0, d, 0, d, h]);
   }
 
-  /** Something this high stands here, for the shadows far out. */
   raise({ u, v }: Rect, high: number): void {
     const [x0, z0] = this.at(u[0], v[0]);
     const [x1, z1] = this.at(u[1], v[1]);
     this.heights.raise(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), high);
   }
 
-  /** A window, a door or a gate in a wall. Returns false where nobody sees it. */
   opening(side: Side, plane: number, middle: number, sill: number, wide: number, high: number, look: OpeningLook, top = 0): boolean {
     const isFront = side === "front" || side === "back";
     const n = side === "front" || side === "left" ? -1 : 1;
@@ -161,7 +138,6 @@ export class Site {
     });
     const [x, z] = this.at(isFront ? middle : plane, isFront ? plane : middle);
     const [nx, nz] = this.toward(nu, nv);
-    // The viewer's right hand along the wall, so that the room behind the pane stands the right way round.
     const [tx, tz] = [nz, -nx];
     const [w, h] = [wide / 2 + band, high / 2 + band];
     const y = STREET_Y + sill + high / 2;
@@ -181,14 +157,10 @@ export class Site {
     this.lamps.push({ x, z, nx, nz, ...lamp });
   }
 
-  /* Roofs */
-
-  /** One slope that falls along (du, dv). Its tiles lie in rows across the fall. */
   private slope(corners: readonly number[], du: number, dv: number, pitch: number, paint: Ink): void {
     const long = Math.hypot(1, pitch);
     const uv: number[] = [];
     for (let i = 0; i < corners.length; i += 3) uv.push(corners[i] * dv + corners[i + 2] * du, (corners[i + 1] * long) / pitch);
-    // From the ground's far part no camera sees over a ridge.
     if (this.level === 3 && this.lot.far > 150 && !this.seen(corners[0], corners[2], du, dv)) return;
     this.face(corners, [(du * pitch) / long, 1 / long, (dv * pitch) / long], paint, uv);
   }
@@ -197,7 +169,6 @@ export class Site {
     return ink(SURFACE.tiles, cap ? tiles.clone().multiply(CAP) : tiles, { seed, code: cap ? 1 : 0, extra: flatTiles ? 1 : 0 });
   }
 
-  /** The edge of a roof: ends of tiles over a board with a gutter. From (u0, v0) to (u1, v1). */
   private edge(a: readonly [number, number, number], b: readonly [number, number, number], nu: number, nv: number, look: RoofLook, rake = false): void {
     if (this.level === 3 || !this.seen((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, nu, nv)) return;
     const paint = ink(SURFACE.eave, look.fascia, { seed: look.seed, code: rake ? 1 : 0, pane: inPane(look.tiles), extra: look.flatTiles ? 1 : 0 });
@@ -206,7 +177,6 @@ export class Site {
     this.face([a[0], a[1] - low, a[2], b[0], b[1] - low, b[2], b[0], b[1] + up, b[2], a[0], a[1] + up, a[2]], [nu, 0, nv], paint, [0, 0, long, 0, long, low + up, 0, low + up]);
   }
 
-  /** Round tiles over a ridge or a hip. */
   private cap(a: readonly [number, number, number], b: readonly [number, number, number], pitch: number, look: RoofLook): void {
     if (this.level === 3) return;
     const paint = this.tiles(look, true);
@@ -226,19 +196,16 @@ export class Site {
     }
   }
 
-  /** The boards under the eaves: one flat face, whose middle nobody sees behind the walls. */
   private eaves(rect: Rect, y: number, look: RoofLook): void {
     this.soffit(rect, y - 0.19, ink(SURFACE.plain, look.fascia, { code: PATTERN.planks, seed: look.seed }));
   }
 
-  /** Names the form of a roof over a rectangle that reaches to its eaves. */
   private form({ u, v }: Rect, y: Span, alongU: boolean, hip: number): void {
     const [x0, z0] = this.at(u[0], v[0]);
     const [x1, z1] = this.at(u[1], v[1]);
     this.out.roof({ x: [Math.min(x0, x1), Math.max(x0, x1)], y: [STREET_Y + y[0], STREET_Y + y[1]], z: [Math.min(z0, z1), Math.max(z0, z1)], along: alongU ? "x" : "z", hip });
   }
 
-  /** A hip roof with eaves over walls that end at height `y`, its ridge along the longer side. Returns the ridge's height. */
   hip({ u, v }: Rect, y: number, look: RoofLook, eave = EAVE): number {
     const { pitch } = look;
     const [a0, a1, b0, b1] = [u[0] - eave, u[1] + eave, v[0] - eave, v[1] + eave];
@@ -280,7 +247,6 @@ export class Site {
     return top;
   }
 
-  /** A roof with two slopes and a wall under each end. `along` is the way of its ridge. */
   gable({ u, v }: Rect, y: number, along: "u" | "v", look: RoofLook, wall: Ink, ends: readonly [boolean, boolean] = [true, true]): number {
     const { pitch } = look;
     const [low, high] = along === "u" ? v : u;
@@ -288,7 +254,6 @@ export class Site {
     const middle = (low + high) / 2;
     const half = (high - low) / 2 + EAVE;
     const top = y + half * pitch;
-    /** A place by its way along the ridge and across it. */
     const p = (a: number, h: number, c: number): [number, number, number] => (along === "u" ? [a, h, c] : [c, h, a]);
     const paint = this.tiles(look);
     for (const s of [-1, 1]) {
@@ -320,7 +285,6 @@ export class Site {
     return top;
   }
 
-  /** One slope that leans on a wall behind it and falls to the front or the back. */
   shed({ u, v }: Rect, y: number, side: "front" | "back", look: RoofLook): void {
     const { pitch } = look;
     const s = side === "front" ? -1 : 1;
@@ -334,10 +298,6 @@ export class Site {
     this.edge([a1, y, edge], [a1, top, wall], 1, 0, look, true);
   }
 
-  /**
-   * One fold of a roof like folded paper: two thin plates from the low edges to a crest in the middle, with glass
-   * under them where the rooms end. `sides` says which low edge has no other fold beside it.
-   */
   fold({ u, v }: Rect, [low, crest]: Span, { lid, edge, glass, wall, sides }: { lid: Ink; edge: Ink; glass: Ink; wall: Span; sides: readonly [boolean, boolean] }): void {
     const thick = 0.16;
     const middle = (u[0] + u[1]) / 2;
@@ -360,7 +320,6 @@ export class Site {
     this.form({ u, v }, [low, crest], false, 0);
   }
 
-  /** A flat roof behind a low wall with a cap. `y` is the top of the wall. */
   parapet({ u, v }: Rect, y: number, wall: Ink, cap: Ink, roof: Ink): void {
     const [thick, deep] = [0.24, 0.4];
     this.patch({ u, v }, y - deep, roof);
@@ -381,7 +340,6 @@ export class Site {
     this.raise({ u, v }, y);
   }
 
-  /** An air conditioner or a cooler on a roof or beside a wall. */
   machine(u: number, v: number, y: number, size: number, high: number, color: Color, seed: number): void {
     const half = size / 2;
     const rect: Rect = { u: [u - half, u + half], v: [v - half, v + half] };

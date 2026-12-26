@@ -1,31 +1,21 @@
 import { pause } from "./kit";
 
-/** The raw material: loops of noise, drops and ticks, written sample by sample. Each loop closes without a seam. */
-
 const RATE = 48_000;
-/** Overlap at the end of a noise loop, seconds. */
 const SEAM = 0.25;
-/** Level of the plain noises, so that a gain means the same for each of them. */
 const NOISE_RMS = 0.2;
 
 export type Noise = {
   white: AudioBuffer;
-  /** Stereo, wide. */
   pink: AudioBuffer;
   brown: AudioBuffer;
-  /** Stereo: rain meeting stone, leaves and railings. */
   drops: AudioBuffer;
-  /** Slow, larger drops on the metal sill. */
   sill: AudioBuffer;
-  /** Dust in the groove of a record. */
   crackle: AudioBuffer;
-  /** One tick and one tock of a wall clock. */
   clock: AudioBuffer;
 };
 
 export type Random = () => number;
 
-/** Small repeatable generator, so the sound is the same on every visit and in every check. */
 export function random(seed: number): Random {
   let s = seed >>> 0;
   return () => {
@@ -42,12 +32,10 @@ function toBuffer(channels: Float32Array<ArrayBuffer>[]): AudioBuffer {
   return buffer;
 }
 
-/** Fills a loop from a sample generator, folds its end into its start and sets its level. */
 function steady(seconds: number, next: () => number): Float32Array<ArrayBuffer> {
   const length = Math.round(seconds * RATE);
   const seam = Math.round(SEAM * RATE);
   const out = new Float32Array(length);
-  // Let the filters inside the generator settle.
   for (let i = 0; i < 2000; i++) next();
   for (let i = 0; i < length; i++) out[i] = next();
   for (let i = 0; i < seam; i++) out[i] = out[i] * Math.sqrt(i / seam) + next() * Math.sqrt(1 - i / seam);
@@ -79,15 +67,12 @@ function brownFrom(rnd: Random): () => number {
 type Drops = {
   seconds: number;
   perSecond: number;
-  /** Pitch range, Hz, and how long a drop rings, seconds. */
   hz: [number, number];
   ring: [number, number];
-  /** Higher makes most drops quiet and a few loud. */
   contrast: number;
   seed: number;
 };
 
-/** Many small drops, each a short ringing note at a random moment, written around the end of the loop. */
 function scatter(channels: 1 | 2, { seconds, perSecond, hz, ring, contrast, seed }: Drops): AudioBuffer {
   const rnd = random(seed);
   const length = Math.round(seconds * RATE);
@@ -114,7 +99,6 @@ function scatter(channels: 1 | 2, { seconds, perSecond, hz, ring, contrast, seed
   return toBuffer(out);
 }
 
-/** Five beats a second, as in a clock whose second hand glides. */
 function clockwork(): AudioBuffer {
   const out = new Float32Array(Math.round(0.4 * RATE));
   const rnd = random(31);
@@ -131,7 +115,6 @@ function clockwork(): AudioBuffer {
   return toBuffer([out]);
 }
 
-/** Makes one piece at a time, so that no frame waits for all of them. */
 export async function makeNoise(): Promise<Noise> {
   const rnd = random(20);
   const white = toBuffer([steady(3.1, () => rnd() * 2 - 1)]);

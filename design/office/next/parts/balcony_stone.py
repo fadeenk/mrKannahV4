@@ -1,11 +1,3 @@
-"""Draw the travertine of our house: colour, normals and roughness, 1024 px, tiling. All of it is our own work.
-
-  python design/office/next/parts/balcony_stone.py
-
-It writes textures/balcony/textures/travertine/travertine_{diff,nor_gl,rough}_1k.jpg under design/office/next, where
-build_office.tiled() looks for a picture when its folder is textures/balcony. The layers of the stone lie level.
-"""
-
 import pathlib
 
 import numpy as np
@@ -18,7 +10,6 @@ Y, X = np.mgrid[0:N, 0:N] / N
 
 
 def noise(cu, cv, octaves=4, gain=0.5):
-    """Smooth noise that tiles, with `cu` by `cv` cells across the picture."""
     out, total = np.zeros((N, N)), 0.0
     for o in range(octaves):
         u, v = cu * 2**o, cv * 2**o
@@ -36,7 +27,6 @@ def noise(cu, cv, octaves=4, gain=0.5):
 
 
 def layered(rows, power):
-    """A stack of layers whose thickness and tone change: a curve over the height, bent by slow noise."""
     curve = rng.random(rows)
     bend = (noise(2, 3, 3) - 0.5) * 0.09 + (noise(7, 5, 3) - 0.5) * 0.018
     v = ((Y + bend) % 1) * rows
@@ -59,7 +49,6 @@ def main():
     stone = mix(stone, np.array([236.0, 220, 194]), (hair - 0.62) * 1.1)
     stone = mix(stone, np.array([190.0, 154, 118]), (cloud - 0.58) * 1.3)
     stone = stone * (0.93 + 0.14 * noise(26, 64, 3, 0.65))[..., None]
-    # Holes: long and flat, in some layers only. Most are filled, a few are open and dark.
     flat = noise(22, 110, 3, 0.6)
     small = noise(70, 210, 2, 0.6)
     where = np.clip((layered(9, 1.0) - 0.38) * 2.2, 0, 1)

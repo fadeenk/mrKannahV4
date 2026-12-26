@@ -8,7 +8,6 @@ import { axle, cables, wheelPlan } from "./wheel-plan.ts";
 
 type Plan = { geometry: BufferGeometry; triangles: number };
 
-/** What is mostly air: the iron tower, and the cables of the wheel as ribbons that the shader widens and turns. */
 export function lacePlan(): Plan {
   const lace = new KeyWriter();
   latticeTower(lace, standOf("eiffel"));
@@ -24,7 +23,6 @@ export function lacePlan(): Plan {
   return { geometry: lace.geometry(true), triangles: lace.triangles };
 }
 
-/** The shapes of the landmarks that everybody must know at a glance, one for each draw. The ball and the lake have files of their own. */
 export const keysPlan = (): Record<"pyramid" | "tall" | "wheel" | "lace", Plan> => ({
   pyramid: pyramidPlan(),
   tall: tallPlan(),

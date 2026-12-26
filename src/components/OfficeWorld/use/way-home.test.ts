@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { Vector3 } from "three";
@@ -15,9 +14,7 @@ import { placesInAir, TIGHT_PLACES, wholeWorld } from "./test-quarter.ts";
 
 const FRAME = 1 / 60;
 const BALL = new Vector3(1.48, 0.11, -1.38);
-/** A touch softer than this, m/s, makes no sound (scene/world.ts SOFT_BUMP). */
 const SOFT = 0.25;
-/** Seconds of the longest way home. Out of a gap behind a building the drone climbs slowly at first. */
 const FROM_TIGHT = 13;
 let world: Solids;
 
@@ -25,7 +22,6 @@ before(async () => {
   world = await wholeWorld();
 });
 
-/** Flies from a place over the quarter to a place of the shortcut bar. Says what went wrong, or null. */
 function flyHome(air: AirRoutes, from: Vector3, n: number, most: number, frame = FRAME): string | null {
   const { id, view } = PLACES[n % PLACES.length];
   const name = `${from.toArray().map((v) => v.toFixed(1))} to ${id}`;

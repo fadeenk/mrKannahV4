@@ -17,7 +17,6 @@ import { DRONE_RADIUS } from "../sim/drone.ts";
 import { Solids } from "../sim/solids.ts";
 import { loadSolid } from "./test-room.ts";
 
-/** The buildings that bring a collider of their own, as outside/index.ts adds them. */
 function* buildings(): Generator<Collider> {
   const motel = new MotelPlan();
   for (const _ of motel.build());
@@ -28,7 +27,6 @@ function* buildings(): Generator<Collider> {
   yield new Collider(reachable(house.hardFaces()), 0.52);
 }
 
-/** For tests: everything the drone can bump into, in the room and over the quarter, read without a browser. */
 export async function wholeWorld(): Promise<Solids> {
   const solids = new Solids();
   for (const file of ["world", "bonsai", ...WORLD_PARTS]) solids.add(await loadSolid(`static/models/world/${file}.glb`));
@@ -40,7 +38,6 @@ export async function wholeWorld(): Promise<Solids> {
 }
 
 const gallery = ROOM.gallery / 2;
-/** Places in the buildings and around the sign where a flight can end, each with little air around it. */
 export const TIGHT_PLACES: Readonly<Record<string, Vector3>> = {
   "over the pool": new Vector3(POOL.middle.x, STREET_Y + 0.6, POOL.middle.z),
   "under the canopy": new Vector3((CANOPY.x0 + CANOPY.x1) / 2, STREET_Y + 1.6, CANOPY.z0 + 3),
@@ -66,7 +63,6 @@ const UP = new Vector3(0, 1, 0);
 const way = new Vector3();
 const beside = new Vector3();
 
-/** Whether a place is out of doors, not in a closed room of a building: it sees the sky, or a place that does. */
 export function isOutOfDoors(solids: Solids, at: Vector3): boolean {
   const seesSky = (p: Vector3): boolean => solids.cast(p, UP, 40) >= 40;
   if (seesSky(at)) return true;
@@ -78,7 +74,6 @@ export function isOutOfDoors(solids: Solids, at: Vector3): boolean {
   return false;
 }
 
-/** Places all over the open air where a drone has room, the two sites counted as often as the wide air over them. */
 export function placesInAir(solids: Solids, many: number, seed: number, room = DRONE_RADIUS + 0.02): Vector3[] {
   const rnd = random(seed);
   const found: Vector3[] = [];

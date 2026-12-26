@@ -5,7 +5,6 @@ import { PanelActions, PanelButton, PanelQuote, PanelTitle } from "../../ui/pane
 import type { PanelProps } from "../types";
 import styles from "./desk-panels.module.css";
 
-/** The panel of one pinned testimonial. */
 export function quotePanel(name: string): ComponentType<PanelProps> {
   const person = PINNED_TESTIMONIALS.find((t) => t.name === name);
   if (!person) throw new Error(`There is no quote from ${name}.`);

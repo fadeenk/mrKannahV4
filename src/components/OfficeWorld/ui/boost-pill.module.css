@@ -59,7 +59,6 @@
   }
 }
 
-/* The buttons beside it must fit into two rows on an upright phone, and into one where the window is wider than high. */
 @media (max-width: 640px), (max-width: 1000px) and (orientation: landscape) {
   .boost {
     padding-right: 0.7rem;

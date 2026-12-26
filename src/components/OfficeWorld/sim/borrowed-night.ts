@@ -1,13 +1,10 @@
 import type { Signals } from "./signals.ts";
 
-/** Night for the dragon or the fountain show. Taken from a day, it goes back to the day, unless the visitor touched the light meanwhile. */
 export class BorrowedNight {
   private readonly signals: Signals;
   private readonly stop: (() => void)[];
   private night: boolean;
-  /** This made the night, and the visitor has not chosen since. */
   private owed = false;
-  /** Its own ask is on the way: the next night is not the visitor's. */
   private asking = false;
 
   constructor(signals: Signals, night: boolean) {

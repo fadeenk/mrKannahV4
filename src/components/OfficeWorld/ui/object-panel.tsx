@@ -7,15 +7,11 @@ import type { UiProps } from "./types";
 import useSignal from "./use-signal";
 import styles from "./object-panel.module.css";
 
-/** The same condition as in object-panel.module.css: the panel is a sheet at the bottom. */
 const SHEET = "(max-width: 760px) and (orientation: portrait)";
-/** What the panel covers before it is there to measure: its width and margin in rem, the sheet's share. */
 const WIDTH = 28.5;
 const SHEET_SHARE = 0.56;
 
-/** Flying away closes the panel, so these keys still reach the drone from inside it. */
 const FLY_AWAY = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyC", "ShiftLeft", "ShiftRight"]);
-/** Keys of the page that do no harm to somebody who reads. */
 const PAGE_KEYS = new Set(["KeyM", "KeyN", "Escape", "Tab"]);
 
 function coveredBy(panel: HTMLElement | null): Overlay["covered"] {
@@ -26,20 +22,17 @@ function coveredBy(panel: HTMLElement | null): Overlay["covered"] {
   return { right: Math.min(0.55, box ? 1 - box.left / across : (WIDTH * rem) / across), bottom: 0 };
 }
 
-/** The page beside the view that shows what the object in use has to say. */
 export default function ObjectPanel({ link: { signals }, night, calm }: UiProps): JSX.Element | null {
   const id = useSignal(signals, "panel", null);
   const frame = useRef<HTMLElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const [bar, setBar] = useState<HTMLElement | null>(null);
-  /** The canvas that held the mouse when the panel opened. */
   const flight = useRef<Element | null>(null);
   const byMouse = useRef(false);
   const object = OBJECTS.find((o) => o.id === id);
   const Panel = object?.Panel;
   const close = useCallback(() => signals.emit("askClose"), [signals]);
 
-  // The world frames the object in what the panel leaves free, and wants to know that before the panel opens.
   useEffect(() => {
     const overlay = overlayOf(signals);
     const measure = (): void => {
@@ -80,7 +73,6 @@ export default function ObjectPanel({ link: { signals }, night, calm }: UiProps)
     if (held) {
       const asked = held.requestPointerLock() as Promise<void> | undefined;
       asked?.catch(() => undefined);
-      // Focus on a button would take Space from a visitor who flies with the mouse and the keys.
     } else if (opener && !byMouse.current) opener.focus({ preventScroll: true });
   }, [signals, id]);
 

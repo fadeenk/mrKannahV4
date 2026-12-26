@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { PARTY_AT } from "../sim/goal.ts";

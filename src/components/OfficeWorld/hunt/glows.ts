@@ -26,19 +26,13 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V4 = Node<"vec4">;
 
-/** One halo for each ball, then one travelling light for each. */
 const COUNT = ORB_COUNT * 2;
-/** Draws after the rain glass, which paints over everything behind it. */
 const ORDER = 8;
 
-/** Soft light in the air: the halo of a ball, the ring of a find, and the light that travels with a tail. */
 export class Glows {
   readonly mesh: Mesh;
-  /** Head of the light and its radius, metres. */
   readonly head = Array.from({ length: COUNT }, () => new Vector4());
-  /** End of its tail, and its strength. A halo has its tail at its head. */
   readonly tail = Array.from({ length: COUNT }, () => new Vector4());
-  /** Radius and strength of the ring, metres from the ball's middle forward to the halo, 1 if the ball rests on something. */
   readonly ring = Array.from({ length: COUNT }, () => new Vector4());
   private readonly material = new MeshBasicNodeMaterial();
 
@@ -67,7 +61,6 @@ export class Glows {
       const side = positionGeometry.y.mul(reach).toVar();
       across.assign(vec2(forward.add(length.mul(0.5)), side));
       const middle = mix(from, to, 0.5);
-      // Just inside the front of the ball: the stars stay clear, and what hides the ball hides the halo too.
       const near = middle.add(vec3(x.mul(forward).add(y.mul(side)), 0));
       const lifted = near.mul(float(1).sub(clamp(ring.z.div(max(middle.length(), 0.05)), 0, 0.5)));
       return cameraProjectionMatrix.mul(vec4(lifted, 1));
@@ -86,7 +79,6 @@ export class Glows {
       const circle = exp(r.mul(r).negate()).mul(light.w);
       const heat = clamp(float(1).sub(d.mul(2.6)), 0, 1);
       const tint = mix(vec3(...AMBER), vec3(1, 0.7, 0.32), heat);
-      // It fades toward the surface that the ball rests on, or that surface cuts it along a line.
       const above = mix(1, smoothstep(-2.3, -0.7, dot(across, up).div(ORB_RADIUS)), rests);
       const total = tint.mul(body.mul(fade).mul(light.y).mul(above)).add(vec3(1, 0.42, 0.07).mul(circle));
       return vec4(total, 1);

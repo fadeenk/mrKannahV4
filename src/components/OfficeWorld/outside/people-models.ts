@@ -1,50 +1,33 @@
 import type { Outfit } from "./people-cast.ts";
 
-/**
- * The bodies of the people, made in code as plain numbers. Each person is a mesh of his own, so that clothes, hair
- * and bags can differ in shape as well. He stands straight and looks along +Z with +X at his left; the vertex shader
- * bends the joints.
- */
-
-/** What moves a corner. */
 export const LIMB = { body: 0, legLeft: 1, legRight: 2, armLeft: 3, armRight: 4, wheel: 5, paw: 6, umbrella: 7, skirt: 8, still: 9 } as const;
 type Limb = (typeof LIMB)[keyof typeof LIMB];
 
-/** Height of the ankle over the ground as a share of the person's own. */
 export const SOLE = 0.045;
-/** The same for the joints, the parts of the limbs, and one stride of both legs. */
 const FRAME = { hip: 0.505, thigh: 0.235, shin: 0.225, shoulder: 0.815, upper: 0.165, fore: 0.15, stride: 0.71 } as const;
 
-/** Lengths that the vertex shader needs for the joints, metres. */
 export type Frame = { hip: number; thigh: number; shin: number; stride: number; shoulder: number; upper: number; fore: number; ride: boolean };
-/** Angles of upper arm and forearm from hanging straight down, for a hand that holds something; null swings. */
 export type Hold = readonly [upper: number, fore: number] | null;
 
 type P = readonly [x: number, y: number, z: number];
 type Ring = {
   at: P;
-  /** Half sizes across the walk and along it. */
   r: readonly [number, number];
   color?: string;
-  /** 0 above the first joint, 1 below it, 2 below the second one. */
   bend?: number;
 };
 
-/** Numbers of one corner: place and metres ahead along the path; normal and the light that reaches it; colour; bone; pivot. */
 export type People = {
   place: number[];
   facing: number[];
   tone: number[];
-  /** Person, limb, bend. */
   bone: number[];
-  /** Turning point (y, z) of wheels and paws, and the radius or the beat. */
   pivot: number[];
   index: number[];
 };
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const known = new Map<string, readonly number[]>();
-/** Square root of the linear colour, as a byte: dark cloth keeps its steps. */
 function toneOf(hex: string): readonly number[] {
   const n = Number.parseInt(hex.slice(1), 16);
   const tone = known.get(hex) ?? [16, 8, 0].map((shift) => Math.round(Math.sqrt(linear(((n >> shift) & 255) / 255)) * 255));
@@ -61,14 +44,11 @@ const cross = (a: P, b: P): P => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] 
 type Part = {
   limb: Limb;
   color: string;
-  /** Metres ahead of the person on the path. */
   ahead?: number;
   pivot?: P;
   sides?: number;
-  /** Which way the rings follow each other: down the body, or along the walk. */
   axis?: "y" | "z";
   shade?: number;
-  /** How much light comes through the cloth, 0 to 1. */
   thin?: number;
   open?: boolean;
 };
@@ -87,7 +67,6 @@ export class PeopleWriter {
     return place.length / 4 - 1;
   }
 
-  /** A soft tube through rings. A ring that changes the colour starts a hard edge. */
   private loft(rings: readonly Ring[], part: Part): void {
     const { sides = 10, axis = "y", open = false } = part;
     const point = ({ at, r }: Ring, k: number): P => {
@@ -101,7 +80,6 @@ export class PeopleWriter {
         const [p, q, l, r] = [point(a, k), point(b, k), point(rings[i], k - 0.5), point(rings[i], k + 0.5)];
         const here = point(rings[i], k);
         let n = normalized(cross([q[0] - p[0], q[1] - p[1], q[2] - p[2]], [r[0] - l[0], r[1] - l[1], r[2] - l[2]]));
-        // Away from the axis of the tube, whichever way its rings run.
         const out: P = axis === "y" ? [here[0] - rings[i].at[0], 0, here[2] - rings[i].at[2]] : [here[0] - rings[i].at[0], here[1] - rings[i].at[1], 0];
         const flat = Math.hypot(...out) < 1e-4;
         const against: P = flat ? [here[0] - middle[0], here[1] - middle[1], here[2] - middle[2]] : out;
@@ -140,7 +118,6 @@ export class PeopleWriter {
     );
   }
 
-  /** A thin straight rod. */
   private rod(a: P, b: P, r: number, part: Part, bends: readonly [number, number] = [0, 0], aheads: readonly [number, number] | null = null): void {
     const along = normalized([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
     const side = normalized(cross(along, Math.abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
@@ -172,7 +149,6 @@ export class PeopleWriter {
     }
   }
 
-  /** A wheel with a dark tyre and a few spokes, which turns as far as it rolls. */
   private wheel(x: number, z: number, r: number, thick: number, part: Omit<Part, "limb" | "color">, spokes: number): void {
     const pivot: P = [r, z, r];
     const wheel = { ...part, limb: LIMB.wheel, pivot } as const;
@@ -198,13 +174,11 @@ export class PeopleWriter {
     }
   }
 
-  /** One person with everything he has. */
   add(outfit: Outfit): { frame: Frame; holds: readonly [left: Hold, right: Hold] } {
     const { with: company } = outfit;
     const ride = company === "bicycle";
     const h = outfit.tall;
     const m = (share: number): number => share * h;
-    // Someone on a saddle sits a little higher than he stands, and leans forward.
     const hip = ride ? m(0.555) : m(FRAME.hip);
     const frame: Frame = {
       hip,
@@ -239,7 +213,6 @@ export class PeopleWriter {
     const broad = o.broad ?? 1;
     const { hip, shoulder, ride } = frame;
     const rise = shoulder - hip;
-    /** Place on the spine, 0 at the hips and 1 at the shoulders. */
     const lean = ride ? 0.36 : 0.02;
     const spine = (t: number, x = 0): P => [x, hip + rise * t, m(lean * 0.4) * t];
     const loose = o.top.loose ? 1.1 : 1;
@@ -249,7 +222,6 @@ export class PeopleWriter {
     const isDress = o.legs.kind === "dress";
     const skirted = isDress || o.legs.kind === "skirt";
     const below = isDress ? o.top.color : o.legs.color;
-    // Trousers up to the belt, then the shirt over it.
     this.loft(
       [
         { at: spine(-0.12), r: deep(hips * 0.8, 0.8), color: below },
@@ -274,7 +246,6 @@ export class PeopleWriter {
       { limb: LIMB.body, color: o.top.color, sides: 12 },
     );
 
-    // Neck and head look ahead, also over the handlebar.
     const top = spine(1.05);
     const q = (share: number): number => m(share) * (o.head ?? 1);
     const face: P = [0, top[1] + q(0.098), top[2] + q(ride ? 0.05 : 0.018)];
@@ -309,7 +280,6 @@ export class PeopleWriter {
     }
   }
 
-  /** A shell over the head from the crown down to a line that may lie lower at the back than at the brow. */
   private cap(face: P, r: P, brow: number, nape: number, part: Part): void {
     const [sides, rows] = [14, 6];
     const points = Array.from({ length: rows + 1 }, (_, i) =>
@@ -334,7 +304,6 @@ export class PeopleWriter {
     const part: Part = { limb: LIMB.body, color: hair };
     const [, y, z] = face;
     const over = (more: number): P => [m(0.043 + more), m(0.066 + more), m(0.054 + more)];
-    // Somebody without hair on top still has a rim of it.
     if (cut === "bald") this.cap([0, y - m(0.012), z - m(0.006)], [m(0.0445), m(0.045), m(0.053)], 1, -0.5, part);
     else this.cap(face, over(cut === "short" ? 0.0085 : 0.011), 0.56, cut === "short" ? -0.55 : -0.75, part);
     if (cut === "bob" || cut === "long") {
@@ -375,7 +344,6 @@ export class PeopleWriter {
     );
   }
 
-  /** One leg from the hip to the shoe. The rings beside a joint share its bend, so that the cloth stays closed. */
   private leg({ tall, broad = 1, skin, legs, shoes }: Outfit, { hip, thigh, shin }: Frame, side: 1 | -1): void {
     const m = (share: number): number => share * tall;
     const limb = side === 1 ? LIMB.legLeft : LIMB.legRight;
@@ -402,7 +370,6 @@ export class PeopleWriter {
       { limb, color: bare && legs.kind !== "shorts" ? skin : legs.color, sides: 9, open: true },
     );
     if (legs.kind === "shorts") {
-      // The leg of the shorts stands off the skin a little.
       this.loft([ring(hip + m(0.02), 0.053, 0), ring(hip - thigh * 0.35, 0.054, 0), ring(hip - thigh * 0.72, 0.053, 0)], { limb, color: legs.color, sides: 10, open: true });
     }
     const sole = ankle - m(SOLE);
@@ -421,7 +388,6 @@ export class PeopleWriter {
   private arm({ tall, broad = 1, skin, top }: Outfit, { shoulder, upper, fore }: Frame, at: P, side: 1 | -1): void {
     const m = (share: number): number => share * tall;
     const limb = side === 1 ? LIMB.armLeft : LIMB.armRight;
-    // The shader turns the arm about the shoulder's own height and depth.
     const pivot: P = [shoulder, at[2], 0];
     const elbow = shoulder - upper;
     const wrist = elbow - fore;
@@ -450,13 +416,11 @@ export class PeopleWriter {
     );
   }
 
-  /** The umbrella over the head, in the right hand. The shader folds it away while it is dry. */
   private umbrella(color: string, { shoulder }: Frame): void {
     const [x, y, z] = [-0.12, shoulder + 0.62, 0.16];
     const part: Part = { limb: LIMB.umbrella, color, thin: 0.5 };
     const rib = 16;
     const at = (k: number, r: number, up: number): P => [x + Math.cos((k / rib) * Math.PI * 2) * r, y + up, z + Math.sin((k / rib) * Math.PI * 2) * r];
-    // Eight cloths between ribs: the seam lies a little higher than the cloth beside it.
     const rows = [[0.02, 0], [0.24, -0.045], [0.42, -0.13], [0.53, -0.24]] as const;
     for (let k = 0; k < rib; k++)
       for (let i = 0; i + 1 < rows.length; i++) {
@@ -472,7 +436,6 @@ export class PeopleWriter {
     this.rod([x, y + 0.05, z], [-0.21, shoulder - 0.2, 0.37], 0.009, { limb: LIMB.umbrella, color: "#2a2a2c" });
   }
 
-  /** A dog that trots ahead at the end of its lead. */
   private dog(color: string, { hip }: Frame): void {
     const ahead = 1.25;
     const x = 0.12;
@@ -509,7 +472,6 @@ export class PeopleWriter {
       );
     }
     this.loft([{ at: [x, y + 0.14, 0.31], r: [0.062, 0.068], color: "#c8402f" }, { at: [x, y + 0.17, 0.335], r: [0.06, 0.066] }], { ...still, color: "#c8402f", sides: 8, open: true });
-    // The lead hangs from the hand to the collar. Each piece follows the path by itself, so it bends around a corner.
     const hand: P = [0.24, hip + 0.02, 0.3];
     const pieces = 6;
     const point = (t: number): { p: P; ahead: number } => ({
@@ -535,7 +497,6 @@ export class PeopleWriter {
       this.rod([x * 0.9, 0.56, -0.02], [x * 0.9, 1.02, -0.42], 0.014, steel);
     }
     this.rod([-0.23, 1.02, -0.42], [0.23, 1.02, -0.42], 0.018, { ...steel, color: "#1d1d20" });
-    // Seat, foot rest and the roof, with a small passenger under it.
     this.loft(
       [
         { at: [0, 0.42, 0.3], r: [0.16, 0.05] },
@@ -575,5 +536,4 @@ export class PeopleWriter {
   }
 }
 
-/** The pedals of a bicycle: metres ahead of the hips, and as shares of the hips' height how high they are and the crank's radius. */
 export const CRANK = { z: 0.2, high: 0.317, r: 0.165 } as const;

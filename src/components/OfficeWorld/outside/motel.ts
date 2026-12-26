@@ -12,11 +12,7 @@ import { plantsMaterial } from "./plants-material";
 import { closeSite, nextTask, raise, SLICE, type Site } from "./raise";
 import { MOON } from "./sky-moon";
 
-/** The motel of the fifties in the quarter: a building that somebody can fly around, with its garden. */
-
-/** The garden and what throws a shadow into it, metres, and the greatest height of that. */
 const AREA = { x0: SITE.x0 - 2, x1: SITE.x1 + 9, z0: SITE.z0 - 4, z1: SITE.z1 + 4, top: 16.5 } as const;
-/** Edge of its pictures of shadows, for each pixel of the headlight's. */
 const FINER = 2;
 
 function dress({ levels, renderer, city, shadows }: Site, solid: BufferGeometry, plants: BufferGeometry, undo: (() => void)[]): Group {
@@ -37,7 +33,6 @@ function dress({ levels, renderer, city, shadows }: Site, solid: BufferGeometry,
   undo.push(() => labels.dispose());
   labels.name = "motel labels";
   labels.colorSpace = NoColorSpace;
-  // The signs are written from the top down, as the picture is.
   labels.flipY = false;
   labels.magFilter = LinearFilter;
   labels.minFilter = LinearMipmapLinearFilter;
@@ -59,7 +54,6 @@ function dress({ levels, renderer, city, shadows }: Site, solid: BufferGeometry,
   return group;
 }
 
-/** Builds the motel and shows it when it is whole. Returns what takes it away again. */
 export function raiseMotel(site: Site): () => void {
   return raise("the motel", async (undo, isGone) => {
     const open = closeSite(site.solids, "motel");

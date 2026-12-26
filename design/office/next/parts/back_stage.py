@@ -1,5 +1,3 @@
-"""The On Air corner: a small set for a recording, with a radio beside it (Blender only)."""
-
 import math
 import pathlib
 import random
@@ -7,22 +5,19 @@ import random
 import back_textures as T
 from mathutils import Vector
 
-WALL_X = 4.489          # just off the end wall
-X0, Y1 = 3.28, 1.32     # the riser's open edges
+WALL_X = 4.489
+X0, Y1 = 3.28, 1.32
 ROUND = 0.42
-RISE = 0.122            # top of the oak edge; the felt on it is 2.5 mm thick
+RISE = 0.122
 FLOOR = RISE + 0.0025
-SLAT_X = 4.446          # front of the slats
-# The block of three on the slats: the screen as wide as the two frames under it, one gap between all of them.
+SLAT_X = 4.446
 MIDDLE, TOP = 0.712, 1.850
 WIDE, GAP = 0.780, 0.055
 BAR, MAT = 0.0145, 0.0180
-# Shapes of the pictures: the video, the card of the talk, the cover.
 FILM, CARD, MAGAZINE = 16 / 9, 1800 / 945, 1100 / 1424
 
 
 def hanging():
-    """Where each piece hangs, as three.js sees it in objects/back/layout.ts: centre along the wall, height, outer size."""
     border = 2 * (BAR + MAT)
     tall = (WIDE - 2 * BAR) / FILM + 2 * BAR
     low = (WIDE - GAP - 2 * border) / (CARD + MAGAZINE) + border
@@ -36,26 +31,22 @@ def hanging():
 
 
 SCREEN, TALK, COVER = hanging()
-# High enough that the prompt over the screen, on arrival, covers no letter.
 SIGN = {"z": 2.096, "w": 0.420, "h": 0.148, "off": 0.020, "deep": 0.052}
-LIGHT = Vector((3.455, 1.100, 2.300))   # middle of the lantern
+LIGHT = Vector((3.455, 1.100, 2.300))
 AIM = Vector((SLAT_X, MIDDLE, 1.640))
 AXIS = (AIM - LIGHT).normalized()
 LENS = LIGHT + AXIS * 0.092
-SPREAD = 64             # full angle of its cone, degrees: OUTER in objects/back/stage-light.ts
+SPREAD = 64
 SEAT = Vector((4.105, 0.520, FLOOR))
 TRIPOD = Vector((3.655, 1.055, FLOOR))
 TECH_ALLEY = pathlib.Path(__file__).resolve().parents[4] / "static" / "img" / "showcase" / "recognition-techalley-2022.jpg"
 
-# What shines here, for back.py. The runtime drives the screen, the sign and the camera's lamp.
 EMITTERS = {"LampTally": "lamp"}
-# The two frames under the screen come off the wall, each as one thing.
 MOVERS = {f"DYN_frame_{dyn}": [f"{area}_{m}" for m in ("FrameBlack", "BackPaper", art)]
           for dyn, area, art in (("techalley", "Cover", "Art_TechAlley"), ("startupweek", "Talk", "Art_StartupWeek"))}
 
 
 def materials(k):
-    """What only this corner is made of."""
     B, m = k.B, k.m
     m["screen"] = B.printed("Art_OnAirScreen", T.OUT / "prints.png", rough=0.62)
     m["cover"] = B.printed("Art_TechAlley", TECH_ALLEY, rough=0.5)
@@ -65,7 +56,6 @@ def materials(k):
 
 
 def edge(inset, steps=14):
-    """The riser's outline from the end wall along its open side to the window wall, `inset` metres in."""
     r = ROUND - inset
     x0, y1 = X0 + inset, Y1 - inset
     pts = [(WALL_X, y1)]
@@ -80,7 +70,6 @@ def riser(k):
     k.plate("Stage_Edge", whole(0.0), RISE - 0.098, m["oak_long"], at=(0, 0, 0.098), axes=("x", "y"), bevel=0.003)
     k.plate("Stage_Felt", whole(0.030), 0.0035, m["carpet"], at=(0, 0, RISE - 0.001), axes=("x", "y"), bevel=0.0012)
     k.tube("Stage_Strip", [(x, y, 0.0950) for x, y in edge(0.022)], 0.0032, m["strip"], sides=6)
-    # Where to stand: before the wall, beside the stool.
     for s in (-1, 1):
         a = math.radians(45 * s + 8)
         c, n = Vector((3.960, 0.800, FLOOR + 0.0004)), Vector((math.cos(a), math.sin(a), 0))
@@ -105,7 +94,6 @@ def slats(k):
 
 
 def curtain(k):
-    """Heavy green wool on a black rail: the soft side of the corner."""
     m = k.m
     rng = random.Random(4)
     x0, x1, z0, z1 = 3.305, 4.430, FLOOR + 0.006, 2.372
@@ -124,7 +112,6 @@ def curtain(k):
             soft = f * f * (3 - 2 * f)
             bend = phase[i] * (1 - soft) + phase[i + 1] * soft
             size = deep[i] * (1 - soft) + deep[i + 1] * soft
-            # Tight pleats at the rail that open on the way down.
             depth = (0.016 + 0.019 * s) * size
             a = 2 * math.pi * (u + bend * 0.32 * s)
             x = x0 + (x1 - x0) * c / cols + math.sin(2 * a) * 0.007 * s
@@ -149,10 +136,7 @@ def curtain(k):
         k.disc("Curtain_Plate", 0.021, 0.005, (x, 0.0035, rail + 0.020), m["frame"], axis="Y", sides=24)
 
 
-# ---------------------------------------------------------------- stage light
-
 def stage_light(k):
-    """A fresnel lantern on a pipe under the ceiling, with barn doors, aimed at the block on the slats."""
     m = k.m
     ceiling = 2.70
     px, pz = 3.455, 2.490
@@ -161,7 +145,6 @@ def stage_light(k):
         k.tube("Pipe_Drop", [(px, y, pz), (px, y, ceiling)], 0.0065, m["black"], sides=10)
         k.disc("Pipe_Rose", 0.032, 0.012, (px, y, ceiling - 0.006), m["black"], sides=28)
         k.ring("Pipe_Collar", 0.0190, 0.0050, m["black"], at=(px, y, pz), normal=(0, 1, 0), steps=20, sides=6)
-    # The yoke hangs level from its clamp, the lantern tilts in it.
     across = AXIS.cross(Vector((0, 0, 1))).normalized()
     hang = Vector((px, LIGHT.y, pz))
     down = LIGHT - hang
@@ -176,7 +159,6 @@ def stage_light(k):
     root = k.at(*LIGHT).root
     root.rotation_euler = AXIS.to_track_quat("-Z", "Y").to_euler()
     r = 0.074
-    # Local -Z is where it shines.
     k.lathe("Lamp_Body", [(0, 0.098), (0.030, 0.098), (0.050, 0.092), (0.062, 0.078), (r, 0.060), (r, -0.070), (r + 0.006, -0.074), (r + 0.006, -0.092), (r - 0.004, -0.095),
                           (r - 0.006, -0.082), (r - 0.012, -0.070), (0, -0.070)], m["black"], sides=44)
     for i in range(6):
@@ -191,7 +173,6 @@ def stage_light(k):
     k.block("Lamp_Gate", -hole - 0.008, hole + 0.008, hole - 0.006, hole + 0.008, -0.100, -0.092, m["black"], bevel=0.001)
     k.block("Lamp_Gate", -hole - 0.008, -hole + 0.006, -hole, hole, -0.100, -0.092, m["black"], bevel=0.001)
     k.block("Lamp_Gate", hole - 0.006, hole + 0.008, -hole, hole, -0.100, -0.092, m["black"], bevel=0.001)
-    # Barn doors, open by about 35 degrees.
     e, far, out = hole + 0.006, 0.088, 0.058
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         u, v = Vector((dx, dy, 0)), Vector((-dy, dx, 0))
@@ -208,8 +189,6 @@ def stage_light(k):
                          hang + Vector((0, 0.125, 0.030)), (px + 0.004, 1.236, 2.60), (px + 0.004, 1.236, ceiling)], 0.0036, m["rubber"], sides=7, smooth=2)
 
 
-# ---------------------------------------------------------------- the set: stool, slate, camera
-
 def stool(k, at):
     m = k.m
     x, y, z = at
@@ -223,7 +202,6 @@ def stool(k, at):
         k.tube("Stool_Leg", [(x + 0.070 * c, y + 0.070 * s, z + h - 0.038), (x + 0.178 * c, y + 0.178 * s, z + 0.004)], 0.0088, m["frame"], sides=12)
         k.disc("Stool_Pad", 0.0115, 0.008, (x + 0.178 * c, y + 0.178 * s, z + 0.004), m["rubber"], sides=14)
     k.ring("Stool_Ring", 0.143, 0.0068, m["brass"], at=(x, y, z + 0.225), steps=52, sides=8)
-    # A cup of tea for whoever is on.
     cup = (x + 0.045, y + 0.030, z + h - 0.001)
     k.lathe("Cup", [(0, 0), (0.026, 0), (0.031, 0.004), (0.035, 0.030), (0.0360, 0.074), (0.0350, 0.076), (0.0332, 0.074), (0.0325, 0.012), (0, 0.010)], m["mint"], at=cup, sides=36)
     k.lathe("Cup_Tea", [(0, 0.062), (0.0332, 0.062)], m["bark"], at=cup, sides=24)
@@ -232,20 +210,17 @@ def stool(k, at):
 
 
 def slate(k):
-    """Two apple boxes against the slats, and the clapper on top."""
     m = k.m
     z = FLOOR
     for i, (y0, y1, h, x0) in enumerate(((0.905, 1.235, 0.100, 4.215), (0.930, 1.215, 0.055, 4.232))):
         k.block("Box_Shell", x0, SLAT_X - 0.004, y0, y1, z, z + h, m["oak_long"], bevel=0.0035)
         k.block("Box_Grip", x0 - 0.0006, x0 + 0.004, (y0 + y1) / 2 - 0.045, (y0 + y1) / 2 + 0.045, z + h * 0.42, z + h * 0.42 + 0.020, m["black"], bevel=0.0002)
         z += h + 0.0004
-    # It leans on the wall: the local plane is Y and Z, its face looks to -X.
     w, h, lean = 0.215, 0.165, 13
     k.at(4.385, 1.080, z + 0.001, turn=-7, tilt=(0, lean))
     k.block("Slate_Board", 0, 0.006, -w / 2, w / 2, 0.0, h, m["black"], bevel=0.001)
     k.picture("Slate_Print", "slate", [(-0.0004, w / 2 - 0.003, 0.003), (-0.0004, -w / 2 + 0.003, 0.003), (-0.0004, -w / 2 + 0.003, h - 0.002), (-0.0004, w / 2 - 0.003, h - 0.002)],
               m["prints"])
-    # The two sticks, the upper one open. Slanted bars of paint on both.
     tall = 0.024
     for part, tip in ((0, 0.0), (1, math.radians(14))):
         c, s = math.cos(tip), math.sin(tip)
@@ -263,11 +238,9 @@ def slate(k):
 
 
 def film_camera(k):
-    """A small film camera on a tripod at the corner of the riser. It looks at whoever sits on the stool."""
     m = k.m
     x, y, z = TRIPOD
     hub = z + 0.905
-    # Legs: the wide part, the lock, the thin part, a rubber foot. None of them stands on the round edge.
     for a in (math.radians(d) for d in (-48, 72, 192)):
         out = Vector((math.cos(a), math.sin(a), 0))
         top, foot = Vector((x, y, hub - 0.020)) + out * 0.030, Vector((x, y, z + 0.012)) + out * 0.222
@@ -281,7 +254,6 @@ def film_camera(k):
     k.tube("Tri_Column", [(x, y, hub - 0.420), (x, y, hub + 0.085)], 0.0105, m["steel"], sides=18)
     k.disc("Tri_Collar", 0.0170, 0.020, (x, y, hub + 0.012), m["clay"], sides=24)
     k.disc("Tri_Hook", 0.0140, 0.018, (x, y, hub - 0.420), m["frame"], sides=20)
-    # The head turns to the seat, at the height of a face.
     face = SEAT + Vector((0, 0, 1.130))
     eye = Vector((x, y, hub + 0.180))
     to = face - eye
@@ -293,7 +265,6 @@ def film_camera(k):
     k.tube("Tri_Grip", [(0.0655, 0.132, -0.075), (0.0790, 0.184, -0.1245)], 0.0105, m["rubber"], sides=14)
     camera(k, 0.016)
     k.world()
-    # Its lead: down the leg to the back, over the felt, behind the radio's table.
     low = FLOOR + 0.0036
     a = math.radians(192)
     leg = lambda s: Vector((x, y, hub - 0.020)).lerp(Vector((x + 0.222 * math.cos(a), y + 0.222 * math.sin(a), low)), s) + Vector((0.010, -0.016, 0))  # noqa: E731
@@ -308,7 +279,6 @@ def film_camera(k):
 
 
 def camera(k, z):
-    """The camera itself. It looks along local -Y; z is its foot."""
     m = k.m
     k.block("Cam_Body", -0.052, 0.052, -0.030, 0.062, z, z + 0.086, m["clay"], bevel=0.006, segments=2)
     k.block("Cam_Side", 0.0515, 0.0545, -0.018, 0.050, z + 0.012, z + 0.074, m["black"], bevel=0.0012)
@@ -317,7 +287,6 @@ def camera(k, z):
     k.block("Cam_Grip", -0.076, -0.050, -0.040, 0.020, z + 0.004, z + 0.070, m["black"], bevel=0.009, segments=2)
     k.disc("Cam_Button", 0.0075, 0.006, (-0.063, -0.026, z + 0.072), m["tally"], sides=20)
     k.block("Cam_Battery", -0.034, 0.034, 0.060, 0.094, z + 0.012, z + 0.078, m["black"], bevel=0.004, segments=2)
-    # The lens: barrel, two ribbed rings, a mint line, the hood and the glass.
     mid = z + 0.044
 
     def ring(name, r0, r1, y0, y1, mat, sides=40):
@@ -341,7 +310,6 @@ def camera(k, z):
     faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(2) for j in range(n)]
     faces += [(len(verts) - 1, (j + 1) % n, j) for j in range(n)]
     k._mesh("Cam_Glass", verts, faces, m["lens_glass"], angle=80)
-    # The handle over it, the small screen that folds out to the side, and its lamps, front and back.
     top = z + 0.086
     k.tube("Cam_Handle", [(0, 0.050, top - 0.002), (0, 0.046, top + 0.036), (0, 0.022, top + 0.044), (0, -0.044, top + 0.044)], 0.0085, m["black"], sides=14, smooth=1)
     k.tube("Cam_HandleWrap", [(0, 0.012, top + 0.044), (0, -0.032, top + 0.044)], 0.0100, m["leather"], sides=16)
@@ -352,16 +320,12 @@ def camera(k, z):
     k.disc("Cam_TallyBack", 0.0052, 0.0030, (0.0425, 0.0632, z + 0.072), m["tally"], axis="Y", sides=18, bevel=0.0008)
 
 
-# ---------------------------------------------------------------- the three pieces and the sign
-
 def flat(p, out, grow=0.0):
-    """The corners of a piece, `grow` larger on each side, on a plane `out` metres before the slats, as the room sees it."""
     hw, hh = p["w"] / 2 + grow, p["h"] / 2 + grow
     return [(SLAT_X - out, p["y"] + s * hw, p["z"] + t * hh) for s, t in ((1, -1), (-1, -1), (-1, 1), (1, 1))]
 
 
 def rim(k, name, p, back, lip=0.002, deep=0.030):
-    """The black frame around a piece: one mesh with mitred corners, so that no joint draws a line."""
     side = [(0, back), (0, deep - lip), (-lip, deep), (lip - BAR, deep), (-BAR, deep - lip), (-BAR, back)]
     n = len(side)
     verts = [v for grow, out in side for v in flat(p, out, grow)]
@@ -370,7 +334,6 @@ def rim(k, name, p, back, lip=0.002, deep=0.030):
 
 
 def screen(k):
-    """A flat screen with the still of the video."""
     m, y, z, hw, hh = k.m, SCREEN["y"], SCREEN["z"], SCREEN["w"] / 2 - BAR / 2, SCREEN["h"] / 2 - BAR / 2
     rim(k, "Screen_Rim", SCREEN, back=0.008)
     k.block("Screen_Back", SLAT_X - 0.024, SLAT_X - 0.009, y - hw, y + hw, z - hh, z + hh, m["black"], bevel=0)
@@ -379,7 +342,6 @@ def screen(k):
 
 
 def frame(k, area, p, art):
-    """A picture in a white mat. All of it hangs on one hook, which stays on the wall."""
     m, y, top = k.m, p["y"], p["z"] + p["h"] / 2
     k.tube("Hook", [(SLAT_X + 0.002, y, top - 0.050), (SLAT_X - 0.006, y, top - 0.052), (SLAT_X - 0.0075, y, top - 0.045)], 0.0016, m["brass"], sides=8, smooth=1)
     k.disc("Hook_Plate", 0.0070, 0.0016, (SLAT_X - 0.0006, y, top - 0.044), m["brass"], axis="X", sides=20, bevel=0.0004)
@@ -387,8 +349,6 @@ def frame(k, area, p, art):
     rim(k, "Frame_Rim", p, back=0.004)
     hw, hh = p["w"] / 2 - 0.006, p["h"] / 2 - 0.006
     k.block("Frame_Back", SLAT_X - 0.013, SLAT_X - 0.009, y - hw, y + hw, p["z"] - hh, p["z"] + hh, m["frame"], bevel=0)
-    # The mat ends where the frame and the picture begin: a texel of the light map under one of them would be black,
-    # and its dark would show beside the edge.
     out = 0.0205
     k._sheet("Frame_Mat", flat(p, out, -BAR) + flat(p, out, -BAR - MAT), [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)], m["paper"], [[(0, 0)] * 4] * 4)
     k._sheet("Frame_Art", flat(p, out, -BAR - MAT), [(0, 1, 2, 3)], art, [[(0, 0), (1, 0), (1, 1), (0, 1)]])
@@ -396,7 +356,6 @@ def frame(k, area, p, art):
 
 
 def on_air(k):
-    """A light box on two brackets, off the wall by a finger, so that its light runs over the slats."""
     m, y, z, w, h = k.m, MIDDLE, SIGN["z"], SIGN["w"], SIGN["h"]
     x1 = SLAT_X - SIGN["off"]
     x0 = x1 - SIGN["deep"]
@@ -411,7 +370,6 @@ def on_air(k):
         k.block("Sign_Bracket", x1 - 0.004, SLAT_X + 0.001, y + s * 0.140 - 0.013, y + s * 0.140 + 0.013, z - 0.034, z + 0.034, m["frame"], bevel=0.0015)
         for sz in (-1, 1):
             k.disc("Sign_Screw", 0.0042, 0.0022, (x0 - 0.0006, y + s * (w / 2 - 0.0043), z + sz * (h / 2 - 0.0043)), m["frame"], axis="X", sides=12, bevel=0.0004)
-        # Slots that let the warm air out.
         for i in range(5):
             k.block("Sign_Vent", x0 + 0.018 + i * 0.0052, x0 + 0.0205 + i * 0.0052, y + s * 0.110 - 0.036, y + s * 0.110 + 0.036, z + h / 2 - 0.0006, z + h / 2 + 0.0006, m["rubber"], bevel=0)
     k.disc("Sign_Gland", 0.0068, 0.012, (x1 - 0.018, y, z + h / 2 + 0.005), m["black"], sides=16)
@@ -419,9 +377,7 @@ def on_air(k):
            0.0026, m["rubber"], sides=8, smooth=1)
 
 
-# ---------------------------------------------------------------- podcasts
-
-TABLE = (3.345, 3.865, 0.128, 0.408, 0.520)   # x0, x1, y0, y1, height over the riser
+TABLE = (3.345, 3.865, 0.128, 0.408, 0.520)
 
 
 def side_table(k):
@@ -437,7 +393,6 @@ def side_table(k):
     for x in (x0 + 0.030, x1 - 0.030):
         for y in (y0 + 0.030, y1 - 0.030):
             k.disc("Table_Foot", 0.012, 0.031, (x, y, z + 0.0155), m["brass"], sides=16)
-    # Below: a drawer front, and cables that were wound up and put away.
     k.block("Table_Drawer", x0 + t + 0.002, x1 - t - 0.002, y1 - 0.022, y1 - 0.006, z + 0.311, z + h - t - 0.003, m["grey"], bevel=0.002)
     k.disc("Table_Knob", 0.0095, 0.018, ((x0 + x1) / 2, y1 + 0.002, z + 0.406), m["brass"], axis="Y", sides=20, bevel=0.003)
     for i in range(4):
@@ -452,7 +407,6 @@ RADIO = (3.500, 0.262, FLOOR + TABLE[4])
 
 
 def radio(k):
-    """A small wooden radio with a lit dial."""
     m = k.m
     k.at(*RADIO, turn=196)
     w, h, d, lift = 0.250, 0.150, 0.088, 0.008
@@ -462,7 +416,6 @@ def radio(k):
     for x in (-w / 2 + 0.030, w / 2 - 0.030):
         for y in (-0.026, 0.026):
             k.disc("Radio_Foot", 0.0075, lift, (x, y, lift / 2), m["rubber"], sides=14)
-    # Speaker cloth behind brass bars on the left, the dial and the knobs on the right.
     sx0, sx1, sz0, sz1 = -w / 2 + 0.020, -0.012, lift + 0.021, lift + h - 0.021
     k.block("Radio_Cloth", sx0, sx1, f - 0.0036, f, sz0, sz1, m["felt"], bevel=0.0008)
     for i in range(9):
@@ -494,7 +447,6 @@ def radio(k):
 
 
 def headphones(k):
-    """Studio headphones on the table beside the radio, lying on their cups."""
     m = k.m
     x0, x1, y0, y1, h = TABLE
     k.at(3.755, 0.268, FLOOR + h, turn=24)
@@ -515,7 +467,6 @@ def headphones(k):
 
 
 def pouf(k, at):
-    """A round felt pouf to read on, with a leather grip."""
     m = k.m
     x, y, z = at
     k.lathe("Pouf_Body", [(0, 0.004), (0.196, 0.004), (0.214, 0.012), (0.224, 0.040), (0.230, 0.110), (0.231, 0.210), (0.226, 0.290), (0.214, 0.322), (0.190, 0.338),
@@ -551,7 +502,6 @@ def build(k):
 
 
 def lamps(add, night):
-    # The strength of ON_THINGS and IDLE in objects/back/stage-light.ts, as watts: 170 W stood for 5.2 at 0.4.
     key = add("Stage_Key", "SPOT", night, tuple(LENS + AXIS * 0.012), power=62, colour=(1.0, 0.74, 0.46), size=0.045, aim=tuple(AIM))
     key.data.spot_size, key.data.spot_blend = math.radians(SPREAD), 0.45
     warm = (1.0, 0.70, 0.40)

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BoxGeometry, Ray, Vector3 } from "three";
@@ -14,7 +13,6 @@ const nothing: Cast = (_origin, _direction, far) => far;
 const lamp: Target = { id: "lamp", at: [-0.2, 1, -0.3], half: [0.05, 0.05, 0.05] };
 const book: Target = { id: "book", at: [0.2, 1, -0.3], half: [0.05, 0.05, 0.05] };
 
-/** The solid boxes of some objects, and more boxes as [size, middle]. */
 function solid(targets: readonly Target[], more: readonly [number[], number[]][] = []): Cast {
   const boxes = [...targets.map(({ at, half }) => [half.map((h) => h * 2), [...at]]), ...more];
   const parts = boxes.map(([size, at]) =>
@@ -24,7 +22,6 @@ function solid(targets: readonly Target[], more: readonly [number[], number[]][]
   return (origin, direction, far) => collider.cast(origin, direction, far);
 }
 
-/** Lets the drone stay for a while and lists the objects that were chosen on the way. */
 function stay(choice: Choice<Target>, seconds: number, from: (t: number) => Vector3, view: (t: number) => Vector3): string[] {
   const chosen: string[] = [];
   for (let t = 0; t < seconds; t += FRAME) {
@@ -58,7 +55,6 @@ test("a drone that wavers between two objects does not make the choice flicker",
   const waver = (t: number): Vector3 => looking(0.12 * Math.sin(t * 9));
   const from = (t: number): Vector3 => new Vector3(0.02 * Math.sin(t * 13), 1, 0);
   assert.equal(stay(choice, 4, from, waver).length, 1);
-  // A clear turn to the other one still changes it.
   const [other, id] = choice.current === lamp ? [-0.7, "book"] : [0.7, "lamp"];
   assert.deepEqual(stay(choice, 1, () => new Vector3(0, 1, 0), () => looking(other)), [id]);
 });
@@ -82,7 +78,6 @@ test("looking straight at an object reaches further than passing it", () => {
   const from = new Vector3(0.2, 1, 0.4);
   assert.equal(new Choice([book], () => true).update(FRAME, from, ahead)?.id, "book");
   assert.equal(new Choice([book], () => true).update(FRAME, from, looking(0.9)), null);
-  // Something close by that the drone does not look at gives way to it.
   const below: Target = { id: "below", at: [0.2, 0.55, 0.4], half: [0.05, 0.05, 0.05] };
   assert.equal(new Choice([below, book], () => true).update(FRAME, from, ahead)?.id, "book");
 });
@@ -146,7 +141,6 @@ test("a click takes the object under it, up to its reach, when nothing stands in
   assert.equal(pointedAt([lamp, book], at(book.at), { cast: cast, far: 1.5, slack: 0.014 }), null, "too far away");
   const walled = solid([lamp, book], [[[4, 4, 0.02], [0, 1, 0.5]]]);
   assert.equal(pointedAt([lamp, book], at(book.at), { cast: walled, far: 3, slack: 0.014 }), null, "through a wall");
-  // A finger just beside a small thing still means it.
   assert.equal(pointedAt([lamp, book], at([0.265, 1, -0.3]), { cast: nothing, far: 3, slack: 0.014 })?.id, "book");
 });
 

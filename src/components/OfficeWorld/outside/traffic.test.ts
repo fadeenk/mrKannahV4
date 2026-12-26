@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AIRSPACE } from "../../../data/office-world.ts";
@@ -19,7 +18,6 @@ function cornersOf({ x, z, fx, fz, car }: Placed): Corners {
   return [[l, w], [l, -w], [-l, -w], [-l, w]].map(([a, b]) => [x + fx * a - fz * b, z + fz * a + fx * b] as const);
 }
 
-/** Whether a straight line fits between two boxes. */
 function apart(a: Corners, b: Corners): boolean {
   for (const box of [a, b])
     for (let i = 0; i < 2; i++) {
@@ -34,7 +32,6 @@ function apart(a: Corners, b: Corners): boolean {
 
 const tell = (car: Car): string => `${KINDS[car.kind].model} ${car.id} on ${car.link.kind} ${car.link.id} at ${car.s.toFixed(1)} m, ${car.v.toFixed(1)} m/s`;
 
-/** Metres from the island in the middle of the road; below zero on it. */
 function pastIsland(x: number, z: number): number {
   const along = z - GRID.z;
   const v = Math.abs(along - Math.max(0, Math.min(LAST_STREET, Math.round(along / GRID.dz))) * GRID.dz) - GRID.street;
@@ -44,7 +41,6 @@ function pastIsland(x: number, z: number): number {
   return a > 0 && b > 0 ? Math.hypot(a, b) - round : Math.max(a, b) - round;
 }
 
-/** One drive for all checks of the movement: half an hour, with every car after every step. */
 const MINUTES = 31;
 function runDrive() {
   const traffic = new Traffic({ seed: 5 });
@@ -60,10 +56,8 @@ function runDrive() {
   const now: Pose = { x: 0, z: 0, fx: 0, fz: 0, steer: 0, gone: 0 };
   let [pushed, braked, hard, all, moving, most, fewest, longest, blinked, turning, closest, sharpest] = [0, 0, 0, 0, 0, 0, Infinity, 0, 0, 0, Infinity, 0];
 
-  /** What a car did in this step, against where it was after the last one. */
   const compare = (was: Placed, car: Car, step: number): void => {
     const moved = Math.hypot(now.x - was.x, now.z - was.z);
-    // The middle of a car that turns goes a little farther or less far than its bumper.
     if (moved > Math.max(was.v, car.v) * TICK * 1.12 + 0.02) jumps.push(`${tell(car)} moved ${moved.toFixed(2)} m`);
     const swing = Math.abs(Math.asin(Math.max(-1, Math.min(1, was.fx * now.fz - was.fz * now.fx))));
     if (swing > 0.02 + (moved / KINDS[car.kind].axles) * 1.05) turns.push(`${tell(car)} swung ${swing.toFixed(3)}`);
@@ -150,7 +144,6 @@ test("a driver whom the amber light surprises goes on or stops, and does not wav
   for (let v = 7; v <= 12; v += 1)
     for (let more = -1; more <= 3; more += 0.08) {
       while (traffic.cars.length) traffic.step();
-      // One car in an empty city, around the place where he can just stop, at the moment when the green ends.
       while (traffic.signal(junction, 1) !== "green") traffic.step();
       while (traffic.signal(junction, 1) === "green") traffic.step();
       const way = (v * v) / 6 + more;
@@ -230,7 +223,6 @@ test("cars turn left and right, with the indicator on", () => {
   assert.equal(blinked, turning);
   for (const { i, j, ways } of traffic.roads.junctions) {
     const taken = new Set(ways.filter((way) => used.has(way.id)).map((way) => `${way.heading},${way.turn}`));
-    // Few people turn off the boulevard on their way out of the city, so a turn or two may stay without a car.
     assert.ok(taken.size >= new Set(ways.map((way) => `${way.heading},${way.turn}`)).size - 2, `${taken.size} ways taken at ${i},${j}`);
   }
 });
@@ -240,7 +232,6 @@ test("a place between two steps is the place where the car then is", () => {
   const [early, late]: Pose[] = [0, 1].map(() => ({ x: 0, z: 0, fx: 0, fz: 0, steer: 0, gone: 0 }));
   for (let n = 0; n < 300; n++) {
     const before = traffic.cars.map((car) => ({ car, ...traffic.pose(car, TICK, early) }));
-    // The step chooses the new acceleration first, so the last one has to be followed to its end.
     const drawn = new Map(before.map((b) => [b.car.id, b]));
     traffic.step();
     for (const car of traffic.cars) {
@@ -277,7 +268,6 @@ test("the clock of the world drives the steps, and the same clock gives the same
     assert.ok(since >= 0 && since < TICK);
   }
   assert.ok(Math.abs(traffic.time - start - 10) < TICK + 1e-6);
-  // A clock that stands still holds the cars, and one that a tool sets gives one picture, whatever was before.
   const places = (): string => traffic.cars.map((car) => `${car.id}:${car.link.id}:${car.s.toFixed(3)}`).join();
   assert.ok(traffic.advance(clock) < TICK);
   traffic.advance(40);
@@ -305,7 +295,6 @@ test("the lanes fit the paint of their road", () => {
     const [across, pitch, first] = lane.heading % 2 === 0 ? [lane.z, GRID.dz, GRID.z] : [lane.x, GRID.dx, GRID.x];
     const off = across - first - Math.round((across - first) / pitch) * pitch;
     assert.ok(Math.abs(Math.abs(off) - (lane.row === 0 ? road.inner : road.outer)) < 1e-6);
-    // They keep to the right: the middle of the road lies to the left.
     const [ax, az] = AHEAD[lane.heading];
     const right = lane.heading % 2 === 0 ? off * ax : -off * az;
     assert.ok(right > 0, `lane ${lane.id} runs on the wrong side`);
@@ -338,7 +327,6 @@ test("cars enter and leave the map where nobody sees it", () => {
     }
     if (lane.to && !lane.entry) continue;
     checked++;
-    // The whole car, up to a lorry, is out of sight when it comes or goes.
     for (const s of lane.entry ? [-6, -3, 0] : [lane.length, lane.length + 3, lane.length + 6]) {
       pointOn(lane, s, at);
       if (seen(at.x, at.z)) found.push(`lane ${lane.id} at ${at.x.toFixed(0)}, ${at.z.toFixed(0)}`);
@@ -358,7 +346,6 @@ test("the bodies are as large as the traffic takes them to be, and look outward"
       const place = (c: number): number[] => [...data.subarray(at(c), at(c) + 3)];
       let [long, broad, high, low] = [0, 0, 0, Infinity];
       for (let c = 0; c < corners; c++) {
-        // A look with fewer parts than the others leaves the end of its row empty.
         if (!data.subarray(at(c), at(c) + 8).some(Boolean)) continue;
         const [x, y, z] = place(c);
         const n = Math.hypot(...data.subarray(at(c) + 4, at(c) + 7));
@@ -372,7 +359,6 @@ test("the bodies are as large as the traffic takes them to be, and look outward"
       assert.ok(broad <= wide + 0.01 && broad > wide - 0.08, `${name} is ${(broad * 2).toFixed(2)} m wide`);
       assert.ok(high <= tall + 0.05 && high > tall - 0.85, `${name} is ${high.toFixed(2)} m high of ${tall}`);
       assert.ok(Math.abs(low) < 0.02, `${name} stands ${low.toFixed(3)} m over the road`);
-      // Each face looks the way that its corners say.
       let [outward, faces] = [0, 0];
       for (let k = 0; k < index.length; k += 3) {
         const [a, b, c] = [index[k], index[k + 1], index[k + 2]];
@@ -410,7 +396,6 @@ test("every kind of car has its looks, and the desert keeps them bright", () => 
   assert.ok(share("red", "wine", "blue", "sky") > 0.08 && share("black", "night") > 0.05);
 });
 
-/** Metres past the kerb of the nearest road: above zero on the pavement or beyond it. */
 function pastKerb(x: number, z: number): number {
   const [i, j] = [Math.round((x - GRID.x) / GRID.dx), Math.round((z - GRID.z) / GRID.dz)];
   const gone = i === 0 && z < GRID.z - GRID.street;
@@ -453,7 +438,6 @@ test("the asphalt ends at the kerb and at the island, and the stop lines lie on 
     pointOn(lane, lane.length, at);
     const across = lane.heading % 2 === 0 ? Math.abs(at.x - lane.to.x) - GRID.boulevard : Math.abs(at.z - lane.to.z) - GRID.street;
     assert.ok(Math.abs(across - STOP) < 1e-6);
-    // The front of the island stands behind the line, so that nobody waits beside its end.
     if (lane.heading % 2 === 1) assert.ok(ISLAND.from > STOP + 0.5);
     for (const side of [-1.27, 1.27]) {
       const [ax, az] = AHEAD[lane.heading];

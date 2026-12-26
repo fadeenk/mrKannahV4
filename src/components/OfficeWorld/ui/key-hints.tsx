@@ -24,7 +24,6 @@ const FINGERS: readonly Hint[] = [
   { keys: ["Tap"], does: "Kick the ball, use what glows" },
 ];
 
-/** How to fly, for the keyboard and mouse or for fingers. */
 export default function KeyHints(): JSX.Element {
   const touch = useTouch();
   return (

@@ -5,15 +5,11 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Collider } from "../sim/collider.ts";
 
-/** For tests: what the visitor can bump into in a model file, read without a browser. */
-
 const ROOT = new URL("../../../../", import.meta.url);
-/** The same parts that scene/room-model.ts leaves out. */
 const NO_COLLISION = /DisplayGlass|CapsLock|LEDDiffuser|Backlight|_Keys|RedLight|GreenLight/;
 
 type Json = Record<string, unknown> & { materials?: Record<string, unknown>[] };
 
-/** The file without its pictures, which only a browser can decode. */
 function withoutPictures(file: Uint8Array): ArrayBuffer {
   const length = new DataView(file.buffer, file.byteOffset).getUint32(12, true);
   const json = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + length))) as Json;
@@ -22,7 +18,6 @@ function withoutPictures(file: Uint8Array): ArrayBuffer {
   const used = (json.extensionsUsed as string[] | undefined)?.filter((e) => /meshopt|quantization/.test(e));
   json.extensionsUsed = json.extensionsRequired = used ?? [];
   const text = new TextEncoder().encode(JSON.stringify(json));
-  // A chunk is a whole number of words, filled up with spaces.
   const size = Math.ceil(text.length / 4) * 4;
   const rest = file.subarray(20 + length);
   const whole = new Uint8Array(20 + size + rest.length).fill(0x20);
@@ -49,7 +44,6 @@ function moves(node: Object3D | null): boolean {
   return node !== null && (/^DYN_(ball|clock)/.test(node.name) || moves(node.parent));
 }
 
-/** Everything in a model file. `path` starts at the folder of the Repo. */
 export async function loadScene(path: string): Promise<Object3D> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const { scene } = await loader.parseAsync(withoutPictures(new Uint8Array(readFileSync(new URL(path, ROOT)))), "");

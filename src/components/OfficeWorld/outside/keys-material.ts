@@ -32,12 +32,9 @@ import { axle } from "./wheel-plan.ts";
 type F = Node<"float">;
 type V3 = Node<"vec3">;
 
-/** The glitter of the iron tower: seconds from one burst to the next, how long it lasts, and one light's own rhythm. */
 const GLITTER = { every: 47, lasts: 10, from: 21, beat: 1.9 } as const;
-/** Half the width of a cable, metres. No screen can show it from the rail, so it gets wider and clearer there. */
 const CABLE_HALF = 0.05;
 
-/** What is mostly air: the bars, galleries and lamps of the iron tower, and the cables of the wheel. */
 export function laceMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMaterial {
   const weather = weatherOf(levels);
   const { clock } = weather;
@@ -54,7 +51,6 @@ export function laceMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMate
   const normal = attribute<"vec4">("normal", "vec4").xyz;
   const isCable = step(LACE.cable - 0.5, glowing.w);
 
-  // A cable turns with the wheel, faces the viewer and is never narrower than a pixel.
   const hub = vec3(...axle());
   const angle = turned(levels);
   const along = vec3(rolled(normal.xy, angle), normal.z);
@@ -78,14 +74,12 @@ export function laceMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMate
     const ray = positionWorld.sub(cameraPosition).normalize();
     const high = positionWorld.y.sub(STREET_Y).mul(TOWER_HIGH / standOf("eiffel").high).toVar();
 
-    // Bars: posts at both edges, a tie at every panel, one cross in it and a finer one between. All widths are metres.
     const strong = arm.z;
     const open = (at: F, bar: F, width: F): F => covered(at, bar, bar.oneMinus(), width).clamp(0, 1);
     const edge = min(p.x, arm.x.sub(p.x));
     const post = clamp(strong.mul(0.3).div(size.x).sub(edge).div(w.x).add(0.5), 0, 1);
     const slope = size.x.mul(size.y).div(size.length()).toVar();
     const both = w.length().toVar();
-    // The small panels near the top get finer bars, or they would close to a wall.
     const light = slope.div(4.2).min(1).toVar();
     const cross = (thick: number, times: number): F => {
       const bar = strong.mul(light).mul(thick * times).div(slope);
@@ -98,15 +92,12 @@ export function laceMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMate
       .mul(cross(0.17, 1))
       .mul(cross(0.06, 2));
 
-    // Gold lamps stand inside, on the ground and on each platform, and shine up: the far sides show their light best.
     const lampAt = (from: number, to: number, fall: number): F => step(from, high).mul(step(high, to)).mul(high.sub(from).div(fall).negate().exp());
     const lamps = lampAt(0, 28.8, 13).add(lampAt(28.8, 57.8, 12)).add(lampAt(57.8, 200, 19));
     const inside = step(0, dot(n, ray));
     const strength = lamps.mul(0.78).add(0.2).mul(mix(0.55, 1.5, inside)).toVar();
-    // Gold where the light is strong, amber where little of it arrives.
     const lattice = mix(vec3(1, 0.29, 0.025), vec3(1, 0.47, 0.115), smoothstep(0.15, 0.95, strength).max(smoothstep(60, 135, high).mul(0.7))).mul(strength);
 
-    // Small white lights at the joints wake one after the other.
     const joint = p.mul(2).add(0.5);
     const off = joint.fract().sub(0.5).mul(size).mul(0.5).length();
     const reach = max(float(0.26), positionWorld.fwidth().length().mul(0.62));

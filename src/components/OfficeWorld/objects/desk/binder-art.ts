@@ -2,17 +2,14 @@ import type { CaseStudyEntry } from "@site/src/components/CaseStudy/registry";
 import { BOLD, DISPLAY, INK, loadFonts, loadPicture, printed, stack, type Block } from "./print";
 import type { Faces } from "./card-art";
 
-/** Inside of the cover and the first page, millimetres. */
 export const COVER_MM = { width: 266, height: 316 } as const;
 export const PAGE_MM = { width: 242, height: 300 } as const;
 const PX_PER_MM = 4;
 
-/** As in /office: American Growth Insurance's wide lockup is a picture made from the case study's SVG. */
 function logoOf(study: CaseStudyEntry): string {
   return study.slug === "american-growth-insurance" ? "/office/clients/agi-logo.png" : study.logo.src;
 }
 
-/** `front` is the inside of the open cover, `back` the page beside it. */
 export async function binderPages(study: CaseStudyEntry): Promise<Faces> {
   const [logo] = await Promise.all([loadPicture(logoOf(study)), loadFonts()]);
   const front = printed(COVER_MM.width, COVER_MM.height, PX_PER_MM, (ctx) => {
@@ -34,7 +31,6 @@ export async function binderPages(study: CaseStudyEntry): Promise<Faces> {
     const { width, height } = PAGE_MM;
     ctx.fillStyle = INK.binderPaper;
     ctx.fillRect(0, 0, width, height);
-    // Punched holes on the side of the rings.
     ctx.fillStyle = "#cfd2cd";
     for (const y of [0.3, 0.7]) {
       ctx.beginPath();

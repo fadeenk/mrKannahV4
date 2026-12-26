@@ -7,7 +7,6 @@ import { PanelActions, PanelButton, PanelFacts, PanelLink, PanelText, PanelTitle
 import type { PanelProps } from "../types";
 import styles from "./desk-panels.module.css";
 
-/** The panel of one engagement card: both of its sides. */
 export function engagementPanel(id: OfficeEngagement["id"]): ComponentType<PanelProps> {
   const offer = OFFICE_ENGAGEMENTS.find((o) => o.id === id);
   if (!offer) throw new Error(`There is no engagement ${id}.`);

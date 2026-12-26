@@ -30,20 +30,16 @@ import { weatherOf } from "./weather";
 type F = Node<"float">;
 type V3 = Node<"vec3">;
 
-/** Light of the night sky and the city on a landmark that no lamp lights. */
 const NIGHT_AIR = vec3(0.021, 0.021, 0.03);
 
 export type Surface = {
   n: V3;
   albedo: V3;
-  /** Its light at night: from lamps at its foot, 0 to 1, and its own. */
   wash: F;
   glow: V3;
-  /** Its own light by day. */
   dayLight?: V3;
 };
 
-/** What a surface in the row sends to the eye by day and at night, through the air between them. */
 export function seenFar(levels: Levels, clouds: Texture, { n, albedo, wash, glow, dayLight = vec3(0) }: Surface): V3 {
   const { clock } = weatherOf(levels);
   const at = positionWorld.toVar();
@@ -59,7 +55,6 @@ export function seenFar(levels: Levels, clouds: Texture, { n, albedo, wash, glow
   return mix(color, haze, fog).mul(glare);
 }
 
-/** Everything that ShapeWriter writes. */
 export function shapeMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMaterial {
   const m = new MeshBasicNodeMaterial();
   m.name = "Row shapes";

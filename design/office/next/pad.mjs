@@ -1,9 +1,3 @@
-// Lands the drone on the pad in the bookshelf, paints it and takes off again: the flight, the ring, the colours and
-// the 30 seconds of stronger boost.
-//
-//   node design/office/next/pad.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-// open-world.mjs says how to point it at Playwright. Exits 1 when a check fails or the console has a problem.
-
 import { parseArgs } from "node:util";
 import { openWorld } from "./open-world.mjs";
 
@@ -23,7 +17,6 @@ const check = (name, ok, detail = "") => {
 };
 const n = (v) => Number(v).toFixed(2);
 
-/** Waits for something in the page; a wait that ends without it is a failed check and not a stop. */
 const comes = (what, arg, timeout = 8000) =>
   page.waitForFunction(what, arg, { timeout, polling: "raf" }).then(
     () => true,
@@ -43,11 +36,6 @@ const read = () =>
 const place = (at, yaw, pitch = 0) =>
   page.evaluate(([at, yaw, pitch]) => window.officeWorld.place(at, yaw, pitch), [at, yaw, pitch]);
 
-/**
- * Light of the scene on parts of the drone and on the ring, before bloom: the mean over some pixels in which the eye
- * sees them. `from` puts the eye somewhere for one picture; the drone's tail looks at the back of the bay. It finds
- * the pixels once for each such place and size of the picture, because a ray meets every triangle of the drone.
- */
 const light = (from) =>
   page.evaluate(async (from) => {
     const world = window.officeWorld;
@@ -56,7 +44,6 @@ const light = (from) =>
     const pad = world.features.get("landing");
     const render = pipeline.render.bind(pipeline);
     const V = camera.position.constructor;
-    // The world draws one picture for this eye and then waits.
     await new Promise((resolve) => {
       pipeline.render = (...rest) => {
         if (from) {
@@ -106,16 +93,13 @@ const light = (from) =>
     }
     return Object.fromEntries(Object.entries(sums).map(([k, [r, g, b, many]]) => [k, [r / many, g / many, b / many]]));
   }, from);
-/** How far two colours are apart, as shares of their own light. */
 const apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]) / (Math.max(v, b[i]) + 0.004)));
 
-/** How far two colours are apart in hue. Light runs along the edge while the pad charges it, so its strength changes. */
 const hues = (a, b) => {
   const share = (c) => c.map((v) => v / (c[0] + c[1] + c[2]));
   return Math.max(...share(a).map((v, i) => Math.abs(v - share(b)[i])));
 };
 
-/** Top speed with the boost along the room, m/s. */
 const topSpeed = async () => {
   await place([3.9, 1.62, -1.35], Math.PI / 2);
   await page.waitForTimeout(150);
@@ -150,7 +134,6 @@ async function run() {
   });
   check("the usual boost", Math.abs((await topSpeed()) - 2.7) < 0.12, `${n(await topSpeed())} m/s`);
 
-  // In.
   await place([2.95, 1.1, -2.1], 0, -0.25);
   await page.waitForTimeout(300);
   const dark = (await light()).PadTube;
@@ -172,9 +155,7 @@ async function run() {
   const lit = (await light()).PadTube;
   check("the ring is lit with mint", lit[1] > dark[1] + 0.5 && lit[1] > 3 * lit[0], `green ${n(dark[1])} to ${n(lit[1])}`);
 
-  // The colours, with the arrow keys, from behind: the shell and the tail strip.
   const behind = { at: [2.959, 0.99, -2.893], to: [2.959, 0.912, -2.8] };
-  // The skins below them are locked for this visitor.
   const radios = page.getByRole("dialog").locator('input[type="radio"]:not([aria-disabled])');
   const names = await radios.evaluateAll((all) => all.map((radio) => radio.closest("label")?.textContent));
   check("seven colours with a name", names.length === 7 && names.every(Boolean), names.join(", "));
@@ -196,7 +177,6 @@ async function run() {
   }
   await page.getByRole("radio", { name: "Signal orange" }).check({ force: true });
 
-  // Out.
   await page.getByRole("button", { name: "Take off" }).click();
   check("the button takes off", await phase("leaving", 1000));
   check("the visitor gets it soon", await phase("away", 3500));
@@ -208,13 +188,11 @@ async function run() {
   check("the boost is stronger", strong > 3.5 && strong < 4, `${n(strong)} m/s`);
   check("the page counts the seconds", await comes(() => /Boost \d+ s/.test(document.body.textContent), null, 500));
 
-  // The colour stays after R.
   await page.keyboard.press("r");
   await page.waitForTimeout(700);
   const again = (await light()).DroneShell;
   check("the colour stays after R", again[0] > 2.2 * again[2], again.map(n).join(" "));
 
-  // R from the pad.
   await place([2.95, 1.1, -2.1], 0, -0.25);
   await page.waitForTimeout(300);
   await page.evaluate(() => window.officeWorld.state.signals.emit("askUse", "landing_pad"));
@@ -224,11 +202,9 @@ async function run() {
   const home = await read();
   check("R takes it from the pad to the start", home.at[0] < 2.2 && home.rotors === 1, home.at.map(n).join(", "));
   check("R closes the panel", (await page.getByRole("dialog").count()) === 0);
-  // By the world's own clock: it runs slower than the wall's on a busy computer.
   const clock = () => page.evaluate(() => [window.officeWorld.state.levels.time.value, window.officeWorld.features.get("landing").boost.left]);
   const [then, left] = await clock();
 
-  // The end of the thirty seconds.
   await page.waitForFunction(() => window.officeWorld.features.get("landing").boost.left === 0, null, { timeout: 90_000 });
   const took = (await clock())[0] - then;
   await page.waitForFunction(() => window.officeWorld.features.get("landing").boost.level === 0, null, { timeout: 10_000 });

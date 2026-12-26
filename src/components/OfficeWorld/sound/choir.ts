@@ -2,14 +2,11 @@ import { filter, gain, loop, pitch } from "./kit";
 import type { Mixer } from "./mixer";
 import type { Noise } from "./noise";
 
-/** Seconds from the first breath to the full choir, and the time constant of its end. */
 const RISE = 5;
 const LEAVE = 1.5;
-/** Seconds that a chord stays, and how many follow each other: longer than the dragon ever flies. */
 const CHORD = 7;
 const CHORD_COUNT = 15;
 
-/** F, then slowly through B flat, D minor and C and home again. Five voices, low to high. */
 const CHORDS = [
   [41, 53, 60, 65, 69],
   [41, 53, 58, 65, 70],
@@ -17,17 +14,12 @@ const CHORDS = [
   [36, 52, 60, 64, 67],
   [41, 53, 60, 65, 72],
 ];
-/** Resonances of an open mouth that closes a little: "ah" to "oh". Hz, sharpness, share. */
 const MOUTH = [
   { ah: 760, oh: 480, q: 2.6, share: 0.8 },
   { ah: 1180, oh: 860, q: 4, share: 0.6 },
   { ah: 2600, oh: 2450, q: 6, share: 0.2 },
 ];
 
-/**
- * The dragon of light: a floor that swells and a choir over it. The choir comes from `head`, where the dragon is, and
- * from the hall all around. Returns the function that lets it go.
- */
 export function startChoir(mixer: Mixer, noise: Noise, head: AudioNode, at: number): () => void {
   const { ctx } = mixer;
   const out = gain(ctx, 0, head);
@@ -68,7 +60,6 @@ export function startChoir(mixer: Mixer, noise: Noise, head: AudioNode, at: numb
     }
   }
 
-  // The floor: felt more than heard, with its octave for small speakers.
   const below = gain(ctx, 0);
   below.connect(mixer.dry);
   below.gain.setValueAtTime(0, at);
@@ -90,7 +81,6 @@ export function startChoir(mixer: Mixer, noise: Noise, head: AudioNode, at: numb
   };
 }
 
-/** Writes the whole song of one voice at once, so nothing has to run while the dragon is there. */
 function sing(frequency: AudioParam, voice: number, at: number, times = 1): void {
   for (let i = 1; i < CHORD_COUNT; i++)
     frequency.setTargetAtTime(pitch(CHORDS[i % CHORDS.length][voice]) * times, at + i * CHORD, 0.14);

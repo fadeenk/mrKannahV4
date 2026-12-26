@@ -43,13 +43,9 @@ type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 type V4 = Node<"vec4">;
 
-/** What the lake shares with the water over it, which loads after Enter (show/). */
 export type Fountains = {
-  /** For each group of jets the light of its lamps, linear, and how much of its water is in the air, 0 to 1. */
   readonly lamps: readonly Vector4[];
-  /** The same on the graphics card. */
   readonly lamp: (group: F | number) => V4;
-  /** The world's soft noise. */
   clouds: Texture | null;
 };
 
@@ -65,12 +61,9 @@ export function fountainsOf(levels: Levels): Fountains {
   return made;
 }
 
-/** Light of the lamps that the water of the lake sends back up, by the way through it. */
 const DEEP = vec3(0.16, 0.72, 0.78);
-/** The lake by day: a cool green that holds up against the pale houses behind it. */
 const DAY_WATER = vec3(0.075, 0.27, 0.25);
 
-/** The surface: rows of points from the near shore to the far one. `rim` holds the metres to the shore. */
 function surface(): BufferGeometry {
   const { x: ox, z: oz } = lakeMiddle();
   const position: number[] = [];
@@ -97,7 +90,6 @@ function surface(): BufferGeometry {
   return g;
 }
 
-/** What the still water shows of the row behind it: soft shapes, because the water is never quite still. */
 function rowInWater(levels: Levels, clouds: Texture, at: V3, ray: V3): V3 {
   const [hotel, tower, wheel] = ["lake-hotel", "eiffel", "wheel"].map(standOf);
   const upTo = (z: number): { x: F; y: F; there: F } => {
@@ -110,7 +102,6 @@ function rowInWater(levels: Levels, clouds: Texture, at: V3, ray: V3): V3 {
   const h = upTo(hotel.z - 4);
   const [hx, hy] = [h.x.sub(hotel.x).toVar(), h.y.toVar()];
   const isHotel = inside(hx.abs().sub(hotel.wide / 2), 2).mul(inside(hy.sub(56), 3));
-  // Its lit windows run into each other on the water.
   const rooms = texture(clouds, vec2(hx.mul(0.043), hy.mul(0.017))).g;
   const lit = mix(vec3(0.15, 0.105, 0.062), vec3(0.5, 0.34, 0.17), smoothstep(0.4, 0.8, rooms));
   const wall = mix(vec3(0.62, 0.56, 0.44), lit, levels.night);
@@ -128,16 +119,13 @@ function rowInWater(levels: Levels, clouds: Texture, at: V3, ray: V3): V3 {
   return mix(color, mix(vec3(0.75, 0.78, 0.82), rimColor(levels, from.y.atan(from.x)), levels.night), isWheel.mul(0.8));
 }
 
-/** Metres between two lamps under the water. */
 const LAMP_GAP = 2.3;
 
-/** From a place on the lake: metres to the nozzles of a group, the way away from them, and metres to the next lamp. */
 function toGroup(group: (typeof GROUPS)[number], p: V2): { far: F; way: V2; aside: F } {
   const between = (along: F, gap: number): F => fract(along.div(gap)).sub(0.5).mul(gap);
   if (group === "line") {
     const x = clamp(p.x, -LINE.half, LINE.half).toVar();
     const off = p.sub(vec2(x, x.div(LINE.half).pow2().mul(LINE.bend).add(LINE.z))).toVar();
-    // Across the curve, which lies aslant at its ends.
     const slope = x.mul((2 * LINE.bend) / LINE.half ** 2);
     const far = off.length().div(slope.pow2().add(1).sqrt()).toVar();
     return { far, way: off.div(off.length().add(0.01)), aside: between(x, LAMP_GAP) };
@@ -164,14 +152,12 @@ function lakeMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMaterial {
     const ray = away.div(distance).toVar();
     const p = at.xz.sub(vec2(x, z)).toVar();
 
-    // Two sheets of small waves that slide over each other.
     const sheet = (size: number, dx: number, dz: number): V4 => texture(clouds, at.xz.mul(size).add(vec2(dx, dz).mul(clock))) as unknown as V4;
     const a = sheet(0.031, 0.006, -0.011).toVar();
     const b = sheet(0.083, -0.013, 0.009).toVar();
     const c = sheet(0.21, 0.021, 0.017).toVar();
     const slope = vec2(a.r.sub(b.g), a.g.sub(b.b.add(0.12))).mul(0.055).add(vec2(c.g.sub(0.5), c.r.sub(0.5)).mul(0.05)).toVar();
 
-    // Each group lights the water round its nozzles, throws rings and leaves foam where its water lands.
     const pool = vec3(0).toVar();
     const foam = float(0).toVar();
     const foamLight = vec3(0).toVar();
@@ -192,7 +178,6 @@ function lakeMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMaterial {
 
     const drops = rings(at.xz.mul(0.11), clock, rain).mul(rain).mul(night).mul(exp(distance.mul(-0.007)));
     slope.addAssign(drops.mul(0.1));
-    // Far away one pixel covers many waves, so they only blur the picture.
     const seen = exp(distance.mul(-0.0035));
     const n = vec3(slope.x.mul(seen).negate(), 1, slope.y.mul(seen).negate()).normalize().toVar();
     const facing = max(dot(ray.negate(), n), 0.02).toVar();
@@ -207,7 +192,6 @@ function lakeMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMaterial {
     const moon = max(dot(bounce.normalize(), TO_MOON), 0).toVar();
     const glint = moon.pow(1400).mul(4).add(moon.pow(90).mul(0.1)).mul(closed.oneMinus());
     const depths = vec3(0.004, 0.009, 0.013);
-    // The great ball stands too far aside for a mirror image. Its light only colours the broken surface.
     const fromBall = ballGlowAt(levels, at, vec3(0, 1, 0)).mul(a.r.mul(0.5).add(0.05));
     const dark = depths
       .add(fromBall)
@@ -223,7 +207,6 @@ function lakeMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMaterial {
       .add(vec3(0.78, 0.84, 0.86).mul(patches).mul(0.75))
       .add(pool.mul(0.12));
 
-    // The bank darkens the water at its foot.
     const rim = smoothstep(0, 1.6, attribute<"float">("rim", "float")).mul(0.55).add(0.45);
     const { haze, fog, glare } = airTo(levels, ray, distance, float(0), float(0.5));
     return vec4(mix(mix(day, dark, night).mul(rim), haze, fog).mul(glare), 1);
@@ -234,7 +217,6 @@ function lakeMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMaterial {
 const color = (hex: string): Color => new Color(hex);
 const glowing = (hex: string, power: number): Color => new Color(hex).multiplyScalar(power);
 
-/** The bank round the water: a walk with a stone rail and round lamps, and trees before the hotel. */
 function shore(): BufferGeometry {
   const { x: ox, z: oz } = lakeMiddle();
   const out = new ShapeWriter();
@@ -247,7 +229,6 @@ function shore(): BufferGeometry {
   const leaves: readonly Look[] = ["#4e6136", "#5b6e3c", "#43562f"].map((hex) => ({ color: color(hex), glow: glowing(hex, 0.16), wash: 0.2 }));
   const trunk: Look = { color: color("#6d5a45"), wash: 0.3 };
 
-  /** The shore as one closed line, counter-clockwise from above, `more` metres outside the water. */
   const line = (side: "near" | "far", more: { side: number; z: number }): Point3[] =>
     acrossLake(56).map((x) => {
       const { near, far } = shoreAt(x);
@@ -266,7 +247,6 @@ function shore(): BufferGeometry {
     }
   }
 
-  /** Walks along the water and calls `each` every `step` metres. */
   const along = (side: "near" | "far", off: number, step: number, each: (at: Point3, k: number) => void): void => {
     const points = line(side, { side: off * 0.5, z: off });
     let [left, k] = [0, 0];
@@ -286,7 +266,6 @@ function shore(): BufferGeometry {
     along(side, 0.5, 1.15, ([x, y, z]) => out.rod([x, y, z], [x, y + 0.6, z], 0.1, stone, 0.07, 4));
     along(side, 1.1, 9.4, ([x, y, z]) => {
       out.rod([x, y, z], [x, y + 1.9, z], 0.06, post, 0.05, 4);
-      // Two pixels wide from the rail, so that they stay calm there.
       out.ball(x, y + 2.2, z, 0.38, lamp, 8, 5);
     });
   }
@@ -303,7 +282,6 @@ function shore(): BufferGeometry {
   return out.geometry();
 }
 
-/** The lake and its shore. The water that dances on it comes after Enter. */
 export function buildFountains(levels: Levels, clouds: Texture): Group {
   fountainsOf(levels).clouds = clouds;
   const lake = new Mesh(surface(), lakeMaterial(levels, clouds));

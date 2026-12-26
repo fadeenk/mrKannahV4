@@ -18,28 +18,20 @@ import { neighboursOf } from "./neighbours";
 import { overlayOf, type Sight } from "./overlay.ts";
 import { Reactions } from "./reactions.ts";
 
-/** A click reaches this far from the camera, metres. */
 const CLICK_REACH = 3.4;
-/** The reaction of an object is made when the drone comes this near, metres, so that its first use is smooth. */
 const READY_WITHIN = 1.2;
-/** Share of the flight after which the object is used, so that it answers as the drone arrives. */
 const USE_AT = 0.86;
-/** The visitor counts as flying until the keys rest for this long, seconds. */
 const FLIES_FOR = 2.5;
-/** A camera further from the drone than this, metres, still comes from the opening view. */
 const CAMERA_NEAR = 0.7;
 
 const NOTHING = { right: 0, bottom: 0 } as const;
 
-/** What the drone is on its way to. `object` is null for a place, and once the object has been used. */
 type Errand = {
   id: string;
   object: WorldObject | null;
-  /** It only turns to what the keys chose: the choice stays, and nobody has to hear of the flight. */
   quiet?: boolean;
 };
 
-/** Finds the object that the visitor means, makes it glow, flies to it and uses it. */
 const make: MakeFeature = (world) => {
   const { signals, drone, ball, camera, solids } = world;
   const overlay = overlayOf(signals);
@@ -51,7 +43,6 @@ const make: MakeFeature = (world) => {
   const shift = new ViewShift(camera);
   const view = new Vector3();
   const arrivedParts = new Set<WorldPart>();
-  /** Meshes made by code that stand in the scene now. */
   const madeMeshes = new Set<string>();
   const stands = (name: string): boolean => {
     if (!madeMeshes.has(name) && world.scene.children.some((o) => o.name === name)) madeMeshes.add(name);
@@ -64,9 +55,7 @@ const make: MakeFeature = (world) => {
   let near: WorldObject | null = null;
   let open: WorldObject | null = null;
   let errand: Errand | null = null;
-  /** Chosen for the visitor since the last frame. */
   let given: WorldObject | null = null;
-  /** While a panel is open: the neighbour that the visitor points at. */
   let other: WorldObject | null = null;
   const around = new LookAround<WorldObject>();
   let calm = false;
@@ -85,7 +74,6 @@ const make: MakeFeature = (world) => {
     signals.emit("near", overlay.near);
   };
 
-  /** Ends the flight, if there is one. */
   const land = (): void => {
     if (!errand) return;
     const { quiet } = errand;
@@ -93,7 +81,6 @@ const make: MakeFeature = (world) => {
     if (!quiet) signals.emit("flying", null);
   };
 
-  /** Chooses for the visitor. It counts from the next picture on, when the drone has taken the last step of a flight. */
   const pin = (object: WorldObject): void => {
     given = object;
   };
@@ -112,7 +99,6 @@ const make: MakeFeature = (world) => {
     signals.emit("panel", null);
   };
 
-  /** The visitor flies on with the keys: the page keeps the focus off its buttons, or Space would press one. */
   const flyOff = (): void => {
     if (open) overlay.opener = null;
     close();
@@ -134,7 +120,6 @@ const make: MakeFeature = (world) => {
           land();
           if (!open) autopilot.release();
         },
-        // A look around leaves the panel open: the drone only stops holding still for it.
         taken: (by) => {
           land();
           if (by === "keys") flyOff();
@@ -144,7 +129,6 @@ const make: MakeFeature = (world) => {
     );
   };
 
-  /** The drone is at the object. */
   const begin = (object: WorldObject): void => {
     if (open && open !== object) close();
     reactions.use(object);
@@ -155,9 +139,7 @@ const make: MakeFeature = (world) => {
   };
 
   const use = (object: WorldObject): void => {
-    // The second press while the drone is on its way.
     if (errand?.object === object) return;
-    // From one book to its neighbour, the new one comes at once and the drone follows.
     const swaps = open !== null && open !== object && there(object) && together(open, object);
     const beside =
       swaps ||
@@ -178,7 +160,6 @@ const make: MakeFeature = (world) => {
     });
   };
 
-  /** Chooses a thing for the visitor, and brings it into the picture when it is not there. */
   const show = (object: WorldObject): void => {
     if (errand) {
       autopilot.release();
@@ -189,11 +170,9 @@ const make: MakeFeature = (world) => {
     setNear(object);
     if (inPicture(object, camera)) return;
     const spot = hoverSpot(object, drone.position, camera, NOTHING, air, cast);
-    // For less motion the page goes dark while the drone changes place, so there it has to hear of the flight.
     fly({ id: object.id, object: null, quiet: !calm }, spot, () => pin(object));
   };
 
-  /** Where the steps begin when nothing is chosen: at the closest of the things that stand together. */
   const firstHere = (): WorldObject | null => {
     let first: WorldObject | null = null;
     let least = POINT_REACH;
@@ -206,9 +185,7 @@ const make: MakeFeature = (world) => {
     return first;
   };
 
-  /** Goes to the neighbour in the order of the shelf. An open panel takes it in place of its own thing. */
   overlay.step = (by) => {
-    // On the way to a place there is nothing to step through yet.
     if (drone.guide || (errand && !errand.object && !errand.quiet && !open)) return;
     const from = open ?? errand?.object ?? (near && neighboursOf(near).length > 0 ? near : null);
     const start = from ?? firstHere();
@@ -237,7 +214,6 @@ const make: MakeFeature = (world) => {
         signals.emit("arrived", id);
         const main = OBJECTS.find((o) => o.id === place.object);
         if (main && there(main)) pin(main);
-        // The drone can be here before the object shows.
         else if (main?.part) {
           void world.shown(main.part).then(
             () => !errand && !open && drone.position.distanceTo(spot.at) < 0.3 && pin(main),
@@ -257,7 +233,6 @@ const make: MakeFeature = (world) => {
     }),
   ];
 
-  /** Makes the reaction of the nearest object that has none yet. A flight of its own stays smooth instead. */
   const makeReady = (): void => {
     if (autopilot.flying || !reactions.idle) return;
     let nearest: WorldObject | null = null;
@@ -272,7 +247,6 @@ const make: MakeFeature = (world) => {
     if (nearest) reactions.prepare(nearest);
   };
 
-  /** Tells the page when the visitor starts to fly by hand, and when that has rested for a moment. */
   const watchHands = (dt: number, active: boolean): void => {
     const before = flownFor < FLIES_FOR;
     flownFor = active ? 0 : flownFor + dt;
@@ -280,7 +254,6 @@ const make: MakeFeature = (world) => {
     if (now !== before) overlay.onFlown?.(now);
   };
 
-  /** The neighbour of the thing with the open panel that the visitor points at, when nothing in the hand hides it. */
   const beyond = (shown: WorldObject): WorldObject | null => {
     if (overlay.hides?.(aim.ray)) return null;
     const slack = aim.free ? aim.slack : 0;
@@ -288,9 +261,7 @@ const make: MakeFeature = (world) => {
     return it !== shown && it?.Panel ? it : null;
   };
 
-  /** While a panel is open: a look that rests on a neighbour takes it, and the free mouse shows what a click takes. */
   const lookOn = (dt: number, shown: WorldObject): void => {
-    // Only a thing that makes room for the look can be left by one. The others would hide what the look is on.
     const looks = overlay.hides !== null && !errand && !autopilot.flying && (around.on || !aim.free);
     const taken = around.update(dt, view, looks, () => beyond(shown));
     overlay.looksAround = around.on;
@@ -301,17 +272,14 @@ const make: MakeFeature = (world) => {
   const underClick = (ray: Ray): WorldObject | null =>
     pointedAt(OBJECTS.filter(there), ray, { cast, far: CLICK_REACH, slack: aim.slack, held: other ?? near });
 
-  /** Where the thing with a next step is held up, or null. */
   const heldUp = (): ReturnType<Reactions["held"]> => (open?.steps && !errand && !other ? reactions.held(open.id) : null);
 
-  /** Whether a click on this line takes that step. */
   const meetsHeld = (ray: Ray): boolean => {
     const box = heldUp();
     return box !== null && passing({ id: "held", ...box }, ray).angle === 0;
   };
 
   const sight: Sight = { held: false, mark: null };
-  /** Tells the page where the prompt and the mark belong in this picture. */
   const draw = (): void => {
     const meant = errand && !errand.quiet ? null : open ? other : near;
     const held = heldUp();
@@ -333,7 +301,6 @@ const make: MakeFeature = (world) => {
       return false;
     },
     click: (ray) => {
-      // A click on the book in the hand is not meant for the shelf behind it.
       if (open && overlay.hides?.(ray)) return true;
       const locked = document.pointerLockElement !== null;
       if (open && meetsHeld(locked ? aim.ray : ray)) {
@@ -341,7 +308,6 @@ const make: MakeFeature = (world) => {
         return true;
       }
       const hit = underClick(locked ? aim.ray : ray);
-      // A held mouse has no place of its own on the screen: there the click means what glows.
       const object = locked ? (near ?? hit) : hit;
       if (object) use(object);
       else if (open) close();
@@ -368,7 +334,6 @@ const make: MakeFeature = (world) => {
         setNear(choice.update(frame.dt, drone.position, view, behind || aim.free ? aim.ray : undefined));
       }
       aim.hand(aim.free && (meetsHeld(aim.ray) || underClick(aim.ray) !== null));
-      // The thing with the open panel is in front of the visitor, in its own colours.
       glow.update(frame, errand?.object ?? other ?? (open ? null : near));
       shift.update(frame.dt, open ? overlay.covered : dock(), frame.calm);
       draw();

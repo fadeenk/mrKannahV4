@@ -7,7 +7,6 @@ import { colorOf, m, PROUD, type Spot, type Zone } from "./row-writer.ts";
 import type { Look, Point3 } from "./shape-writer.ts";
 import type { StyleName } from "./towers-styles.ts";
 
-/** Everything is drawn for DIRECTION 1. The finished shapes are turned over when the row stands the other way round. */
 const placeOf = (id: string): Stand => {
   const stand = standOf(id);
   return { ...stand, x: DIRECTION === 1 ? stand.x : 2 * RAIL_EYE[0] - stand.x };
@@ -17,33 +16,27 @@ export const turned = (x: number): number => (DIRECTION === 1 ? x : 2 * RAIL_EYE
 const GOLD: Light = ["#ffc274", 1];
 const WARM: Light = ["#ffb35c", 0.8];
 
-/** One slim tower of the old skyline: steps of [real height, width, and how far it stands back]. */
 type Slim = { dx: number; dz: number; style: StyleName; hex: string; light: Light; steps: readonly (readonly [real: number, wide: number])[] };
 
-/** The hotels between the six keys. */
 export class TowersPlan extends RowFeet {
-  /** What is written between two calls belongs to one hotel. */
   readonly parts = new Map<string, { from: number; to: number }>();
 
   constructor() {
     super(1905);
   }
 
-  /** Places round a stand: metres to the viewer's left and away from the viewer. `share` 1 turns it fully to the rail. */
   private facing({ x, z }: Stand, share: number): (left: number, back: number) => Spot {
     const turn = Math.atan2(x - RAIL_EYE[0], z - RAIL_EYE[2]) * share;
     const [c, s] = [Math.cos(turn), Math.sin(turn)];
     return (left, back) => [x + left * c + back * s, z - left * s + back * c];
   }
 
-  /** Teeth on the edge of a wall. */
   private battlement(front: readonly [Spot, Spot], y: number, wide: number, high: number, paint: Paint): void {
     const long = Math.hypot(front[1][0] - front[0][0], front[1][1] - front[0][1]);
     const teeth = Math.round(long / wide / 2);
     for (let i = 1; i < teeth - 1; i++) this.stack(this.along(front, (i + 0.25) / teeth, (i + 0.75) / teeth, 0.5), 1.2, [{ to: y + high, paint }], { from: y, lid: "#e4dfd2" });
   }
 
-  /** Two wings of gold glass that open toward the viewer, under a white band. Its fins are thin orange lines at night. */
   private goldHotel(stand: Stand): void {
     const at = this.facing(stand, 0.5);
     const front = [at(54, -8), at(12, 6), at(4, 9.5), at(-5, 9.5), at(-13, 6), at(-48, -7)];
@@ -62,7 +55,6 @@ export class TowersPlan extends RowFeet {
     this.shapes.box([hx - 7, hx + 7], [STREET_Y + top, STREET_Y + top + 2.4], [hz - 3, hz + 3], { color: new Color("#cfc8b8"), wash: 0.1 });
   }
 
-  /** Two white slabs with blue caps, and between them a toy castle with coloured cones. */
   private castle(stand: Stand): void {
     const { shapes } = this;
     const at = this.facing(stand, 0.5);
@@ -75,14 +67,12 @@ export class TowersPlan extends RowFeet {
     ];
     const [caps, capTops] = roofs("#1f6fb8", "#1c46ff", 0.95);
     const pinnacle: Look = { color: new Color("#d8b45a"), glow: colorOf("#ffd27a", 0.4) };
-    // Both slabs keep off the ground of the pyramid before them.
     for (const front of [[at(37, 37), at(9, 23)], [at(-6, 22), at(-34, 40)]] as const) {
       this.stack(front, 9, [
         { to: body - 1.4, paint: { ...white, seed: this.rnd() } },
         { to: body, paint: this.paint("plain", "#f4f1ea", ["#fff1d6", 0.55]), out: 0.5 },
       ], { lid: "#cfcabd" });
       this.battlement(front, body, 1.5, 1.1, this.paint("plain", "#f4f1ea", ["#fff1d6", 0.4]));
-      // Square stair towers with steep caps stand on both ends of a slab.
       for (const t of [0.03, 0.97]) {
         const [[cx, cz]] = this.along(front, t, t, 1.6);
         this.stack(this.arc(cx, cz, 3.1, 8), 3.1, [
@@ -95,7 +85,6 @@ export class TowersPlan extends RowFeet {
     const [hx, hz] = at(1.3, 0);
     const spire = (dx: number, dz: number, r: number, high: number, tip: number, hex: string, glow: string): void => {
       const [sx, sz] = [hx + dx, hz + dz];
-      // Lamps on the wall before it light its foot.
       this.stack(this.arc(sx, sz, r * 0.74, 10), r * 0.74, [
         { to: high - r * 0.7, paint: this.paint("castle", "#efe0c2", ["#ffbe74", 1.1]) },
         { to: high + r * 0.35, paint: this.paint("plain", "#f4e8cf", ["#ffcf90", 0.6]), out: r * 0.24 },
@@ -117,12 +106,10 @@ export class TowersPlan extends RowFeet {
     this.panel([[hx + 5.5, hz - 6 - PROUD], [hx - 5.5, hz - 6 - PROUD]], 6.4, 10.4, "screen", ["#fff2e2", 0.9]);
   }
 
-  /** Eleven slim towers close together, all different, and a red coaster along their feet. */
   private littleManhattan({ x, z }: Stand): void {
     const { shapes } = this;
     const white: Light = ["#fff4e4", 0.62];
     const slim: readonly Slim[] = [
-      // Behind the cones of the castle, which would flicker in its wall.
       { dx: 34.5, dz: 12, style: "teal", hex: "#2f6b66", light: ["#8fd8c8", 0.22], steps: [[82, 7.5]] },
       { dx: 21, dz: 0, style: "pilasters", hex: "#efe5d4", light: white, steps: [[104, 11], [125, 8.4], [137, 5.8]] },
       { dx: 11.6, dz: 1, style: "grid", hex: "#7a2b37", light: ["#ffb070", 0.4], steps: [[100, 7]] },
@@ -139,7 +126,6 @@ export class TowersPlan extends RowFeet {
       let from = 0;
       for (const [i, [real, wide]] of steps.entries()) {
         const front: readonly [Spot, Spot] = [[x + dx + wide / 2, z + dz + i * 1.1], [x + dx - wide / 2, z + dz + i * 1.1]];
-        // Lamps stand again on each step, so a tower gets brighter toward its top.
         this.stack(front, 9 - i * 1.6, [
           { to: m(real) - 1.1, paint: this.paint(style, hex, light) },
           { to: m(real), paint: this.paint("plain", hex, [light[0], light[1] * 1.7]), out: 0.35 },
@@ -151,19 +137,16 @@ export class TowersPlan extends RowFeet {
     const drum = (dx: number, dz: number, y0: number, y1: number, r0: number, r1: number, look = lit): void => shapes.drum(x + dx, z + dz, STREET_Y + m(y0), STREET_Y + m(y1), r0, r1, look, 8);
     drum(21, 6, 137, 144, 2.1, 1.3);
     shapes.rod([x + 21, STREET_Y + m(144), z + 6], [x + 21, STREET_Y + m(161), z + 6], 0.55, lit, 0.16, 5);
-    // A silver crown of steps, and a needle.
     drum(-28, 7, 126.8, 133, 3.4, 2.9);
     drum(-28, 7, 133, 139, 2.6, 1.9);
     drum(-28, 7, 139, 144, 1.7, 0.9);
     shapes.rod([x - 28, STREET_Y + m(144), z + 7], [x - 28, STREET_Y + m(152.4), z + 7], 0.6, lit, 0.1, 5);
-    // Two humps on the pink one, a lantern on the cream one.
     const warm: Look = { color: new Color("#d49d8c"), wash: 0.8, glow: colorOf("#ffb070", 0.12) };
     drum(5.6, 8, 112.8, 118, 1.7, 0.9, warm);
     drum(1.2, 8, 112.8, 118, 1.7, 0.9, warm);
     drum(-8.4, 0, 78, 83, 1.7, 1.5, { color: new Color("#efe2c4"), glow: colorOf("#ffd9a0", 0.9) });
     drum(-8.4, 0, 83, 88, 1.8, 0.2, { color: new Color("#5f8f7c"), glow: colorOf("#8fe0c0", 0.12) });
 
-    // Low houses with gables and a fan of neon at their feet.
     this.shops(x + 34, x + 13, z - 9, 7, 6.6, "#b9604a", ["#ff7a2e", 1.7]);
     this.box(x + 11, x - 4, z - 10, 8, [
       { to: 5.4, paint: this.paint("arcade", "#e9dcc0", ["#ffd092", 0.9]) },
@@ -172,7 +155,6 @@ export class TowersPlan extends RowFeet {
     ], "#6f9a88");
     this.panel([[x + 8.4, z - 10 - PROUD], [x - 1.4, z - 10 - PROUD]], 8.8, 13.6, "fan", ["#ffb52e", 2]);
     this.shops(x - 6, x - 35, z - 9, 7, 6, "#a88a6c", ["#ff3b3b", 1.6]);
-    // A small green figure with a torch, on its own block of stone.
     const [sx, sz] = [x - 15, z - 17];
     const copper: Look = { color: new Color("#8fbfa8"), glow: colorOf("#c8ffe6", 0.42), wash: 0.8 };
     const stone: Look = { color: new Color("#dccfb4"), glow: colorOf("#fff0d0", 0.24), wash: 0.8 };
@@ -192,7 +174,6 @@ export class TowersPlan extends RowFeet {
     for (const [dx, y] of hills) if (y > 8) shapes.rod([x + dx, STREET_Y, zz], [x + dx, STREET_Y + y - 0.5, zz], 0.3, post, 0.3, 3);
   }
 
-  /** Long, low and all one colour: a bent slab whose floors burn emerald, with a stair of terraces at one end. */
   private greenSlab(stand: Stand): void {
     const { x, z } = stand;
     const [top, step] = [stand.high, m(89.3 / 10)];
@@ -203,7 +184,6 @@ export class TowersPlan extends RowFeet {
       { to, paint: this.paint("plain", "#1d6a5a", ["#16f088", 0.62]) },
     ];
     const lid = "#3f6f63";
-    // A dark strip marks the bend, so that one sees two wings. It lies flush: a real slot would be too shallow for the depth.
     this.stack([[x - 0.2, z - 1.4], [x - 27, z - 3]], 9, zones(top, 3), { lid });
     this.stack([[x + 14, z + 3], [x + 1.2, z - 1.2]], 9, zones(top - 0.01, 3), { lid });
     this.stack([[x + 1.2, z - 1.2], [x - 0.2, z - 1.4]], 9, [{ to: top - 1.2, paint: this.paint("plain", "#12332d", ["#14e07a", 0.12]) }], { lid });
@@ -211,10 +191,8 @@ export class TowersPlan extends RowFeet {
     this.panel([[x - 6, z - 1.8 - PROUD], [x - 18, z - 2.5 - PROUD]], top - 7.2, top - 0.6, "fan", ["#ffc22e", 1.9], "#14433a", 1);
   }
 
-  /** Two crescents of pale glass, each under a white burning band. */
   private curvedPair({ x, z, wide, high }: Stand): void {
     const w = wide / 2;
-    // The tall one stands left of the twin glass, which would hide it.
     const near = this.bow([x + w, z - 7], [x + w * 0.66, z + 8], [x + w * 0.36, z + 1], 8);
     const far = this.bow([x + w * 0.42, z + 18], [x, z], [x - w * 0.45, z + 21], 8);
     for (const [front, top] of [[near, m(158)], [far, high]] as const) {
@@ -229,7 +207,6 @@ export class TowersPlan extends RowFeet {
     }
   }
 
-  /** Two towers of black glass. Their floors end in blades with short runs of blue light. */
   private twinGlass({ x, z, wide }: Stand): void {
     const top = m(186);
     const box: Light = ["#dfeaff", 1.5];
@@ -242,7 +219,6 @@ export class TowersPlan extends RowFeet {
       ], { lid: "#30343a" });
       this.panel([[x + dx + 1, z + dz - PROUD], [x + dx - 7.2, z + dz + 1.9 - PROUD]], top - 6.2, top - 1.2, sign, box, "#1b1f26", 1);
     }
-    // Its hall: a black glass box behind threads of white light.
     this.box(x + 21, x - 21, z - 14, 16, [
       { to: 11.4, paint: this.paint("threads", "#2b3038", ["#a8c4ff", 0.2]) },
       { to: 12.8, paint: this.paint("neon", "#22262c", ["#7fb8ff", 1.6]), out: 0.6 },
@@ -250,10 +226,6 @@ export class TowersPlan extends RowFeet {
     this.panel([[x + 17, z - 14 - PROUD], [x + 6, z - 14 - PROUD]], 4.6, 10.6, "screen", ["#ffffff", 0.9]);
   }
 
-  /**
-   * A wide shallow curve behind the lake: pale stone with windows in pairs, white ledges that lamps burn on, and tall
-   * round-headed windows under its roof. Its lantern is left out: among the jets it looks like a church.
-   */
   private lakeHotel({ x, z }: Stand): void {
     const lid = "#7fa09a";
     const [wall, ledge]: [string, string] = ["#d6ae74", "#ece4d0"];
@@ -277,20 +249,16 @@ export class TowersPlan extends RowFeet {
       const [end, long] = side === 0 ? [front.slice(0, 3), front.slice(2)] : [front.slice(6), front.slice(0, 7)];
       this.stack(end, 12, [...lower(), upper(wing - 2.2), ...cornice(wing)], { lid });
       this.stack(long, 13, [...lower(), upper(wing - 1.6), { to: roof - 2.4, paint: this.paint("arches", "#e2c898", ["#ffc67c", 0.95]) }, ...cornice(roof)], { lid });
-      // A hipped roof of green copper stands back from each cornice.
       const ridge = end.map(([px, pz]): Spot => [px, pz + 3]);
       this.stack(ridge, 7, [{ to: wing + 1.8, paint: this.paint("plain", lid, ["#ffd9a0", 0.1]) }], { from: wing, lid });
     }
-    // The middle bay has straight sides, so that it leaves the wall along a clear line.
     const middle: Spot[] = [[x + 7, z + 3.4], [x + 3.6, z + 1.2], [x - 3.6, z + 1.2], [x - 7, z + 3.4]];
     this.stack(middle, 10, [...lower(), upper(wing - 1.6), { to: roof - 0.6, paint: this.paint("arches", "#e3d3b0", ["#ffc67c", 1.1]) }, ...cornice(roof + 1.4)], { lid });
     this.shapes.drum(x, z + 11, STREET_Y + roof + 1.4, STREET_Y + roof + 3.2, 6.6, 3.4, { color: new Color(lid), wash: 0.3 }, 14);
   }
 
-  /** Slim ivory temple fronts with gables, purple light at their feet. */
   private romanHotel({ x, z, high }: Stand): void {
     const { shapes } = this;
-    // The temples stand beside the lake hotel, never before it.
     const lake = placeOf("lake-hotel");
     const from = Math.min(x + 24, lake.x - lake.wide / 2);
     const lid = "#b0604a";
@@ -313,7 +281,6 @@ export class TowersPlan extends RowFeet {
       const tiles: Look = { color: new Color(lid), wash: 0.25 };
       shapes.face([[l, eave, zz], [middle, up, zz], [middle, up, zz + 17], [l, eave, zz + 17]], tiles);
       shapes.face([[middle, up, zz], [r, eave, zz], [r, eave, zz + 17], [middle, up, zz + 17]], tiles);
-      // The field of the gable lies in shadow, and a round gold shield hangs in it.
       shapes.ball(middle, eave + 1.9, zz - 1, 1.1, { color: new Color("#d8b45a"), glow: colorOf("#ffb648", 1.3) }, 8, 4);
       for (let k = 0; k < 5; k++) {
         const px = l - 0.4 + ((r - l + 0.8) * (k + 0.5)) / 5;
@@ -326,7 +293,6 @@ export class TowersPlan extends RowFeet {
     ], "#b9ab93");
   }
 
-  /** A pale palace: white piers with blue strips of glass, arches under the roof, and a middle part that stands higher. */
   private campanileHotel(stand: Stand): void {
     const at = this.facing(stand, 0.4);
     const top = stand.high;
@@ -343,7 +309,6 @@ export class TowersPlan extends RowFeet {
       { to: to - 1.2, paint: this.paint("plain", stone, ["#ffdfb0", 0.7]), out: 0.8 },
       { to, paint: this.paint("plain", "#f7f0e0", ["#ffdfb0", 0.8]), out: 1.7 },
     ];
-    // Its left wing is the shorter one, because the temples stand beside it.
     this.stack([at(24.5, -5.4), at(9, 2)], 13, zones(top - 5), { lid });
     this.stack([at(-9, 2), at(-30, -8)], 13, zones(top - 5), { lid });
     this.stack([at(9.6, -2), at(-9.6, -2)], 16, zones(top - 1.6), { lid });
@@ -351,7 +316,6 @@ export class TowersPlan extends RowFeet {
     this.panel([at(6.4, -2 - PROUD), at(-6.4, -2 - PROUD)], top * 0.58 + 3.4, top * 0.58 + 9, "star", ["#ff8a3c", 1.9], "#5a2c1c", 1);
   }
 
-  /** Two sails of bronze glass with thin warm lines. The top edge of each sweeps up. */
   private bronzePair({ x, z }: Stand): void {
     const sails = [
       { front: this.bow([x + 33, z + 12], [x + 18, z - 10], [x + 1.5, z + 3], 9), from: 160, to: 187, seed: 0.3 },
@@ -365,18 +329,15 @@ export class TowersPlan extends RowFeet {
         { to: (t) => top(t) - 0.7, paint: this.paint("plain", "#4a2f22", ["#ff9d4a", 0.16]) },
         { to: top, paint: this.paint("neon", "#6b4a34", ["#ffcf90", 1.3]) },
       ], { smooth: true, lid: "#4a3024" });
-      // A dark upright strip at the high end carries its sign: one stroke of light, no word.
       const last = front.length - 1;
       const edge = [front[last - 4], front[last - 2]] as const;
       this.panel(this.along(edge, 0, 1, PROUD), top(0.56) - 6.6, top(0.56) - 2.2, "waves", ["#ffe9c0", 2], "#3c261b", 0.8);
     }
   }
 
-  /** Dark red glass with red lit edges and one very large screen. */
   private redGlass(stand: Stand): void {
     const at = this.facing(stand, 0.45);
     const high = stand.high;
-    // The bronze sails hide its left end, so its screen hangs on the part that one sees.
     const front = [at(28, -1), at(8.5, 5.6), at(-6, 1), at(-20, 7)];
     const zones = (to: number): Zone[] => [
       { to: 5, paint: this.paint("lobby", "#7a2a2e", ["#ff8060", 0.7]) },
@@ -390,7 +351,6 @@ export class TowersPlan extends RowFeet {
     this.panel(this.along([front[1], front[2]], 0.2, 0.8, PROUD), high - 9.4, high - 3.6, "arrows", ["#ff5a4a", 1.8], "#4c121a", 1);
   }
 
-  /** The tallest hotel: deep blue glass, one white band, three bright floors and a ring of blue-white light. */
   private blueGlass(stand: Stand): void {
     const at = this.facing(stand, 0.5);
     const { high, wide } = stand;
@@ -412,7 +372,6 @@ export class TowersPlan extends RowFeet {
     this.panel([at(w - 3, -5), at(w - 12, -6)], 3, 25.5, "screen", ["#e4f6ff", 1], "#1d1c22", 3);
   }
 
-  /** The hotel of the tall tower: white floors with bronze glass between them, and a blind wall at its end. */
   private tallHotel({ x, z }: Stand): void {
     const top = m(65);
     this.stack([[x + 35, z + 5.4], [x + 14, z + 13], [x - 5, z + 15], [x - 24, z + 9]], 8, [
@@ -446,7 +405,6 @@ export class TowersPlan extends RowFeet {
     };
     for (const [id, hotel] of Object.entries(hotels)) draw(id, hotel);
     this.feet(placeOf);
-    // After the feet: its random numbers would move all of theirs.
     draw("tall-tower", (s) => this.tallHotel(s));
     const mirror = DIRECTION === 1 ? undefined : RAIL_EYE[0];
     return { blocks: blocks.geometry(mirror), shapes: shapes.geometry(mirror), triangles: blocks.triangles + shapes.triangles, standing: blocks.standing };

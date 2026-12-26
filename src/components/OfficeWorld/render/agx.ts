@@ -17,15 +17,9 @@ import {
   vec3,
 } from "three/tsl";
 
-/**
- * Blender's AgX view transform with the "Medium High Contrast" look, for both backends. The maths is the
- * TSL form of OfficeScene/tone-mapping.ts, which explains its source; /office keeps the GLSL form.
- * Input: linear Rec.709 with exposure applied. Output: display-linear Rec.709, 0..1.
- */
 type V3 = Node<"vec3">;
 type F = Node<"float">;
 
-// Column vectors, as in the GLSL.
 const SRGB_TO_REC2020 = mat3(
   vec3(0.6274038959346989, 0.06909728935823205, 0.016391438875150294),
   vec3(0.32928303837788375, 0.9195403950754587, 0.08801330787722594),
@@ -97,7 +91,6 @@ const rgbToHsv = Fn(([c]: [V3]) => {
   return vec3(h.div(6), select(mx.greaterThan(0), d.div(max(mx, 1e-20)), float(0)), mx);
 });
 
-/** Branch-free form of the six hue sectors. */
 const hsvToRgb = Fn(([hsv]: [V3]) => {
   const k = mod(vec3(5, 3, 1).add(hsv.x.mul(6)), 6).toVar();
   const w = clamp(min(k, vec3(4).sub(k)), 0, 1);
@@ -106,7 +99,6 @@ const hsvToRgb = Fn(([hsv]: [V3]) => {
 
 const PIVOT = 0.6060606060606061;
 
-/** Both halves of the AgX curve: at any x one of them is 0. */
 const sigmoid = Fn(([x]: [V3]) => {
   const toe = max(vec3(PIVOT).sub(x).mul(4.242714325608865), vec3(1e-6)).toVar();
   const shoulder = max(x.sub(PIVOT).mul(3.355712738751736), vec3(1e-6)).toVar();
@@ -118,12 +110,10 @@ const sigmoid = Fn(([x]: [V3]) => {
 export const agx = Fn(([color]: [V3]) => {
   const c = guard2020(SRGB_TO_REC2020.mul(color)).toVar();
   c.assign(INSET.mul(c));
-  // The look: contrast 1.2 around middle grey in 25-stop AgX Log space.
   const u = clamp(log2(max(c, vec3(1e-10))).add(12.47393).div(25), 0, 1);
   c.assign(exp2(u.sub(0.4).mul(1.2).add(0.4).mul(25).sub(12.47393)));
   c.assign(REC2020_TO_SRGB.mul(INSET_INV.mul(c)));
 
-  // AgX Base image formation in Rec.2020, then back to Rec.709.
   c.assign(INSET.mul(guard2020(SRGB_TO_REC2020.mul(c))));
   const pre = rgbToHsv(c).toVar();
   const logc = clamp(log2(max(c, vec3(1e-10)).div(0.18)).add(10).div(16.5), 0, 1);

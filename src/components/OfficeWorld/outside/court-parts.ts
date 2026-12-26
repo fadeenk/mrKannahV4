@@ -1,12 +1,9 @@
 import { CLAYS, CourtGarden, TERRACOTTA } from "./court-garden.ts";
 import { add, arcOf, Color, Face, PART, spread, sub, unit, type CourtWriter, type Hole, type P2, type P3, type Paint } from "./court-writer.ts";
 
-/** The pieces that the Spanish court is built of: roofs of round tiles, windows, arches, railings and lanterns. */
-
 const hex = (c: string): Color => new Color(c);
 const tint = (color: string): Paint => ({ part: PART.stucco, color: hex(color) });
 
-/** Colours of the lime wash. */
 export const LIME = tint("#e3d4bb");
 export const SAND = tint("#d8bd97");
 export const ROSE = tint("#d3a58a");
@@ -18,31 +15,24 @@ export const TEAL: Paint = { part: PART.wood, color: hex("#3c6a66") };
 export const SAGE: Paint = { part: PART.wood, color: hex("#6b7a5c") };
 export const IRON: Paint = { part: PART.plain, color: new Color(0.028, 0.026, 0.026) };
 export const BRONZE: Paint = { part: PART.plain, color: new Color(0.17, 0.1, 0.035) };
-/** Painted tiles. `use` picks the pattern: 0 a star, 1 arcs that close to rounds, 2 a chequer, 3 one sea-green glaze. */
 export const TILES: Paint = { part: PART.tile, color: new Color(1, 1, 1) };
 export const ARCS: Paint = { ...TILES, use: 1 };
 export const CHEQUER: Paint = { ...TILES, use: 2 };
 export const GLAZE: Paint = { ...TILES, use: 3 };
 export const PAVING: Paint = { part: PART.clay, color: new Color(1, 1, 1), use: 1 };
 export const PATIO: Paint = { part: PART.clay, color: new Color(1, 0.97, 0.92), use: 2 };
-/** The open ends of a row of round tiles, seen from the front: one sheet from which the material cuts them. */
 export const MOUTHS: Paint = { part: PART.mouth, color: new Color(1, 1, 1) };
 const DARK: Paint = { part: PART.plain, color: new Color(0.03, 0.018, 0.012) };
-/** The channels between the round tiles. */
 const CHANNEL: Paint = { part: PART.clay, color: new Color(0.5, 0.46, 0.44), use: 1, open: 0.7 };
 const GLOW: Paint = { part: PART.lamp, color: new Color(1, 0.62, 0.28) };
 
 const TILE = { pitch: 0.24, course: 0.36, radius: 0.1 } as const;
-/** How far over the bed of a roof its tiles stop the drone. */
 const OVER_BED = 0.09;
 
-/** A lamp that throws light on what stands round it. `reach` is where its light ends, metres. */
 export type Lamp = { at: P3; power: number; reach: number };
 
-/** A box of ground, metres. */
 type Ground = { readonly x: P2; readonly z: P2 };
 
-/** The parts of a line that lie outside a house, as shares of its length. They end a little inside the walls. */
 export function outside(from: P3, to: P3, house?: Ground): P2[] {
   if (!house) return [[0, 1]];
   let [enter, leave] = [0, 1];
@@ -61,36 +51,26 @@ export function outside(from: P3, to: P3, house?: Ground): P2[] {
 }
 
 export type RoofPlane = {
-  /** The edge of the roof, along the face it hangs from. */
   face: Face;
   u0: number;
   u1: number;
-  /** How far the edge hangs out from the face, and how high it lies. */
   out: number;
   y: number;
-  /** Metres from the edge to the ridge, seen from above, and the rise of one metre. */
   run: number;
   slope: number;
-  /** Where another side of the roof cuts it at 45 degrees. */
   hipLeft?: boolean;
   hipRight?: boolean;
-  /** A higher house that stands in this roof: no tile lies inside its walls. */
   around?: Ground;
-  /** The first row at the edge is tiles by themselves, with their thickness, for what the drone comes close to. */
   fine?: boolean;
 };
 
 export type Panes = {
   deep?: number;
-  /** Rows of panes. */
   bars?: number;
   sill?: boolean;
   frame?: Paint;
-  /** The share of such windows with someone at home. */
   lit?: number;
-  /** A door has a wooden panel at its foot. */
   door?: boolean;
-  /** On a side that one passes at some distance: only the fronts of its bars are drawn. */
   plain?: boolean;
 };
 
@@ -110,9 +90,6 @@ export class CourtParts {
     return this.garden.pick(from);
   }
 
-  // ------------------------------------------------------------------ roofs
-
-  /** One side of a roof of round clay tiles, with the channels between them. */
   roof({ face, u0, u1, out, y, run, slope, hipLeft = false, hipRight = false, fine = false, around }: RoofPlane): void {
     const { w, rnd } = this;
     const at = (u: number, back: number, lift = 0): P3 => face.at(u, y + back * slope + lift, out - back);
@@ -138,7 +115,6 @@ export class CourtParts {
         const reach = top(u) * long;
         if (reach < 0.12) continue;
         const column = c + shift;
-        // A short rest over the first tile belongs to that tile.
         const first = fine && reach < TILE.course + 0.14 ? reach : TILE.course + 0.05;
         const free = outside(at(u, 0), at(u, reach / long), around);
         if (fine && free[0]?.[0] === 0) {
@@ -154,12 +130,10 @@ export class CourtParts {
       const [back, lift] = fine ? [-0.05, 0.034] : [-0.04, 0.016];
       const top_ = (u: number): P3 => add(at(u, back, lift), up, 0.106);
       w.poly([at(u0, back, lift), at(u1, back, lift), top_(u1), top_(u0)], unit(face.dir(0, -slope, 1)), { ...MOUTHS, seed: paint.seed }, [[shift, 0], [shift + columns, 0], [shift + columns, 1], [shift, 1]]);
-      // The lower lip of the channels.
       face.box(u0, u1, y - 0.055, y + 0.004, out - 0.05, out, { ...TERRACOTTA, open: 0.8 }, "btlr");
     });
   }
 
-  /** Round tiles over a ridge or a hip, from its low end to its high one. */
   ridge(from: P3, to: P3, fine = false, around?: Ground): void {
     const { w, rnd } = this;
     const free = outside(from, to, around);
@@ -171,7 +145,6 @@ export class CourtParts {
     const way = sub(to, from);
     const long = Math.hypot(...way);
     const pieces = fine ? Math.ceil(long / 0.42) : 1;
-    // Tiles that lie over each other rise at their low end.
     const low = fine ? 0.055 : 0.03;
     w.soft(() => {
       for (let i = 0; i < pieces; i++) {
@@ -183,7 +156,6 @@ export class CourtParts {
     });
   }
 
-  /** What one sees under the edge of a roof: boards, rafters, and the beam on the `wall` that they lie on. */
   eave(face: Face, u0: number, u1: number, out: number, y: number, slope: number, gap = 0.6, from = 0, wall: P2 = [u0, u1]): void {
     const { w } = this;
     const low = (o: number): number => y - 0.05 + (out - o) * slope;
@@ -200,11 +172,6 @@ export class CourtParts {
     });
   }
 
-  /**
-   * A roof with four sides over a box of ground. `y` is the height of its edge. `fine` names the sides whose edge has
-   * real tiles: f and b for +Z and -Z, r and l for +X and -X; `bare` the side where it runs straight into a higher
-   * house, and `around` a higher house that stands in it.
-   */
   hipRoof(x: P2, z: P2, y: number, slope: number, out: number, fine = "", bare = "", around?: Ground): number {
     const { w } = this;
     const [x0, x1, z0, z1] = [x[0], x[1], z[0], z[1]];
@@ -216,7 +183,6 @@ export class CourtParts {
       ["r", new Face(w, "left", x1), [-z1, -z0]],
       ["l", new Face(w, "right", x0), [z0, z1]],
     ];
-    // Which side stands at the left and the right end of each.
     const beside: Record<string, string> = { f: "lr", b: "rl", r: "fb", l: "bf" };
     for (const [name, face, u] of sides) {
       if (name === bare) continue;
@@ -232,7 +198,6 @@ export class CourtParts {
     const q: P3 = wide ? [high ? x1 : x1 + out - half, top, cz] : [cx, top, high ? z1 : z1 + out - half];
     const near = fine.length > 3;
     if (Math.hypot(...sub(p, q)) > 0.3) this.ridge(p, q, near, around);
-    // The first tile of a hip lies on those of both sides and does not hang into their mouths.
     const hip = (corner: P3, end: P3): void => this.ridge(add(corner, sub(end, corner), near ? 0.1 / half : 0), end, near, around);
     if (!low) {
       hip([x0 - out, y, z0 - out], p);
@@ -245,7 +210,6 @@ export class CourtParts {
     return top;
   }
 
-  /** A whitewashed chimney with a little roof of tiles over its mouth. */
   chimney(x: number, z: number, from: number, to: number, wide = 0.42): void {
     const { w } = this;
     w.block([x - wide, x + wide], [from, to], [z - wide * 0.7, z + wide * 0.7], LIME, "u");
@@ -265,16 +229,12 @@ export class CourtParts {
     }
   }
 
-  // ------------------------------------------------------------------ openings
-
-  /** A window or a glass door in its hole. `floor` is the height of the room's floor, which the room behind the pane needs. */
   window(face: Face, hole: Hole, floor: number, wall: Paint, opt: Panes = {}): void {
     const { rnd, w } = this;
     const { deep = 0.22, bars = 3, sill = true, frame = WOOD, lit = 0.5, door = false, plain = false } = opt;
     const { u0, u1, y0, y1, rise } = hole;
     face.reveal(hole, deep, wall);
     const z = -deep;
-    // 0 dark, 1 a lit room, 2 lit behind drawn curtains.
     const use = rnd() > lit ? 0 : rnd() < 0.62 ? 1 : 2;
     const size = new Color(((u1 - u0) / 4) ** 2, (Math.max(0, y0 - floor) / 4) ** 2, ((y1 + rise - floor) / 4) ** 2);
     const middle = (u0 + u1) / 2;
@@ -303,7 +263,6 @@ export class CourtParts {
     });
   }
 
-  /** Wooden shutters that stand open against the wall. The material draws their slats. */
   shutters(face: Face, { u0, u1, y0, y1 }: Hole, paint: Paint, gap = 0.04): void {
     const wide = (u1 - u0) / 2;
     this.w.soft(() => {
@@ -315,7 +274,6 @@ export class CourtParts {
     });
   }
 
-  /** An iron grille before a window near the ground. */
   grille(face: Face, { u0, u1, y0, y1 }: Hole): void {
     const [a, b, c, d] = [u0 - 0.05, u1 + 0.05, y0 - 0.03, y1 + 0.03];
     this.w.soft(() => {
@@ -325,7 +283,6 @@ export class CourtParts {
     this.w.stop([face.at(a, c, 0.06), face.at(b, c, 0.06), face.at(b, d, 0.06), face.at(a, d, 0.06)]);
   }
 
-  /** A framed square of painted tiles set in a wall. */
   plaque(face: Face, u: number, y: number, r: number, paint = TILES): void {
     face.tiles(u - r, u + r, y - r, y + r, 0.014, paint);
     this.w.soft(() => {
@@ -333,9 +290,6 @@ export class CourtParts {
     });
   }
 
-  // ------------------------------------------------------------------ balconies
-
-  /** An iron railing from post to post: upright bars between two flat ones. */
   rail(from: P3, to: P3, tall = 1.03, wave = true): void {
     const { w } = this;
     const way = sub(to, from);
@@ -359,7 +313,6 @@ export class CourtParts {
     });
   }
 
-  /** Scrolled brackets of stone that carry a balcony. `y` is its underside. */
   brackets(face: Face, places: readonly number[], y: number, out: number, paint: Paint, half = 0.075, high = 0.62): void {
     const steps = 3;
     const curve = (o0: number, y0: number, o1: number, y1: number, hollow: boolean): P2[] =>
@@ -374,7 +327,6 @@ export class CourtParts {
     });
   }
 
-  /** A balcony with a tiled edge, an iron railing and flowers. */
   balcony(face: Face, u0: number, u1: number, y: number, out: number, wall: Paint, inset = 0.3): void {
     const { rnd, garden } = this;
     face.box(u0, u1, y - 0.2, y - 0.03, 0, out, { ...wall, open: 0.9 });
@@ -389,13 +341,10 @@ export class CourtParts {
     garden.trough(face, from, from + wide, y + 0.62, out - 0.03);
   }
 
-  // ------------------------------------------------------------------ light
-
   lamp(at: P3, power: number, reach: number): void {
     this.lamps.push({ at, power: power * 2.4, reach: reach * 1.2 });
   }
 
-  /** A lantern on a bent arm, and the light it throws. */
   lantern(face: Face, u: number, y: number, power = 7, reach = 4, size = 1): void {
     const { w } = this;
     const p = (du: number, dy: number, o: number): P3 => face.at(u + du * size, y + dy * size, o * size);
@@ -407,7 +356,6 @@ export class CourtParts {
     this.lamp(face.at(u, y - 0.05, 0.3 * size + 0.12), power, reach);
   }
 
-  /** The body of a lantern with its glowing panes; `at` is under its roof. */
   body([x, y, z]: P3, s = 1, chain = 0): void {
     const { w } = this;
     w.soft(() => {

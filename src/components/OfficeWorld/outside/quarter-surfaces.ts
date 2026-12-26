@@ -11,9 +11,6 @@ import { weatherOf } from "./weather";
 type F = Node<"float">;
 type V2 = Node<"vec2">;
 
-/** Roof tiles, roof edges, and everything plain that shows a pattern from near by. */
-
-/** Clay tiles: rows across the slope, each the width of a hand apart. */
 const TILE = { wide: 0.31, long: 0.37 } as const;
 
 export function drawTiles({ p, w, n, code, seed, extra, stain }: Pixel, look: Look): void {
@@ -23,20 +20,17 @@ export function drawTiles({ p, w, n, code, seed, extra, stain }: Pixel, look: Lo
   const fineA = clear(TILE.wide, w.x).toVar();
   const fineB = clear(TILE.long, w.y).toVar();
   If(code.greaterThan(0.5), () => {
-    // Round tiles over a ridge: a joint every step, and each has its own tone.
     const f = fract(p.y.div(0.42)).toVar();
     const fine = clear(0.42, w.y);
     albedo.mulAssign(mix(1, hash2(vec2(floor(p.y.div(0.42)), seed.mul(977))).mul(0.4).add(0.82), fine));
     dim.assign(mix(0.92, mix(1.08, 0.55, smoothstep(0.82, 0.97, f)), fine));
   }).Else(() => {
     const isFlat = step(0.5, extra).toVar();
-    // Flat tiles lie in bond, round ones one below the other.
     const place = vec2(a.add(floor(b).mul(0.5).mul(isFlat)), b).toVar();
     const tile = floor(place).toVar();
     const f = fract(place).toVar();
     const own = hash2(tile.add(floor(seed.mul(97)))).toVar();
     const swell = a.mul(Math.PI * 2);
-    // The light turns with the round of each row of tiles.
     const side = cross(vec3(0, 1, 0), n).normalize();
     normal.assign(n.add(side.mul(sin(swell)).mul(isFlat.oneMinus()).mul(fineA).mul(0.62)).normalize());
     const valley = smoothstep(-1, 0.1, cos(swell)).mul(0.55).add(0.45);
@@ -45,7 +39,6 @@ export function drawTiles({ p, w, n, code, seed, extra, stain }: Pixel, look: Lo
     dim.assign(mix(0.85, mix(valley, gap, isFlat), fineA).mul(mix(0.93, lip, fineB)));
     const single = mix(1, own.mul(own).mul(0.62).add(0.76), fineA.mul(fineB));
     albedo.mulAssign(single);
-    // Some of them burned darker or redder in the kiln.
     albedo.mulAssign(mix(vec3(1), mix(vec3(1.12, 0.93, 0.82), vec3(0.86, 0.95, 1.04), step(0.5, fract(own.mul(7.1)))), step(0.6, fract(own.mul(13.7))).mul(fineA.mul(fineB)).mul(0.8)));
   });
   albedo.mulAssign(stain.g.mul(0.5).add(stain.r.mul(0.24)).add(0.64));
@@ -57,7 +50,6 @@ export function drawEave({ p, w, code, pane, extra }: Pixel, look: Look): void {
   const tiles = pane.rgb.mul(pane.rgb).toVar();
   const isRake = step(0.5, code).toVar();
   const isTile = smoothstep(-0.5, 0.5, p.y.sub(0.2).div(w.y)).toVar();
-  // A round gutter: light on its upper half, then the thin dark gap under the tiles.
   const round_ = mix(0.6, 1.12, smoothstep(0.02, 0.13, p.y)).mul(mix(1, 0.5, smoothstep(0.155, 0.185, p.y)));
   const board = mix(round_, 1, isRake);
   const holes = covered(p.x.div(TILE.wide), float(0.3), float(0.94), w.x.div(TILE.wide));
@@ -66,7 +58,6 @@ export function drawEave({ p, w, code, pane, extra }: Pixel, look: Look): void {
   dim.assign(mix(mix(0.86, board, clear(0.2, w.y)), ends, isTile));
 }
 
-/** A joint every `size` metres, `thick` metres wide: 1 on the plate, less in the joint, and its mean from far away. */
 const plates = (v: F, size: number, thick: number, width: F): F => covered(v.div(size), float(thick / size / 2), float(1 - thick / size / 2), width.div(size));
 
 export function drawPlain(px: Pixel, look: Look): void {
@@ -102,7 +93,6 @@ export function drawPlain(px: Pixel, look: Look): void {
       gloss.assign(0.12);
     })
     .ElseIf(till(PATTERN.coat), () => {
-      // Dust lies where the last rain stood.
       const pond = smoothstep(0.5, 0.68, texture(shade.clouds, at.xz.mul(0.052).add(seed)).r);
       albedo.mulAssign(mix(vec3(1), vec3(0.6, 0.53, 0.45), pond.mul(0.7)).mul(stain.g.mul(0.24).add(0.8)));
       albedo.mulAssign(plates(p.x, 1.9, 0.09, w.x).mul(0.18).add(0.82));
@@ -142,7 +132,6 @@ export function drawPlain(px: Pixel, look: Look): void {
       albedo.mulAssign(line.mul(stain.a.mul(0.25).add(0.87)));
     })
     .ElseIf(till(PATTERN.screen), () => {
-      // Pierced blocks: a ring in each, open around it.
       const f = fract(p.div(0.3)).sub(0.5).toVar();
       const r = length(f).toVar();
       const solid = max(smoothstep(0.1, 0.06, abs(r.sub(0.3))), smoothstep(0.4, 0.45, max(abs(f.x), abs(f.y))));
@@ -158,7 +147,6 @@ export function drawPlain(px: Pixel, look: Look): void {
       albedo.mulAssign(mix(0.88, joint.mul(0.5).add(0.5).mul(own.mul(0.7).add(0.6)), fine));
     })
     .ElseIf(till(PATTERN.fan), () => {
-      // The fan of a machine under its round grille.
       const c = p.sub(pane.xy.mul(PANE * 0.5)).toVar();
       const r = length(c).div(pane.x.mul(PANE * 0.5)).toVar();
       const blades = sin(atan(c.y, c.x).mul(4)).mul(0.5).add(0.5);
@@ -166,7 +154,6 @@ export function drawPlain(px: Pixel, look: Look): void {
       albedo.mulAssign(mix(1, blades.mul(0.18).add(0.16), hole));
     })
     .ElseIf(till(PATTERN.ashlar), () => {
-      // Long pale stones in courses.
       const row = floor(p.y.div(0.24)).toVar();
       const a = p.x.div(0.78).add(hash2(vec2(row, 7))).toVar();
       const fine = clear(0.24, w.y).mul(clear(0.78, w.x)).toVar();
@@ -176,23 +163,19 @@ export function drawPlain(px: Pixel, look: Look): void {
       gloss.assign(0.25);
     })
     .Else(() => {
-      // Cells of silicon between thin bright lines.
       const lines = plates(p.x, 0.16, 0.012, w.x).mul(plates(p.y, 0.16, 0.012, w.y));
       const frame = step(0.05, p.y).toVar();
       albedo.assign(mix(vec3(0.34, 0.37, 0.42), albedo, lines.mul(frame)));
       gloss.assign(0.9);
     });
-  // A flat thing in the sun is never one tone.
   albedo.mulAssign(grain.g.mul(0.1).add(0.95));
   normal.assign(n);
 }
 
-/** Half a width and half a depth to the edge of the water, metres; negative in the water. */
 function shore(q: V2, half: V2, kidney: F): F {
   const r = 0.55;
   const d = abs(q).sub(half).add(r).toVar();
   const straight = length(max(d, 0)).add(min(max(d.x, d.y), 0)).sub(r);
-  // Two rounds that melt into each other, with a bay on one side.
   const [ra, rb] = [half.y, half.y.mul(0.8)];
   const a = length(q.sub(vec2(half.x.sub(ra).negate(), 0))).sub(ra).toVar();
   const b = length(q.sub(vec2(half.x.sub(rb), half.y.mul(-0.2)))).sub(rb).toVar();
@@ -215,7 +198,6 @@ export function drawWater(px: Pixel, look: Look): void {
   const d = shore(p, half, kidney).toVar();
   const isWater = smoothstep(wide.mul(0.5), wide.mul(-0.5), d).toVar();
   const isEdge = smoothstep(wide.mul(0.5), wide.mul(-0.5), d.sub(0.34)).toVar();
-  // Beyond the pale edge stones the same plates go on that lie around the pool.
   const paved = plates(p.x, 0.62, 0.04, w.x).mul(plates(p.y, 0.42, 0.04, w.y)).mul(0.35).add(0.65);
   const stones = covered(atan(p.y, p.x).mul(7), float(0.05), float(0.95), wide).mul(0.12).add(0.88);
   albedo.assign(mix(albedo.mul(0.6).mul(paved), albedo.mul(mix(1, stones, clear(0.5, wide))), isEdge).mul(isWater.oneMinus()));
@@ -224,7 +206,6 @@ export function drawWater(px: Pixel, look: Look): void {
   const ripple = texture(shade.clouds, at.xz.mul(0.11).add(vec2(clock.mul(0.006), clock.mul(-0.0045)))).toVar();
   const lines = texture(shade.clouds, at.xz.mul(0.19).add(vec2(clock.mul(-0.011), clock.mul(0.009)))).b.mul(ripple.b).toVar();
   If(isWater.greaterThan(0.001), () => {
-    // The ray bends into the water and lands on the floor or on steps at one end.
     const wave = vec3(ripple.g.sub(0.5), 0, ripple.b.sub(0.4)).mul(mix(0.12, 0.3, rain)).toVar();
     const up = vec3(0, 1, 0).add(wave).normalize().toVar();
     const inShore = shore(p.add(ray.xz.mul(1.1)), half, kidney).negate().toVar();

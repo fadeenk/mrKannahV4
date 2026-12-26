@@ -8,7 +8,6 @@ const world = {} as WorldContext;
 const frame = {} as Frame;
 const soon = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** An object that writes down what it is asked, and is ready when the test says so. */
 function slow(id: string, extra: Partial<Reaction> = {}) {
   const heard: string[] = [];
   let made = 0;
@@ -32,7 +31,6 @@ function slow(id: string, extra: Partial<Reaction> = {}) {
   return { object, heard, made: () => made, finish: () => finish() };
 }
 
-/** Keeps the warnings of one test out of the report, and hands them over. */
 async function hearWarnings(run: () => Promise<void>): Promise<string[]> {
   const { warn } = console;
   const heard: string[] = [];

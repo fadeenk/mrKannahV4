@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CubeCamera, MathUtils, Vector3, Vector4, WebGLCoordinateSystem, type PerspectiveCamera, type WebGLCubeRenderTarget } from "three";
@@ -8,7 +7,6 @@ import { createDrone, updateDrone } from "../sim/drone.ts";
 import { RAIL_EYE } from "./layout.ts";
 import { MOON, MOON_RADIUS, moonIn } from "./moon-size.ts";
 
-/** Pixels from top to bottom. */
 const HIGH = 1080;
 const WINDOWS = { wide: 16 / 9, "his window": 3840 / 1950, "very wide": 21 / 9, square: 1, "upright phone": 412 / 915, "phone on its side": 915 / 412 } as const;
 const BOOST = Math.tan(MathUtils.degToRad(36)) / Math.tan(MathUtils.degToRad(30));
@@ -27,21 +25,18 @@ function cameraAt(at: readonly [number, number, number], left: number, up: numbe
   return camera;
 }
 
-/** Pixels: how wide the disc is, and where its middle stands from the middle of the picture, to the right and up. */
 function seen(camera: LensCamera): { wide: number; x: number; y: number; share: number } {
   const { x, y, z, w } = moonIn(camera, new Vector4());
   const focal = HIGH / 2 / camera.lens.tall;
   return { wide: 2 * z * focal, x: x * focal, y: y * focal, share: w };
 }
 
-/** Whether the whole disc is in the picture. */
 function whole(camera: LensCamera): boolean {
   const { x, y, wide } = seen(camera);
   const before = camera.getWorldDirection(new Vector3()).dot(MOON) > 0.05;
   return before && Math.abs(x) + wide / 2 < (HIGH / 2) * camera.aspect && Math.abs(y) + wide / 2 < HIGH / 2;
 }
 
-/** The size that was picked, in a window of this shape. */
 const picked = (aspect: number, open = 0): number => (MOON_RADIUS * HIGH) / tallIn(aspect, open);
 
 test("the moon is the one that was picked, seen from the rail through the lens of the room", () => {
@@ -66,14 +61,12 @@ test("in the room the moon has one width in pixels, wherever it stands in the pi
             last.high = Math.max(last.high, y);
             assert.ok(Math.abs(wide / picked(aspect) - 1) < 0.001, `${name}, boost ${boost}, ${left} left, ${up} up, from ${at}: ${wide.toFixed(0)} px, not ${picked(aspect).toFixed(0)}`);
           }
-    // The views reach to all four edges.
     const [side, top] = [(HIGH / 2) * aspect - picked(aspect) / 2, HIGH / 2 - picked(aspect) / 2];
     assert.ok(views > 100, `${name}: only ${views} views`);
     assert.ok(last.left < -side * 0.8 && last.right > side * 0.8 && last.low < -top * 0.8 && last.high > top * 0.8, `${name}: ${JSON.stringify(last)}`);
   }
 });
 
-/** Pixels: how wide a dome under the moon shows, 400 m away and as wide as `degrees`. */
 function dome(camera: LensCamera, degrees: number): number {
   const flat = MathUtils.degToRad(degrees / 2);
   const edge = (side: number): number => {

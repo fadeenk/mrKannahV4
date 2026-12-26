@@ -10,13 +10,11 @@ import { BOOST_SECONDS } from "./landing-plan.ts";
 import { padAnswer, wornCoat } from "./landing-state";
 import styles from "./landing-panel.module.css";
 
-/** Keys that work from anywhere in this panel, and those that a radio button has no use for. */
 const ALWAYS = new Set(["KeyR", "KeyF"]);
 const FROM_RADIO = new Set(["KeyE", "KeyW", "KeyA", "KeyS", "KeyD", "KeyC", "ShiftLeft", "ShiftRight", "KeyM", "KeyN"]);
 
 const LEGENDS: Record<Giver, string> = { goals: "The goal scorer’s skin", dragon: "The dragon’s skins" };
 
-/** The drone from above in the dark, with a lock on it. */
 function LockedShape(): JSX.Element {
   return (
     <svg className={styles.shape} viewBox="0 0 40 40" aria-hidden="true">
@@ -39,7 +37,6 @@ function SkinSign({ ground, marks }: Sign): JSX.Element {
 
 type GroupProps = { by: Giver; name: string; worn: string; act: PanelProps["act"] };
 
-/** The skins that one thing opens, and the line that says what it is, or why the drone does not wear the last one asked for. */
 function Skins({ by, name, worn, act }: GroupProps): JSX.Element {
   const open = useCell(unlocked[by]);
   const answer = useCell(padAnswer);
@@ -47,9 +44,7 @@ function Skins({ by, name, worn, act }: GroupProps): JSX.Element {
   const skins = SKINS.filter((skin) => skin.by === by);
   const own = skins.some(({ id }) => id === answer?.coat) ? answer : null;
 
-  // An answer is old when the panel closes, and when the skins open.
   useEffect(() => () => padAnswer.write(null), [open]);
-  // The answer can be longer than the line before, and moves the skin that it is about.
   useEffect(() => {
     if (own) group.current?.querySelector(`input[value="${own.coat}"]`)?.scrollIntoView({ block: "nearest" });
   }, [own]);
@@ -61,7 +56,6 @@ function Skins({ by, name, worn, act }: GroupProps): JSX.Element {
         {own ? <strong key={own.at}>{own.words}</strong> : open ? null : HOW[by]}
       </p>
       <div className={styles.tiles}>
-        {/* A locked one takes the focus and a press as well, to say what opens it. */}
         {skins.map((skin) => (
           <label key={skin.id} className={styles.paint} data-locked={!open}>
             <input
@@ -95,14 +89,12 @@ function Skins({ by, name, worn, act }: GroupProps): JSX.Element {
   );
 }
 
-/** The drone stands on the pad: its coat, and the way off again. */
 export default function LandingPanel({ act, onClose }: PanelProps): JSX.Element {
   const worn = useCell(wornCoat);
   const touch = useTouch();
   const name = useId();
   const form = useRef<HTMLFieldSetElement>(null);
 
-  // The page keeps these keys from the world while the focus is in a panel, as in a text field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!e.isTrusted || e.ctrlKey || e.metaKey || e.altKey || !(e.target instanceof Element)) return;

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DoubleSide, Ray, Vector3 } from "three";
@@ -11,10 +10,8 @@ import { random } from "./random.ts";
 import { reachable } from "./reach.ts";
 import { OPEN_AIR } from "./sites.ts";
 
-/** A collider of the house with more triangles than this costs too much in each step of the flight. */
 const MOST_TOUCHED = 10_000;
 const DT = 1 / 60;
-/** Past this nothing of the house or its garden is in the way. */
 const FREE_Z = 6.2;
 const IDLE: Pilot = { forward: 0, right: 0, up: 0, boost: false };
 
@@ -27,16 +24,13 @@ const low = new Vector3(PLOT.x0 - 1, min[1], min[2]);
 const high = new Vector3(PLOT.x1 + 1, max[1], FREE_Z + 1);
 const rnd = random(Number(process.env.HOUSE_SEED ?? 20));
 
-/** One step of the flight; the air ends at the plane of our window and over the street. */
 function fly(drone: Drone, pilot: Pilot): void {
   updateDrone(drone, pilot, DT, solids);
   drone.position.clamp(low, high);
 }
 
-/** Seconds that a visitor needs who only pushes keys at random, a little more often away from the house. */
 function secondsOut(drone: Drone): number {
   const pilot = { ...IDLE };
-  // It looks at the street, so that `forward` leads away.
   drone.yaw = Math.PI;
   for (let turn = 0; turn < 200; turn++) {
     pilot.forward = Math.sign(rnd() - 0.3);
@@ -54,7 +48,6 @@ function secondsOut(drone: Drone): number {
 const ways = Array.from({ length: 31 }, (_, k) => new Vector3(Math.cos(k * 2.4), (k - 15) / 16, Math.sin(k * 2.4)).normalize());
 const faces = new MeshBVH(touched.clone());
 const ray = new Ray();
-/** Whether a place lies outside of walls and troughs: from inside one sees the backs of their faces. */
 const inAir = (at: Vector3): boolean => {
   const backs = ways.filter((way) => {
     const hit = faces.raycastFirst(ray.set(at, way), DoubleSide);
@@ -108,7 +101,6 @@ test("nothing of the house is so thin or so near that the drone stands in it", (
     const drone = createDrone(new Vector3(low.x + rnd() * (high.x - low.x), low.y + rnd() * (high.y - low.y), FREE_Z), 0);
     const into: Pilot = { forward: 1, right: 0, up: 0, boost: rnd() < 0.5 };
     for (let i = 0; i < 150; i++) fly(drone, into);
-    // Pushed against a face it may sink in by a hair, not by more.
     const probe = drone.position.clone();
     if (solids[0].resolve(probe, DRONE_RADIUS * 0.8, undefined, DRONE_SQUASH)) inside.push(drone.position.toArray().map((v) => v.toFixed(2)).join(" "));
   }

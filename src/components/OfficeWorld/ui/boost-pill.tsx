@@ -5,7 +5,6 @@ import { useCell } from "../objects/play/cell";
 import useTouch from "./use-touch";
 import styles from "./boost-pill.module.css";
 
-/** How long the stronger boost from the landing pad lasts. ui/landing-news.tsx tells it to a screen reader. */
 export default function BoostPill(): JSX.Element | null {
   const left = useCell(boostLeft);
   const touch = useTouch();
@@ -14,7 +13,6 @@ export default function BoostPill(): JSX.Element | null {
     <p className={styles.boost} data-ends={left <= 5} aria-hidden="true">
       <svg viewBox="0 0 36 36">
         <circle className={styles.track} cx="18" cy="18" r="16" />
-        {/* It goes round in steps of a second, each drawn as one slow move to the next. */}
         <circle
           className={styles.rest}
           cx="18"

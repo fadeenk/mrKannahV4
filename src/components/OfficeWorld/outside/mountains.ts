@@ -4,12 +4,6 @@ import type { Node, Texture } from "three/webgpu";
 import { DIRECTION } from "./layout.ts";
 import { random } from "./random.ts";
 
-/**
- * The mountains behind the row, painted into the sky. Three ranges as `[degrees to the visitor's left, degrees up]`, for
- * DIRECTION 1. The high parts follow terrain data of the U.S. Geological Survey (3DEP, SRTM, GMTED2010), each stretched
- * and moved on its own to where the gaps of the row need it: together they stand in no real place. The low hills behind
- * the house are made up. The last point leads on to the first one.
- */
 type Outline = readonly (readonly [number, number])[];
 
 const NEAR: Outline = [
@@ -37,41 +31,29 @@ const FAR: Outline = [
 
 type Range = {
   line: Outline;
-  /** Degrees from one large spur to the next at the foot. */
   spurs: number;
 };
 
-/** From the nearest to the farthest. */
 const RANGES: readonly Range[] = [
   { line: NEAR, spurs: 3.1 },
   { line: MIDDLE, spurs: 3.4 },
   { line: FAR, spurs: 2.6 },
 ];
 
-/** Columns of the pictures, all around, and how many degrees one is wide in the part that shows from the balcony. */
 const WIDE = 1536;
 const COLUMN = 200 / 1024;
-/** That part, degrees to each side. Behind it a column is wider, so that all of them together close the circle. */
 const SIDE = 98;
 const BACK = ((WIDE * COLUMN) / 2 - SIDE) / (180 - SIDE);
-/** Behind the house one side goes over into the other between these degrees to the left, so that both ends meet. */
 const JOIN = [150, 210] as const;
-/** Rows of the picture of the slopes, from the foot to the crest, and steps of the ground from the front to the crest. */
 const ROWS = 44;
 const STEPS = 32;
-/** Toward the sun of the row: left, up, and back to the viewer. */
 const SUN = [0.8, 0.5, 0.33] as const;
 
-/**
- * Where a direction, so many degrees to the visitor's left, stands in the pictures, 0 to 1. `withMountains` does the same
- * in the shader.
- */
 export function placeOf(az: number): number {
   const past = Math.max(Math.abs(az) - SIDE, 0);
   return (az + Math.sign(az) * past * (BACK - 1)) / (WIDE * COLUMN) + 0.5;
 }
 
-/** The direction in the middle of a column, degrees to the visitor's left. */
 function directionOf(column: number): number {
   const at = (column + 0.5 - WIDE / 2) * COLUMN;
   const past = Math.max(Math.abs(at) - SIDE, 0);
@@ -86,7 +68,6 @@ function heightAt(line: Outline, az: number): number {
   return h0 + ((h1 - h0) * (at - a0)) / (a1 - a0);
 }
 
-/** Makes something that goes on for ever along the horizon come back to its start after one turn. */
 function around(value: (az: number) => number): (az: number) => number {
   return (az) => {
     const left = az < 0 ? az + 360 : az;
@@ -95,7 +76,6 @@ function around(value: (az: number) => number): (az: number) => number {
   };
 }
 
-/** Smooth noise over a plane, 0 to 1. */
 function smoothNoise(seed: number): (x: number, y: number) => number {
   const rnd = random(seed);
   const table = Float32Array.from({ length: 4096 }, rnd);
@@ -115,18 +95,14 @@ function smoothNoise(seed: number): (x: number, y: number) => number {
 }
 
 export type Mountains = {
-  /** Degrees over the horizon of the near, middle and far crest. */
   crests: DataTexture;
-  /** How much each range is in the sun, from its foot up to its crest. */
   slopes: DataTexture;
 };
 
-/** Height of the crest of a range, degrees, for a direction so many degrees to the visitor's left. */
 export function crestAt(range: number, az: number): number {
   return heightAt(RANGES[range].line, DIRECTION * az);
 }
 
-/** The ground of one range as the eye sees it: its crest, and the light on it at each height below. */
 function paintRange(range: number): { crest: Float32Array; light: Float32Array } {
   const noise = smoothNoise(41 + range);
   const { spurs } = RANGES[range];
@@ -137,7 +113,6 @@ function paintRange(range: number): { crest: Float32Array; light: Float32Array }
     const h = crestAt(range, az);
     return Math.max(0, h + teeth(az) * Math.min(1, h * 0.7));
   });
-  // Height of the ground in degrees, from the front (k = 0) back to the crest. Spurs run down from it and split on their way.
   const ground = new Float32Array(WIDE * (STEPS + 1));
   for (let k = 0; k <= STEPS; k++) {
     const back = k / STEPS;
@@ -164,7 +139,6 @@ function paintRange(range: number): { crest: Float32Array; light: Float32Array }
       const left = ((ground[k * WIDE + a] - ground[k * WIDE + b]) / apart) * 1.5;
       const front = ((here - before) / (DEPTH / STEPS)) * 1.5;
       const lit = (left * SUN[0] + SUN[1] + front * SUN[2]) / Math.sqrt(1 + left * left + front * front);
-      // What is lower than the ground before it stays hidden.
       const row = Math.min(ROWS, Math.ceil((here / Math.max(crest[i], 0.01)) * ROWS));
       for (; filled < row; filled++) light[filled * WIDE + i] = (last + lit) / 2;
       last = lit;
@@ -200,30 +174,23 @@ type V3 = Node<"vec3">;
 
 type Light = {
   pictures: Record<keyof Mountains, Texture>;
-  /** The air at the horizon at night. */
   haze: V3;
   night: F;
-  /** The light that the moon puts on an edge in this direction. */
   rim: F;
-  /** How much of the mountains the weather leaves. */
   seen: F;
 };
 
-/** By day: rock in the sun and in the shade as the eye gets it through the air, and the paler air at the foot. */
 const DAY = [
   { lit: [0.52, 0.36, 0.27], shade: [0.17, 0.145, 0.165], foot: [0.62, 0.62, 0.68] },
   { lit: [0.4, 0.35, 0.44], shade: [0.135, 0.145, 0.25], foot: [0.5, 0.6, 0.82] },
   { lit: [0.27, 0.36, 0.68], shade: [0.115, 0.19, 0.44], foot: [0.42, 0.62, 1.05] },
 ] as const;
-/** At night each range is darker than the glow behind it: its share of the haze. */
 const DARK = [0.2, 0.3, 0.42] as const;
 
-/** Lays the mountains over a colour of the sky along `d`. Call it inside a Fn. */
 export function withMountains(sky: V3, d: V3, { pictures, haze, night, rim, seen }: Light): V3 {
   const out = sky.toVar();
   const up = atan(d.y, d.xz.length()).mul(180 / Math.PI).toVar();
   If(up.lessThan(7).and(up.greaterThan(-2)), () => {
-    // The same as `placeOf`.
     const turned = atan(d.x, d.z).mul(180 / Math.PI).toVar();
     const past = turned.abs().sub(SIDE).max(0);
     const across = turned.add(turned.sign().mul(past).mul(BACK - 1)).div(WIDE * COLUMN).add(0.5).toVar();
@@ -238,7 +205,6 @@ export function withMountains(sky: V3, d: V3, { pictures, haze, night, rim, seen
       const { lit, shade, foot } = DAY[range];
       const rock = mix(vec3(...shade), vec3(...lit), smoothstep(0.2, 0.75, facing));
       const day = mix(vec3(...foot), rock, smoothstep(-0.1, 0.95, depth).mul(0.8).add(0.12));
-      // The moon stands behind them: it draws the edge, and touches the slopes near it.
       const edge = exp(under.max(0).mul(-9)).mul(facing.mul(0.8).add(0.35)).add(facing.mul(0.1)).mul(rim);
       const dim = haze.mul(mix(0.62, DARK[range], depth)).add(vec3(0.1, 0.125, 0.175).mul(edge));
       out.assign(mix(out, mix(day, dim, night), inside));

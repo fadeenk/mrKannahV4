@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
@@ -15,7 +14,6 @@ import { DECODER_FILES } from "./decoder-files.ts";
 
 const file = (url: string): string => `static${url}`;
 
-/** The names of the light maps that a model wears. */
 function atlasesOf(url: string): string[] {
   const glb = readFileSync(file(url));
   const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString("utf8")) as {

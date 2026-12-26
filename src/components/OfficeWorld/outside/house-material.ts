@@ -49,7 +49,6 @@ type V3 = Node<"vec3">;
 
 export type HouseMaterial = { material: MeshStandardNodeMaterial; plaster: TextureNode[]; stone: TextureNode[] };
 
-/** The one material of our house: plaster, stone, bronze, wood, glass, lamps and plants. */
 export function houseMaterial(levels: Levels, shade: HouseShade, clouds: Texture, stand: { plaster: Texture; stone: Texture }): HouseMaterial {
   const { wet, clock } = weatherOf(levels);
   const info = attribute<"vec3">("info", "vec3");
@@ -77,10 +76,8 @@ export function houseMaterial(levels: Levels, shade: HouseShade, clouds: Texture
   const m: MeshStandardNodeMaterial = new OutdoorSurface(levels, houseLight(levels, shade, at, n, lamp, tone.a.mul(isPane.oneMinus())), "house");
   m.name = "House";
   m.side = DoubleSide;
-  // Leaves and thin rails become shares of a pixel, so that they stand still while the drone flies.
   m.alphaToCoverage = true;
 
-  // A line never gets thinner than a pixel and a half: it lets through what it is too thin for.
   const thin = vec3(cell, use).mul(isLine);
   const half = abs(thin);
   const grown = max(half, step(1e-4, half).mul(pixelAt(positionGeometry.distance(cameraPosition)).mul(0.75)));
@@ -101,14 +98,12 @@ export function houseMaterial(levels: Levels, shade: HouseShade, clouds: Texture
   })();
 
   const puddle = texture(clouds, at.xz.mul(0.21)).toVar();
-  // Under a ceiling the rain reaches the floor only an arm's length before the edge; the lamp hangs behind that.
   const covers = step(0.5, lamp.w).mul(step(0.05, tone.a));
   const reached = mix(1, smoothstep(0.1, 0.5, at.z.sub(lamp.z).add(puddle.a.sub(0.5).mul(0.5))), covers);
   const soaked = smoothstep(0.7, 0.95, n.y).mul(wet).mul(levels.night).mul(smoothstep(0.35, 0.65, puddle.r).mul(0.6).add(0.4)).mul(reached).toVar();
 
   m.colorNode = Fn(() => {
     const own = tone.rgb.mul(tone.rgb).toVar();
-    // Under the blue moon red clay would turn to pink; an eye in the dark sees it brown.
     const red = clamp(own.r.div(own.g.max(0.01)).sub(1.25).mul(2), 0, 1).mul(isStucco).mul(levels.night);
     own.mulAssign(mix(vec3(1), vec3(0.87, 1.04, 0.86), red));
     const high = at.y.sub(STREET_Y).max(0);
@@ -116,7 +111,6 @@ export function houseMaterial(levels: Levels, shade: HouseShade, clouds: Texture
     const wall = plasterSkin(own, plaster.rgb, cloudy);
     const masonry = own.mul(stoneSkin(stone.rgb, slab, cloudy));
 
-    // Slabs on the ground, and gravel in the beds and on the roofs.
     const at60 = at.xz.div(0.6);
     const joint = covered(at60.x, float(0.008), float(0.992), pixel.div(0.6)).mul(covered(at60.y, float(0.008), float(0.992), pixel.div(0.6))).clamp(0, 1);
     const floorTone = hash2(floor(at60)).mul(0.13).add(0.9).mul(texture(clouds, at.xz.mul(0.37)).a.mul(0.2).add(0.9));
@@ -136,7 +130,6 @@ export function houseMaterial(levels: Levels, shade: HouseShade, clouds: Texture
     color.assign(mix(color, ground, isPaving));
     color.assign(mix(color, wood, is(PART.slats)));
 
-    // Leaves are cut out of their sheets. Where they are smaller than a pixel, a sheet keeps their share and mean colour.
     const lean = vec2(cell.x.sub(0.5).mul(cell.y.mul(0.7).add(0.75)), cell.y);
     const q = vec2(lean.x.mul(8).add(floor(lean.y.mul(13)).mul(0.5)), lean.y.mul(13)).add(seed.mul(20)).toVar();
     const flat = vec2(lean.x.mul(8), lean.y.mul(13)).toVar();
@@ -150,7 +143,6 @@ export function houseMaterial(levels: Levels, shade: HouseShade, clouds: Texture
     const oneLeaf = smoothstep(rim.add(0.41), float(0.41).sub(rim), vec2(turn.x.mul(1.35), turn.y.mul(0.85)).length()).mul(step(h.mul(0.6), round));
     const blade = mix(oneLeaf, round.div(0.6).clamp(0, 1).mul(0.62), lost);
     color.assign(mix(color, own.mul(mix(h, 0.5, lost).mul(0.8).add(0.55)).mul(cell.y.mul(0.5).add(0.6)), isLeaves));
-    // Leaflets of a palm frond stand in a row along its rib.
     const teeth = cell.y.mul(19).add(cell.x.mul(1.6)).toVar();
     const tooth = abs(dFdx(teeth)).add(abs(dFdy(teeth))).toVar();
     const full = mix(0.62, 0.34, cell.x);
@@ -160,7 +152,6 @@ export function houseMaterial(levels: Levels, shade: HouseShade, clouds: Texture
     const oneTooth = smoothstep(full.add(edge), full.sub(edge), comb).mul(smoothstep(0, edge.mul(2), comb));
     const leaflet = mix(oneTooth, full, merged).max(step(cell.x, 0.1));
     color.assign(mix(color, own.mul(mix(hash2(vec2(floor(teeth), seed.mul(90))), 0.5, merged).mul(0.5).add(0.7)), isFrond));
-    // Thick leaves are dark at their foot and pale at their edge; a palm's trunk has rings.
     const isBlade = is(PART.blade);
     const succulent = own.mul(cell.y.mul(0.7).add(0.5)).mul(mix(1, 1.35, smoothstep(0.7, 1, cell.x))).add(vec3(0.05, 0.045, 0.02).mul(step(0.9, cell.y)));
     const ring = fract(cell.y.mul(5.5).add(sin(cell.x.mul(2.1)).mul(0.12)));
@@ -186,10 +177,8 @@ export function houseMaterial(levels: Levels, shade: HouseShade, clouds: Texture
     }).ElseIf(is(PART.lamp).greaterThan(0.5), () => {
       out.assign(tone.rgb.mul(tone.rgb).mul(use).mul(mix(0.35, 4.2, levels.night)).add(0.04));
     }).ElseIf(isWater.mul(use).greaterThan(0.5), () => {
-      // A pool has its lamps under the water.
       out.assign(tone.rgb.mul(tone.rgb).mul(levels.night).mul(0.7));
     }).ElseIf(is(PART.slats).greaterThan(0.5).and(lamp.w.greaterThan(0.5)).and(use.lessThan(0.5)), () => {
-      // A lit room behind a screen shows between its laths.
       const lath = laths(mix(at.x, at.z, step(0.6, abs(n.x))), 0.11, 0.17, pixel);
       out.assign(vec3(1, 0.62, 0.32).mul(lath.x.oneMinus()).mul(0.5).mul(levels.night));
     }).ElseIf(isPaving.mul(soaked).greaterThan(0.01), () => {

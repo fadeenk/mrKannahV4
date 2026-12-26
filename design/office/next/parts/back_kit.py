@@ -1,5 +1,3 @@
-"""Shapes and materials that the bookshelf and the On Air corner are built from (Blender only)."""
-
 import math
 
 import bmesh
@@ -12,16 +10,11 @@ OUT = T.OUT
 
 
 class Kit:
-    """Makes objects in one collection. Everything is in metres, in the room's axes unless a root moves it."""
-
     def __init__(self, B, coll, mats):
         self.B, self.coll, self.m = B, coll, mats
         self.root, self.area = None, "Shelf"
 
-    # ------------------------------------------------------------ placing
-
     def at(self, x, y, z, turn=0.0, tilt=(0.0, 0.0)):
-        """What is made next hangs under a new root here, turned about the vertical (degrees)."""
         self.root = bpy.data.objects.new("Root", None)
         self.coll.objects.link(self.root)
         self.root.location = (x, y, z)
@@ -61,8 +54,6 @@ class Kit:
         self.coll.objects.link(ob)
         return self._keep(ob)
 
-    # ------------------------------------------------------------ shapes
-
     def block(self, name, x0, x1, y0, y1, z0, z1, mat, bevel=0.002, segments=1):
         ob = self.B.box(name, x0, x1, y0, y1, z0, z1, mat, self.coll, bevel=bevel)
         for m in ob.modifiers:
@@ -76,7 +67,6 @@ class Kit:
         return self._keep(ob)
 
     def lathe(self, name, profile, mat, at=(0, 0, 0), sides=32, angle=35):
-        """Turns a profile of (radius, height) points about the vertical."""
         verts, faces, rings = [], [], []
         for r, z in profile:
             if r < 1e-6:
@@ -98,7 +88,6 @@ class Kit:
         return self._mesh(name, verts, faces, mat, angle=angle)
 
     def tube(self, name, pts, r, mat, sides=8, closed=False, smooth=0, caps=True):
-        """A round bar along points. `r` is one radius or one per point. `smooth` rounds the path that many times."""
         pts = [Vector(p) for p in pts]
         radii = list(r) if isinstance(r, (list, tuple)) else [r] * len(pts)
         for _ in range(smooth):
@@ -135,7 +124,6 @@ class Kit:
         return self._mesh(name, verts, faces, mat, angle=50)
 
     def ring(self, name, radius, r, mat, at=(0, 0, 0), normal=(0, 0, 1), steps=40, sides=8, arc=None):
-        """A round bar bent to a circle, or to the arc (from, to) in degrees."""
         n = Vector(normal).normalized()
         u = n.orthogonal().normalized()
         v = n.cross(u)
@@ -154,7 +142,6 @@ class Kit:
         return ob
 
     def plate(self, name, outline, depth, mat, at=(0, 0, 0), axes=("x", "z"), bevel=0.0):
-        """A flat shape with straight sides: outline points on two axes, `depth` along the third."""
         third = ({"x", "y", "z"} - set(axes)).pop()
         put = lambda a, b, c: Vector(at) + Vector([{axes[0]: a, axes[1]: b, third: c}[k] for k in "xyz"])  # noqa: E731
         n = len(outline)
@@ -169,7 +156,6 @@ class Kit:
         return ob
 
     def picture(self, name, cell, corners, mat):
-        """One flat quad with a picture of prints.png on it. Corners: low left, low right, top right, top left."""
         return self._sheet(name, corners, [(0, 1, 2, 3)], mat, [self.corners(cell)])
 
     @staticmethod
@@ -180,7 +166,6 @@ class Kit:
         return [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
 
     def leaf(self, name, cell, base, tip, up, width, mat, shape, fold=0.18, droop=0.0, rows=6):
-        """A leaf from `base` to `tip`, folded along its midrib. `shape(t)` is its half width, 0 to 1, along it."""
         base, tip, up = Vector(base), Vector(tip), Vector(up)
         along = tip - base
         side = along.cross(up).normalized()
@@ -204,7 +189,6 @@ class Kit:
         return me
 
     def _sheet(self, name, verts, faces, mat, uvs):
-        """An open surface, smooth all over, seen from both sides."""
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(v) for v in verts], [], faces)
         layer = me.uv_layers.new(name="UVMap")
@@ -219,10 +203,6 @@ class Kit:
 
 
 def merge(k, apart):
-    """Joins what one area has of one material, except the objects in `apart`.
-
-    The export copies objects one at a time and looks at the whole scene for each: a thousand small ones take minutes.
-    """
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     groups, old = {}, []
@@ -248,7 +228,6 @@ def merge(k, apart):
 
 
 def materials(B):
-    """The room's own materials by short name, and the few that only this half has."""
     known = bpy.data.materials
     m = {
         "white": known["TrimWhite"], "grey": known["CredenzaGrey"], "black": known["AluBlack"], "frame": known["FrameBlack"],
@@ -281,7 +260,6 @@ def materials(B):
     m["curtain"] = B.simple("CurtainForest", (0.030, 0.098, 0.062), rough=0.88)
     m["carpet"] = B.tiled("FeltStage", "rough_linen", "1k", 0.16, tint=(0.105, 0.11, 0.12), normal=0.5, sat=0.0, rough_add=0.55)
     m["tape"] = B.simple("TapeWhite", (0.74, 0.74, 0.70), rough=0.7)
-    # Lamps: the colour and strength they show at night. The light they give is in light().
     m["bulb"] = B.simple("LampOpal", (0.80, 0.76, 0.68), rough=0.25, emit=(1.0, 0.63, 0.30), emit_strength=2.6)
     m["strip"] = B.simple("LampStrip", (0.80, 0.76, 0.68), rough=0.4, emit=(1.0, 0.70, 0.40), emit_strength=5.0)
     m["lens"] = B.simple("LampStage", (0.75, 0.75, 0.72), rough=0.2, emit=(1.0, 0.74, 0.46), emit_strength=9.0)

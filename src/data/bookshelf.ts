@@ -1,26 +1,15 @@
 import type { Vec3 } from "@site/src/data/office-scene";
 
-/**
- * The books on the shelf of /office-next, and where each one stands. The build of the shelf writes this file from
- * design/office/next/books/*.json and parts/back_books.py: change those, then run part.py.
- */
-
 export type ShelfBook = {
-  /** Also the name of its node in back.glb: DYN_book_<id>. */
   id: string;
   title: string;
   author: string;
-  /** Page of Fadee's own notes on it. */
   notes?: string;
   manga?: true;
-  /** Middle and half size of the space it takes on the shelf, metres. */
   at: Vec3;
   half: Vec3;
-  /** Height, width and thickness, metres. */
   size: Vec3;
-  /** The turn it stands in on the shelf (x, y, z, w). At no turn its front cover faces the room, upright. */
   rest: readonly [number, number, number, number];
-  /** The side the binding is on when the front cover faces you. */
   binding: "left" | "right";
 };
 

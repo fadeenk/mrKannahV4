@@ -40,14 +40,11 @@ import { dressFloor, dressSteel, paverAt } from "./wet";
 
 type V3 = Node<"vec3">;
 
-/** Up to here the stone belongs to the house and has its joints; past it stands the table. */
 const HOUSE_STONE_Z = 0.34;
-/** The laths under the roof, and those of the screen: where the first begins, and the way to the next, metres. */
 const LATHS = { roof: [0.188, 0.1088], screen: [0.35, 0.04693] } as const;
 
 const high = positionWorld.y.sub(STREET_Y);
 
-/** The plaster of the house around this part goes on here. */
 function dressPlaster(m: MeshStandardNodeMaterial, map: Texture, clouds: Texture): void {
   const uv = onWall(positionWorld, normalWorldGeometry);
   const picture = texture(map, uv.div(PLASTER_TILE)).rgb;
@@ -56,14 +53,12 @@ function dressPlaster(m: MeshStandardNodeMaterial, map: Texture, clouds: Texture
   m.roughness = 0.88;
 }
 
-/** So does its stone, slab by slab. The floor has its own slabs, honed and a little darker. */
 function dressStone(m: MeshStandardNodeMaterial, map: Texture, clouds: Texture): void {
   const uv = onWall(positionWorld, normalWorldGeometry);
   const isFloor = smoothstep(0.7, 0.95, normalWorldGeometry.y).mul(step(positionWorld.y, 0.02)).toVar();
   const paver = paverAt(positionWorld);
   const own = mix(vec3(0.4, 1, 1), vec3(hash2(paver.add(17)).mul(5), 1, 1), isFloor);
   const slab = mix(stoneSlab(uv, pixelOn(uv)), own, max(isFloor, step(HOUSE_STONE_Z, positionWorld.z))).toVar();
-  // The veins of one slab of the floor run across those of the next.
   const across = fract(paver.x.add(paver.y).mul(0.5)).mul(2).mul(isFloor);
   const picture = texture(map, stoneUv(mix(uv, uv.yx, across), slab.x)).rgb;
   m.colorNode = vec4(stoneSkin(picture, slab, plasterTone(clouds, uv, high)).mul(mix(vec3(1), vec3(0.94, 0.97, 1.03), isFloor)), 1);
@@ -71,7 +66,6 @@ function dressStone(m: MeshStandardNodeMaterial, map: Texture, clouds: Texture):
   m.roughness = 0.62;
 }
 
-/** Each lath has its own shade of the wood. */
 function dressWood(m: MeshStandardNodeMaterial): void {
   const number = ([from, pitch]: readonly [number, number]): Node<"float"> => floor(positionWorld.x.sub(from).div(pitch));
   const lath = mix(number(LATHS.screen), number(LATHS.roof).add(40), step(2.5, positionWorld.y));
@@ -79,7 +73,6 @@ function dressWood(m: MeshStandardNodeMaterial): void {
   m.colorNode = vec4(color.rgb.mul(hash2(vec2(lath, 5)).mul(0.5).add(0.74)), 1);
 }
 
-/** The flame shrinks into its wick when it goes out. */
 function flameSize(levels: Levels): V3 {
   const { lantern } = weatherOf(levels);
   const wick = vec3(...WICK);
@@ -89,7 +82,6 @@ function flameSize(levels: Levels): V3 {
   return modelWorldMatrixInverse.mul(vec4(wick.add(off.mul(size)), 1)).xyz;
 }
 
-/** Bulbs with a bright middle and a warm skin, the roof lamp's milky dome, and the candle's flame. */
 function lampGlow(levels: Levels): V3 {
   const { tinyLamp } = weatherOf(levels);
   return Fn(() => {
@@ -107,10 +99,6 @@ function lampGlow(levels: Levels): V3 {
   })();
 }
 
-/**
- * Gives the balcony part what its bake cannot hold: the light of the candle, the moon and the row, the walls of the house, a wet floor and beads on the rail, and
- * light for the meshes that came without a light map. Returns the function that frees what it made.
- */
 export function dressBalcony(root: Object3D, levels: Levels, clouds: Texture): () => void {
   const made: MeshStandardNodeMaterial[] = [];
   const done = new Map<unknown, MeshStandardNodeMaterial>();
@@ -157,7 +145,6 @@ export function dressBalcony(root: Object3D, levels: Levels, clouds: Texture): (
       m.emissiveNode = vec4((m.colorNode ?? materialColor) as unknown as Node<"vec4">).rgb.mul(live);
     }
     if (is("BalconyStone")) {
-      // The lamp of our house beside the balcony grazes the pier next to it. The bake knows only the balcony's own.
       const lamp = vec3(1, 0.64, 0.34).mul(lampOn(positionWorld, normalWorldGeometry, vec3(...SCONCE), SCONCE_WATTS, 0.3)).mul(step(3, positionWorld.x)).mul(levels.night);
       const lit = (m.colorNode as Node<"vec4">).rgb.mul(lamp);
       m.emissiveNode = m.emissiveNode ? (m.emissiveNode as V3).add(lit) : lit;

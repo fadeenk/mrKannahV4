@@ -3,23 +3,15 @@ import { STYLE_NAMES, type StyleName } from "./towers-styles.ts";
 
 export type Paint = {
   style: StyleName;
-  /** The wall by day. */
   color: Color;
-  /** Light at night, linear: of the lamps at the foot of a wall, or of the thing itself when it is a sign or a line. */
   flood?: Color;
-  /** 0 to 1, different for each house. A sign takes its shape from it. */
   seed?: number;
-  /** Air that a tower far behind the row has more before it, 0 to 1. */
   haze?: number;
-  /** How far the storey above stands out and throws its shadow on this one, metres. */
   under?: number;
-  /** It hangs before a wall and wins against it in depth. */
   hangs?: boolean;
 };
 
-/** Strongest light that a face can carry. The material multiplies by it. */
 export const FLOOD_MOST = 6;
-/** The widest ledge that throws a shadow, metres. */
 export const LEDGE_MOST = 3;
 
 export type Footprint = { corners: readonly (readonly [x: number, z: number])[]; high: number };
@@ -27,28 +19,21 @@ export type Footprint = { corners: readonly (readonly [x: number, z: number])[];
 type Three = readonly [number, number, number];
 
 const STYLE_AT = new Map(STYLE_NAMES.map((name, i) => [name, i]));
-/** 0 to 1 as a byte, finer where it is dark. */
 const byte = (v: number): number => Math.round(Math.sqrt(Math.max(0, Math.min(1, v))) * 255);
 const PLAIN_LAMPS = [0, 9, 0, 9, 9, 0, 9, 0];
 
-/** The same array with twice the room. */
 export function twice<T extends Float32Array | Int16Array | Int8Array | Uint8Array | Uint32Array>(old: T): T {
   const more = new (old.constructor as new (size: number) => T)(old.length * 2);
   more.set(old as ArrayLike<number>);
   return more;
 }
 
-/** Puts everything on the other side of the upright plane at x = `mirror`, and turns the faces to look out again. */
 export function mirrored(mirror: number, position: Float32Array, normal: Int16Array | Int8Array, index: Uint32Array): void {
   for (let i = 0; i < position.length; i += 3) position[i] = 2 * mirror - position[i];
   for (let i = 0; i < normal.length; i += 4) normal[i] = -normal[i];
   for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]];
 }
 
-/**
- * Gathers the faces of the towers into one geometry, with what their material needs at each corner. It fills typed
- * arrays with plain loops, because all of it runs once and cold, before the first picture.
- */
 export class FacadeWriter {
   private quads = 0;
   private position = new Float32Array(3072 * 12);
@@ -58,13 +43,8 @@ export class FacadeWriter {
   private tone = new Uint8Array(3072 * 16);
   private flood = new Uint8Array(3072 * 16);
   private kind = new Uint8Array(3072 * 16);
-  /** What stands where, for the shadows between the towers and for the tests. */
   readonly standing: Footprint[] = [];
 
-  /**
-   * Four corners, counter-clockwise from outside. `cells`: windows across and up at each corner. `lamps`: metres over
-   * the lamps at the foot of the wall and under those at its eaves, at each corner.
-   */
   quad(corners: readonly number[], normals: Three | readonly Three[], paint: Paint, cells: readonly number[], lamps: readonly number[] = PLAIN_LAMPS): void {
     if (this.quads * 12 === this.position.length) {
       this.position = twice(this.position);
@@ -120,7 +100,6 @@ export class FacadeWriter {
     return this.quads * 2;
   }
 
-  /** `mirror`: the upright line, as an x, on whose other side everything is to stand. */
   geometry(mirror?: number): BufferGeometry {
     const corners = this.quads * 4;
     const [position, normal] = [this.position.slice(0, corners * 3), this.normal.slice(0, corners * 4)];

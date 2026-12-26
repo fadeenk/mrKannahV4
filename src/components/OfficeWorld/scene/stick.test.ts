@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createStick, pushStick, STICK_REACH, turnStick, underLeftThumb } from "./stick.ts";
@@ -24,7 +23,6 @@ test("half the way asks for less than half the speed", () => {
 test("a finger looks to where it goes", () => {
   const stick = createStick();
   turnStick(stick, 100, -50);
-  // Yaw falls to the right, pitch rises upward.
   assert.ok(stick.yaw < -0.4 && stick.pitch > 0.2);
 });
 

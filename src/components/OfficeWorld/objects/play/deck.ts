@@ -10,15 +10,11 @@ import { free, hinge, meshesNamed, type Thing } from "./nodes";
 
 type F = Node<"float">;
 
-/** 33 1/3 turns a minute, rad/s. */
 const TURNTABLE = (100 / 3 / 60) * Math.PI * 2;
-/** How fast the motor pulls the platter up to speed, and how slowly it runs out, 1/s. */
 const MOTOR = 3.2;
 const RUN_OUT = 1.5;
-/** The hand that stops the tune pulls the platter back, then lets it go. */
 const SCRATCH = -9;
 
-/** Places on the controller, measured on its model. The visitor's left is +X. */
 const PLATTERS = [new Vector3(1.9495, 0.5492, -0.1968), new Vector3(1.6698, 0.5492, -0.1968)] as const;
 const PAD_ROWS = [-0.2907, -0.31375] as const;
 const PAD_FIRST = [1.98935, 1.70825] as const;
@@ -32,7 +28,6 @@ const PLAY_Z = -0.3072;
 const CUE_Z = -0.2806;
 const TOP = 0.5379;
 
-/** What a patch of light on the deck stands for, first number of its `means`. */
 const PAD = 0;
 const METER = 1;
 const PLAY = 2;
@@ -55,7 +50,6 @@ function lampsOfDeck(): Lamp[] {
   return lamps;
 }
 
-/** Takes the triangles on one side of the deck out of the mesh that holds both platters. */
 function half(both: Mesh, left: boolean): Mesh {
   const { geometry } = both;
   const index = geometry.index;
@@ -82,14 +76,12 @@ function half(both: Mesh, left: boolean): Mesh {
   return mesh;
 }
 
-/** The DJ controller: its platters turn and its lights run while it plays, wherever the visitor is by then. */
 export class Deck implements Thing {
   private readonly platters: { hinge: Object3D; speed: number; angle: number }[];
   private readonly lights: Mesh;
   private readonly marks: Mesh[] = [];
   private readonly beat = uniform(0);
   private readonly power = uniform(0);
-  /** 1 holds the pattern still, for visitors who asked for less motion. */
   private readonly still = uniform(0);
 
   constructor(private readonly world: WorldContext) {
@@ -97,7 +89,6 @@ export class Deck implements Thing {
     const [both] = meshesNamed(room, "S_playground_HLdj_Main001");
     room.updateMatrixWorld(true);
     const paint = both.material as ProbeLitSurface;
-    // The far half of the room, which the metal mirrors, is dark, so the gold needs more colour of its own.
     paint.color.setRGB(0.62, 0.43, 0.2);
     paint.metalness = 0.72;
     const level = new Quaternion();
@@ -123,7 +114,6 @@ export class Deck implements Thing {
     const edge = max(abs(at.x), abs(at.y));
     const r = at.length();
 
-    // Left: a light that walks over the pads in eighths, with a tail. Right: columns that answer on the beat.
     const eighth = beat.mul(2);
     const since = mod(floor(eighth).sub(means.y), 8).add(fract(eighth));
     const walk = exp(since.mul(-0.95));

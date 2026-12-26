@@ -1,16 +1,3 @@
-"""The Betrayal room tiles beside the haunt die: the publisher's own art on two rooms and on a stack of backs.
-
-  python -E -P -X utf8 design/office/next/parts/room_tiles.py     makes textures/tiles/room_tiles.png
-
-The art is cut from the publisher's print file of the 2nd edition rulebook (SOURCE; rights: Avalon Hill, Hasbro).
-There the rooms are square pictures and their names and symbols are drawn over them, together with yellow lines of
-the explanation, so the names are drawn again here without those lines. It needs pdfimages and pdftocairo (poppler)
-and a CMYK profile of US web offset (SWOP), which Windows has.
-
-world.py calls `lay` after v2 has built the room: it takes v2's three plain tiles away and puts these in their place.
-`layout_errors` says when they meet something on the shelf. Only `lay` needs Blender.
-"""
-
 import math
 import pathlib
 import random
@@ -29,33 +16,25 @@ PROFILES = pathlib.Path("C:/Windows/System32/spool/drivers/color")
 
 SHEET_PX = 1024
 CELL = SHEET_PX // 2
-ART_PX = 496          # the size of the art in the print file
+ART_PX = 496
 PAD = (CELL - ART_PX) // 2
-# cell -> page, number of its picture on the page, quarter turns to the left that bring its name upright
 ART = {"bedroom": (8, 4, 1), "larder": (8, 6, 0), "back": (6, 8, 0)}
 CELLS = {"bedroom": (0, 0), "larder": (1, 0), "back": (0, 1), "board": (1, 1)}
 SYMBOL_YELLOW = (231, 198, 22)
-BOARD = (150, 146, 139)   # grey chipboard, as the cut edge of the real tiles
-PAPER = (196, 192, 184)   # what shows where the print has worn off
+BOARD = (150, 146, 139)
+PAPER = (196, 192, 184)
 
-# ---------------------------------------------------------------- where they lie (Blender metres)
-
-# The real tile is 3.5 to the width of its box (7.6 cm, measured on a photo of both), and v2's box is 0.304 wide.
 SIZE = 0.086
 THICK = 0.0021
 CHAMFER = 0.0003
 CORNER = 0.0006
 FLOOR = 0.105
-# Middle and turn, seen by a visitor in front of the shelf. games.ts holds the same places for the die to bounce off.
 BEDROOM = {"x": 1.9935, "y": 0.3475, "turn": 5.0}
 LARDER = {"x": 1.9555, "y": 0.2985, "turn": -6.0}
 STACK = {"x": 1.9960, "y": 0.1960, "turn": 2.0, "count": 9}
 
-# For world.py's export: the sheet keeps its full size.
 TEX_PX = {"RoomTile": SHEET_PX}
 
-
-# ---------------------------------------------------------------- the sheet
 
 def fetch():
     if not PDF.exists():
@@ -73,7 +52,6 @@ def tool(name, *args):
 
 
 def picture(page, number):
-    """One picture of the print file, from its inks to sRGB."""
     from PIL import Image, ImageCms
     out = ASSETS / "cmyk"
     out.mkdir(parents=True, exist_ok=True)
@@ -83,7 +61,6 @@ def picture(page, number):
     inks = Image.open(path)
     if inks.mode != "CMYK":
         raise SystemExit(f"{path.name} is {inks.mode}: the print file has changed")
-    # Without black point compensation: printed black still sends some light back, and a pure black tile looks like a hole.
     return ImageCms.profileToProfile(inks, str(PROFILES / "RSWOP.icm"), ImageCms.createProfile("sRGB"), outputMode="RGB",
                                      renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC)
 
@@ -93,7 +70,6 @@ def numbers(text):
 
 
 def outlines(d):
-    """The closed lines of an SVG path of absolute M, L, H, V, C and Z, with its curves as short straight pieces."""
     lines, line, at = [], [], (0.0, 0.0)
     for op, rest in re.findall(r"([MLHVCZ])([^MLHVCZ]*)", d):
         v = numbers(rest)
@@ -120,7 +96,6 @@ def outlines(d):
 
 
 def names_on(page, width):
-    """What is drawn over the pictures of a page: per picture of `width` px, its white letters and yellow symbols."""
     svg = ASSETS / "svg" / f"p{page}.svg"
     if not svg.exists():
         svg.parent.mkdir(parents=True, exist_ok=True)
@@ -149,7 +124,6 @@ def names_on(page, width):
 
 
 def draw_names(art, shapes):
-    """Puts letters and symbols on the art, each edge from 8 x 8 samples to a pixel."""
     from PIL import Image, ImageChops, ImageDraw
     over = 8
     for want, colour in (("symbol", SYMBOL_YELLOW), ("name", (255, 255, 255))):
@@ -168,7 +142,6 @@ def draw_names(art, shapes):
 
 
 def grain(rng, width, height, cells_x, cells_y):
-    """Smooth noise from 0 to 1."""
     import numpy as np
     from PIL import Image
     small = Image.fromarray((rng.random((cells_y, cells_x)) * 255).astype(np.uint8))
@@ -176,7 +149,6 @@ def grain(rng, width, height, cells_x, cells_y):
 
 
 def wear(art, seed, bumped):
-    """Handled board: the print is rubbed off along the rim here and there, and at the corners, one of them more."""
     import numpy as np
     rng = np.random.default_rng(seed)
     px = np.asarray(art, np.float32)
@@ -184,12 +156,10 @@ def wear(art, seed, bumped):
     side = np.minimum(np.arange(n), np.arange(n)[::-1]).astype(np.float32)
     rim = np.minimum(side[None, :], side[:, None])
     patchy = grain(rng, n, n, 24, 24) * 0.6 + grain(rng, n, n, 90, 90) * 0.4
-    # Kept faint: compressed in blocks and seen from a metre, a strong rub makes the straight edge look torn.
     off = np.clip((patchy - 0.56) * 5, 0, 1) * np.clip(1.6 - rim, 0, 1) * 0.3
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
     for corner, (cx, cy) in enumerate(((0, 0), (n - 1, 0), (n - 1, n - 1), (0, n - 1))):
         reach = (9.0 if corner == bumped else 3.6) * (0.65 + 0.7 * grain(rng, n, n, 60, 60))
-        # A corner wears along both of its edges, not as a round spot.
         far = np.sqrt(np.abs(x - cx) * np.abs(y - cy)) * 1.5 + (np.abs(x - cx) + np.abs(y - cy)) * 0.42
         off = np.maximum(off, np.clip((reach - far) / 2.2, 0, 1) * 0.88)
     paper = np.array(PAPER, np.float32) * (0.92 + 0.12 * grain(rng, n, n, 160, 160))[..., None]
@@ -197,7 +167,6 @@ def wear(art, seed, bumped):
 
 
 def board(seed):
-    """The cut edge of grey chipboard: fibres along the edge, and a dark line where the printed sheets begin."""
     import numpy as np
     rng = np.random.default_rng(seed)
     fibres = grain(rng, CELL, CELL, 46, 230) * 0.5 + grain(rng, CELL, CELL, 150, CELL) * 0.5
@@ -207,7 +176,6 @@ def board(seed):
     return px * (1 - 0.78 * ink.T)[..., None]
 
 
-# Height of one strip of edge in the "board" cell: a tile's edge is 12 px of it at the scale of the art.
 EDGE_PX = 16
 
 
@@ -215,7 +183,6 @@ def make_sheet():
     import numpy as np
     from PIL import Image
     fetch()
-    # Both rooms are on one page, in the order of ART.
     names = {"bedroom": names_on(8, 496)[0], "larder": names_on(8, 495)[0], "back": []}
     sheet = np.zeros((SHEET_PX, SHEET_PX, 3), np.float32)
     for seed, (cell, (page, number, turns)) in enumerate(ART.items()):
@@ -233,15 +200,12 @@ def make_sheet():
     print("wrote", SHEET, SHEET.stat().st_size, "bytes")
 
 
-# ---------------------------------------------------------------- the shelf around them
-
 def corners(x, y, w, d, turn):
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     return [(x + u * c - v * s, y + u * s + v * c) for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
 
 
 def layout_errors():
-    """What the tiles go through: the shelf, the boxes, the die or, for the stack, the other tiles."""
     import layout as L
     c = L.CREDENZA
     x0, x1 = c["divider_x"] + c["divider_t"] / 2, c["x1"] - c["panel"]
@@ -259,7 +223,6 @@ def layout_errors():
 
 
 def meet(a, b):
-    """Whether two convex outlines overlap (separating axis)."""
     for poly in (a, b):
         for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
             pa, pb = ([(y1 - y0) * x - (x1 - x0) * y for x, y in p] for p in (a, b))
@@ -268,16 +231,12 @@ def meet(a, b):
     return True
 
 
-# ---------------------------------------------------------------- the tiles in Blender
-
 def on_sheet(cell, u, v):
-    """Blender UV of a point of a cell; u to the right and v up, 0 to 1 over the art."""
     cx, cy = CELLS[cell]
     return (cx * CELL + PAD + u * ART_PX) / SHEET_PX, 1 - (cy * CELL + PAD + (1 - v) * ART_PX) / SHEET_PX
 
 
 def outline(half):
-    """A square with blunt corners, counter-clockwise from above, with how far along the edge each point is."""
     points = []
     r = CORNER
     for i, (sx, sy) in enumerate(((1, -1), (1, 1), (-1, 1), (-1, -1))):
@@ -288,10 +247,6 @@ def outline(half):
 
 
 def tile_mesh(name, top, under, strip, whole=True):
-    """One tile about its middle, foot at z 0. The visitor reads it with +X to the right and +Y up.
-
-    A tile inside the stack (`whole` false) has only its edge and the rim that a crooked neighbour leaves open.
-    """
     import bmesh
     import bpy
     half, t, c = SIZE / 2, THICK, CHAMFER if whole else 0.0
@@ -320,7 +275,6 @@ def tile_mesh(name, top, under, strip, whole=True):
     for i in range(n):
         j = (i + 1) % n
         f = bm.faces.new((low[i], low[j], high[j], high[i]))
-        # Each side runs along its own strip of the board; the short corners share the strip of the side before them.
         side = (i // 3 + strip) % (CELL // EDGE_PX - 2) + 1
         for lp, (at, v) in zip(f.loops, ((along[i], 0), (along[i + 1], 0), (along[i + 1], 1), (along[i], 1))):
             start = along[i - i % 3]
@@ -347,13 +301,11 @@ def tile_mesh(name, top, under, strip, whole=True):
 
 
 def leaning():
-    """How the bedroom lies: its front corner on the shelf, its middle on the corner of the larder below it."""
     from mathutils import Matrix, Vector
     turned = math.radians(180 + BEDROOM["turn"])
     flat = Matrix.Translation((BEDROOM["x"], BEDROOM["y"], FLOOR)) @ Matrix.Rotation(turned, 4, "Z")
     foot = [flat @ Vector((sx * SIZE / 2, sy * SIZE / 2, 0)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     below = corners(LARDER["x"], LARDER["y"], SIZE, SIZE, LARDER["turn"])
-    # The corner of the larder that is deepest under the bedroom.
     prop = Vector((*min(below, key=lambda p: math.hypot(p[0] - BEDROOM["x"], p[1] - BEDROOM["y"])), FLOOR + THICK))
     best = None
     for stay in foot:
@@ -372,7 +324,6 @@ def leaning():
 
 
 def lay(B):
-    """Swaps v2's plain tiles for these. They stay children of the game's root, so they glow with the game."""
     import bpy
     from mathutils import Matrix
     found = layout_errors()
@@ -384,7 +335,6 @@ def lay(B):
     for o in old:
         bpy.data.objects.remove(o)
     bpy.data.materials.remove(plain)
-    # The page and the export know the tiles by this name.
     mat = B.printed("RoomTile", SHEET, rough=0.46)
     bpy.context.view_layer.update()
 
@@ -404,7 +354,6 @@ def lay(B):
     rng = random.Random(4)
     last = STACK["count"] - 1
     for i in range(STACK["count"]):
-        # Put back by hand: nearly straight, with the top tile a little askew.
         x, y = (STACK[k] + rng.uniform(-0.0011, 0.0011) for k in ("x", "y"))
         turn = STACK["turn"] + (-5.0 if i == last else rng.uniform(-1.6, 1.6))
         me = tile_mesh(f"Game_Tile_Stack{i}", "back", "bedroom", 9 + 3 * i, whole=i == last)

@@ -5,48 +5,26 @@ import type { Point3 } from "./shape-writer.ts";
 import { discLetter, strokesOf, type Spot, type Stroke } from "./sign-letters.ts";
 import { GRID } from "./traffic-roads.ts";
 
-/**
- * The famous roadside sign, square to the road, with its legs on the middle of the island. It faces the balcony from
- * between the place where the dragon breaks the street and the next crossing, larger than it is, so that its words
- * read from the rail on a phone. All other numbers of the sign are its own metres.
- */
 export const SIGN = { x: GRID.x, z: 72, scale: 1.65 } as const;
 
-/**
- * What a corner of the sign is, for the shader, and what its `cell` holds.
- * panel: place on the sheet of letters, place on the panel. paint: ribs around it, their depth, dirt, shade.
- * disc, letter, redTube, whiteTube: place on the sheet, share of the disc's radius, number of the disc.
- * star, starTube: 0 at the edge to 1 at the middle, 1 on a short point. frame: metres along the edge, metres before the
- * middle of the wall, 0 wall 1 front 2 inner side, share of the way across. bulb: its number.
- */
 export const PART = { panel: 0, paint: 1, bulb: 2, disc: 3, star: 4, lamp: 5, frame: 6, letter: 7, redTube: 8, whiteTube: 9, starTube: 10 } as const;
 
-/** The sheet of letters, from its top: the front, a row with a square for each disc and the maker's mark, the back. */
 export const SHEET = { wide: 6.2, panel: 3.2, disc: 0.68, high: 3.2 * 2 + 0.68 } as const;
-/** Where the maker's mark lies on the sheet, and how many times larger than on the sign. */
 export const MARK = { x: 5.48, y: SHEET.panel + SHEET.disc / 2, times: 4 } as const;
 
-/** The seven discs of the first word, and the round bulbs along the edge. */
 export const DISCS = Array.from({ length: 7 }, (_, i) => ({ u: -2.1 + i * 0.67, v: 0.93 + 0.14 * Math.sin((i / 6) * Math.PI * 0.62), r: 0.335 }));
 export const BULBS = 84;
-/** Middle of the cabinet over the street. */
 export const MIDDLE = 4.62;
-/** How far the two legs stand to the left of that middle; then half their width and depth, and their top. */
 export const POLES = [-1.66, -0.42] as const;
 export const LEGS = { half: 0.165, deep: 0.17, top: 2.68, bar: 2.46 } as const;
 export const STAR = { u: -1.04, v: 2.03, edge: 0.185, fold: 0.26 } as const;
-/** Half the depth of the cabinet: its wall, the lip of its frame, and the lit panel inside the frame. */
 export const DEEP = { wall: 0.25, lip: 0.272, panel: 0.225 } as const;
-/** A disc from back to front: its tin, its face inside the rim, its letter and the neon. */
 export const DISC_DEEP = { back: 0.285, face: 0.455, rim: 0.47, letter: 0.485, tube: 0.505 } as const;
-/** How far a bulb stands out of the wall. */
 export const BULB_OUT = 0.116;
-/** The footing around the middle between the legs, and how far before it the two lamps stand on the ground. */
 export const FOOT = { half: 1.06, deep: 0.48, high: 0.27, lamp: 1.62 } as const;
 
 const TAU = Math.PI * 2;
 
-/** A quarter of the cabinet's outline: a straight edge from the top, then a round end. */
 const quarter: readonly Spot[] = [
   [0, 1.57],
   ...Array.from({ length: 14 }, (_, i): Spot => {
@@ -55,7 +33,6 @@ const quarter: readonly Spot[] = [
     return [2.2 * a + 2.86 * b + 3.06 * c + 3.06 * d, 0.69 * a + 0.426 * b + 0.26 * c];
   }),
 ];
-/** The whole outline, counter-clockwise from its right end. */
 export const outline: readonly Spot[] = [
   [3.06, 0],
   ...quarter.slice(1).reverse(),
@@ -64,17 +41,14 @@ export const outline: readonly Spot[] = [
   ...quarter.slice(1).reverse().map(([u, v]): Spot => [-u, -v]),
   ...quarter.map(([u, v]): Spot => [u, -v]),
 ];
-/** Metres along the outline to each of its places, and all around. */
 const far = [0];
 for (let i = 1; i <= outline.length; i++) {
   const [a, b] = [outline[i - 1], outline[i % outline.length]];
   far.push(far[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
 }
 export const AROUND = far[outline.length];
-/** The outline's places with its two sharp corners twice, so that each side of a corner keeps its own light. */
 const crisp = outline.flatMap(([u], i) => (u === 0 ? [i, i] : [i]));
 
-/** Directions out of the outline at each place, as long as an edge has to move for one metre. */
 const outward = outline.map(([u, v], i): Spot => {
   const n = outline.length;
   const [a, b] = [outline[(i - 1 + n) % n], outline[(i + 1) % n]];
@@ -84,10 +58,8 @@ const outward = outline.map(([u, v], i): Spot => {
   const long = x * n1[0] + y * n1[1];
   return [x / long, y / long];
 });
-/** The outline moved outward by some metres, or inward. */
 export const grown = (by: number): Spot[] => outline.map(([u, v], i) => [u + outward[i][0] * by, v + outward[i][1] * by]);
 
-/** Places at equal steps along the outline, with the direction out of it. */
 function evenly(count: number): { at: Spot; out: Spot }[] {
   return Array.from({ length: count }, (_, k) => {
     const along = ((k + 0.5) / count) * AROUND;
@@ -99,14 +71,11 @@ function evenly(count: number): { at: Spot; out: Spot }[] {
   });
 }
 
-/** A place of the sign in the world: `u` to the right of who stands before it, `v` up from the cabinet's middle, `w` toward the balcony. */
 export function worldOf(u: number, v: number, w: number): Point3 {
   const { x, z, scale } = SIGN;
-  // The legs, not the cabinet, stand on the middle of the island.
   const middle = x + ((POLES[0] + POLES[1]) / 2) * scale;
   return [middle - u * scale, STREET_Y + (MIDDLE + v) * scale, z - w * scale];
 }
-/** The same for who stands behind it: everything on this side is written as if it were the front. */
 const behind = (u: number, v: number, w: number): Point3 => worldOf(-u, v, -w);
 
 type Place = typeof worldOf;
@@ -116,7 +85,6 @@ type Pattern = (u: number, v: number) => Cell;
 const paint = (hex: string, cell?: Skin["cell"]): Skin => ({ color: new Color(hex), kind: PART.paint, cell });
 const circle = (u: number, v: number, r: number, sides: number): Spot[] => Array.from({ length: sides }, (_, i) => [u + Math.cos((i / sides) * TAU) * r, v + Math.sin((i / sides) * TAU) * r]);
 
-/** The sign in three dimensions, whole on every side. */
 export function signPlan(): { geometry: BufferGeometry; triangles: number } {
   const out = new KeyWriter(20000);
   const loop = (place: Place, spots: readonly Spot[], w: number): Point3[] => spots.map(([u, v]) => place(u, v, w));
@@ -146,7 +114,6 @@ type Tools = {
   box: (u: Spot, v: Spot, w: Spot, skin: Skin) => void;
 };
 
-/** A yellow wall all around, and on both sides a frame around a lit panel. */
 function buildCabinet({ out, loop, fan }: Omit<Tools, "box">): void {
   const yellow = new Color("#e6a800");
   const ring = (place: Place, by: number, w: number): Point3[] => {
@@ -161,7 +128,6 @@ function buildCabinet({ out, loop, fan }: Omit<Tools, "box">): void {
     out.loft([ring(place, by0, w0), ring(place, by1, w1)], {
       color: yellow,
       kind: PART.frame,
-      // Seen from behind the outline runs the other way around.
       cell: (turn, t) => [place === worldOf ? along(turn) : AROUND * 1.5 - along(turn), w0 + (w1 - w0) * t, zone, t],
     });
   strip(worldOf, [0, -DEEP.wall], [0, DEEP.wall], 0);
@@ -174,13 +140,11 @@ function buildCabinet({ out, loop, fan }: Omit<Tools, "box">): void {
   });
 }
 
-/** Round lamps on short sockets along the middle of the wall. */
 function buildBulbs(out: KeyWriter): void {
   const SIDES = 9;
   const turns = Array.from({ length: SIDES + 1 }, (_, k): Spot => [Math.cos((k / SIDES) * TAU), Math.sin((k / SIDES) * TAU)]);
   const socket = paint("#b9b2a0");
   const glass: Skin = { color: new Color("#ffd896"), kind: PART.bulb };
-  // Distance from the wall, radius, and the way that the surface looks: out of the wall, and away from the axis.
   const body = (rings: readonly (readonly [number, number, number])[], skin: Skin, { at, out: d }: { at: Spot; out: Spot }): void => {
     const n = new Vector3();
     const rows = rings.map(([off, r, up]) =>
@@ -203,7 +167,6 @@ function buildBulbs(out: KeyWriter): void {
   });
 }
 
-/** Tins that stand before the upper edge: a raised letter with a bent tube of neon on each, and a ring of neon at its rim. */
 function buildDiscs({ out, loop, fan, box }: Tools): void {
   const SIDES = 40;
   const tin: Skin = { color: new Color("#e6e6e0"), kind: PART.disc };
@@ -219,7 +182,6 @@ function buildDiscs({ out, loop, fan, box }: Tools): void {
     out.loft([loop(worldOf, circle(u, v, inner, SIDES), rim), loop(worldOf, circle(u, v, inner, SIDES), face)], lip(inner, inner));
     fan(worldOf, circle(u, v, inner, SIDES), face, tin, cell, [u, v]);
     fan(behind, circle(-u, v, r, SIDES), -back, paint("#8f9492"), () => [0, 0, 0, 0], [-u, v]);
-    // The box with its wires, for the discs that show above the cabinet from behind.
     if (i < 2 || i > 4) box([u - 0.2, u + 0.2], [v + 0.02, v + 0.16], [back - 0.09, back], paint("#7d8380"));
 
     const red: Skin = { color: new Color("#c01822"), kind: PART.letter };
@@ -249,7 +211,6 @@ function buildDiscs({ out, loop, fan, box }: Tools): void {
   });
 }
 
-/** Flat bars with square corners along a stroke, raised from one depth to another. */
 function relief(out: KeyWriter, { spots, cut }: Stroke, half: number, [low, top]: Spot, skin: Skin, cell: Pattern): void {
   const last = spots.length - 1;
   const closed = Math.hypot(spots[0][0] - spots[last][0], spots[0][1] - spots[last][1]) < 1e-6;
@@ -279,7 +240,6 @@ function relief(out: KeyWriter, { spots, cut }: Stroke, half: number, [low, top]
   plate([[right[last], low], [left[last], low], [left[last], top], [right[last], top]]);
 }
 
-/** Four long points and four short ones, folded along the middle of each, with neon along their edges on both sides. */
 function buildStar(out: KeyWriter): void {
   const { edge, fold } = STAR;
   const RED = new Color("#c8330f");
@@ -302,7 +262,6 @@ function buildStar(out: KeyWriter): void {
   }
 }
 
-/** Two legs on one footing, with what the electricians left on them, and lamps on the ground that look up. */
 function buildLegs(out: KeyWriter, box: Tools["box"]): void {
   const { half, deep, top, bar } = LEGS;
   const [ground, floor] = [-MIDDLE, -MIDDLE + FOOT.high];
@@ -312,7 +271,6 @@ function buildLegs(out: KeyWriter, box: Tools["box"]): void {
   box([middle - FOOT.half + 0.06, middle + FOOT.half - 0.06], [floor - 0.07, floor], [-FOOT.deep + 0.06, FOOT.deep - 0.06], paint("#b4b0a6"));
 
   for (const u of POLES) {
-    // Where the cabinet's lower edge meets the leg.
     const under = -1.57 + Math.abs(u) * 0.4;
     const part = (v0: number, v1: number, dirt: Spot, shade: Spot): void =>
       box([u - half, u + half], [v0, v1], [-deep, deep], paint("#1d6fb8", (_, v) => [0, 0, dirt[0] + (dirt[1] - dirt[0]) * v, shade[0] + (shade[1] - shade[0]) * v]));
@@ -326,7 +284,6 @@ function buildLegs(out: KeyWriter, box: Tools["box"]): void {
       out.drum(x, z, [[y, 0.033], [y + 0.045, 0.033]], grey, 6);
       out.lid(x, y + 0.045, z, 0.033, grey, 6);
     }
-    // A hatch with its frame, and screws in it.
     for (const side of [1, -1]) {
       const v = u === POLES[0] ? 1.75 : 1.2;
       const on = (w: number): Spot => (side > 0 ? [deep, deep + w] : [-deep - w, -deep]);
@@ -337,7 +294,6 @@ function buildLegs(out: KeyWriter, box: Tools["box"]): void {
   }
   box([POLES[0] + half, POLES[1] - half], [bar, top], [-deep, deep], paint("#1d6fb8"));
 
-  // The switch box and its pipe on the outer side of the left leg.
   const side = POLES[0] - half;
   box([side - 0.13, side], [floor + 0.62, floor + 1.06], [-0.11, 0.11], grey);
   box([side - 0.142, side - 0.13], [floor + 0.6, floor + 1.08], [-0.12, 0.12], paint("#989ea3"));
@@ -350,7 +306,6 @@ function buildLegs(out: KeyWriter, box: Tools["box"]): void {
 
   const [c, s] = [Math.cos(0.96), Math.sin(0.96)];
   for (const u of POLES) {
-    // The lamp's own axes: across, along its beam, and square to both.
     const lamp = (x: number, y: number, z: number): Point3 => worldOf(u + x, ground + 0.24 + y * s + z * c, FOOT.lamp - y * c + z * s);
     const body = (r0: number, y0: number, r1: number, y1: number): void =>
       out.loft([[r0, y0], [r1, y1]].map(([r, y]) => Array.from({ length: 12 }, (_, i): Point3 => lamp(Math.cos((i / 12) * TAU) * r, y, -Math.sin((i / 12) * TAU) * r))), steel);

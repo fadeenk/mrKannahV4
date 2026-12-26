@@ -23,7 +23,6 @@ type F = Node<"float">;
 const FACES = 6;
 const HEADER_BYTES = 36;
 
-/** The baked light at a grid of points in the room (world.py `probes` writes the file). */
 export type ProbeGrid = {
   origin: Vector3;
   size: Vector3;
@@ -66,7 +65,6 @@ export function parseProbes(buffer: ArrayBuffer): ProbeGrid {
   };
 }
 
-/** Decodes the lightmaps (square root, cube root for the glow) and mixes the modes. */
 export function decodeLight(levels: Levels, day: V3, night: V3, glow: V3): V3 {
   const base = mix(
     day.mul(day).mul(levels.dayMax),
@@ -78,7 +76,6 @@ export function decodeLight(levels: Levels, day: V3, night: V3, glow: V3): V3 {
   return base.add(mint).add(levels.spill.mul(lit.b).mul(levels.monitor));
 }
 
-/** Light that reaches a surface at `position` facing `normal`, in lightmap units. */
 export function probeLight(grid: ProbeGrid, levels: Levels) {
   const { counts } = grid;
   const slab = 1 / FACES;
@@ -96,7 +93,6 @@ export function probeLight(grid: ProbeGrid, levels: Levels) {
 
   return Fn(([position, normal]: [V3, V3]) => {
     const unit = clamp(position.sub(vec3(grid.origin)).div(vec3(grid.size)), 0, 1);
-    // Texel centres: the first probe sits half a texel in, and the clamp keeps the six slabs apart.
     const cell = unit.mul(vec3(1).sub(inset.mul(2))).add(inset).toVar();
     const w = normal.mul(normal).toVar();
     const x = face(cell, select(normal.x.greaterThan(0), float(0), float(1)));
@@ -107,15 +103,12 @@ export function probeLight(grid: ProbeGrid, levels: Levels) {
 }
 
 const CAPTURE_AT = new Vector3(1.7, 1.2, -1.5);
-/** Past this plane, inside the window's wall, a surface mirrors the sky and not the room. */
 const OUTDOORS_Z = 0.1;
-/** The world outside the window as a surface there meets it: the light on it, and what it mirrors. */
 export type Outdoors = {
   light: (at: V3, normal: V3) => V3;
   sky: (direction: V3) => V3;
 };
 
-/** The probes' light indoors, and the light of the open air past the window. */
 export function lightAnywhere(grid: ProbeGrid, levels: Levels, outdoors: Outdoors): (at: V3, normal: V3) => V3 {
   const indoors = probeLight(grid, levels);
   return (at, normal) =>
@@ -132,15 +125,10 @@ export function lightAnywhere(grid: ProbeGrid, levels: Levels, outdoors: Outdoor
     })();
 }
 
-/**
- * What the room looks like from its middle, blurred for every roughness. The capture runs on the lit scene
- * itself, so day, night and any level between them reflect what is really there.
- */
 export class RoomReflections {
   private readonly generator: PMREMGenerator;
   private target: CubeRenderTarget | null = null;
   private mixAtCapture = -1;
-  /** The same kind of target that a capture draws into. */
   private readonly like = new CubeRenderTarget(4, { type: HalfFloatType, colorSpace: LinearSRGBColorSpace });
   private readonly eye = new PerspectiveCamera();
 
@@ -151,21 +139,18 @@ export class RoomReflections {
     private readonly outdoors: Outdoors,
   ) {
     this.generator = new PMREMGenerator(renderer);
-    // An empty capture gives every material a texture to compile against.
     this.target = this.generator.fromScene(new Scene(), 0, 0.1, 1, {
       size,
       position: CAPTURE_AT,
     }) as CubeRenderTarget;
   }
 
-  /** Whether the night level moved enough since the last capture to see it. */
   wants(night: number): boolean {
     const settled = night === 0 || night === 1;
     const moved = Math.abs(night - this.mixAtCapture);
     return moved > 0 && (moved >= 0.12 || settled);
   }
 
-  /** Gets a model ready for the next capture. */
   prepare(root: Object3D): Promise<void> {
     return compileInto(this.like, this.renderer, root, this.eye, this.scene);
   }
@@ -179,12 +164,10 @@ export class RoomReflections {
     });
   }
 
-  /** The room changed: capture again at the next update. */
   stale(): void {
     this.mixAtCapture = -1;
   }
 
-  /** Radiance along a world direction, corrected for where the surface stands in the room. */
   readonly sample = (direction: V3, rough: F): V3 =>
     Fn(() => {
       const seen = vec3(0).toVar();

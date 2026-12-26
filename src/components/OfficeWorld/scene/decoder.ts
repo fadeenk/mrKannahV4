@@ -4,10 +4,8 @@ import type { WebGPURenderer } from "three/webgpu";
 import { DECODER_FILES } from "./decoder-files.ts";
 import type { Downloads } from "./downloads.ts";
 
-/** Decodes the light maps and the pictures in the models. Its own files get as many tries as every other file. */
 export class Decoder {
   readonly loader: KTX2Loader;
-  /** Its files are here. Nothing may parse before: that would start workers which nobody can stop. */
   readonly ready: Promise<void>;
   private gone = false;
 
@@ -39,7 +37,6 @@ export class Decoder {
 
   dispose(): void {
     this.gone = true;
-    // The loader holds nothing before its files are here.
     this.ready.then(() => this.loader.dispose(), () => undefined);
   }
 }

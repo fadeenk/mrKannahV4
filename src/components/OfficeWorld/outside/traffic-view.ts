@@ -72,27 +72,18 @@ type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 type V4 = Node<"vec4">;
 
-/** Cars nearer to the camera than this have round wheels, mirrors and ladders. */
 const NEAR = 92;
-/** Cars that the buffers hold. */
 const MOST = 760;
-/** Metres at the open end of a road over which a car comes out of the haze. */
 const VEIL = 34;
-/** Texel of the last line of a picture where the sizes of the looks begin; the paints lie before them. */
 const SIZES = 32;
-/** Numbers that the buffers hold of each car. */
 const OWN = 12;
-/** Metres around a car at night on which its light can lie. */
 const REACH = { front: 24, back: 17, side: 6.4 } as const;
-/** Half the width of a car's lamp. */
 const LAMP_SIZE = 0.1;
 
-/** What stands in the drives of a quarter like this one. */
 const AT_HOME: readonly (readonly [Model, number])[] = [["suv", 0.3], ["pickup", 0.24], ["saloon", 0.3], ["hatchback", 0.1], ["van", 0.06]];
 
 type Cars = { models: ModelPicture; picture: DataTexture; index: number[]; corners: number };
 
-/** The models in lines of a picture, and under them the paints and the sizes. */
 function pictureOf(detail: boolean): Cars {
   const { data, width, corners, index } = modelTable(detail);
   const lines = Math.ceil(width / LINE);
@@ -124,20 +115,16 @@ function solid({ index, corners }: Cars): InstancedBufferGeometry {
   return g;
 }
 
-/** What stays with a car while it is on the map. Brake lamps grow and fade in a moment. */
 type Kept = { look: number; paint: number; brake: number; radius: number };
 
-/** The cars of the city: bodies near and far, what they throw on the road, and the glow of their lamps. */
 export class TrafficView {
   readonly group = new Group();
-  /** Place and direction; look, paint, engine and size; roll and turn of the wheels, pitch and speed. */
   private readonly buffers = [0, 1, 2].map(() => new InstancedBufferAttribute(new Float32Array(MOST * 4), 4));
   private readonly nearCount = uniform(0);
   private readonly meshes: Mesh[] = [];
   private readonly near: Mesh;
   private readonly pictures: readonly [Cars, Cars];
   private readonly lights: SignalLights;
-  /** Metres along a lane where cars come out of the haze, or go into it. */
   private readonly veils = new Map<Lane | Way, { from: number; to: number }>();
   private readonly parked: readonly number[][];
   private readonly kept = new Map<number, Kept>();
@@ -173,7 +160,6 @@ export class TrafficView {
     return mesh;
   }
 
-  /** Cars that stand in the driveways, as numbers for the buffers. */
   private park(): number[][] {
     return drives().map(({ x, z, heading }, k) => {
       const h = (n: number): number => (((Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1) + 1) % 1;
@@ -184,7 +170,6 @@ export class TrafficView {
       const lean = (h(3) - 0.5) * 0.05;
       const [ax, az] = AHEAD[heading];
       const [fx, fz] = [ax * Math.cos(lean) - az * Math.sin(lean), az * Math.cos(lean) + ax * Math.sin(lean)];
-      // Somebody left the wheels turned.
       const steer = h(7) < 0.4 ? (h(8) - 0.5) * 0.9 : 0;
       return [x + (h(4) - 0.5) * 0.24, z + (h(5) - 0.5) * 0.2, fx, fz, look + 0.5, paint + seed * 0.98, 0, 1, h(9) * 6, steer, 0, 0];
     });
@@ -201,10 +186,6 @@ export class TrafficView {
     return kept;
   }
 
-  /**
-   * Writes the cars that show in `sight`, `ahead` seconds after the traffic's last step, as `eye` sees them; null
-   * shows all. `dt` moves the brake lamps.
-   */
   update(ahead: number, dt: number, eye: Vector3, sight: Frustum | null): void {
     const { traffic, pose, buffers, parked, near, kept } = this;
     this.lights.show(traffic.time + ahead);
@@ -225,7 +206,6 @@ export class TrafficView {
       traffic.pose(car, ahead, pose);
       const it = this.keep(car.id, car.kind, car.seed);
       it.brake += ((car.braking ? 1 : 0) - it.brake) * Math.min(1, dt * 14);
-      // Far out a car grows out of the haze and shrinks into it, over a stretch where it is a few pixels long.
       const veil = this.veils.get(car.link);
       const shown = !veil ? 1 : veil.from >= 0 ? (car.s - car.long) / VEIL : (veil.to - car.s) / VEIL;
       show([
@@ -245,20 +225,17 @@ export class TrafficView {
     (near.geometry as InstancedBufferGeometry).instanceCount = this.nearCount.value;
   }
 
-  /** What each drawing knows of its car. `run` is 0 for a parked car, 1 with the engine on, 2 with the foot on the brake. */
   private car(): { at: V2; ahead: V2; look: F; paint: F; run: F; size: F; side: F; moves: V4 } {
     const [spot, state, moves] = this.buffers.map((buffer) => instancedBufferAttribute<"vec4">(buffer, "vec4") as unknown as V4);
     const look = state.x.floor();
     return { at: spot.xy, ahead: spot.zw, look, paint: state.y, run: state.z, size: state.w, side: state.x.sub(look).sub(0.5).mul(4), moves };
   }
 
-  /** 1 while the indicator on this side of the car is lit: -1 left, 1 right. */
   private blinks(side: F, own: F, paint: F): F {
     const beat = step(0.45, fract(weatherOf(this.levels).clock.mul(1.45).add(paint.mul(0.37))));
     return beat.mul(step(0.5, side.mul(own)));
   }
 
-  /** Bodies. What the houses, the lamps and the air do is smooth, so the corners carry it; the paint is up to the pixel. */
   private body(models: ModelPicture, detail: boolean): MeshBasicNodeMaterial {
     const { levels } = this;
     const weather = weatherOf(levels);
@@ -290,7 +267,6 @@ export class TrafficView {
         const hub = vec3(sign(local.x).mul(wide.sub(0.12)), wheels.z, mix(wheels.y, wheels.x, isFront)).toVar();
         const off = local.sub(hub).toVar();
         shown.assign(vec3(local.x, off.yz));
-        // The top of a wheel rolls ahead, and the front ones turn to the left.
         const steer = moves.y.mul(isFront).toVar();
         const rolled = (v: V3): V3 => {
           const zy = turned(vec2(v.z, v.y), moves.x).toVar();
@@ -300,12 +276,10 @@ export class TrafficView {
         local.assign(hub.add(rolled(off)));
         n.assign(rolled(n));
       }).Else(() => {
-        // Under the brake the nose goes down.
         local.y.addAssign(local.z.mul(moves.z));
       });
       const turn = (v: V3): V3 => vec3(v.x.mul(ahead.y).add(v.z.mul(ahead.x)), v.y, v.z.mul(ahead.y).sub(v.x.mul(ahead.x)));
       n.assign(turn(n));
-      // The near drawing takes the first cars and the far one the rest.
       const mine = detail ? float(1) : step(this.nearCount.sub(0.5), float(instanceIndex));
       const world = vec3(at.x, STREET_Y, at.y).add(turn(local).mul(size).mul(mine)).toVar();
       const high = world.y.sub(STREET_Y).max(0).toVar();
@@ -350,13 +324,11 @@ export class TrafficView {
     return m;
   }
 
-  /** The drifting mist near the ground, as the city's own surfaces have it. */
   private mist(at: V2): F {
     const { clock } = weatherOf(this.levels);
     return texture(this.shade.clouds, vec2(at.x.add(at.y).mul(0.0016).add(clock.mul(0.0012)), STREET_Y * 0.0052)).level(float(0)).r;
   }
 
-  /** What a car does to the ground: its shadow, the light of its lamps on the road, and their images in it when it is wet. */
   private road(models: ModelPicture): MeshBasicNodeMaterial {
     const { levels } = this;
     const { night } = levels;
@@ -368,16 +340,11 @@ export class TrafficView {
     m.blendDst = OneMinusSrcAlphaFactor;
     m.depthWrite = false;
     m.side = DoubleSide;
-    /** Metres to the left and ahead of the middle of the car, and the place in the world. */
     const p = varying(vec4(0));
-    /** Half length and half width of the car, its height, and the engine. */
     const body = varying(vec4(0));
     const sun = varying(vec4(0));
-    /** Lamps at the end that looks at the viewer: metres to the left and ahead, their height, and 1 for the front, -1 for the rear. */
     const lampAt = varying(vec4(0));
-    /** Where the middle of the car is, and the direction ahead. */
     const pose = varying(vec4(0));
-    /** The strength of the lamps' images, metres from the middle to a head lamp, and how clear the air is. */
     const more = varying(vec3(0));
     m.vertexNode = Fn(() => {
       const { at, ahead, look, paint, run, size, side } = this.car();
@@ -393,7 +360,6 @@ export class TrafficView {
       const left = vec2(ahead.y, ahead.x.negate());
       const flat = at.add(left.mul(x)).add(ahead.mul(z));
       p.assign(vec4(x, z, flat));
-      // A drive lies a little higher than the road.
       const world = vec3(flat.x, mix(STREET_Y + 0.07, STREET_Y + 0.02, min(run, 1)), flat.y).toVar();
       const toEye = cameraPosition.sub(world).toVar();
       const distance = toEye.length().max(0.01).toVar();
@@ -402,7 +368,6 @@ export class TrafficView {
       const from = cameraPosition.sub(middle).toVar();
       const { fog, glare } = airTo(levels, toEye.div(distance).negate(), distance, float(0), float(0.5));
       body.assign(vec4(sizes.xyz, run.mul(size)));
-      // Only one end of the car looks at the viewer.
       const seen = dot(from.xz.normalize(), ahead).toVar();
       const isFront = step(0, seen).toVar();
       lampAt.assign(vec4(mix(tail, head, isFront).xzy, isFront.mul(2).sub(1)));
@@ -420,13 +385,11 @@ export class TrafficView {
     m.fragmentNode = Fn(() => {
       const [half, wide, tall, run] = [body.x, body.y, body.z, body.w];
       const pixel = max(abs(dFdx(p.xy)).add(abs(dFdy(p.xy))), vec2(0.01)).toVar();
-      /** A soft box around a place, 1 inside it. */
       const box = (q: V2, x: F, z: F, soft: F): F => {
         const d = abs(q).sub(vec2(x, z)).toVar();
         return smoothstep(soft, soft.negate(), d.x.add(pixel.x.mul(0.2))).mul(smoothstep(soft, soft.negate(), d.y.add(pixel.y.mul(0.2))));
       };
       const under = box(p.xy, wide.add(0.12), half.add(0.1), float(0.42)).toVar();
-      // The sun draws the body out on the road, away from itself.
       const slope = sun.xy.mul(tall).toVar();
       const cast = max(box(p.xy.sub(slope.mul(0.32)), wide, half, float(0.16)), box(p.xy.sub(slope.mul(0.62)), wide.mul(0.95), half.mul(0.94), float(0.2)));
       const longest = max(cast, box(p.xy.sub(slope.mul(0.9)), wide.mul(0.78), half.mul(0.72), float(0.28))).toVar();
@@ -437,13 +400,11 @@ export class TrafficView {
       const on = min(run, 1).mul(night).toVar();
       const brake = max(run.sub(1), 0);
       const [front, back] = [p.y.sub(half).toVar(), p.y.negate().sub(half).toVar()];
-      // Two beams that widen and run together, low, so that they end before they blind anyone.
       const beamWide = max(front, 0).mul(0.17).add(0.42).toVar();
       const beam = (x: F): F => exp(p.x.sub(x).div(beamWide).pow2().negate());
       const ahead = smoothstep(-0.1, 2.4, front).mul(smoothstep(21, 7, front)).mul(exp(max(front, 0).mul(-0.115)));
       const beams = beam(more.y).add(beam(more.y.negate())).mul(ahead).mul(float(0.7).div(beamWide.add(0.5)));
       color.addAssign(HEAD.mul(beams).mul(mix(0.52, 0.3, weather.wet)));
-      // The red behind, that jumps up under the brake.
       const behind = smoothstep(-1.3, 0.5, back).mul(exp(max(back, 0).mul(-0.75))).mul(exp(p.x.div(wide.mul(1.15)).pow2().negate())).mul(smoothstep(10, 6, back));
       color.addAssign(TAIL.mul(behind).mul(float(0.12).add(brake.mul(0.32))));
       const blinkAt = p.xy.sub(vec2(sun.w.mul(wide.add(0.4)), 0));
@@ -456,7 +417,6 @@ export class TrafficView {
         const lamp = vec3(pose.x.add(pose.w.mul(x)).add(pose.z.mul(z)), lampAt.z.add(STREET_Y), pose.y.sub(pose.z.mul(x)).add(pose.w.mul(z)));
         return mirrorOf(at, lamp, float(LAMP_SIZE));
       };
-      // The car hides the water under itself, and a long image fades before its picture ends.
       const free = p.y.mul(lampAt.w).sub(half).toVar();
       const room = mix(REACH.back, REACH.front, step(0, lampAt.w)).toVar();
       const whole = smoothstep(-0.25, 0.1, free).mul(smoothstep(room, room.mul(0.55), free)).mul(smoothstep(REACH.side, REACH.side * 0.6, abs(p.x)));
@@ -468,7 +428,6 @@ export class TrafficView {
     return m;
   }
 
-  /** The glow around the lamps. It never gets smaller than about a pixel, so far streets do not shimmer. */
   private glow(models: ModelPicture): MeshBasicNodeMaterial {
     const { levels } = this;
     const { night } = levels;
@@ -485,7 +444,6 @@ export class TrafficView {
       const row = int(look).mul(models.lines).toVar();
       const head = textureLoad(models.picture, ivec2(PARTS.head, row)).xyz.toVar();
       const tail = textureLoad(models.picture, ivec2(PARTS.tail, row)).xyz.toVar();
-      // 0 and 1 are the head lamps, 2 and 3 the tail lamps, 4 and 5 the indicators, front and rear.
       const isTail = step(1.5, which).mul(step(which, 3.5)).add(step(4.5, which)).toVar();
       const isBlink = step(3.5, which).toVar();
       const hand = mix(fract(which.mul(0.5)).mul(4).sub(1).negate(), side.negate(), isBlink);
@@ -500,7 +458,6 @@ export class TrafficView {
       const distance = toEye.length().max(0.01).toVar();
       toEye.divAssign(distance);
       const seen = dot(vec3(ahead.x, 0, ahead.y).mul(facing), toEye).toVar();
-      // Lamps reach round the corner of the car, so one sees them from the side, but not from its other end.
       const around = smoothstep(-0.45, 0.05, seen).toVar();
       const brake = max(run.sub(1), 0);
       const on = min(run, 1).mul(size);
@@ -512,7 +469,6 @@ export class TrafficView {
       const red = TAIL.mul(smoothstep(-0.05, 0.6, seen).mul(0.75).add(0.25)).mul(around).mul(float(1.5).add(brake.mul(3.4)));
       const amber = AMBER.mul(3).mul(around).mul(this.blinks(side, float(1), paint).add(this.blinks(side, float(-1), paint)));
       const glowing = mix(mix(white, red, isTail).mul(night), amber.mul(mix(0.35, 1, night)), isBlink);
-      // By day only a brake lamp and an indicator glow.
       const daily = TAIL.mul(brake).mul(1.1).mul(isTail).mul(float(1).sub(isBlink)).mul(float(1).sub(night)).mul(smoothstep(-0.05, 0.5, seen));
       const { fog, glare } = airTo(levels, toEye.negate(), distance, float(1), float(0.5));
       light.assign(glowing.add(daily).mul(strength).mul(on).mul(float(1).sub(fog)).mul(glare));
@@ -536,7 +492,6 @@ export class TrafficView {
 }
 
 const LAMPS = 6;
-/** Corners of `count` quads, two triangles each, from -1 to 1, and the number of the quad when there are several. */
 function corner2(count: number): Float32Array {
   const six = [
     [-1, -1],

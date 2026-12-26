@@ -15,27 +15,22 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 
-/** The colour of all lamps of the court. */
 export const LAMPLIGHT = vec3(1, 0.56, 0.24);
 
 const { x0, x1, z0, z1, high } = SITES.court;
 export const COURT_BOX: Box = { min: [x0 - 0.5, STREET_Y - 0.1, z0 - 0.5], max: [x1 + 0.5, STREET_Y + high + 0.2, z1 + 0.5] };
 
-/** What the sun, the moon, the sky and the lamps of the Spanish court give to a place on it. */
 export class CourtLight {
   readonly sun: LightView;
   readonly moon: LightView;
   private readonly sky: CourtSky;
   private readonly cells: DataTexture;
-  /** Two rows for each lamp: where it hangs and how strong it is, then how far it reaches. */
   private readonly table;
-  /** The lamps around the patio, whose floor mirrors them when it is wet. */
   private readonly patio;
   private readonly patioLamps: number;
   private readonly min: V3;
   private readonly count: V3;
 
-  /** `size` is the edge of the pictures for sun and moon, which see the court as those of the quarter do. */
   constructor(lamps: readonly Lamp[], size: number, sky: CourtSky, quarter: { sun: LightView; moon: LightView }) {
     this.sky = sky;
     const area = { x0, x1, z0, z1, top: high, before: 90 };
@@ -55,13 +50,11 @@ export class CourtLight {
     this.count = vec3(...count);
   }
 
-  /** Draws all that sun, moon and sky see. `around` stands about the court and may shade it. */
   draw(renderer: WebGPURenderer, court: BufferGeometry, around: readonly BufferGeometry[]): void {
     this.shade(renderer, court, around);
     this.sky.draw(renderer, court);
   }
 
-  /** The same for sun and moon alone, when other things stand around. */
   shade(renderer: WebGPURenderer, court: BufferGeometry, around: readonly BufferGeometry[]): void {
     for (const view of [this.sun, this.moon]) view.draw(renderer, [court, ...around]);
   }
@@ -70,10 +63,6 @@ export class CourtLight {
     return this.sky.open(at, n);
   }
 
-  /**
-   * Light of the lamps: x on the surface, y in its mirror. `sharp` runs from 0, dull, to 1, wet glaze, and `thin` is the
-   * share of the light that comes through from behind.
-   */
   lamps(at: V3, n: V3, ray: V3, sharp: F, thin: F): V2 {
     return Fn(() => {
       const sum = vec2(0).toVar();
@@ -93,7 +82,6 @@ export class CourtLight {
           const power = lamp.w.mul(ends).mul(ends.mul(2).min(1)).toVar();
           const facing = dot(n, l).toVar();
           const strength = power.div(d2.add(0.04)).toVar();
-          // The walls around send part of the light back, so nothing near a lamp is quite dark.
           sum.x.addAssign(strength.mul(max(facing.mul(0.86).add(0.14), facing.negate().mul(thin)).max(0)).add(power.mul(0.16).div(d2.add(1.4))));
           const h = l.sub(ray).normalize();
           const nh = dot(n, h).max(0);
@@ -123,7 +111,6 @@ export class CourtLight {
     })();
   }
 
-  /** How the wet floor of the patio mirrors its lamps: long streaks toward the viewer. Nothing elsewhere. */
   streaks(at: V3, n: V3, ray: V3): F {
     return Fn(() => {
       const sum = float(0).toVar();

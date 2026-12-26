@@ -1,10 +1,8 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Signals } from "./signals.ts";
 import { BorrowedNight } from "./borrowed-night.ts";
 
-/** The page: it does what is asked, a moment later, and says so when the light changed. */
 function page(night: boolean): {
   signals: Signals;
   borrowed: BorrowedNight;
@@ -72,7 +70,6 @@ test("each call follows the light of its own moment", () => {
   const { borrowed, settle, press, isNight } = page(false);
   borrowed.take();
   settle();
-  // A second call while the first still runs changes nothing.
   borrowed.take();
   borrowed.giveBack();
   settle();

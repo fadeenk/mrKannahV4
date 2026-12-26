@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Vector3 } from "three";
@@ -59,7 +58,6 @@ test("the shapes hold only real numbers", () => {
       assert.ok(Array.from((attribute as { array: ArrayLike<number> }).array).every(Number.isFinite), name);
     const count = g.getAttribute("position").count;
     assert.ok(Array.from(g.index?.array ?? []).every((i) => i < count));
-    // One draw call each, so their size is all they cost.
     assert.ok((g.index?.count ?? 0) / 3 < 32_000, `${(g.index?.count ?? 0) / 3} triangles`);
   }
 });

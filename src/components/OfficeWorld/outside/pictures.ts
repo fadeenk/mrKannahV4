@@ -9,8 +9,6 @@ import {
 } from "three";
 import { random } from "./random.ts";
 
-/** Pictures made at the start, so that the city costs no download. */
-
 export const PICTURE = 256;
 
 function picture(data: Uint8Array, name: string): DataTexture {
@@ -26,7 +24,6 @@ function picture(data: Uint8Array, name: string): DataTexture {
   return t;
 }
 
-/** Tiling value noise with `cells` cells over the picture. */
 function layer(cells: number, rnd: () => number): Float32Array {
   const table = Float32Array.from({ length: cells * cells }, rnd);
   const out = new Float32Array(PICTURE * PICTURE);
@@ -51,7 +48,6 @@ function layer(cells: number, rnd: () => number): Float32Array {
   return out;
 }
 
-/** R: large soft billows, G: finer billows, B: thin wisps, A: fine grain. Each covers 0 to 1 and tiles. */
 export function cloudPicture(): DataTexture {
   const rnd = random(311);
   const billows = (cells: readonly number[], gain: number): Float32Array => {
@@ -87,11 +83,6 @@ export function cloudPicture(): DataTexture {
   return picture(data, "clouds");
 }
 
-/**
- * One texel for each window of a facade: how bright its room is, for homes (R), offices that light whole floors
- * (G) and late buildings (B), and a number of its own (A). Its smaller mip levels hold the average, so a far
- * facade glows evenly where single windows would flicker.
- */
 export function roomPicture(): DataTexture {
   const rnd = random(907);
   const data = new Uint8Array(PICTURE * PICTURE * 4);

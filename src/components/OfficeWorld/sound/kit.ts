@@ -1,14 +1,9 @@
-/** Small tools that every sound here is made of. They take any context, so a check can render them offline. */
-
-/** Events play this far ahead: a start in the past would cut the attack and click. */
 const AHEAD = 0.01;
 
-/** The earliest moment a sound may start. */
 export function soon(ctx: BaseAudioContext): number {
   return ctx.currentTime + AHEAD;
 }
 
-/** `to` may be a parameter: the signal then moves it. */
 export function gain(ctx: BaseAudioContext, value: number, to?: AudioNode | AudioParam): GainNode {
   const node = new GainNode(ctx, { gain: value });
   if (to instanceof AudioParam) node.connect(to);
@@ -28,7 +23,6 @@ export function filter(
   return node;
 }
 
-/** Plays a buffer round and round, from a different point each time it is used. */
 export function loop(ctx: BaseAudioContext, buffer: AudioBuffer, to: AudioNode, offset = 0, rate = 1): AudioBufferSourceNode {
   const source = new AudioBufferSourceNode(ctx, { buffer, loop: true, playbackRate: rate });
   source.connect(to);
@@ -36,10 +30,6 @@ export function loop(ctx: BaseAudioContext, buffer: AudioBuffer, to: AudioNode, 
   return source;
 }
 
-/**
- * A parameter that the frame loop turns. It glides, so it never clicks, and it skips a turn too small to hear.
- * `coarse` works it out 375 times a second and not for every sample, which is cheaper for filters and places.
- */
 export class Dial {
   private last = Number.NaN;
 
@@ -59,13 +49,11 @@ export class Dial {
   }
 }
 
-/** Decays are time constants: the sound is 60 dB down after seven of them. */
 const SILENT_AFTER = 8;
 
 export type Tone = {
   type?: OscillatorType;
   hz: number;
-  /** Where the pitch slides to, and the time constant of the slide. */
   toHz?: number;
   slide?: number;
   peak: number;
@@ -73,7 +61,6 @@ export type Tone = {
   decay: number;
 };
 
-/** One struck tone. */
 export function tone(ctx: BaseAudioContext, to: AudioNode, at: number, sound: Tone): void {
   const { type = "sine", hz, toHz = hz, slide = 0.03, peak, attack = 0.002, decay } = sound;
   const osc = new OscillatorNode(ctx, { type, frequency: hz });
@@ -95,7 +82,6 @@ export type Puff = {
   decay: number;
 };
 
-/** One breath of filtered noise. */
 export function puff(ctx: BaseAudioContext, to: AudioNode, at: number, sound: Puff): void {
   const { noise, type = "bandpass", hz, toHz = hz, slide = 0.05, q = 0.8, peak, attack = 0.002, decay } = sound;
   const band = filter(ctx, type, hz, q, struck(ctx, to, at, peak, attack, decay));
@@ -114,10 +100,8 @@ function struck(ctx: BaseAudioContext, to: AudioNode, at: number, peak: number, 
   return level;
 }
 
-/** Lets the page draw a frame between two pieces of work. */
 export const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** Equal temperament: MIDI note 69 is 440 Hz. */
 export function pitch(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
 }

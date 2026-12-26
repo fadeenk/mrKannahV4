@@ -1,12 +1,3 @@
-// The Take off bar of the landing pad's panel: at the very bottom, over the full width, with nothing under it, and
-// every coat scrolls and takes the focus clear of it. A locked one says why it stays off, in view.
-//
-//   node design/office/next/pad-bar.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//     [--device phone,sideways,desktop] [--shots <folder>]
-// It looks at each size with every skin locked, and again when all are open. The numbers are the edges of the boxes, in
-// page pixels. open-world.mjs says how to point it at Playwright. Exits 1 when a check fails or the console has a
-// problem.
-
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -29,7 +20,6 @@ const check = (name, ok, detail = "") => {
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const FINGERS = { hasTouch: true, isMobile: true };
-/** Each size of the window, and where it has them the bars and the notch of the system that lie over the page. */
 const DEVICES = {
   phone: {
     context: FINGERS,
@@ -62,7 +52,6 @@ const DEVICES = {
   },
 };
 
-/** The boxes of the panel, its bar and its coats. `under`: also what shows over the place of the bar. */
 const look = (page, under = false) =>
   page.evaluate((under) => {
     const panel = document.querySelector("[role=dialog]");
@@ -71,7 +60,6 @@ const look = (page, under = false) =>
       return { top, right, bottom, left };
     };
     const button = [...panel.querySelectorAll("button")].find((b) => b.textContent.trim() === "Take off");
-    // The bar is what the button stands in, up to the panel or its scrolling text.
     let bar = button;
     while (bar.parentElement !== panel && getComputedStyle(bar.parentElement).overflowY !== "auto") bar = bar.parentElement;
     const text = [...panel.children].find((e) => getComputedStyle(e).overflowY === "auto");
@@ -86,7 +74,6 @@ const look = (page, under = false) =>
         }
     const at = document.activeElement?.closest("label");
     const answer = panel.querySelector("[role=status] strong");
-    /** A line of it that something else covers, or that scrolled away. */
     const covered = (e) =>
       [...e.getClientRects()].some(({ left, right, top, bottom }) => [left + 2, right - 2].some((x) => !e.contains(document.elementFromPoint(x, (top + bottom) / 2))));
     const words = answer && document.createRange();
@@ -107,7 +94,6 @@ const look = (page, under = false) =>
 const n = (v) => String(Math.round(v * 10) / 10);
 const near = (a, b) => Math.abs(a - b) <= 1.01;
 
-/** Every size of a device, with the skins as they are now. */
 async function sizesOf(page, cdp, device, state) {
   for (const [width, height, free = NONE] of DEVICES[device].sizes) {
     const what = `${width}x${height}${free === NONE ? "" : ` with ${free.bottom} px of home bar`}, ${state}`;
@@ -144,7 +130,6 @@ async function sizesOf(page, cdp, device, state) {
       check(`${what}: nothing is wider than the panel`, it.wide <= 0, it.wide > 0 ? `${it.wide} px` : "");
     }
 
-    // The arrows walk through every coat, down and back up.
     const radios = page.locator("[role=dialog] input[type=radio]");
     await radios.first().focus();
     const count = await radios.count();
@@ -155,11 +140,9 @@ async function sizesOf(page, cdp, device, state) {
         const { focus, bar, panel, answer } = await look(page);
         seen.add(focus?.name);
         if (opt.shots && key === "ArrowUp" && focus?.locked && ["soccer", "embers"].includes(focus.name)) {
-          // The answer fades in.
           await page.waitForTimeout(450);
           await page.screenshot({ path: path.join(opt.shots, `bar-${width}x${height}-${free.bottom}-${state}-asked-${focus.name}.png`) });
         }
-        // The ring around the tile needs 4 px.
         if (focus?.locked && (!answer || answer.covered || (answer.bottom + 4 > focus.top && answer.top < focus.bottom)))
           silent.push(`${key} ${focus.name}: ${answer ? `"${answer.about}" ${n(answer.top)} to ${n(answer.bottom)}, the skin from ${n(focus.top)}` : "no answer"}`);
         if (!focus || focus.bottom + 4 > bar.top || focus.top - 4 < panel.top)

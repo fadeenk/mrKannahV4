@@ -1,34 +1,23 @@
 import { SILENCE } from "./show-score.ts";
 
-/**
- * The music of the fountain show, written for it: sixteen slow bars in F major, on the beats of show-score.ts.
- * Plain data. sound/fountains.ts plays it.
- */
-
 export type Voice =
-  /** Chords that swell, a singing line, a mellow second line, the ground under them. */
   | "strings"
   | "lead"
   | "horn"
   | "bass"
-  /** Plucked runs, and one small bell alone. */
   | "harp"
   | "bell"
-  /** A kettledrum, a cymbal that grows, one that is struck, and the air that shoots the water up. */
   | "drum"
   | "swell"
   | "crash"
   | "shot";
 
-/** Beats, MIDI notes, and 0 to 1 for how loud. */
 export type Note = { who: Voice; at: number; long: number; midi: readonly number[]; loud: number };
 
-/** Beat, beats, notes from low to high. The first is the ground, the others are the strings. */
 type Chord = readonly [at: number, long: number, notes: readonly number[], loud: number];
 type Line = readonly (readonly [at: number, long: number, midi: number])[];
 
 const FINALE = SILENCE[1];
-/** Everything stops a little before the silent beat, so that the beat is as good as silent. */
 const STOPS = SILENCE[0] - 0.08;
 
 const CHORDS: readonly Chord[] = [
@@ -54,7 +43,6 @@ const CHORDS: readonly Chord[] = [
   [60, 3.4, [29, 53, 57, 60, 65, 69, 77], 0.9],
 ];
 
-/** The theme reaches up a fifth, as the line of jets does. It comes back an octave higher in the finale. */
 const LEAD: Line = [
   [8, 1, 65], [9, 2, 72], [11, 1, 69],
   [12, 1.5, 67], [13.5, 0.5, 72], [14, 2, 76],
@@ -62,7 +50,6 @@ const LEAD: Line = [
   [20, 1.5, 74], [21.5, 0.5, 72], [22, 1, 70], [23, 1, 72],
   [24, 1, 69], [25, 2, 77], [27, 1, 72],
   [28, 1.5, 74], [29.5, 0.5, 77], [30, 2, 79],
-  // Call and answer, as the side rings do.
   [32, 1.5, 81], [33.5, 0.5, 77], [34, 1, 76], [35, 1, 72],
   [36, 1.5, 74], [37.5, 0.5, 77], [38, 1.7, 72],
   [44, 1, 67], [45, 1, 70], [46, 1, 74], [47, 1, 77], [48, 1, 79], [49, 0.5, 77], [49.5, 0.5, 79], [50, STOPS - 50, 82],
@@ -81,19 +68,16 @@ const BELL: Line = [
   [60, 3, 89], [60.5, 3, 93],
 ];
 
-/** Drum notes that follow the bass, and the roll before the silence. */
 const DRUMS: readonly (readonly [at: number, midi: number, loud: number])[] = [
   [8, 41, 0.4], [16, 38, 0.5], [24, 45, 0.5], [28, 46, 0.42], [30, 48, 0.5], [32, 38, 0.6], [34, 45, 0.5], [36, 46, 0.6], [38, 45, 0.5],
   [FINALE, 41, 1], [54, 41, 0.6], [55.5, 41, 0.5], [56, 46, 0.85], [58, 48, 0.8], [59, 48, 0.6], [59.5, 48, 0.7], [60, 41, 1],
 ];
 
-/** Which notes of its chord the harp picks, in eighths or sixteenths. */
 const WAVES = [0, 1, 2, 3, 4, 3, 2, 1];
 
 function harp(): Note[] {
   const notes: Note[] = [];
   const pick = (at: number, midi: number, loud: number): void => void notes.push({ who: "harp", at, long: at < STOPS ? Math.min(1, STOPS - at) : 1, midi: [midi], loud });
-  // Small runs, each a little higher, while the first jets run out from the middle of the line.
   [[0.5, 65], [2.5, 69], [4.5, 72], [6.5, 77]].forEach(([from, top], i) => {
     const run = [53, 55, 60, 65, 67, 72, 77, 79, 84].filter((midi) => midi <= top + 7).slice(-6);
     run.forEach((midi, k) => pick(from + k * 0.25, midi, 0.3 + 0.08 * i + 0.02 * k));
@@ -108,7 +92,6 @@ function harp(): Note[] {
       pick(at + k * step, midi, loud * (k % 4 === 0 ? 0.62 : 0.44));
     }
   }
-  // The last run up, with the last water.
   [65, 69, 72, 77, 81, 84, 89, 93, 96].forEach((midi, k) => pick(59.5 + k * 0.125, midi, 0.5 + k * 0.03));
   return notes;
 }
@@ -141,7 +124,6 @@ export const SHOW_TUNE: readonly Note[] = inOrder([
   ...[[32, 0.5], [34, 0.5], [36, 0.55], [38, 0.55], [FINALE, 1], [54, 0.5], [56, 0.7], [58, 0.6]].map(([at, loud]): Note => ({ who: "shot", at, long: 1, midi: [], loud })),
 ]);
 
-/** The calm version: the same harmony at half the pace, no drum, and the theme once as the water stands highest. */
 const CALM_CHORDS: readonly Chord[] = [
   [0, 4, [41, 53, 60, 65, 67], 0.3],
   [4, 4, [38, 53, 57, 62, 65], 0.36],

@@ -5,10 +5,8 @@ import { clamp, dot, float, Fn, max, uniformArray, vec3 } from "three/tsl";
 type V3 = Node<"vec3">;
 type V4 = Node<"vec4">;
 
-/** Lights along the body: the head, the chest and two farther back. */
 const COUNT = 4;
 
-/** Middle of each light, and its strength. The dragon writes them; all zero means no dragon. */
 export const dragonLights = Array.from({ length: COUNT }, () => new Vector4());
 export const dragonColors = [
   new Vector3(0.45, 0.78, 1),
@@ -20,7 +18,6 @@ export const dragonColors = [
 const lights = uniformArray<"vec4">(dragonLights, "vec4");
 const colors = uniformArray<"vec3">(dragonColors, "vec3");
 
-/** Light of the dragon at a surface of the city or the balcony, to add to what the surface gathers. */
 export const dragonLightAt = Fn(([position, normal]: [V3, V3]) => {
   const sum = vec3(0).toVar();
   for (let i = 0; i < COUNT; i++) {

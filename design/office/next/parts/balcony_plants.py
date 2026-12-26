@@ -1,5 +1,3 @@
-"""What grows on the balcony. Each function puts one plant with its pot into `s`, the Shapes of the small things."""
-
 import math
 import random
 
@@ -9,7 +7,6 @@ from parts.balcony_kit import at
 
 
 def facing(p, d, roll=0.0):
-    """A frame at p whose +Y looks along d and whose +Z looks as far up as it can."""
     y = Vector(d).normalized()
     x = y.cross(Vector((0, 0, 1)))
     x = x.normalized() if x.length > 1e-3 else Vector((1, 0, 0))
@@ -19,7 +16,6 @@ def facing(p, d, roll=0.0):
 
 
 def curve(a, b, c, n):
-    """Points on a bent line from a to c that b pulls at."""
     a, b, c = Vector(a), Vector(b), Vector(c)
     return [a * (1 - t) ** 2 + b * (2 * t * (1 - t)) + c * t * t for t in (i / n for i in range(n + 1))]
 
@@ -33,9 +29,7 @@ def pot(s, m, r, h, look, rim=0.012, steps=32):
 
 
 def tree(s, x, y, z, seed=5):
-    """A small olive tree in a pale drum: a leaning trunk, forks and pairs of narrow leaves."""
     rnd = random.Random(seed)
-    # A smooth drum that gets a little wider toward its rim.
     s.lathe([(0, 0.004), (0.118, 0.004), (0.122, 0), (0.127, 0.004), (0.151, 0.262), (0.151, 0.268), (0.148, 0.271), (0.139, 0.271), (0.136, 0.268), (0.134, 0.236)],
             at(x, y, z), 44, "cream", sharp=60)
     s.lathe([(0.136, 0.240), (0.08, 0.246), (0, 0.250)], at(x, y, z), 20, "soil", sharp=180)
@@ -77,7 +71,6 @@ def tree(s, x, y, z, seed=5):
 
 
 def trailing(s, x, y, top, seed=8):
-    """A bowl that hangs from the roof on three cords, with strings of small round leaves that fall out of it."""
     rnd = random.Random(seed)
     z = top - 0.62
     s.lathe([(0, 0), (0.045, 0), (0.078, 0.022), (0.098, 0.070), (0.094, 0.118), (0.086, 0.128), (0.080, 0.128), (0.084, 0.116),
@@ -112,7 +105,6 @@ def trailing(s, x, y, top, seed=8):
 
 
 def agave(s, x, y, z, r, rnd, count=20):
-    """Stiff blue leaves with a pale edge and a dark tip, around one heart."""
     turn = rnd.uniform(0, 6.28)
     for i in range(count):
         t = i / count
@@ -135,12 +127,10 @@ def agave(s, x, y, z, r, rnd, count=20):
                 uvs.append(cell("pothos", 0.5 + 0.48 * k, v))
         faces = [(5 * j + k, 5 * j + k + 1, 5 * j + k + 6, 5 * j + k + 5) for j in range(len(rows) - 1) for k in range(4)]
         s.add(verts, normals, faces, uvs)
-        # Their round backs show from the side.
         s.add([v - up * (wide * 0.10) for v in verts], [-n for n in normals], faces, uvs)
 
 
 def cactus(s, x, y, z, r, rnd, ribs=17):
-    """A golden barrel: a ribbed ball with spines along its ribs."""
     from parts.balcony_kit import cell
     around, rows = ribs * 4, 12
     verts, normals, uvs = [], [], []
@@ -171,7 +161,6 @@ def cactus(s, x, y, z, r, rnd, ribs=17):
 
 
 def desert(s, x0, x1, y0, y1, z, seed=3):
-    """What stands in the long trough: agaves, two golden barrels, sage in flower and a tuft of stiff grass."""
     rnd = random.Random(seed)
     s.span(x0, x1, y0, y1, z - 0.02, z, 0.004, 1, "soil")
     mid = (y0 + y1) / 2
@@ -207,7 +196,6 @@ def desert(s, x0, x1, y0, y1, z, seed=3):
 
 
 def barrel(s, x, y, z, seed=4):
-    """A golden barrel in a small pale pot, where the wall is warm."""
     rnd = random.Random(seed)
     s.lathe([(0, 0.003), (0.062, 0.003), (0.066, 0), (0.069, 0.003), (0.080, 0.130), (0.078, 0.134), (0.073, 0.134), (0.071, 0.112)], at(x, y, z), 32, "terracotta", sharp=60)
     s.lathe([(0.072, 0.114), (0, 0.120)], at(x, y, z), 18, "soil", sharp=180)
@@ -215,7 +203,6 @@ def barrel(s, x, y, z, seed=4):
 
 
 def rosette(s, x, y, z):
-    """A small succulent in a shallow bowl."""
     s.lathe([(0, 0), (0.030, 0), (0.050, 0.016), (0.058, 0.036), (0.054, 0.038), (0.050, 0.030)], at(x, y, z), 28, "glaze", sharp=60)
     s.lathe([(0.052, 0.031), (0, 0.035)], at(x, y, z), 16, "soil", sharp=180)
     s.lathe([(0.0150, 0.0325), (0.0130, 0.0400), (0.0060, 0.0465), (0, 0.0480)], at(x, y, z), 12, "leaf", sharp=180)

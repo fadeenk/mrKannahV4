@@ -8,29 +8,23 @@ import { tumble } from "../../hunt/tumble.ts";
 import type { WorldContext } from "../../scene/feature";
 import { DOOR, LAMP } from "./tiny-door-plan.ts";
 
-/** Glow of the ball on its way out, as the hunt gives it (hunt/index.ts). */
 const GLOW = 0.5;
-/** The axis about which the ball rolls out, across its way. */
 const AXIS = new Vector3(1, 0, 0.15).normalize();
 const SLANT = Math.hypot(1, 0.15);
-/** Half the side of the square that carries the shadow. */
 const SHADOW = 0.075;
 
 const rolled = new Quaternion();
 const spot = new Vector3();
 const lamp = vec3(...LAMP);
 
-/** The ball that the robot pushes over the sill. There the hunt takes it over, and rolls it on. */
 export class Gift {
   readonly root = new Group();
   private readonly orbs: Orbs;
   private readonly ground: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
   private readonly shine = uniform(1);
   private readonly dark = uniform(1);
-  /** Seconds since the hunt took the ball. */
   private gone = -1;
 
-  /** Gives null when something blocks the way out: then the hunt lays the ball on the deck, and there is none to push. */
   static make(world: WorldContext): Gift | null {
     const roll = rollOut(world.solids.forBall);
     return roll && new Gift(world, roll);
@@ -42,11 +36,9 @@ export class Gift {
   ) {
     this.orbs = new Orbs(surfaces, levels);
     const glass = this.orbs.mesh.material as MeshStandardNodeMaterial;
-    // The lamp of the little room shines in it, and is gone from it where the hunt's own ball takes over.
     const [toLamp, seen] = [lamp.sub(positionWorld).normalize(), positionWorld.sub(cameraPosition).normalize()];
     const bright = clamp(dot(seen.reflect(normalWorld), toLamp), 1e-4, 1).pow(160).mul(2.2);
     const side = clamp(dot(normalWorld, toLamp), 0, 1).mul(0.16);
-    // Near the floor it is darker below.
     const below = smoothstep(-1.1, 0.25, normalWorld.y).mul(0.6).add(0.4);
     const own = vec3(glass.emissiveNode as Node<"vec3">).mul(mix(1, below, this.shine));
     glass.emissiveNode = own.add(vec3(1, 0.62, 0.26).mul(bright.add(side)).mul(this.shine));
@@ -54,7 +46,6 @@ export class Gift {
     this.root.add(this.orbs.mesh, this.ground);
   }
 
-  /** What the ball hides from the floor: the room around it, and the lamp. */
   private shadow(): Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
     const m = new MeshBasicNodeMaterial();
     m.name = "TinyBallGround";
@@ -64,7 +55,6 @@ export class Gift {
     const [way, to] = [lamp.sub(positionWorld), middle.sub(positionWorld)];
     const past = way.mul(dot(to, way).div(dot(way, way))).sub(to).length().div(ORB_RADIUS);
     const beam = smoothstep(1.12, 0.8, past).mul(0.55);
-    // It ends with the step, because the deck lies lower.
     const ends = smoothstep(SHADOW / ORB_RADIUS, (SHADOW * 0.75) / ORB_RADIUS, flat.length()).mul(smoothstep(DOOR.edge, DOOR.edge - 0.008, positionWorld.z));
     m.colorNode = vec3(0);
     m.opacityNode = room.oneMinus().mul(beam.oneMinus()).oneMinus().mul(ends).mul(this.dark);
@@ -75,12 +65,10 @@ export class Gift {
     return mesh;
   }
 
-  /** The robot still has it. */
   get waits(): boolean {
     return this.gone < 0;
   }
 
-  /** `leaves` when the hunt takes it. It still shows in that one picture, because the hunt may have drawn before. */
   update(dt: number, at: { x: number; z: number } | null, leaves: boolean): void {
     const { orbs, ground } = this;
     if (this.gone >= 0) {

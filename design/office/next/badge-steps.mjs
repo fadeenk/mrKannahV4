@@ -1,10 +1,3 @@
-// Each use of the contact badge is the right step: the first shows the front with the picture, the next one the QR
-// code, the next one the front again. By E, by a click or a tap on the badge or on the prompt, by the panel's button
-// and by the places bar for the first step.
-//
-//   node design/office/next/badge-steps.mjs [--by E,tap] [--backend webgpu|webgl2] [--size 1280x720] [--shots <folder>]
-// It needs the test server (dev.mjs). open-world.mjs says how to find Playwright.
-
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -29,13 +22,11 @@ const check = (name, ok, detail) => {
   console.log(`${ok ? "pass" : "FAIL"}  ${name}  (${detail})`);
 };
 
-/** What the visitor sees of the badge: its side, and the words of the prompt, the panel and the screen reader. */
 const state = (page) =>
   page.evaluate(() => {
     const { camera, scene } = window.officeWorld.context;
     const V = camera.position.constructor;
     const node = scene.getObjectByName("DYN_badge");
-    // The group it hangs in once it was used: its printed front looks along +Z.
     const eye = new V().setFromMatrixPosition(camera.matrixWorld).sub(node.getWorldPosition(new V())).normalize();
     const turned = node.parent.getWorldDirection(new V()).dot(eye);
     const dialog = document.querySelector('[role="dialog"][aria-label="Contact badge"]');
@@ -54,22 +45,18 @@ const state = (page) =>
       promptAt: [at.x + at.width / 2, at.y + at.height / 2],
       badgeAt: [view.left + ((middle.x + 1) / 2) * view.width, view.top + ((1 - middle.y) / 2) * view.height],
       said: document.querySelector("p[aria-live]").textContent,
-      // The places bar has it only while its list is open.
       listed: [...document.querySelectorAll("nav li li button")].map((b) => b.textContent).find((t) => / Contact badge$/.test(t)),
     };
   });
 
-/** Only a free mouse can reach the buttons on the page. */
 const freeMouse = async (page) => {
   await page.evaluate(() => document.exitPointerLock());
   await page.waitForTimeout(300);
 };
 const turner = (page) => page.getByRole("dialog").getByRole("button", { name: /^(Show QR code|Back to contact details)$/ });
-/** Each takes step `n`. */
 const WAYS = {
   E: (page) => page.keyboard.press("e"),
   click: async (page, n) => {
-    // The page holds the mouse until the panel opens: the first click means what glows, and a move would turn the view.
     if (n > 0) await page.mouse.move(...(await state(page)).badgeAt);
     await page.mouse.down();
     await page.mouse.up();
@@ -79,7 +66,6 @@ const WAYS = {
     await page.mouse.click(...(await state(page)).promptAt);
   },
   panel: (page, n) => (n === 0 ? page.keyboard.press("e") : turner(page).click()),
-  // The bar hides its list beside an open panel.
   places: (page, n) =>
     n === 0
       ? page.getByRole("navigation").getByRole("button", { name: "Pick up Contact badge", exact: true }).click()
@@ -103,7 +89,6 @@ async function takeSteps(page, way, touch) {
     await page.waitForTimeout(2500);
   }
   const before = await state(page);
-  // The page takes the keys away from the prompt at the first touch.
   check(`${way}: the prompt before it`, /^(E )?Pick up Contact badge$/.test(before.prompt ?? ""), before.prompt);
   for (const [n, want] of STEPS.entries()) {
     try {

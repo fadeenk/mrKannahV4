@@ -14,26 +14,17 @@ import { TinyRobot } from "./tiny-robot";
 import { makeTinyRoom } from "./tiny-room";
 import { TinySurface } from "./tiny-surface";
 
-/** Watts of the lamp inside. Eyes used to the day need more of it to see it fall on the deck. */
 const POWER = { day: 0.62, night: 0.2 } as const;
 const OUTSIDE = { day: 5, night: 2.6 } as const;
-/** The round window in the leaf: middle over the sill, and its light while somebody is at home. */
 const WINDOW = { high: 0.1, z: 0.2014, radius: 0.0084, day: 0.42, night: 0.5 } as const;
 const DOORWAY = new Vector3(DOOR.x, DOOR.sill, DOOR.lip);
-/** Metres from which the window begins to glow: somebody has seen the guest. */
 const NOTICED = 1.1;
-/** A drone slower than this has all but arrived, m/s. */
 const STILL = 0.15;
-/** The camera goes back when the leaf has come this far on its way home, radians. */
 const SHUTTING = 1.1;
-/** The robot sets off when the leaf is this far open, radians. */
 const HALF_OPEN = WIDE / 2;
-/** Share of the drone's own lamp while the door stands open: more of it hides the light that falls out. */
 const HUSHED = 0.1;
-/** Milliseconds to wait for the balcony to join the scene. */
 const PATIENCE = 30_000;
 
-/** The leaf on its hinge, with paint that the lamp inside can light. */
 class Leaf {
   private readonly pivot = new Group();
   private readonly glow = uniform(0);
@@ -67,7 +58,6 @@ class Leaf {
     this.pane.name = "TinyDoorWindow";
   }
 
-  /** A copy to compile, because the real one shows already. */
   copy(): Object3D {
     const copy = this.node.clone();
     copy.traverse((o) => {
@@ -76,7 +66,6 @@ class Leaf {
     return new Group().add(copy, this.pane);
   }
 
-  /** Hangs the real leaf on its hinge. */
   hang(): void {
     const { node, parent, pivot, pane } = this;
     pivot.name = "TinyDoorHinge";
@@ -105,7 +94,6 @@ class Leaf {
   }
 }
 
-/** A part is handed out before it is compiled, and two trees that compile at once break each other in three r187. */
 const joins = (part: Object3D): Promise<void> =>
   new Promise((resolve, reject) => {
     if (part.parent) resolve();
@@ -113,13 +101,11 @@ const joins = (part: Object3D): Promise<void> =>
     window.setTimeout(() => reject(new Error("the balcony never came")), PATIENCE);
   });
 
-/** Somebody small lives behind the tiny door. */
 class TinyDoor implements Reaction {
   private readonly visit = new Visit();
   private readonly scene: Scene = { moment: "shut", leaf: 0, lamp: 1, robot: { x: 0, z: 0 }, ball: null, waves: false };
   private readonly inside = new Group();
   private readonly eye: DoorEye;
-  /** The camera comes once the drone has stopped. */
   private eyeWaits = false;
   private calm = false;
   private window = 0;
@@ -155,7 +141,6 @@ class TinyDoor implements Reaction {
   }
 
   use(): void {
-    // This can load so late that the ball lies on the deck already.
     const brings = (this.gift?.waits ?? false) && doorBall.read() === "inside";
     const answer = this.visit.knock(brings, this.calm);
     if (answer === "opens") {
@@ -196,7 +181,6 @@ class TinyDoor implements Reaction {
     if (tells) signals.emit("tinyDoor");
   }
 
-  /** The world sets the lamp of the drone anew before each picture, so this lasts for one. */
   private hush(share: number): void {
     const { levels } = this.world;
     if (this.headlight) this.headlight.intensity *= share;
@@ -215,7 +199,6 @@ class TinyDoor implements Reaction {
       this.eyeWaits = false;
       eye.end();
     }
-    // What the visitor points at is found with the camera, so the eye places it before the features run.
     if (eye.on) world.drone.watch = this.watch;
     else this.letGo();
   }

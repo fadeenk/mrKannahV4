@@ -1,10 +1,3 @@
-// Flies /office-next with real fingers on an emulated phone, several at once, and checks what happens.
-//
-//   node design/office/next/touch.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//       [--device "Pixel 7" | "Pixel 7 landscape" | laptop]
-// `laptop` has a mouse and a touch screen. open-world.mjs says how to point it at Playwright.
-// Exits 1 when a check fails or the console has a problem.
-
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -58,7 +51,6 @@ const place = (at, yaw, pitch = 0) =>
   page.evaluate(([at, yaw, pitch]) => window.officeWorld.place(at, yaw, pitch), [at, yaw, pitch]);
 const wait = (ms) => page.waitForTimeout(ms);
 
-// Fingers. The browser gets the list of all that are down with every event, as from a real screen.
 const cdp = await page.context().newCDPSession(page);
 const down = new Map();
 const send = (type) =>
@@ -77,7 +69,6 @@ const slide = async (id, x, y, steps = 6) => {
 };
 const lift = async (id) => {
   down.delete(id);
-  // The browser lifts a finger that a move leaves out; "touchEnd" would lift the fingers that it lists.
   await send(down.size ? "touchMove" : "touchEnd");
 };
 const tap = async (x, y, ms = 60) => {
@@ -89,7 +80,6 @@ const middleOf = async (name) => {
   const box = await page.getByRole("button", { name }).boundingBox();
   return [box.x + box.width / 2, box.y + box.height / 2];
 };
-/** Where the ball is on the screen. */
 const ballOnScreen = () =>
   page.evaluate(() => {
     const { ball, camera } = window.officeWorld.state;
@@ -121,7 +111,7 @@ if (laptop) {
   const seen = [await lit()];
   for (let i = 0; i < 2; i++) {
     await page.keyboard.down("f");
-    await page.keyboard.down("f"); // The key repeats while it is held.
+    await page.keyboard.down("f");
     await page.keyboard.up("f");
     await wait(100);
     seen.push(await lit());
@@ -130,11 +120,9 @@ if (laptop) {
   await finish();
 }
 
-// Thumbs rest here.
 const LEFT = [width * 0.2, height * (height > width ? 0.72 : 0.62)];
 const RIGHT = [width * 0.68, height * 0.4];
 
-// Before Enter a finger does nothing.
 const waiting = await read();
 await land(1, ...LEFT);
 await slide(1, LEFT[0], LEFT[1] - 60);
@@ -154,7 +142,6 @@ const covered = await page.evaluate(() => {
 check("the hints cover nothing", covered.length === 0, covered.join(", "));
 check("Enter leaves the pointer free", await page.evaluate(() => document.pointerLockElement === null));
 
-// The stick.
 let from = await read();
 await land(1, ...LEFT);
 await slide(1, LEFT[0], LEFT[1] - 60);
@@ -176,7 +163,6 @@ await wait(400);
 now = await read();
 check("the stick flies sideways", now.drone[2] < waiting.drone[2] - 0.08, `${n(waiting.drone[2] - now.drone[2])} m`);
 await lift(1);
-// The longest free way in the room: a stick that stays held must not end at a wall, which stops the drone too.
 const runway = () => place([4.1, 1.5, -1.4], Math.PI / 2);
 await runway();
 await land(1, ...LEFT);
@@ -187,7 +173,6 @@ await send("touchCancel");
 await wait(1300);
 check("it stops when the browser takes the touch", (await read()).speed < 0.1, `${n((await read()).speed)} m/s`);
 
-// Looking, alone and while flying.
 await page.evaluate(() => window.officeWorld.reset());
 await wait(100);
 from = await read();
@@ -212,7 +197,6 @@ await wait(600);
 check("the stick goes on when the other thumb lifts", (await read()).speed > 0.5, `${n((await read()).speed)} m/s`);
 await lift(1);
 
-// The buttons.
 for (const [name, sign] of [["Fly up", 1], ["Fly down", -1]]) {
   await place([2.4, 1.2, -1.4], Math.PI / 2);
   await land(3, ...(await middleOf(name)));
@@ -241,7 +225,6 @@ check("the thumb on a button looks too", now.yaw > from.yaw + 0.2 && now.speed >
 await lift(3);
 await lift(1);
 
-// The headlight.
 const lit = () => page.evaluate(() => window.officeWorld.state.lamp);
 const wasLit = await lit();
 await tap(...(await middleOf("Turn the headlight off")));
@@ -256,7 +239,6 @@ check(
   `${wasLit}, ${off}, ${await lit()}`,
 );
 
-// The ball: taps on both sides of the screen, then what must not count as a tap.
 const rest = waiting.ball;
 for (const [side, yaw] of [["left", Math.PI / 2 - 0.16], ["right", Math.PI / 2 + 0.16]]) {
   await page.evaluate(() => window.officeWorld.reset());
@@ -283,7 +265,6 @@ await quiet("a drag that ends where it began does not", async ([x, y]) => {
 });
 await quiet("a finger that rests on it does not", ([x, y]) => tap(x, y, 700));
 
-// The page stays where it is, even when there is more of it below. The last swipe proves that it could move.
 await page.evaluate(() => {
   const more = document.createElement("div");
   more.id = "more";
@@ -323,7 +304,6 @@ const moved = await page.evaluate(() => document.getElementById("more").scrollTo
 check("the same swipe does scroll another element", moved > 50, `${Math.round(moved)} px`);
 await page.evaluate(() => document.getElementById("more").remove());
 
-// Turning the phone while a thumb flies.
 await runway();
 await land(1, ...LEFT);
 await slide(1, LEFT[0], LEFT[1] - 60);
@@ -339,7 +319,6 @@ await lift(1);
 await page.setViewportSize({ width, height });
 await wait(200);
 
-// Targets, and the way out of the way of a panel.
 const small = await page.evaluate(() =>
   [...document.querySelectorAll("main a, main button")]
     .map((el) => [el.getAttribute("aria-label") ?? el.textContent, el.getBoundingClientRect()])

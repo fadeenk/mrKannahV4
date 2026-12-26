@@ -2,12 +2,9 @@ import type { Matrix4, Vector3 } from "three";
 import { Dial, filter, gain, pause } from "./kit";
 import { random } from "./noise";
 
-/** Highest sample that leaves the page: -1.2 dBFS. */
 const CEILING = 0.87;
-/** Below this the last stage changes nothing. */
 const STRAIGHT = 0.6;
 
-/** A straight line that bends just before the ceiling, for the rare moment when everything sounds at once. */
 function safety(): Float32Array<ArrayBuffer> {
   const curve = new Float32Array(4097);
   const over = CEILING - STRAIGHT;
@@ -19,7 +16,6 @@ function safety(): Float32Array<ArrayBuffer> {
   return curve;
 }
 
-/** The answer of a space to a clap: noise that fades, and loses its brightness first. */
 function answer(ctx: BaseAudioContext, seconds: number, fall: number, dark: number, seed: number): AudioBuffer {
   const length = Math.round(seconds * ctx.sampleRate);
   const buffer = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: ctx.sampleRate });
@@ -44,15 +40,10 @@ function answer(ctx: BaseAudioContext, seconds: number, fall: number, dark: numb
   return buffer;
 }
 
-/** The one way out for every sound: two spaces to ring in, a compressor and the volume that the mute turns. */
 export class Mixer {
-  /** Straight to the ears. */
   readonly dry: GainNode;
-  /** The furnished office: short. */
   readonly room: GainNode;
-  /** A larger, unreal space for the finds and the dragon. */
   readonly hall: GainNode;
-  /** 0 is silent, 1 is on. */
   readonly volume: GainNode;
   private readonly floor: AudioNode;
 
@@ -60,10 +51,8 @@ export class Mixer {
     this.volume = gain(ctx, 0, ctx.destination);
     const last = new WaveShaperNode(ctx, { curve: safety() });
     last.connect(this.volume);
-    // The compressor raises its own output by about 4 dB with these settings; this takes it back.
     const squeeze = new DynamicsCompressorNode(ctx, { threshold: -12, knee: 12, ratio: 4, attack: 0.004, release: 0.2 });
     squeeze.connect(gain(ctx, 0.75, last));
-    // Nothing here lives below this, and the compressor would answer to a rumble that nobody hears.
     const floor = filter(ctx, "highpass", 32, 0.6, squeeze);
     this.dry = gain(ctx, 1, floor);
     this.room = gain(ctx, 1);
@@ -72,7 +61,6 @@ export class Mixer {
     this.build(this.room, 0.9, answer(ctx, 0.5, 0.075, 0.12, 41));
   }
 
-  /** The hall is long, so it is built in turns of its own. Until then nothing rings in it. */
   async openHall(): Promise<void> {
     await pause();
     const buffer = answer(this.ctx, 2.4, 0.5, 0.1, 43);
@@ -88,24 +76,15 @@ export class Mixer {
 }
 
 export type PlaceShape = {
-  /** Distance of full level, metres. */
   near: number;
-  /** How fast it fades beyond that: 1 halves the level at twice the distance. */
   fall: number;
-  /** How much of it the room answers. */
   room?: number;
-  /** Keeps left and right apart. Only for what is always ahead: to one side, two channels in one ear sound louder. */
   wide?: boolean;
 };
 
 const at = { x: 0, y: 0, z: 0 };
 
-/**
- * A point in the world that sounds come from. The listener stays at the origin and every place moves in camera
- * space: Firefox has no parameters on its listener, so this is the one way that glides in all browsers.
- */
 export class Place {
-  /** Sounds connect here. */
   readonly input: GainNode;
   private readonly wall: BiquadFilterNode;
   private readonly muffle: Dial;
@@ -134,7 +113,6 @@ export class Place {
     this.z = new Dial(panner.positionZ, 0.03, true);
   }
 
-  /** `view` takes world to camera space. */
   move(world: Vector3, view: Matrix4, now: number): void {
     const e = view.elements;
     const { x, y, z } = world;
@@ -146,7 +124,6 @@ export class Place {
     this.z.set(at.z, now);
   }
 
-  /** Lets only the sound below this pass, Hz, and this share of it: what distance, glass and walls do. */
   below(hz: number, now: number, share = 1): void {
     this.muffle.set(hz, now);
     this.level.set(share, now);

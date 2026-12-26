@@ -10,28 +10,18 @@ import { Hold, Track, part, type Pose } from "../desk/held";
 import type { Reaction } from "../types";
 import { PULL, SHELF_PITCH } from "./shelf";
 
-/** Metres from its place at which a book has all the light of the open air. */
 const AWAY = 0.05;
-/** Air between a book that has come out and its neighbours, before it turns. */
 const CLEAR = 0.025;
-/** A book on a wire stand has to rise over the hooks that hold it. */
 const HOOK = 0.02;
-/** Metres from the camera per metre of height, so that the tallest book still has air over it. */
 const TALL = 1.55;
-/** A held book hides the shelf this far past its edges, metres: a click there still means the book. */
 const MARGIN = 0.008;
-/** Where a held book waits while the visitor looks for another: metres from the camera, and shares of the free picture. */
 const ASIDE = { distance: 0.42, left: 0.98, down: 0.6 } as const;
-/** The robot turns its head and body this far at most, radians. */
 const ROBOT_TURN = 0.7;
 const HOP_SECONDS = 0.42;
 
-/** Light of its own that a book has in the hand, by day and by night: up there it turns away from the lamps. */
 const READING = { day: 0.04, night: 0.2 } as const;
 
-/** The most lux that a held book takes from the headlight: on a phone it is right in the beam, a hand away. */
 const DAZZLED = { day: 0.6, night: 1.4 } as const;
-/** About what the room itself throws on a held book, lux. */
 const ROOM_LIGHT = { day: 2.6, night: 0.4 } as const;
 
 const UP = new Vector3(0, 1, 0);
@@ -46,23 +36,18 @@ const eye = new Vector3();
 const cornerTurn = new Quaternion();
 const toEye = new Matrix4();
 
-/** What a mesh of a book tells its material, by userData. */
 type Lit = { reading: number; held: number };
 
 type Volume = {
   book: ShelfBook;
   node: Object3D;
   rest: Vector3;
-  /** Undoes the turn it stands in, so that its cover faces +Z. */
   upright: Quaternion;
   showsCover: boolean;
   track: Track;
   hold: Hold;
-  /** Where it is held now, and how it is turned: up in front, or aside. */
   held: Pose;
-  /** 1 while the visitor means it: it comes out of its row a little, as under a finger. */
   pull: ReturnType<typeof spring>;
-  /** 1 while the spine is turned to the visitor. */
   spine: ReturnType<typeof spring>;
   wantsSpine: boolean;
 };
@@ -87,17 +72,14 @@ function volume(world: WorldContext, root: Object3D, book: ShelfBook): Volume {
   };
 }
 
-/** The twelve books and the toy robot. A book leaves its place, turns its cover to the drone, and goes back. */
 class Library {
   private readonly volumes = new Map<string, Volume>();
   private readonly robotNode: Object3D | undefined;
   private readonly robotRest = new Vector3();
   private readonly turn = spring(0);
-  /** 1 while the book in the hand makes room for a look around. */
   private readonly aside = spring(0);
   private asked = false;
   private hop = HOP_SECONDS;
-  /** The time of the last frame that ran: each reaction asks for the frame, and one of them is enough. */
   private seen = -1;
 
   constructor(
@@ -110,7 +92,6 @@ class Library {
     this.lightPages();
   }
 
-  /** Whether a book in the hand is in the way of a line from the camera. */
   private readonly hides = (ray: Ray): boolean => {
     for (const { track, held, node, book, spine } of this.volumes.values()) {
       if (track.at < 0.4) continue;
@@ -125,7 +106,6 @@ class Library {
     return false;
   };
 
-  /** Finds the corner of the free picture where a book is out of the way, but still in the hand. */
   private findCorner(): void {
     const { camera } = this.world;
     const right = (camera.view?.offsetX ?? 0) * 2;
@@ -137,7 +117,6 @@ class Library {
     cornerTurn.setFromRotationMatrix(toEye.lookAt(eye, corner, UP));
   }
 
-  /** All books share one node, which reads how much each of them is lit. */
   private lightPages(): void {
     let glow: Node<"vec3"> | null = null;
     let print: Node<"vec4"> | null = null;
@@ -152,14 +131,12 @@ class Library {
         if (o.material.emissiveNode === glow) return;
         o.material.emissiveNode = glow;
         o.material.colorNode = print;
-        // A hand away from the headlight, the sheen of a cover burns out before its colour does.
         o.material.roughnessNode = sheen;
         o.material.needsUpdate = true;
       });
     }
   }
 
-  /** Takes one book out and puts the others back. */
   private take(id: string | null): void {
     for (const v of this.volumes.values()) {
       const out = v.book.id === id;
@@ -227,7 +204,6 @@ class Library {
     const { node, rest, track, book } = v;
     const t = track.at;
     const pose = v.held;
-    // On its way back it starts from where it was.
     if (track.out) {
       pose.at.copy(v.hold.pose.at).lerp(corner, this.aside.x);
       pose.turn.copy(v.hold.pose.turn).slerp(cornerTurn, this.aside.x);
@@ -239,11 +215,9 @@ class Library {
     if (v.showsCover) loose.y += Math.max(HOOK * part(t, 0, 0.16), v.pull.x * PULL.up);
     node.position.lerpVectors(loose, pose.at, travel);
 
-    // The binding is on the left of the cover, or on the right when the book reads from right to left.
     spin.setFromAxisAngle(UP, (Math.PI / 2) * v.spine.x * (book.binding === "left" ? 1 : -1));
     wanted.copy(pose.turn).multiply(spin).multiply(v.upright);
     node.quaternion.slerpQuaternions(none, wanted, part(t, 0.4, 0.95));
-    // Side on, the book reaches half its width toward the camera: it moves back by as much.
     node.position.addScaledVector(loose.set(0, 0, 1).applyQuaternion(pose.turn), (-book.size[1] / 2) * v.spine.x * travel);
     if (!calm) node.position.y += Math.sin(time * 1.6) * 0.0018 * travel;
     this.world.surfaces.loosen(node, Math.min(1, node.position.distanceTo(rest) / AWAY));
@@ -255,7 +229,6 @@ class Library {
     });
   }
 
-  /** How much of its colour a point of a held print keeps: less, the more light the headlight throws on it. */
   private shade(): Node<"float"> {
     const { lampPosition, lampDirection, lampPower, night } = this.world.levels;
     const to = positionWorld.sub(lampPosition).toVar();
@@ -284,7 +257,6 @@ class Library {
 
 const libraries = new WeakMap<WorldContext, Promise<Library>>();
 
-/** The library of a world: every book and the robot share it. */
 export function libraryOf(world: WorldContext): Promise<Library> {
   const known = libraries.get(world);
   if (known) return known;

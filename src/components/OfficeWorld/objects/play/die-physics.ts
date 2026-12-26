@@ -1,51 +1,35 @@
 import { Quaternion, Vector3 } from "three";
 
-/**
- * A die thrown on the shelf: a rigid cube with rounded corners that bounces, slides and turns until it lies flat.
- * A throw is computed in full before it shows, so one that would leave the shelf is never seen.
- */
-
 const GRAVITY = 9.81;
 const STEP = 1 / 480;
 const HALF = 0.011;
-/** Radius of the rounded corners. */
 const ROUND = 0.0025;
 const FRICTION = 0.32;
 const RESTITUTION = 0.5;
-/** Contacts slower than this do not bounce, m/s. */
 const SETTLE_SPEED = 0.16;
-/** Solid cube: moment of inertia over mass. */
 const INERTIA = (2 / 3) * HALF * HALF;
 const LONGEST = 2.2;
 const STILL_SECONDS = 0.07;
 const TRIES = 90;
-/** Room between the edge of the free part and a die at rest. */
 const MARGIN = 0.008;
-/** About how long a throw is in the air or bouncing, s. */
 const FLIGHT = 0.7;
-/** Numbers per stored pose: position and rotation. */
 const POSE = 7;
 
 export const DIE_HALF = HALF;
 
 export type DiePose = { position: Vector3; rotation: Quaternion };
 
-/** A solid box that the die bounces off. */
 export type Block = { centre: Vector3; half: Vector3; turn: Quaternion };
 
 export type DieTable = {
-  /** Height of the shelf that the die lies on. */
   floor: number;
   blocks: readonly Block[];
-  /** The part of the shelf, seen from above, that the middle of the die may not leave. */
   keep: { minX: number; maxX: number; minZ: number; maxZ: number };
-  /** The spot that every throw drifts back to. */
   home: { x: number; z: number };
 };
 
 export type Throw = {
   seconds: number;
-  /** Poses at a fixed step. */
   readonly track: Float32Array;
 };
 
@@ -67,7 +51,6 @@ const turn = new Quaternion();
 
 type Body = DiePose & { velocity: Vector3; spin: Vector3 };
 
-/** Pushes the die back out of one contact. */
 function push(body: Body, depth: number): void {
   arm.copy(reach).addScaledVector(normal, -ROUND);
   slip.crossVectors(body.spin, arm).add(body.velocity);
@@ -92,7 +75,6 @@ function push(body: Body, depth: number): void {
   }
 }
 
-/** Depth of the current corner in a block, with `normal` set to the way out; 0 when it is clear. */
 function depthIn(block: Block): number {
   inBlock.subVectors(corner, block.centre).applyQuaternion(turn.copy(block.turn).invert());
   nearest.copy(inBlock).clamp(lever.copy(block.half).negate(), block.half);
@@ -103,7 +85,6 @@ function depthIn(block: Block): number {
     normal.divideScalar(gap).applyQuaternion(block.turn);
     return ROUND - gap;
   }
-  // The corner is inside: leave through the nearest side.
   const [x, y, z] = [block.half.x - Math.abs(inBlock.x), block.half.y - Math.abs(inBlock.y), block.half.z - Math.abs(inBlock.z)];
   const least = Math.min(x, y, z);
   normal.set(least === x ? Math.sign(inBlock.x) : 0, least === y ? Math.sign(inBlock.y) : 0, least === z ? Math.sign(inBlock.z) : 0);
@@ -134,12 +115,10 @@ function advance(body: Body, table: DieTable): void {
   }
 }
 
-/** How flat the die lies: 1 when a face is level. */
 function level({ rotation }: DiePose): number {
   return Math.max(...AXES.map((a) => Math.abs(axis.copy(a).applyQuaternion(rotation).y)));
 }
 
-/** Runs one throw to its end, or returns null when the die leaves the shelf or stops on an edge. */
 function run(body: Body, table: DieTable): Throw | null {
   const { keep } = table;
   const within = (room: number): boolean => {
@@ -158,18 +137,15 @@ function run(body: Body, table: DieTable): Throw | null {
     if (!within(0)) return null;
     still = body.velocity.length() < 0.035 && body.spin.length() < 1.6 && level(body) > 0.9992 ? still + STEP : 0;
     if (still < STILL_SECONDS) continue;
-    // Not at the very edge, or the next throw has nowhere to go.
     const lies = Math.abs(body.position.y - HALF - table.floor) < 0.0012 && within(MARGIN);
     return lies ? { seconds: time, track: new Float32Array(track) } : null;
   }
   return null;
 }
 
-/** A throw from where the die lies: up, with a spin, and down again on the free part of the shelf. Null: no way there. */
 export function throwDie(from: DiePose, table: DieTable, random: () => number = Math.random): Throw | null {
   const between = (a: number, b: number): number => a + (b - a) * random();
   for (let i = 0; i <= TRIES; i++) {
-    // Each try is a little calmer.
     const wild = 1 - i / TRIES;
     const heading = between(0, Math.PI * 2);
     const drift = between(0.02, 0.12) * wild;
@@ -192,7 +168,6 @@ export function throwDie(from: DiePose, table: DieTable, random: () => number = 
 
 const later = new Quaternion();
 
-/** The pose of a throw at a moment; after its end, the last pose. */
 export function poseAt({ track }: Throw, seconds: number, out: DiePose): void {
   const last = track.length / POSE - 1;
   const at = Math.min(Math.max(seconds / STEP, 0), last);
@@ -208,7 +183,6 @@ export function poseAt({ track }: Throw, seconds: number, out: DiePose): void {
   out.rotation.fromArray(track, a + 3).slerp(later.fromArray(track, b + 3), share);
 }
 
-/** Turns a die that lies almost level the last fraction of a degree, so that its face is exactly level. */
 export function levelled(rotation: Quaternion): Quaternion {
   const up = new Vector3();
   let best = 0;

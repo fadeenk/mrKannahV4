@@ -1,13 +1,8 @@
-/** Gathers the faces of the Spanish court, and the simpler shape that stops the drone. */
-
-/** What a face is made of. The material of court-material.ts reads it for each pixel. */
 export const PART = { stucco: 0, tile: 1, plain: 2, pane: 3, leaves: 4, clay: 5, wood: 6, lamp: 7, earth: 8, water: 9, louver: 10, mouth: 11, wire: 12 } as const;
 export type Part = (typeof PART)[keyof typeof PART];
 
-/** Radius of the thickest wire, metres. The material turns a wire toward the viewer and keeps it a pixel wide. */
 export const THICKEST = 0.05;
 
-/** A colour as the light counts it: `#rrggbb` as a painter names it, or its three parts from 0 to 1. */
 export class Color {
   readonly r: number;
   readonly g: number;
@@ -26,7 +21,6 @@ export class Color {
   }
 }
 
-/** Numbers for each vertex: place, normal, colour with its openness, cell, and part with seed, use and width; then the corners of the triangles. */
 export type Drawn = { position: Float32Array<ArrayBuffer>; normal: Int8Array<ArrayBuffer>; tone: Uint8Array<ArrayBuffer>; cell: Float32Array<ArrayBuffer>; info: Uint8Array<ArrayBuffer>; index: Uint32Array<ArrayBuffer> };
 
 export type P3 = readonly [x: number, y: number, z: number];
@@ -35,17 +29,9 @@ export type P2 = readonly [a: number, b: number];
 export type Paint = {
   part: Part;
   color: Color;
-  /** 0 to 1, different for each thing. */
   seed?: number;
-  /**
-   * A pane: who is at home. Clay: 1 has a joint at every whole number of its cells, 2 also has small painted tiles at
-   * every second corner. Tile: which pattern is painted on it. A shutter: half its
-   * height in centimetres. A wire: 1 is falling water.
-   */
   use?: number;
-  /** How much of the light of the sky reaches it, beyond what the shadow pictures know. */
   open?: number;
-  /** One more small whole number: half the width of a shutter in steps of 5 mm, or of a sheet of leaves in centimetres. */
   wide?: number;
 };
 
@@ -73,24 +59,17 @@ export class CourtWriter {
   private index = new Uint32Array(220_000);
   private vertices = 0;
   private corners = 0;
-  /** Corners of the wires. They come last, because the page lays them half clear over what stands behind them. */
   private readonly threads: number[] = [];
-  /** Three corners after another for each triangle that stops the drone. */
   private hull = new Float32Array(12_000 * 9);
   private solid = 0;
-  /** The paint of the next vertices: colour, openness, part, seed, use and width. */
   private readonly brush = new Float64Array(8);
-  /** While it is false, what is written does not stop the drone: things as thin as the air it keeps to every wall. */
   hard = true;
-  /** While it is false, what is written only stops the drone. */
   seen = true;
 
-  /** `ground` is the height of the street: all heights are given over it. */
   constructor(ground = 0) {
     this.ground = ground;
   }
 
-  /** Makes room for so many more vertices and corners, and returns the number of the first vertex. */
   private room(vertices: number, corners: number): number {
     if ((this.vertices + vertices) * 3 > this.position.length) {
       this.position = larger(this.position);
@@ -115,7 +94,6 @@ export class CourtWriter {
     brush[7] = wide;
   }
 
-  /** One vertex in the paint of the last `dip`. */
   private vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, c0: number, c1: number): void {
     const { brush } = this;
     const v = this.vertices++;
@@ -137,14 +115,12 @@ export class CourtWriter {
     this.info[v * 4 + 3] = brush[7];
   }
 
-  /** A flat or bent piece with its corners in order; `n` is one normal for all, or one for each. */
   poly(points: readonly P3[], n: P3 | readonly P3[], paint: Paint, cells?: readonly P2[]): void {
     const count = points.length;
     if (this.hard) this.stop(points);
     if (!this.seen) return;
     const first = this.room(count, count * 3);
     const one = typeof n[0] === "number";
-    // The grain of wood runs along its longer side.
     const lies = paint.part === PART.wood && cells !== undefined && count > 2 && Math.abs(cells[1][0] - cells[0][0]) > Math.abs(cells[2][1] - cells[1][1]);
     this.dip(paint);
     for (let i = 0; i < count; i++) {
@@ -153,11 +129,9 @@ export class CourtWriter {
       const c = cells ? cells[i] : NO_CELL;
       this.vertex(p[0], p[1], p[2], m[0], m[1], m[2], c[lies ? 1 : 0], c[lies ? 0 : 1]);
     }
-    // The page turns the normal of a face that it sees from behind, so each face winds the way its normal points.
     const m = (one ? n : n[0]) as P3;
     let way = 0;
     const [x, y, z] = points[0];
-    // One corner after the other, because three corners of an outline can lie on one line.
     for (let i = 2; i < count && Math.abs(way) < 1e-5; i++) {
       const [p, q] = [points[i - 1], points[i]];
       const [ux, uy, uz, vx, vy, vz] = [p[0] - x, p[1] - y, p[2] - z, q[0] - x, q[1] - y, q[2] - z];
@@ -171,7 +145,6 @@ export class CourtWriter {
     }
   }
 
-  /** Joins the last two rows of vertices, each `sides + 1` long, into a strip. */
   private strip(first: number, sides: number): void {
     const { index } = this;
     for (let i = 0; i < sides; i++) {
@@ -185,7 +158,6 @@ export class CourtWriter {
     }
   }
 
-  /** A face that only stops the drone. */
   stop(points: readonly P3[]): void {
     if (this.solid + points.length * 9 > this.hull.length) this.hull = larger(this.hull);
     const { hull, ground } = this;
@@ -200,7 +172,6 @@ export class CourtWriter {
     this.solid = at;
   }
 
-  /** A box that only stops the drone. */
   stopBox(x: P2, y: P2, z: P2, skip = ""): void {
     const [hard, seen] = [this.hard, this.seen];
     this.hard = true;
@@ -210,13 +181,11 @@ export class CourtWriter {
     this.seen = seen;
   }
 
-  /** Draws a part of a wall whose openings are all closed: the drone meets one flat sheet over the whole of it. */
   flat(sheet: readonly P3[], draw: () => void): void {
     this.stop(sheet);
     this.soft(draw);
   }
 
-  /** Draws without stopping the drone. */
   soft(draw: () => void): void {
     const { hard } = this;
     this.hard = false;
@@ -224,7 +193,6 @@ export class CourtWriter {
     this.hard = hard;
   }
 
-  /** The outside of a pipe between two places, or of half of one. `turn` is how far round it goes. */
   private pipe(low: P3, high: P3, side: P3, back: P3, r0: number, r1: number, sides: number, turn: number, paint: Paint, column: number, wide: number, from: number, to: number): void {
     const first = this.room((sides + 1) * 2, sides * 6);
     this.dip(paint);
@@ -243,14 +211,12 @@ export class CourtWriter {
     this.strip(first, sides);
   }
 
-  /** The side of a half pipe that lies along a line, as a clay tile does. `up` is the way its back points. */
   barrel(low: P3, high: P3, up: P3, r0: number, r1: number, sides: number, paint: Paint, cells: { column: number; from: number; to: number }): void {
     const along = unit(sub(high, low));
     const side = unit(cross(along, up));
     this.pipe(low, high, side, cross(side, along), r0, r1, sides, Math.PI, paint, cells.column + 0.01, 0.98, cells.from, cells.to);
   }
 
-  /** The open end of such a tile: its thickness, and the dark under it. */
   barrelEnd(low: P3, high: P3, up: P3, r: number, thick: number, sides: number, paint: Paint, dark: Paint, cell: P2 = [0.5, 0.5]): void {
     const along = unit(sub(high, low));
     const side = unit(cross(along, up));
@@ -268,7 +234,6 @@ export class CourtWriter {
     );
   }
 
-  /** A thin round bar between two places: one strip that the material turns toward the viewer. It never stops the drone. */
   wire(from: P3, to: P3, r: number, paint: Paint, start = 0): void {
     const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     const long = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
@@ -284,7 +249,6 @@ export class CourtWriter {
     this.threads.push(first, first + 1, first + 2, first + 2, first + 1, first + 3);
   }
 
-  /** A round bar through many places. */
   tube(points: readonly P3[], r: number, sides: number, paint: Paint): void {
     if (r < 0.03 && !this.hard) {
       let run = 0;
@@ -304,7 +268,6 @@ export class CourtWriter {
     }
   }
 
-  /** Turns an outline (radius, height) round an upright line. It never stops the drone: a box does that better. */
   lathe(x: number, z: number, outline: readonly P2[], sides: number, paint: Paint, turns = 1): void {
     for (let k = 1; k < outline.length; k++) {
       const [[r0, y0], [r1, y1]] = [outline[k - 1], outline[k]];
@@ -322,7 +285,6 @@ export class CourtWriter {
     }
   }
 
-  /** A box between two corners of space. `skip` leaves sides out: f and b for +Z and -Z, r and l for +X and -X, t, u. */
   block(x: P2, y: P2, z: P2, paint: Paint, skip = "", cell = 1): void {
     const [[x0, x1], [y0, y1], [z0, z1]] = [x, y, z];
     const side = (name: string, points: P3[], n: P3, w: number, h: number): void => {
@@ -337,7 +299,6 @@ export class CourtWriter {
     side("u", [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], w, d);
   }
 
-  /** A floor seen from above, with cells of `cell` metres that count from the corner of the world, so that floors join. */
   floor(x: P2, z: P2, y: number, paint: Paint, cell = 0.36): void {
     const at = (a: number, b: number): P3 => [a, y, b];
     const [[x0, x1], [z0, z1]] = [x, z];
@@ -345,13 +306,11 @@ export class CourtWriter {
     this.poly(points, [0, 1, 0], paint, points.map((p): P2 => [p[0] / cell, p[2] / cell]));
   }
 
-  /** The same seen from below. */
   ceiling(x: P2, z: P2, y: number, paint: Paint): void {
     const [[x0, x1], [z0, z1]] = [x, z];
     this.poly([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [0, -1, 0], paint, [[0, 0], [x1 - x0, 0], [x1 - x0, z1 - z0], [0, z1 - z0]]);
   }
 
-  /** A clump of leaves: crossed, bent sheets that the material cuts into leaves. The drone passes them. */
   tuft(at: P3, r: number, tall: number, color: Color, seed: number, sheets = 3): void {
     const [x, y, z] = at;
     this.soft(() => {
@@ -372,12 +331,10 @@ export class CourtWriter {
     return (this.corners + this.threads.length) / 3;
   }
 
-  /** Triangles of the shape that stops the drone. */
   get stops(): number {
     return this.solid / 9;
   }
 
-  /** All that is drawn, cut to its size. */
   get drawn(): Drawn {
     const v = this.vertices;
     const index = new Uint32Array(this.corners + this.threads.length);
@@ -393,7 +350,6 @@ export class CourtWriter {
     };
   }
 
-  /** The corners of the triangles that stop the drone. */
   get solids(): Float32Array<ArrayBuffer> {
     return this.hull.slice(0, this.solid);
   }
@@ -402,13 +358,10 @@ export class CourtWriter {
 const NO_CELL: P2 = [0, 0];
 const NOTHING: Paint = { part: PART.plain, color: new Color(0) };
 
-/** Which way a wall looks: away from the balcony, to the visitor's left, toward the balcony, to the visitor's right. */
 export type Turn = "front" | "left" | "back" | "right";
 
-/** An opening in a wall. An arch rises `rise` over `y1` in the middle, in `steps` pieces; 0 is a straight head. */
 export type Hole = { u0: number; u1: number; y0: number; y1: number; rise: number; steps?: number };
 
-/** The line of an arch from its left foot to its right one, as (u, y). */
 export function arcOf({ u0, u1, y1, rise, steps = 10 }: Hole, grow = 0): P2[] {
   if (rise <= 0) return [[u0 - grow, y1 + grow], [u1 + grow, y1 + grow]];
   const half = (u1 - u0) / 2;
@@ -422,10 +375,6 @@ export function arcOf({ u0, u1, y1, rise, steps = 10 }: Hole, grow = 0): P2[] {
   });
 }
 
-/**
- * An upright wall plane that one draws on in metres: `u` runs to the right as one looks at it, `y` is up and `out`
- * counts from the plane toward the viewer. `u` is the world's own coordinate, with its sign, so walls line up.
- */
 export class Face {
   private readonly w: CourtWriter;
   private readonly turn: Turn;
@@ -443,14 +392,12 @@ export class Face {
     return this.turn === "left" ? [this.plane + out, y, -u] : [this.plane - out, y, u];
   }
 
-  /** A direction given along the wall, up and out of it. */
   dir(u: number, y: number, out: number): P3 {
     if (this.turn === "front") return [u, y, out];
     if (this.turn === "back") return [-u, y, -out];
     return this.turn === "left" ? [out, y, -u] : [-out, y, u];
   }
 
-  /** The other side of a wall `thick` metres deep: `u` changes its sign there. */
   behind(thick: number): Face {
     const { turn, plane, w } = this;
     if (turn === "front") return new Face(w, "back", plane - thick);
@@ -463,13 +410,11 @@ export class Face {
     this.w.poly([this.at(u0, y0, out), this.at(u1, y0, out), this.at(u1, y1, out), this.at(u0, y1, out)], this.dir(0, 0, 1), paint, cells ?? [[u0, y0], [u1, y0], [u1, y1], [u0, y1]]);
   }
 
-  /** Painted tiles of 0.15 m, counted from the left lower corner. They lie flat on the wall. */
   tiles(u0: number, u1: number, y0: number, y1: number, out: number, paint: Paint, size = 0.15): void {
     const [w, h] = [Math.max(1, Math.round((u1 - u0) / size)), Math.max(1, Math.round((y1 - y0) / size))];
     this.w.soft(() => this.box(u0, u1, y0, y1, out - 0.02, out, paint, "b", [[0, 0], [w, 0], [w, h], [0, h]]));
   }
 
-  /** `skip` leaves sides out: f, b, l, r, t, u for front, back, left, right, top and under. */
   box(u0: number, u1: number, y0: number, y1: number, from: number, to: number, paint: Paint, skip = "b", cells?: readonly P2[]): void {
     const { w } = this;
     const a = (u: number, y: number, o: number): P3 => this.at(u, y, o);
@@ -484,7 +429,6 @@ export class Face {
     if (has("u")) w.poly([a(u0, y0, from), a(u1, y0, from), a(u1, y0, to), a(u0, y0, to)], this.dir(0, -1, 0), paint, flat(wide, deep));
   }
 
-  /** The same outline (out, y) all along the wall, as a moulding or a carved bracket. It runs from below round the front. */
   prism(outline: readonly P2[], u0: number, u1: number, paint: Paint, ends = true, smooth = 0.86): void {
     const { w } = this;
     const flat = outline.slice(1).map(([o1, y1], i): P2 => {
@@ -508,12 +452,10 @@ export class Face {
       run = next;
     });
     if (!ends) return;
-    // From its last corner, high at the wall, one sees every other corner of a carved bracket too.
     const line: P2[] = [outline[outline.length - 1], ...outline.slice(0, -1)];
     for (const [u, sign] of [[u0, -1], [u1, 1]] as const) w.poly(line.map(([o, y]) => this.at(u, y, o)), this.dir(sign, 0, 0), paint, line);
   }
 
-  /** A stretch of wall with its openings side by side. */
   wall(u0: number, u1: number, y0: number, y1: number, holes: readonly Hole[], paint: Paint, out = 0): void {
     let at = u0;
     for (const hole of [...holes].sort((a, b) => a.u0 - b.u0)) {
@@ -529,7 +471,6 @@ export class Face {
     this.rect(at, u1, y0, y1, out, paint);
   }
 
-  /** The thickness of the wall inside an opening. */
   reveal(hole: Hole, deep: number, paint: Paint, out = 0, sill = true): void {
     const { w } = this;
     const { u0, u1, y0, y1 } = hole;
@@ -548,7 +489,6 @@ export class Face {
     }
   }
 
-  /** A flat sheet that fills an opening. */
   fill(hole: Hole, out: number, paint: Paint, cellOf?: (u: number, y: number) => P2): void {
     const line: P2[] = [[hole.u0, hole.y0], [hole.u1, hole.y0], ...arcOf(hole).reverse()];
     this.w.poly(
@@ -559,7 +499,6 @@ export class Face {
     );
   }
 
-  /** A band that follows the head of an opening, or the whole of it with its two sides. `cell` is the size of a tile in it. */
   band(hole: Hole, wide: number, from: number, to: number, paint: Paint, sides = false, cell = 0.15): void {
     const { w } = this;
     const [inner, outer] = [arcOf(hole), arcOf(hole, wide)];
@@ -585,7 +524,6 @@ export class Face {
   }
 }
 
-/** Places on a line, for things that repeat. */
 export const spread = (from: number, to: number, gap: number): number[] => {
   const count = Math.max(1, Math.round((to - from) / gap));
   return Array.from({ length: count + 1 }, (_, i) => from + ((to - from) * i) / count);

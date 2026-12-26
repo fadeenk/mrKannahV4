@@ -11,24 +11,17 @@ import useSignal from "./use-signal";
 import useTouch from "./use-touch";
 import styles from "./prompt.module.css";
 
-/** Pixels between the object and the prompt, and between the prompt and the edges it must not cross. */
 const GAP = 14;
 const EDGE = 12;
 const TOP = 72;
 const BOTTOM = 76;
-/** In a window lower than this, pixels, the things are at the top and the drone is at the bottom. */
 const LOW = 480;
 
-/**
- * The middle of the prompt when it has arrows, pixels from the top. There it covers no thing that a finger may want,
- * and the arrows stay under the finger from one thing to the next.
- */
 function rowAt(across: number, down: number): number {
   if (down <= LOW) return down - BOTTOM - 22;
   return down > across ? 136 : 96;
 }
 
-/** What the page's own words leave of the height between two edges, pixels from the top. */
 function between({ line, list }: Overlay, high: number, low: number): { high: number; low: number } {
   if (list?.offsetParent instanceof HTMLElement) low = Math.min(low, list.offsetParent.offsetTop + list.offsetTop - EDGE);
   if (line && line.offsetHeight > 0) {
@@ -41,7 +34,6 @@ function between({ line, list }: Overlay, high: number, low: number): { high: nu
 
 const px = (n: number): string => `${n.toFixed(1)}px`;
 
-/** Moves an element over the view and shows it, or lets it fade where it is. */
 function put(element: HTMLElement | null, at: { x: number; y: number } | null): void {
   if (!element) return;
   if (at) element.style.transform = `translate3d(${px(at.x)}, ${px(at.y)}, 0)`;
@@ -49,10 +41,6 @@ function put(element: HTMLElement | null, at: { x: number; y: number } | null): 
   if (element.dataset.on !== on) element.dataset.on = on;
 }
 
-/**
- * The name of the object that the visitor means and what E does with it, beside the object. Where things stand close
- * together, a mark in the middle of the view shows what points at one of them.
- */
 export default function Prompt({ link: { signals }, entered }: UiProps): JSX.Element {
   const near = useSignal(signals, "near", null);
   const panel = useSignal(signals, "panel", null);
@@ -62,12 +50,9 @@ export default function Prompt({ link: { signals }, entered }: UiProps): JSX.Ele
   const mark = useRef<HTMLDivElement>(null);
   const size = useRef({ width: 0, height: 0, across: 0, down: 0 });
   const [held, setHeld] = useState(false);
-  /** The panel of the thing that is held up. */
   const sheet = useRef<HTMLElement | null>(null);
-  // What E does with the badge depends on it.
   useCell(badgeSide);
   const object = OBJECTS.find((o) => o.id === (held ? panel : near));
-  // It keeps its words while it fades out.
   const [last, setLast] = useState<WorldObject | undefined>(undefined);
   if (object && object !== last) setLast(object);
   const shown = entered && object !== undefined && (held || panel === null) && flying === null;
@@ -103,9 +88,7 @@ export default function Prompt({ link: { signals }, entered }: UiProps): JSX.Ele
         return;
       }
       const x = on ? ((on.left + on.right) / 4 + 0.5) * across : across / 2;
-      // On the lower edge of a thing that is held up: over it is what it hangs from.
       const y = !on ? down * (down <= LOW ? 0.5 : 0.6) : up ? (0.5 - on.bottom / 2) * down - height / 4 : (0.5 - on.top / 2) * down - GAP - height;
-      // Of a sheet under the thing, its place in the layout: `covered` is measured while it still slides in.
       const low = sheet.current && overlay.covered.bottom > 0 ? sheet.current.offsetTop - EDGE : down - BOTTOM;
       const left = Math.min(across - EDGE - width, Math.max(EDGE, x - width / 2));
       const free = between(overlay, TOP, low);
@@ -127,7 +110,6 @@ export default function Prompt({ link: { signals }, entered }: UiProps): JSX.Ele
     };
   }, [signals]);
 
-  // Before anybody else hears the key: an open panel keeps most keys from the page.
   useEffect(() => {
     if (!entered) return;
     const onKey = (e: KeyboardEvent): void => {
@@ -145,7 +127,6 @@ export default function Prompt({ link: { signals }, entered }: UiProps): JSX.Ele
   return (
     <>
       <div ref={mark} className={styles.mark} data-on="false" aria-hidden="true" />
-      {/* The places bar reaches the same objects in a fixed order; this comes and goes with the flight. */}
       <div ref={spot} className={styles.spot} data-shown={shown} data-arrows={touch && steps} aria-hidden={!shown}>
         {arrow(-1)}
         <button

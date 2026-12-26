@@ -1,14 +1,3 @@
-"""Pictures for the back half of the room: python design/office/next/parts/back_textures.py [books card globe prints sign]
-
-books    the atlas of all covers and spines, from ../textures/books
-card     the card of the Startup Week talk, from the talk's page: for the panel and for the frame
-globe    a world map from Natural Earth's 1:110m land (public domain)
-prints   the still of the video, the slate, the landing pad, the radio dial and the leaves, on one sheet (PRINTS)
-sign     the letters of the ON AIR light
-
-Needs Pillow and numpy, so it runs in the PC's Python; back.py calls it when a source is newer than the atlas.
-"""
-
 import json
 import math
 import pathlib
@@ -19,24 +8,19 @@ import back_books as books  # noqa: E402
 
 OUT = books.OUT
 LAND = books.NEXT / "assets" / "natural-earth-110m" / "ne_110m_land.geojson"
-# YouTube's largest still of the video on the screen: 1280 x 720, with black bars of 86 px above and below the film.
 STILL = books.NEXT / "textures" / "onair" / "video-still.jpg"
 STILL_BAR = 86 / 720
 CARD = books.REPO / "docs" / "Talks" / "San Diego Start Up Week 2019" / "cover.png"
-# For the talk's panel, sharp on a phone's screen too.
 CARD_PANEL = books.REPO / "static" / "img" / "showcase" / "talk-startup-week-2019.webp"
 CARD_PX = (1440, 756)
-# For the frame. Powers of two, as the model file wants them; the picture fills the frame, which has the card's shape.
 CARD_PRINT = books.NEXT / "textures" / "onair" / "startup-week-print.png"
 CARD_PRINT_PX = (1024, 512)
-# A screen's white would burn out in the drone's light: the print is as white as the paper around it.
 PRINT_WHITE = 0.90
 FONTS = pathlib.Path("C:/Windows/Fonts")
 MINT = (37, 194, 160)
 CHARCOAL = (34, 36, 39)
 
 PRINTS_PX = 1024
-# Pixel boxes (x, y, w, h) from the top left of prints.png.
 PRINTS = {
     "video": (0, 0, 1024, 576),
     "pad": (0, 584, 332, 332),
@@ -57,8 +41,6 @@ def rgb(colour):
     return tuple(int(colour.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
 
 
-# ---------------------------------------------------------------- books
-
 def book_atlas():
     from PIL import Image, ImageDraw
     sheet = Image.new("RGB", (books.ATLAS_W, books.ATLAS_H), (60, 60, 60))
@@ -70,7 +52,6 @@ def book_atlas():
         for side in ("front", "spine"):
             x, y, w, h = cell[side]
             im = Image.open(books.PICTURES / f"{b['id']}_{side}.png").convert("RGB").resize((w, h), Image.LANCZOS)
-            # The edge pixels run on into the gap, so that smaller mip levels do not mix neighbours.
             g = books.PAD // 2
             sheet.paste(im.resize((w + 2 * g, h + 2 * g)), (x - g, y - g))
             sheet.paste(im, (x, y))
@@ -85,8 +66,6 @@ def book_atlas():
     print("wrote", books.ATLAS)
 
 
-# ---------------------------------------------------------------- globe
-
 def globe():
     from PIL import Image, ImageDraw, ImageFilter
     w, h, s = 1024, 512, 3
@@ -97,7 +76,6 @@ def globe():
     shapes = []
     for f in json.loads(LAND.read_text(encoding="utf-8"))["features"]:
         shapes.append([at(*p[:2]) for p in f["geometry"]["coordinates"][0]])
-    # A faint darker rim in the sea along every coast, as on a school globe.
     rim = Image.new("L", im.size, 0)
     rd = ImageDraw.Draw(rim)
     for pts in shapes:
@@ -114,8 +92,6 @@ def globe():
     im.save(OUT / "globe.png")
     print("wrote", OUT / "globe.png")
 
-
-# ---------------------------------------------------------------- prints
 
 def leaf(size, kind):
     from PIL import Image, ImageDraw, ImageFilter
@@ -197,7 +173,6 @@ def dial(size):
 
 
 def video(size):
-    """The still as a player shows it: its own black bars carry the title, the length and the mark for play."""
     from PIL import Image, ImageDraw
     w, h = size
     s = 3
@@ -220,7 +195,6 @@ def video(size):
 
 
 def slate(size):
-    """The board of a clapper: a black slate with white rules, a scene and a take in chalk."""
     from PIL import Image, ImageDraw
     w, h = size
     s = 4
@@ -261,7 +235,6 @@ def prints():
 
 
 def sign():
-    """The face of the light at rest: white letters in dark red glass. stage-light.ts finds the letters by their blue."""
     from PIL import Image, ImageDraw
     w, h, s = 512, 176, 4
     glass, letters = (46, 13, 13), (206, 198, 192)
@@ -275,7 +248,6 @@ def sign():
 
 
 def card():
-    """The event's card of the talk, with his picture: as it is for the panel, and as a print for the frame."""
     from PIL import Image
     with Image.open(CARD) as im:
         im = im.convert("RGB")

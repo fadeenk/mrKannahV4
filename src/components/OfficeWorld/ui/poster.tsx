@@ -10,11 +10,9 @@ import styles from "./poster.module.css";
 type PosterProps = {
   reason: StopReason | "slow";
   night: boolean;
-  /** It takes the place of a world, or of one that was loading: it tells the visitor so and gets the focus. */
   arrives?: boolean;
 };
 
-/** `again`: a new start can help. */
 const WORDS: Record<PosterProps["reason"], { title: string; text: string; again?: string }> = {
   unsupported: {
     title: "The 3D studio could not start here",
@@ -39,7 +37,6 @@ const WORDS: Record<PosterProps["reason"], { title: string; text: string; again?
 const clients = OFFICE_ENGAGEMENTS.flatMap(({ proof }) => (proof ? [proof.client] : []));
 const [{ value: years, label: yearsOf }] = getTrackStats(yearsBuildingSoftware(new Date()));
 
-/** The pages behind the five shortcuts of the world, named as the pages name themselves. */
 const PLACES = [
   { to: "/case-studies", label: "Case studies", hint: clients.join(" and ") },
   { to: "/showcase", label: "Showcase", hint: `${PROJECTS[0].rowTitle}, other projects, patents and press` },
@@ -52,7 +49,6 @@ const PLACES = [
   },
 ] as const;
 
-/** The page without the 3D world: a still of the studio from the drone, and the way to what the world shows. */
 export default function Poster({ reason, night, arrives = false }: PosterProps): JSX.Element {
   const mode = night ? "night" : "day";
   const wide = useBaseUrl(`/office/still-${mode}-wide.webp`);
@@ -64,7 +60,6 @@ export default function Poster({ reason, night, arrives = false }: PosterProps):
   useEffect(() => {
     if (!arrives) return;
     const busy = document.activeElement !== null && document.activeElement !== document.body;
-    // Somebody who is in the menu of the site keeps the focus there, and hears about it.
     if (busy) setAside(true);
     else card.current?.focus({ preventScroll: true });
   }, [arrives]);

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { Vector3 } from "three";
@@ -18,12 +17,10 @@ before(async () => {
   world = await wholeWorld();
 });
 
-/** At the place where the button "Balcony" leaves the drone, and looking out. */
 const onBalcony = (z = 0.95): Drone => createDrone(new Vector3(1.62, 1.32, z), OUT);
 
 type Flight = { seconds: number; frame?: number; led?: boolean; push?: RailPush; each?: (t: number) => void };
 
-/** Flies with the keys that `keys` gives for each moment. Returns every push. */
 function fly(drone: Drone, keys: Partial<Pilot> | ((t: number) => Partial<Pilot>), { seconds, frame = FRAME, led = false, push = new RailPush(), each }: Flight): number[] {
   const pushes: number[] = [];
   for (let t = 0; t < seconds; t += frame) {
@@ -68,7 +65,6 @@ test("the way back into the room at full speed is no jolt", () => {
   fly(drone, { forward: 1, boost: true }, {
     seconds: 5.5,
     each: (t) => {
-      // In the room the wall across the window ends the flight.
       if (drone.position.z < 0) return;
       const speed = drone.velocity.length();
       assert.equal(drone.bump, 0, `it hit something at z ${drone.position.z.toFixed(2)}`);

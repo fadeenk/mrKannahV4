@@ -1,17 +1,13 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MathUtils, Vector3 } from "three";
 import { HOOK, STRAP, Swing } from "./badge-swing.ts";
 
-/** Frame times of a real display: never twice the same. */
 const frames = [0.0167, 0.0171, 0.0163, 0.0125000001, 0.0334, 0.0167];
 
-/** How far the card is from straight down, degrees. */
 const angle = ({ card }: Swing): number =>
   MathUtils.radToDeg(Math.acos((HOOK.y - card.at.y) / card.at.distanceTo(HOOK)));
 
-/** Runs for some seconds and returns the widest angle. */
 function run(swing: Swing, seconds: number, each: (time: number, dt: number) => number): number {
   let widest = 0;
   let time = 0;

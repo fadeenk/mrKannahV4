@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { Vector3 } from "three";
@@ -70,7 +69,6 @@ test("whoever flies elsewhere waits no longer", () => {
   signals.emit("askPlace", "balcony");
   signals.emit("flying", "balcony");
   arrivals.update(start);
-  // The keys took the drone.
   signals.emit("flying", null);
   arrivals.update(start);
   assert.equal(said.at(-1), null);

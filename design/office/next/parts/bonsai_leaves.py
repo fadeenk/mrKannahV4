@@ -1,5 +1,3 @@
-"""Needles for the bonsai, every one of them real shape: the page draws no cut-out pictures with smooth edges."""
-
 import math
 
 import numpy as np
@@ -8,7 +6,6 @@ from .bonsai_grow import unit
 
 
 def frames(out, rng):
-    """Two directions across each `out`, turned at random."""
     ref = np.where(np.abs(out[:, 2:3]) < 0.9, [[0, 0, 1.0]], [[1.0, 0, 0]])
     a = unit(np.cross(ref, out))
     b = np.cross(out, a)
@@ -18,7 +15,6 @@ def frames(out, rng):
 
 
 def apart(points, order, gap):
-    """Picks points in the given order that keep a distance to each other."""
     cell, got = {}, []
     for i in order:
         k = tuple(np.floor(points[i] / gap).astype(int))
@@ -30,11 +26,6 @@ def apart(points, order, gap):
 
 
 def needles(at, out, each, length, width, dark, light, rng):
-    """A tuft at each shoot tip: needles all around the last bit of the shoot, and a pale bud in the middle.
-
-    Returns triangles that share no points: places, normals and colours per corner, and for each triangle the point
-    that its shade is taken at and the way it looks out there.
-    """
     m = len(at)
     k = m * each
     who = np.repeat(np.arange(m), each)

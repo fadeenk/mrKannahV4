@@ -1,17 +1,3 @@
-// Measures the quiet green light on every object that can be used, and draws sheets of each at rest and with it.
-//
-//   node design/office/next/hint.mjs [--base http://localhost:3120] [--backend webgl2] [--light day|night|rain]
-//        [--ids city,lantern] [--to folder] [--changes] [--query preview=back]
-// It needs the test server (dev.mjs) when no --ids are given.
-//
-// The world stands still, without the drone and close to the object, while the same picture is drawn with the light and
-// without it. A mask of the object's own meshes tells its pixels from the others. Every change is in steps of 255. A
-// line ends with BAD when the mean green is not between 5.5 and 12.5, when red or blue change as much as green, or when
-// more than 60 pixels beside the object change by more than 3 (more for a large one). Some always do: the mask misses the
-// tips of the bonsai's needles, and the smoothing of the edges (render/edges.ts) follows a line that meets the object.
-// With --changes a picture per object shows each change 16 times as strong, and those beside the object in red. Up to
-// four objects get large pictures. Exits 1 when a line is BAD or the console has a problem.
-
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -30,7 +16,6 @@ const { values: opt } = parseArgs({
 });
 mkdirSync(opt.to, { recursive: true });
 
-/** Runs in the page: everything that draws and counts. */
 function install({ count, tile: TILE, columns, rows }) {
   const world = window.officeWorld;
   const { THREE, TSL } = window.officeThree;
@@ -43,7 +28,6 @@ function install({ count, tile: TILE, columns, rows }) {
   grab.height = H;
   const pen = grab.getContext("2d", { willReadFrequently: true });
 
-  /** The finished picture, with the same grain each time. */
   const draw = (body, strength) => {
     hint.lit.length = 0;
     if (body && strength > 0) hint.lit.push({ body, strength });
@@ -53,7 +37,6 @@ function install({ count, tile: TILE, columns, rows }) {
     return pen.getImageData(0, 0, W, H);
   };
 
-  // The mask: the object's meshes are green, everything else that hides them is black.
   const target = new THREE.RenderTarget(W, H, { depthBuffer: true });
   let body = null;
   const named = (o, pattern) => {
@@ -81,14 +64,12 @@ function install({ count, tile: TILE, columns, rows }) {
     }
     return flats.get(key);
   };
-  /** Does something while each mesh shows whether it is the thing. Never waits: a thing that gets its reaction then would find or lose its material. */
   const asMask = (of, act) => {
     body = of;
     const before = [];
     scene.traverse((o) => {
       if (!o.isMesh && !o.isPoints && !o.isSprite && !o.isLine) return;
       before.push([o, o.material, o.visible]);
-      // What one sees through hides nothing.
       const clear = o.material.transparent || o.material.blending !== THREE.NormalBlending;
       if (!o.isMesh || (clear && !named(o, of.shared) && !named(o, of.own))) o.visible = false;
       else o.material = flat(o.material);
@@ -108,7 +89,6 @@ function install({ count, tile: TILE, columns, rows }) {
       for (let x = 0; x < W; x++) out[y * W + x] = data[((upsideDown ? H - 1 - y : y) * row + x) * 4 + 1] > 127 ? 1 : 0;
     return out;
   };
-  /** Until two of them are equal, because a new program shows only from a later picture on. */
   const mask = async (of) => {
     await asMask(of, () => renderer.compileAsync(scene, camera));
     let last = null;
@@ -121,7 +101,6 @@ function install({ count, tile: TILE, columns, rows }) {
     }
     return last;
   };
-  /** 1 where any pixel within `r` is `value`. */
   const near = (from, value, r) => {
     const across = new Uint8Array(W * H);
     const out = new Uint8Array(W * H);
@@ -135,7 +114,6 @@ function install({ count, tile: TILE, columns, rows }) {
   };
 
   const sheets = [];
-  /** Pixels and their changes in green, for eight steps of brightness. */
   const byLight = Array.from({ length: 8 }, () => [0, 0]);
   let changes = null;
   const paste = (n, rest, shown, text, bad) => {
@@ -159,7 +137,6 @@ function install({ count, tile: TILE, columns, rows }) {
     to.fillText(text, x0 + 6, y0 + TILE[1] + 17);
   };
 
-  /** The part of the picture around the object, in the shape of the picture. */
   const cropOf = (of) => {
     let [l, r, t, b] = [W, 0, H, 0];
     for (let i = 0; i < of.length; i++) {
@@ -190,11 +167,9 @@ function install({ count, tile: TILE, columns, rows }) {
       await new Promise((resolve) => setTimeout(resolve, 260));
       world.frame = () => undefined;
       await new Promise((resolve) => setTimeout(resolve, 40));
-      // The crop below is a lens of its own. The page's lens bends the picture and draws past its rim; the mask has neither.
       camera.lens.spare = false;
       camera.lens.set(camera, 0, 1);
       pipeline.setSize(W, H, 1, 0);
-      // The page's own choice is out of the way, and what one looks at is measured.
       hint.at.value.set(...(it.body.box?.at ?? at));
       hint.half.value.set(...(it.body.box?.half ?? half));
       drone.visible = false;
@@ -305,7 +280,6 @@ try {
   }
 } finally {
   console.log(bad ? `${bad} BAD` : "all ok", `${Math.round(performance.now() / 1000)} s`, "problems:", JSON.stringify(problems).slice(0, 2500));
-  // An empty page first: the browser takes long to end with the world still on the graphics card.
   await page.goto("about:blank").catch(() => undefined);
   await browser.close();
 }

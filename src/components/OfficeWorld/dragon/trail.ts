@@ -1,17 +1,14 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
 
-/** Distance between the posts of the curtain, and its height, metres. */
 const STEP = 4;
 const HEIGHT = 19;
 const ROWS = 3;
 
-/** The curtain of light along the way, from the street on. `lane` holds metres along the way and height 0 to 1. */
 export function trailGeometry(way: { point: (distance: number, out: Vector3) => unknown; street: number; length: number }): BufferGeometry {
   const position: number[] = [];
   const lane: number[] = [];
   const index: number[] = [];
   const p = new Vector3();
-  // Past the first round of the slow circles the light would only lie on itself.
   const from = way.street + 40;
   const posts = Math.floor((way.length - 230 - from) / STEP);
   for (let i = 0; i <= posts; i++) {

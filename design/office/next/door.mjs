@@ -1,12 +1,3 @@
-// Knocks at the tiny door on the balcony and follows the whole visit: the leaf, the camera, the lamp and the drone.
-//
-//   node design/office/next/door.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//       [--input keys|mouse|touch|calm|pad|away|late] [--query preview=balcony] [--shots <folder>]
-// `calm` asks for less motion. `pad` lands on the landing pad first, which has a camera of its own as well. `away`
-// knocks in passing. `late` gives the code of the door late, and needs the test server (dev.mjs) for that.
-// Without --input the parts run side by side. open-world.mjs says how to point it at Playwright.
-// Exits 1 when a part of the visit is missing or the console has a problem.
-
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -43,16 +34,13 @@ if (!opt.input) {
 
 const NEAR = [[2.3, 0.16, 0.5], -0.62, -0.2];
 const FAR = [[2.05, 0.4, 0.85], -0.75, -0.35];
-/** The top of the door frame in the scene's picture, and the wall beside it. The usual camera sees both elsewhere. */
 const FRAME = [2.664, 0.114, 0.215];
 const WALL = [2.5, 0.12, 0.206];
 const LEAF = [2.66, 0.05, 0.21];
 
-/** Longer than the hunt waits for an answer to the knock (hunt/index.ts), ms. */
 const LATE = 8500;
 
 const phone = opt.input === "touch";
-/** Files that `late` has held back. */
 let held = 0;
 const { browser, page, problems } = await openWorld({
   base: opt.base,
@@ -86,7 +74,6 @@ const shot = async (name) => {
   await page.screenshot({ path: path.join(opt.shots, `door-${opt.input}-${opt.backend}-${name}.png`) });
 };
 
-/** Notes the signals, and the door, the drone, the camera and the lamp in each frame. */
 const watchWorld = () =>
   page.evaluate(() => {
     const world = window.officeWorld;
@@ -141,7 +128,6 @@ const cursorOver = async (at) => {
   return page.evaluate(() => window.officeWorld.context.renderer.domElement.style.cursor);
 };
 
-/** One whole visit after a knock. `first` is the one that brings the ball. */
 const visit = async (label, { first = false, pointing = false } = {}) => {
   check(`${label}: the knock is taken`, await used());
   check(`${label}: the door says that it is open`, await told());
@@ -160,10 +146,8 @@ const visit = async (label, { first = false, pointing = false } = {}) => {
   const moments = (await events("tinyMoment")).map((e) => e.value);
   const wanted = ["knock", "comes", ...(first ? ["gift"] : []), "hello", "leaves"];
   check(`${label}: each moment is told once, in order`, moments.join() === wanted.join(), moments.join(", "));
-  // The lens of the balcony comes back in a second and a half.
   await page.waitForTimeout(2600);
   const after = await last();
-  // Put down once more on its spot, the drone has the camera where it belongs.
   await page.evaluate(() => {
     const { drone } = window.officeWorld.state;
     window.officeWorld.place(drone.position.toArray(), drone.yaw, drone.pitch);
@@ -215,7 +199,6 @@ const PARTS = {
   },
   mouse: async () => {
     await place(FAR, 1200);
-    // The page holds the mouse: a click means what glows. No movement, because that would turn the drone.
     check("the page holds the mouse", await page.evaluate(() => document.pointerLockElement !== null));
     await fresh();
     await page.mouse.down();

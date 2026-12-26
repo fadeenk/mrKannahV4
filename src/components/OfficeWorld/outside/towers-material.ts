@@ -51,36 +51,25 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 
-/** Light of the night sky and the city on a wall that no lamp reaches. */
 const NIGHT_AIR = vec3(0.017, 0.0175, 0.026);
 const LIT_PALE = vec3(0.74, 0.72, 0.68);
 
-/** Share of a pixel `wide` that the line at distance `d` covers, when it is `half` to each side of its middle. */
 const stroke = (d: F, half: number, wide: F): F =>
   clamp(min(d.add(wide.mul(0.5)), float(half)).sub(max(d.sub(wide.mul(0.5)), float(-half))), 0, wide).div(wide);
 
-/** Depth, 0 to 1, that takes a sign four metres to the eye at the row. */
 const NEARER = 2.8e-7;
-/**
- * Where a corner lands on the screen, nearer in depth alone. Where the depth is only good to a few metres this far
- * away, a sign before its wall would come and go while the camera turns.
- */
 const nearerInDepth = (share: F): Node<"vec4"> => {
   const at = modelViewProjection as Node<"vec4">;
   return vec4(at.xy, at.z.sub(at.w.mul(share.mul(NEARER).mul(roughDepth()))), at.w);
 };
 
-/** How far one curtain reaches into its window when it is shut. */
 const CURTAINS = 0.44;
 
-/** The colours of a lamp in a guest's room, from warm to cool. */
 const lampColor = (tint: F): V3 =>
   mix(mix(vec3(1, 0.5, 0.19), vec3(1, 0.73, 0.43), smoothstep(0, 0.62, tint)), vec3(0.62, 0.81, 1), smoothstep(0.72, 0.9, tint));
 
-/** Colours of neon and screens around a wheel, all of the same strength. */
 const wheel = (turn: F): V3 => cos(vec3(turn, turn.sub(0.33), turn.sub(0.67)).mul(6.2832)).mul(0.5).add(0.5).max(0).pow(2.3);
 
-/** A slow picture of our own on a screen: `q` runs 0 to 1 up it and as far across as it is wide. */
 const screenPicture = (q: V2, id: F, seed: F, clock: F): V3 => {
   const hue = fract(id.mul(0.381).add(seed));
   const [one, two, three] = [wheel(hue), wheel(hue.add(0.28)), mix(wheel(hue.add(0.55)), vec3(1, 0.96, 0.9), 0.45)];
@@ -98,7 +87,6 @@ const screenPicture = (q: V2, id: F, seed: F, clock: F): V3 => {
   return mix(mix(waves, disc, step(0.5, kind)), mix(stripes, rings, step(2.5, kind)), step(1.5, kind));
 };
 
-/** Distance to the shape of a sign. `q` is 0 in its middle, 1 at its top, and `wide` at its side. */
 function signDistance(q: V2, shape: F, wide: F, clock: F): F {
   const far = float(9);
   const waves = min(min(abs(q.y.sub(0.42).sub(sin(q.x.mul(3.4)).mul(0.2))), abs(q.y.sub(sin(q.x.mul(3.4).add(0.7)).mul(0.2)))), abs(q.y.add(0.42).sub(sin(q.x.mul(3.4).add(1.4)).mul(0.2)))).mul(0.85);
@@ -106,7 +94,6 @@ function signDistance(q: V2, shape: F, wide: F, clock: F): F {
   const round = q.toVar();
   const angle = round.x.atan(round.y).toVar();
   const point = abs(mod(angle.add(turn / 2), turn).sub(turn / 2));
-  // One edge of a point: from its tip at 0.92 to the corner between two points at 0.4.
   const at = vec2(cos(point), sin(point)).mul(length(round));
   const [tip, inner] = [vec2(0.92, 0), vec2(0.4 * Math.cos(turn / 2), 0.4 * Math.sin(turn / 2))];
   const edge = inner.sub(tip);
@@ -128,7 +115,6 @@ function signDistance(q: V2, shape: F, wide: F, clock: F): F {
   return SIGNS.reduce<F>((rest, name, n) => pick(n, names[name], rest), far);
 }
 
-/** The one material of the hotels, the halls at their feet and the towers behind them. `above` is RowShade's picture. */
 export function towersMaterial(levels: Levels, clouds: Texture, above: Texture): { material: MeshBasicNodeMaterial; free: () => void } {
   const weather = weatherOf(levels);
   const { clock } = weather;
@@ -156,7 +142,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
     const distance = away.length().toVar();
     const ray = away.div(distance).toVar();
     const high = at.y.sub(STREET_Y).max(0).toVar();
-    // All slopes are taken before the shader branches.
     const w = max(abs(dFdx(p)).add(abs(dFdy(p))), 1e-4).toVar();
     const along = at.x.sub(at.z).toVar();
     const stain = texture(clouds, vec2(along.mul(0.017).add(seed.mul(7)), at.y.mul(0.011))).g.toVar();
@@ -167,14 +152,12 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
     const colorNight = vec3(0).toVar();
     const colorDay = vec3(0).toVar();
 
-    // The sun, the clouds' shadows and the shadows of the neighbours.
     const spotOf = (xz: V2): V2 => xz.sub(vec2(SHADE.x0, SHADE.z0)).div(vec2(SHADE.wide * SHADE.cell, SHADE.deep * SHADE.cell));
     const over = texture(above, spotOf(at.xz.add(n.xz.mul(2.6)))).level(float(0)).toVar();
     const inSun = smoothstep(-1.6, 1.6, high.sub(over.r.mul(SHADE.top)))
       .mul(cloudShade(clouds, at.xz, clock))
       .mul(max(dot(n, ROW_SUN), 0))
       .toVar();
-    // A wall close behind another one sees less of the sky.
     const crowd = texture(above, spotOf(at.xz.add(n.xz.mul(12)))).level(float(0)).g.mul(SHADE.top);
     const open = smoothstep(-26, 8, high.sub(crowd)).mul(0.62).add(0.38).mul(smoothstep(-6, 16, high).mul(0.4).add(0.6)).toVar();
     const dayAir = dayGlow(n, open).add(vec3(0.15, 0.125, 0.1).mul(open)).toVar();
@@ -204,11 +187,9 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
       const half = piers.y.mul(0.5).div(piers.x).toVar();
       const pier = covered(groups.add(half), float(0), half.mul(2), wideGroups).clamp(0, 1).toVar();
       const glass = across.mul(upward).mul(pier.oneMinus()).toVar();
-      /** 1 where a window is large enough on the screen to look into it. */
       const near = smoothstep(0.17, 0.05, max(w.x, w.y)).toVar();
       const far = smoothstep(0.7, 1.25, max(w.x, w.y)).toVar();
 
-      // The windows that a pixel touches, each by its share of it: two across, two up.
       const [lowX, lowY] = [p.x.sub(w.x.mul(0.5)).toVar(), p.y.sub(w.y.mul(0.5)).toVar()];
       const shareOf = (cell: F, low: F, wide: F, from: F, to: F): F =>
         clamp(min(low.add(wide), cell.add(to)).sub(max(low, cell.add(from))), 0, wide).div(wide);
@@ -220,7 +201,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
       const cool = look.z;
       const lampOf = (room: Node<"vec4">, cell: V2): V3 => {
         const guest = lampColor(mix(room.b, 0.95, cool)).mul(mix(room.r, room.g, isHall));
-        // Lamps one after the other, one wave in about three seconds.
         const run = sin(cell.x.sub(cell.y.mul(1.7)).mul(6.2832 / 9).sub(clock.mul(2))).mul(0.42).add(0.58);
         return mix(mix(guest, vec3(0.86, 0.93, 1).mul(room.g.mul(0.4).add(0.6)), isLamps), flood.mul(run), isRunning);
       };
@@ -229,7 +209,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
         const room = roomAt(cell).toVar();
         const tall = shareOf(cell.y, lowY, w.y, pane.z, top).toVar();
         const part = shareOf(cell.x, lowX, w.x, pane.x, pane.y).mul(tall).toVar();
-        // Curtains leave a gap of its own width in each window, and light comes through them dimmer.
         const drawn = room.a.mul(CURTAINS).mul(guests).mul(pane.y.sub(pane.x)).toVar();
         const gap = shareOf(cell.x, lowX, w.x, pane.x.add(drawn), pane.y.sub(drawn)).mul(tall).toVar();
         rooms.addAssign(lampOf(room, cell).mul(mix(part, gap, 0.72)));
@@ -240,7 +219,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
       rooms.assign(mix(rooms.mul(pier.oneMinus()), mean.mul(glass), far));
       shut.assign(mix(shut.mul(pier.oneMinus()), glass.mul(means.shut * 2 * CURTAINS).mul(guests), far));
 
-      // From close by a window has a frame in its middle and a ceiling that is brighter than its floor.
       const own = roomAt(floor(p)).toVar();
       const inY = clamp(f.y.sub(pane.z).div(max(top.sub(pane.z), 0.01)), 0, 1).toVar();
       const post = stroke(abs(inX.sub(0.5)), 0.028, w.x.mul(1.6)).mul(near).mul(step(MODE.lamps - 0.5, mode).oneMinus()).toVar();
@@ -253,7 +231,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
       const storeys = p.y.div(lines.x).toVar();
       const thick = lines.y.div(lines.x).toVar();
       const line = covered(storeys.add(thick.mul(0.5)), float(0), thick, w.y.div(lines.x)).clamp(0, 1).toVar();
-      // Runs of light along the edge of a floor: each has a length of its own, or none.
       const runX = lowX.div(3).toVar();
       const runWide = w.x.div(3).toVar();
       const runCell = floor(runX).toVar();
@@ -271,7 +248,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
       const shiny = mix(gloss, 1, slant).toVar();
 
       If(isNight, () => {
-        // Lamps stand at the foot of the wall between its piers, and a second row hangs under the eaves.
         const pools = cos(groups.mul(6.2832)).mul(-0.36).mul(exp(up.mul(-0.16))).mul(smoothstep(0.5, 0.2, wideGroups)).mul(step(0.01, piers.y)).add(1);
         const reach = exp(up.mul(reachOf.x).negate()).mul(pools).add(exp(down.mul(-0.24)).mul(lineGlow.a)).add(reachOf.y).toVar();
         const lamps = flood.mul(reach).mul(isRunning.oneMinus()).toVar();
@@ -289,7 +265,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
         const air = dayAir.mul(shaded.mul(0.35).oneMinus()).toVar();
         const lit = wall.mul(sun.mul(besidePier.mul(0.6).oneMinus()).add(air));
         const ledge = covered(p.y, pane.z.sub(0.09), pane.z, w.y).mul(across).clamp(0, 1).mul(near);
-        // The sky that a pane shows, bent a little from pane to pane when one can see single ones.
         const tilt = bounce.y.add(own.b.sub(0.35).mul(0.022).mul(near)).toVar();
         const heaps = smoothstep(0.42, 0.72, texture(clouds, vec2(bounce.x.mul(0.9).add(seed.mul(3)).add(clock.mul(0.0011)), tilt.mul(1.9).add(at.x.mul(0.0007)))).level(float(1)).r).mul(smoothstep(0.005, 0.05, tilt));
         const sky = mix(mix(vec3(0.6, 0.72, 0.88), vec3(0.13, 0.3, 0.68), smoothstep(-0.02, 0.16, tilt)), vec3(1.15, 1.1, 1.04), heaps.mul(0.75));
@@ -304,14 +279,12 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
         const recess = mix(1, smoothstep(1, 0.8, inY).mul(0.55).add(0.45), near);
         const paneDay = mix(inside, colored, shiny).mul(recess).mul(post.mul(0.5).oneMinus()).mul(shaded.mul(0.3).oneMinus());
         colorDay.assign(lit.mul(ledge.mul(0.35).add(1)).mul(wallPart).add(paneDay.mul(glass)));
-        // Bulbs that are off are pale glass, and decks for cars are dark inside.
         const off = mix(vec3(0.03).mul(air).add(rooms.mul(0.02)), LIT_PALE.mul(sun.add(air)).mul(0.7), isRunning);
         colorDay.assign(mix(colorDay, lit.mul(wallPart).add(off.mul(glass)), max(isRunning, isLamps)));
         colorDay.assign(mix(colorDay, mix(tone, LIT_PALE, lines.w).mul(sun.mul(1.1).add(air)), line.mul(step(0.01, lines.w))));
       });
     })
       .ElseIf(mode.lessThan(MODE.neon + 0.5), () => {
-        // A tube of light in the middle of its dark board, with its glow on the board.
         const off = abs(p.y.sub(0.5)).toVar();
         const tube = stroke(off, 0.13, w.y);
         const slow = sin(p.x.mul(0.16).sub(clock.mul(0.7)).add(seed.mul(20))).mul(0.14).add(0.9);
@@ -320,7 +293,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
         colorDay.assign(mix(tone, mix(vec3(0.62), flood.div(max(max(flood.r, flood.g), max(flood.b, 0.01))), 0.55), tube).mul(air));
       })
       .ElseIf(mode.lessThan(MODE.screen + 0.5), () => {
-        // One picture for about fourteen seconds, then the next one comes through it.
         const turn = clock.div(14).add(seed.mul(17)).toVar();
         const now = floor(turn).toVar();
         const next = smoothstep(0.82, 1, fract(turn));
@@ -330,7 +302,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
         colorDay.assign(picture.mul(0.42).add(vec3(0.045).mul(SUNLIGHT.mul(inSun).add(dayAir))));
       })
       .ElseIf(mode.lessThan(MODE.sign + 0.5), () => {
-        // `lamps` holds half the width of a sign against half its height.
         const wide = attribute<"vec2">("lamps", "vec2").x;
         const d = signDistance(p, floor(seed.mul(SIGNS.length)), wide, clock).toVar();
         const frame = min(wide.sub(0.05).sub(abs(p.x)), float(0.95).sub(abs(p.y))).abs();
@@ -344,7 +315,6 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
         colorDay.assign(mix(tone, paint.mul(0.7).add(0.1), max(tube, rim.mul(0.6))).mul(air));
       })
       .Else(() => {
-        // Paved ground before a door: lamps stand on it every nine metres.
         const off = length(mod(p.add(4.5), 9).sub(4.5)).toVar();
         const pool = exp(off.mul(off).mul(-0.13)).mul(smoothstep(3.5, 1.2, max(w.x, w.y))).add(smoothstep(1.2, 3.5, max(w.x, w.y)).mul(0.3));
         const joints = covered(p.x.div(3), float(0.03), float(1), w.x.div(3)).mul(covered(p.y.div(3), float(0.03), float(1), w.y.div(3))).clamp(0, 1);
@@ -362,10 +332,8 @@ export function towersMaterial(levels: Levels, clouds: Texture, above: Texture):
   return { material: m, free: () => windows.dispose() };
 }
 
-/** Where the lamps stand that light roofs, spires and statues: low, before them and to one side. */
 const LAMPS = vec3(0.62, -0.28, -0.73);
 
-/** What the ShapeWriter writes for the hotels: as `shapeMaterial`, but the light of lamps goes round its form. A bulb or a neon line stays even. */
 export function towerShapeMaterial(levels: Levels, clouds: Texture): MeshBasicNodeMaterial {
   const m = new MeshBasicNodeMaterial();
   m.name = "Tower shapes";

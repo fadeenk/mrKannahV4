@@ -4,19 +4,12 @@ import { launchAt } from "./launch.ts";
 import { PIECES, type PieceName } from "./programme.ts";
 import { BEAT, type Piece } from "./show-score.ts";
 
-/** Seconds of a column, and of what stands before the start of a piece: water that is still in the air then. */
 export const COLUMN = 1 / 12;
 const BEFORE = 11;
 
-/**
- * All pieces written down once, like the paper roll of a mechanical piano: a row for each jet, a column for each
- * twelfth of a second. A pixel holds what leaves the nozzle: speed, lean along x and z, and how much water. The
- * graphics card looks up when a drop left and knows from that where it is.
- */
 export class Roll {
   readonly texture: DataTexture;
   readonly width: number;
-  /** Seconds on the roll at which each piece starts. */
   readonly starts: Readonly<Record<PieceName, number>>;
   private readonly data: Uint16Array;
   private readonly steps: { piece: Piece; beat: number }[] = [];
@@ -44,7 +37,6 @@ export class Roll {
     return this.done >= this.width;
   }
 
-  /** Writes for at most `ms`, and hands the roll to the graphics card when all of it stands there. */
   write(ms: number): void {
     if (this.ready) return;
     const until = performance.now() + ms;

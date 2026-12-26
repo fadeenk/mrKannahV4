@@ -1,6 +1,3 @@
-// The capture that the room mirrors. Its cameras are mirrored ones, and one broken pixel there makes the room black.
-
-/** Captures the room as it is now, and says for each of the six sides how many pixels are broken, and how bright it is. */
 export function roomMirror(page, night) {
   return page.evaluate(async (night) => {
     const world = window.officeWorld;
@@ -16,7 +13,6 @@ export function roomMirror(page, night) {
       for (let y = 0; y < target.height; y++)
         for (let x = 0; x < target.width; x++) {
           const rgb = [0, 1, 2].map((c) => halves[y * stride + x * 4 + c]);
-          // All bits of the exponent: infinite or not a number. The sign bit: light below zero.
           if (rgb.some((h) => ((h >> 10) & 31) === 31 || (h & 0x8000 && h & 0x7fff))) bad.push([x, y]);
           else sum += 2 ** (((rgb[1] >> 10) & 31) - 15) * (1 + (rgb[1] & 1023) / 1024);
         }

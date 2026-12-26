@@ -1,51 +1,34 @@
 import { KINDS, type Model } from "./traffic.ts";
 
-/**
- * The bodies of the cars, made in code. Every look is one row of a table that the vertex shader reads. All looks
- * share one order of corners, so that all cars of the city are one draw; what a look does not need falls together in
- * one point. x points to the car's left, y up, z ahead. What is painted on a body (windows, doors, lamps) is in
- * traffic-paint.ts.
- */
-
-/** What a corner belongs to. The first three have their own drawing in the fragment. */
 export const SKIN = { tub: 0, cabin: 1, wheel: 2, paint: 3, dark: 4, white: 5, sign: 6, metal: 7, board: 8, load: 9 } as const;
 type Skin = (typeof SKIN)[keyof typeof SKIN];
 type P = readonly [number, number, number];
 
-/** How a look is painted: the number that the fragment reads. */
 export const STYLE = { plain: 0, old: 1, trade: 2, taxi: 3, bus: 4 } as const;
 
 type Form = {
   model: Model;
   style: number;
-  /** Heights over the road: the lower edge, below the windows, the front edge of the bonnet, its end, the boot, the roof. */
   sill: number;
   belt: number;
   nose: number;
   cowl: number;
   deck: number;
   roof: number;
-  /** Half widths of the cabin at its foot and at the roof, as shares of the widest line. */
   foot: number;
   roofWide: number;
-  /** Metres from the middle, going back: foot of the windscreen, both ends of the roof, foot of the rear window. */
   screen: number;
   roofFront: number;
   roofRear: number;
   back: number;
-  /** How much narrower the body is at its two ends, and from how far before them. */
   taper: { front: number; rear: number; from: number };
   wheel: number;
-  /** Edges of the doors and the end of the side windows. */
   doors: readonly [front: number, middle: number, rear: number];
   glassEnd: number;
-  /** Lower and upper edge of a lamp, and how far from the middle it begins. */
   head: readonly [number, number, number];
   tail: readonly [number, number, number];
   grille: readonly [low: number, high: number, half: number];
-  /** The open bed of a pickup: where it begins, and its floor. */
   bed?: { from: number; floor: number };
-  /** Behind this place only a low frame goes on, for a lorry. */
   frame?: number;
   dress?: (free: Free, form: Form, half: number, long: number) => void;
 };
@@ -59,7 +42,6 @@ const SALOON: Form = {
   head: [0.6, 0.72, 0.44], tail: [0.76, 0.9, 0.42], grille: [0.34, 0.56, 0.5],
 };
 
-/** Everything that drives or stands in the quarter. `lookOf` picks one for a car. */
 export const LOOKS = {
   saloon: SALOON,
   old: {
@@ -90,7 +72,6 @@ export const LOOKS = {
       for (const s of [1, -1]) free.box([s * half * 0.62, roof + 0.055, (roofFront + roofRear) / 2], [0.022, 0.018, (roofFront - roofRear) / 2 - 0.12], SKIN.metal);
     },
   },
-  /** A square one with a rack and a surfboard. */
   board: {
     ...SALOON, model: "suv", style: STYLE.old,
     sill: 0.36, belt: 1.14, nose: 1.04, cowl: 1.12, deck: 1.12, roof: 1.72, foot: 0.96, roofWide: 0.82,
@@ -108,7 +89,6 @@ export const LOOKS = {
     doors: [1.12, 0.06, -0.78], glassEnd: -0.74, head: [0.86, 1.06, 0.62], tail: [0.8, 1.12, 0.82], grille: [0.68, 1.02, 0.6],
     bed: { from: -0.98, floor: 0.85 },
   },
-  /** An old one with a short cabin, with a ladder and boxes in its bed. */
   work: {
     ...SALOON, model: "pickup", style: STYLE.old,
     sill: 0.36, belt: 1.12, nose: 1.04, cowl: 1.12, deck: 1.12, roof: 1.76, foot: 0.95, roofWide: 0.76,
@@ -136,7 +116,6 @@ export const LOOKS = {
     screen: 2.3, roofFront: 1.5, roofRear: -2.69, back: -2.77, taper: { front: 0.14, rear: 0.02, from: 0.8 }, wheel: 0.36,
     doors: [1.72, 0.62, -0.7], glassEnd: 0.72, head: [0.8, 1.02, 0.6], tail: [0.86, 1.3, 0.86], grille: [0.5, 0.78, 0.6],
   },
-  /** The van of someone with a trade. */
   trade: {
     ...SALOON, model: "van", style: STYLE.trade,
     sill: 0.3, belt: 1.22, nose: 0.98, cowl: 1.24, deck: 1.24, roof: 2.26, foot: 0.985, roofWide: 0.86,
@@ -174,7 +153,6 @@ const FORMS: readonly Form[] = Object.values(LOOKS);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
 
-/** A smooth line through points that are sorted from the front to the rear. */
 function through(points: readonly (readonly [z: number, y: number])[], z: number): number {
   if (z >= points[0][0]) return points[0][1];
   for (let k = 1; k < points.length; k++) {
@@ -195,11 +173,8 @@ function through(points: readonly (readonly [z: number, y: number])[], z: number
   return points[points.length - 1][1];
 }
 
-/** Loose triangles for what only some looks have. */
 class Free {
-  /** Eight numbers a corner: place, skin, normal, and a number for the fragment. */
   readonly corners: number[] = [];
-  /** From far away bars and rungs are less than a pixel, and left out. */
   private readonly fine: boolean;
 
   constructor(fine: boolean) {
@@ -229,7 +204,6 @@ class Free {
     this.quad(at(-1, 1, 1), at(1, 1, 1), at(1, 1, -1), at(-1, 1, -1), skin);
   }
 
-  /** A surfboard: a pointed nose, a round tail. */
   plank([x, y, z]: P, half: number, long: number, thick: number): void {
     const sides = this.fine ? 14 : 6;
     const rim = (up: number): P[] =>
@@ -252,17 +226,14 @@ class Free {
   }
 }
 
-/** How fine a table is: points across a body and along it. */
 type Grain = { fine: boolean; wheelSides: number; free: number };
 const NEAR: Grain = { fine: true, wheelSides: 18, free: 720 };
 const FAR: Grain = { fine: false, wheelSides: 7, free: 168 };
 
 type Ring = { at: P[]; along: number[] };
 
-/** Metres around a wheel that its arch leaves free. */
 const ARCH = 0.065;
 
-/** Cuts through the lower body from the front bumper to the rear one, each a half ring from the sill to the middle line. */
 function tub(form: Form, grain: Grain, half: number, long: number, nose: number, axles: number): Ring[] {
   const { sill, belt, cowl, deck, taper, wheel, bed, frame, screen, back } = form;
   const [f, r] = [long / 2, -long / 2];
@@ -271,7 +242,6 @@ function tub(form: Form, grain: Grain, half: number, long: number, nose: number,
   const ends: [z: number, share: number][] = grain.fine ? [[0, 0], [0, 0.8], [0.02, 0.92], [0.07, 0.985], [0.16, 1]] : [[0, 0], [0, 0.86], [0.1, 1]];
   const around = grain.fine ? [1.03, 1, 0.94, 0.78, 0.5, 0.17, -0.17, -0.5, -0.78, -0.94, -1, -1.03] : [1.03, 1, 0.6, -0.6, -1, -1.03];
   const spread = (a: number, b: number, count: number): number[] => Array.from({ length: count }, (_, k) => mix(a, b, (k + 1) / (count + 1)));
-  /** Places between the two wheels: the walls at both ends of a bed or a cab need two cuts each. */
   const edge = bed?.from ?? frame;
   const [m0, m1] = [front - arch * 1.03, rear + arch * 1.03];
   const count = grain.fine ? 9 : 4;
@@ -330,14 +300,12 @@ function tub(form: Form, grain: Grain, half: number, long: number, nose: number,
           [0, isBed ? bed.floor : crown],
         ]
       : [[w * 0.92, low], [w, y(0.4)], [w * 0.98, h - 0.04], [w * 0.92, h], isBed ? [w * 0.9, bed.floor] : [w * 0.6, mix(h, crown, 0.75)], [0, isBed ? bed.floor : crown]];
-    // The face at each end runs together at its lower edge, because the ring is open there.
     const middleY = mix(low, crown, share > 0 ? 0.5 : 0);
     const points = half2.map(([x, yy]): P => [x * mix(share, 1, 0.4 * share), mix(middleY, yy, share), z]);
     return { at: points, along: points.map((_, k) => k / (points.length - 1)) };
   });
 }
 
-/** Cuts through the cabin from the foot of the windscreen to the foot of the rear window. */
 function cabin(form: Form, grain: Grain, half: number): Ring[] {
   const { belt, cowl, deck, roof, foot, roofWide, screen, roofFront, roofRear, back } = form;
   const steps = grain.fine ? [0, 0.12, 0.36, 0.62, 0.84, 0.95, 1] : [0, 0.5, 1];
@@ -351,7 +319,6 @@ function cabin(form: Form, grain: Grain, half: number): Ring[] {
   const wr = half * roofWide;
   return cuts.map(({ z, t }) => {
     const base = Math.min(belt, z > 0 ? cowl : deck) - 0.05;
-    // The roof is a little lower at its ends than in its middle.
     const along = clamp((roofFront - z) / (roofFront - roofRear));
     const top = mix(z > (roofFront + roofRear) / 2 ? cowl - 0.02 : Math.max(deck, belt) - 0.02, roof - 0.045 * (2 * along - 1) ** 2, t);
     const wt = mix(wb - 0.03, wr, t);
@@ -362,16 +329,13 @@ function cabin(form: Form, grain: Grain, half: number): Ring[] {
       ? [[wb, base], [x(0.3), mix(belt, edge, 0.3)], [x(0.68), mix(belt, edge, 0.68)], [wt + 0.012, edge - 0.012], [wt - 0.022, mix(edge, top, 0.62)], [wt - 0.075, top], [wt * 0.5, mix(top, crown, 0.75)], [0, crown]]
       : [[wb, base], [wt, edge], [wt - 0.07, top], [0, crown]];
     if (t < 1) for (const p of points) p[1] = Math.max(p[1], base);
-    // Glass is bent: its middle stands farther out than its sides.
     const bent = (px: number): number => (1 - (px / wb) ** 2) * (z > (roofFront + roofRear) / 2 ? 0.1 : -0.06) * (1 - t * 0.6);
     const at = points.map(([px, py]): P => [px, py, z + bent(px)]);
-    // Up to 0.5 it is a side of the cabin, from there on its roof.
     const side = grain.fine ? 3 : 1;
     return { at, along: at.map((_, k) => (k <= side ? (k / side) * 0.45 : 0.55 + (0.45 * (k - side - 1)) / Math.max(1, at.length - side - 2))) };
   });
 }
 
-/** Corners of a skin through half rings and their mirror images, with soft normals. Written into `out` from `first` on. */
 function loft(rings: readonly Ring[], skin: Skin, out: number[], index: number[] | null): void {
   const half = rings[0].at.length;
   const wide = half * 2 - 1;
@@ -383,7 +347,6 @@ function loft(rings: readonly Ring[], skin: Skin, out: number[], index: number[]
   };
   for (let i = 0; i < rings.length; i++)
     for (let k = 0; k < wide; k++) {
-      // The mean of the faces around a corner, each as heavy as it is large.
       const n = [0, 0, 0];
       const p = point(i, k);
       const around = [[-1, 0], [0, 1], [1, 0], [0, -1]] as const;
@@ -396,12 +359,10 @@ function loft(rings: readonly Ring[], skin: Skin, out: number[], index: number[]
         const c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
         const l = Math.hypot(...c);
         if (l < 1e-9) continue;
-        // Large faces lead, but a long thin one beside a corner does not bend it.
         const weight = 1 / Math.sqrt(l);
         for (let d = 0; d < 3; d++) n[d] -= c[d] * weight;
       }
       let l = Math.hypot(...n);
-      // The ring at each end is one point in the middle of a flat face.
       if (l < 1e-9) [n[0], n[1], n[2], l] = [0, 0, i === 0 ? 1 : -1, 1];
       const { along } = rings[i];
       out.push(...p, skin, n[0] / l, n[1] / l, n[2] / l, along[k < half ? k : wide - 1 - k]);
@@ -411,7 +372,6 @@ function loft(rings: readonly Ring[], skin: Skin, out: number[], index: number[]
     }
 }
 
-/** Four wheels: tread, wall and rim. The last number is 1 on the rim's side. */
 function wheels(r: number, x: number, axles: readonly [number, number], sides: number, out: number[], index: number[] | null): void {
   const profile: readonly (readonly [radius: number, inside: number, nx: number, nr: number, face: number])[] = [
     [0.94, 0.2, -0.6, 0.8, 0], [1, 0.16, 0, 1, 0], [1, 0.045, 0.25, 0.97, 0], [0.93, 0.004, 0.86, 0.5, 1], [0.7, 0, 1, 0, 1], [0, 0.02, 1, 0, 1],
@@ -433,7 +393,6 @@ function wheels(r: number, x: number, axles: readonly [number, number], sides: n
     }
 }
 
-/** Texels at the start of a row: the left head lamp and tail lamp, then the measures that traffic-paint.ts reads. */
 export const PARTS = { head: 0, tail: 1, size: 2, roofLine: 3, doors: 4, heads: 5, tails: 6, wheels: 7, grille: 8 } as const;
 export const ROW_START = 9;
 
@@ -448,7 +407,6 @@ function build(form: Form, grain: Grain, index: number[] | null): { corners: num
 
   const free = new Free(grain.fine);
   const [mirror, high] = [form.screen - 0.42, form.belt + 0.075];
-  // Mirrors, and the dark floor under the car, which one sees through the arches.
   const small = form.wheel < 0.45;
   for (const s of [1, -1]) free.box([s * (small ? half * 0.955 + 0.055 : half + 0.1), high, form.style === STYLE.bus ? long / 2 + 0.05 : mirror], small ? [0.115, 0.062, 0.05] : [0.1, 0.17, 0.05], form.style === STYLE.plain ? SKIN.paint : SKIN.dark);
   free.box([0, 0.42, 0], [half * 0.78, 0.2, long / 2 - 0.55], SKIN.dark);
@@ -478,7 +436,6 @@ function build(form: Form, grain: Grain, index: number[] | null): { corners: num
 
 export type ModelTable = { index: number[]; data: Float32Array<ArrayBuffer>; width: number; corners: number };
 
-/** One row of texels a look: its measures, then two texels a corner. `index` is the same for all. */
 export function modelTable(detail: boolean): ModelTable {
   const grain = detail ? NEAR : FAR;
   const index: number[] = [];
@@ -494,7 +451,6 @@ export function modelTable(detail: boolean): ModelTable {
   return { data, width, corners, index };
 }
 
-/** Paints and how often one sees them. The desert keeps them bright. */
 export const PAINTS = {
   white: [0.8, 0.8, 0.78],
   pearl: [0.7, 0.69, 0.65],
@@ -545,21 +501,17 @@ const DRIVEN: Record<Model, Pick<Look>> = {
   bus: { bus: 1 },
 };
 
-/** One of several by weight; `dice` from 0 to 1. */
 function pick<T extends string>(from: Pick<T>, dice: number): T {
   const all = Object.entries(from) as [T, number][];
   let left = dice * all.reduce((sum, [, weight]) => sum + weight, 0);
   return (all.find(([, weight]) => (left -= weight) < 0) ?? all[0])[0];
 }
-/** Another number from 0 to 1 out of a car's own one. */
 const from = (seed: number, by: number): number => (seed * by) % 1;
 
-/** What a car of a kind looks like, by its seed: numbers of its look and its paint. */
 export function lookOf(model: Model, seed: number): { look: number; paint: number } {
   const look = pick(DRIVEN[model], from(seed, 3571));
   return { look: LOOK_NAMES.indexOf(look), paint: PAINT_NAMES.indexOf(pick(PAINTED[look], from(seed, 7919))) };
 }
-/** Size of the body that a look has in the traffic. */
 export const sizeOf = (look: number): readonly [half: number, wide: number, tall: number] => {
   const { long, wide, tall } = KINDS.find(({ model }) => model === FORMS[look].model) ?? KINDS[0];
   return [long / 2, wide / 2, tall];

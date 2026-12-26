@@ -5,7 +5,6 @@ import { airTime, dropAt, GROUPS, highAt, jetsFor, speedFor, type JetGroup } fro
 import { BEAT, CALM, IDLE, LAMPS, REST, SHOW, SILENCE, TALLEST, type Piece } from "./show-score.ts";
 
 const PIECES = { REST, SHOW, IDLE, CALM } as const;
-/** Metres that a jet of each group may reach. */
 const MOST: Record<JetGroup, number> = { line: 21, outer: 18, inner: 26, crown: 42, centre: 70, left: 30, right: 30 };
 const JETS = jetsFor(240);
 const STEP = 0.05;
@@ -77,7 +76,6 @@ test("the lamps are nearly dark for one beat before the finale", () => {
   }
 });
 
-/** A flash is a pair of opposite changes of a tenth or more of the full light. */
 function flashes(levels: readonly number[], perSecond: number): number {
   const turns: number[] = [];
   let [low, high, way] = [levels[0], levels[0], 0];

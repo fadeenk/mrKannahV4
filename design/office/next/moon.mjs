@@ -1,6 +1,3 @@
-// Measures the moon in finished pictures while the view turns, and beside the great ball under it. Neither its size nor its size
-// beside the ball may change by a tenth over the middle 80 % of the picture's width.
-//   node moon.mjs [--base http://localhost:3140] [--backend webgpu|webgl2] [--windows wide,upright] [--shots <folder>]
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -20,7 +17,6 @@ const WINDOWS = {
   upright: { width: 824, height: 1830 },
   side: { width: 1830, height: 824 },
 };
-/** Where the moon stands across the picture, -1 to 1. */
 const ACROSS = [-0.8, -0.4, 0, 0.4, 0.8];
 const MOST = 0.1;
 
@@ -59,11 +55,9 @@ await page.evaluate(() => {
 
   const [right, up] = [23, 21.5].map((d) => (d * Math.PI) / 180);
   const toMoon = new Vector(-Math.sin(right) * Math.cos(up), Math.sin(up), Math.cos(right) * Math.cos(up));
-  /** Older versions have a flat picture. */
   const shown = (point) => (camera.toWindow ? camera.toWindow(point.project(camera)) : point.project(camera));
   const moonAt = () => shown(toMoon.clone().multiplyScalar(1e4).add(camera.position));
 
-  /** Half the moon's width in pixels, along rays to its upper side, where no cloud lies before it: where the light falls. */
   const radius = (x, y) => {
     const { width, height } = flat;
     const { data } = flat.getContext("2d").getImageData(0, 0, width, height);
@@ -87,7 +81,6 @@ await page.evaluate(() => {
     return { half: found[found.length >> 1], rays: found.length, spread: found[Math.floor(found.length * 0.9)] - found[Math.floor(found.length * 0.1)] };
   };
 
-  /** Turns the view until the moon stands at `across`, and measures. `ball` is the great ball's middle and radius. */
   window.measure = async (across, pitch, ball) => {
     const eye = [1.5, 1.75, 2.75];
     let yaw = Math.PI - right;
@@ -101,7 +94,6 @@ await page.evaluate(() => {
     const at = moonAt();
     const [x, y] = [(at.x * 0.5 + 0.5) * flat.width, (0.5 - at.y * 0.5) * flat.height];
     const moon = radius(x, y);
-    // The ball stands elsewhere across: its size in the picture is taken where the moon stands.
     const away = new Vector(...ball.at).sub(camera.position);
     const half = Math.asin(ball.radius / away.length());
     const turn = Math.atan2(toMoon.x, toMoon.z);
@@ -110,7 +102,6 @@ await page.evaluate(() => {
   };
 });
 
-/** The great ball: its middle and its radius, metres. */
 const ball = await page.evaluate(() => {
   const mesh = window.officeWorld.context.scene.getObjectByName("Sphere");
   mesh.geometry.computeBoundingSphere();
@@ -131,7 +122,6 @@ for (const name of options.windows.split(",")) {
     console.log(`${options.backend} ${name.padEnd(8)} moon at ${across.toFixed(2).padStart(5)}: ${moon.toFixed(0)} px wide (${rays} rays, spread ${spread} px), ball there ${ball.toFixed(0)} px, moon/ball ${(moon / ball).toFixed(3)}`);
   const change = (of) => Math.max(...rows.map(of)) / Math.min(...rows.map(of)) - 1;
   const [size, beside] = [change(({ moon }) => moon), change(({ moon, ball }) => moon / ball)];
-  // A disc that is cut off gives too few rays to trust: here 3 to 11.
   const good = size < MOST && beside < MOST && rows.every(({ rays }) => rays >= 40);
   if (!good) bad++;
   console.log(`${options.backend} ${name.padEnd(8)} the moon changes by ${(size * 100).toFixed(1)} %, and beside the ball by ${(beside * 100).toFixed(1)} %${good ? "" : "  FAILED"}`);

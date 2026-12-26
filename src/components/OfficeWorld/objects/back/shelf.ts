@@ -2,20 +2,14 @@ import { lazy } from "react";
 import { SHELF_BOOKS, type ShelfBook } from "@site/src/data/bookshelf";
 import type { WorldObject } from "../types";
 
-/** Pitch of every view of the shelf, radians: a book is held up the same way from each of them. */
 export const SHELF_PITCH = -0.05;
-/** A drone that passes this close, metres, can use a book. Pointing at one reaches further (use/choose.ts). */
 const BOOK_REACH = 0.42;
-/** How far a book comes out of its row while the visitor means it, metres. One on a wire stand rises instead. */
 export const PULL = { out: 0.016, up: 0.008 } as const;
-/** Air between the box of a book and the board under it, metres. */
 const OFF_BOARD = 0.002;
 
-/** A book: the drone hovers in front of its place, level with the shelf's other views so that all are held alike. */
 function book(it: ShelfBook): WorldObject {
   const [x, y, z] = it.at;
   const [across, up, deep] = it.half;
-  // The box reaches over the way that the book comes out, where only air is.
   const pull = across > deep ? { out: 0, up: PULL.up } : { out: PULL.out, up: 0 };
   return {
     id: `book-${it.id}`,
@@ -33,7 +27,6 @@ function book(it: ShelfBook): WorldObject {
   };
 }
 
-/** The bookshelf: its robot, which has the list, and the twelve books. */
 export const SHELF_OBJECTS: readonly WorldObject[] = [
   {
     id: "bookshelf",

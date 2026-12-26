@@ -31,37 +31,30 @@ import WorldCanvas from "./world-canvas";
 import styles from "./styles.module.css";
 
 type OfficeWorldProps = {
-  /** Every URL already through useBaseUrl. */
   urls: WorldUrls;
   creditsHref: string;
 };
 
-/** How long the key hints show, after Enter or H. */
 const HINT_MS = 9000;
 const GOAL_MS = 1900;
-/** How long the page shows a line of news. */
 const NEWS_MS = 9000;
 const NO_DAY = "The daylight did not load, so the light stays at night. Reload the page to try again.";
 const THINGS_LOST = "Some things in the studio did not load, so they do not work. Reload the page to try again.";
 const DAY_COMES = "The daylight is on its way. Press again to stay at night.";
 const NIGHT_STAYS = "The light stays at night.";
 
-/** What the page says at a place that is still empty. */
 function aboutPlace(empty: Awaited | null): string | null {
   const comes = empty && PLACES.find(({ id }) => id === empty.place)?.comes;
   if (!comes) return null;
   return empty.lost ? `${comes.name} did not load. Reload the page to try again.` : `${comes.name} is on its way.`;
 }
 
-/** A line about the daylight or the skins. A quiet one is for a screen reader alone. */
 type News = {
   text: string;
   quiet: boolean;
-  /** The same words at another time are news again. */
   at: number;
 };
 
-/** `?poster=<reason>` shows the page without the world. */
 function posterAsked(reason: string | null): StopReason | "slow" | null {
   if (reason === null) return null;
   return reason === "unsupported" || reason === "load" || reason === "stopped" ? reason : "slow";
@@ -95,13 +88,11 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
   const [day, setDay] = useState<"coming" | "here" | "lost">("coming");
-  /** The visitor chose the day before it was here. */
   const [awaited, setAwaited] = useState(false);
   const [news, setNews] = useState<News | null>(null);
   const aboutDay = useId();
   const [entered, setEntered] = useState(false);
   const [locked, setLocked] = useState(false);
-  /** The key hints wait for a line over the view to go, except when the visitor asked for them. */
   const [hints, setHints] = useState<"wait" | "asked" | null>(null);
   const [cheer, setCheer] = useState(false);
   const [stopped, setStopped] = useState<StopReason | "slow" | null>(query.poster);
@@ -115,7 +106,6 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
   const calm = useReducedMotion();
   const stage = useRef<Stage | null>(null);
 
-  // What did not load may be known before Enter: the line waits for a visitor who can use it.
   const line = entered && news && !news.quiet ? news.text : null;
   const coming = aboutPlace(empty);
   const notice = line !== null || noShow !== undefined || coming !== null;
@@ -156,21 +146,18 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
     },
     [day, tell],
   );
-  /** The other light, for every switch. A press while the day is on its way takes the wish for it back. */
   const switchLight = useCallback(() => {
     if (awaited) tell(NIGHT_STAYS);
     turnLight(!night || awaited);
   }, [awaited, night, tell, turnLight]);
 
   useEffect(() => {
-    // The fountain show and the dragon keep the night until they are over.
     if (!awaited || day !== "here" || show || dragon) return;
     setAwaited(false);
     setNight(false);
     tell("The daylight is here.", true);
   }, [awaited, day, show, dragon, tell]);
 
-  // The pointer is held while flying, so the light switch needs a key as well.
   useEffect(() => {
     if (!entered) return;
     const onKey = (e: KeyboardEvent): void => {
@@ -194,7 +181,6 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
     [link, tell],
   );
   useEffect(() => link.signals.on("lost", () => tell(THINGS_LOST)), [link, tell]);
-  // After the line before: its news may come with what is lost, and comes only once.
   useEffect(() => openSkins(link.signals, tell), [link, tell]);
 
   const onReady = useCallback(() => setReady(true), []);
@@ -267,7 +253,6 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
       </header>
 
       <div className={styles.corner}>
-        {/* The live regions stand in the page before their first words, or a screen reader stays silent. */}
         <p className={styles.spoken} role="status">
           {count}
         </p>
@@ -279,7 +264,6 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
         <HuntCounter {...ui} />
         <BoostPill />
         <SoundButton {...ui} />
-        {/* Without a day it still takes the focus and a press, to say why it stays off. */}
         <button
           type="button"
           className={styles.pill}

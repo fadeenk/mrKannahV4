@@ -1,11 +1,9 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FLIGHT_KEYS, HeldKeys } from "./held-keys.ts";
 
 type Made = Partial<Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "repeat">>;
 
-/** A window of its own with the keys on it, and what the visitor's fingers do to it. */
 function keyboard(onControl = false) {
   const page = new EventTarget();
   const stop = new AbortController();
@@ -47,7 +45,6 @@ test("on a Mac each flight key lets go when Cmd goes down, because its release i
     down(code, { shiftKey: code.startsWith("Shift") });
     down("MetaLeft", { metaKey: true });
     assert.deepEqual(flies(keys), [], `${code} sticks while Cmd is down`);
-    // The letter is released here, and the browser says nothing.
     up("MetaLeft");
     assert.deepEqual(flies(keys), [], `${code} sticks after Cmd`);
   }
@@ -101,7 +98,6 @@ test("E, F and R answer once for each press, also after a combination whose rele
     down("MetaLeft", { metaKey: true });
     down(code, { metaKey: true });
     up("MetaLeft");
-    // The finger that never left the key only repeats.
     down(code, { repeat: true });
     assert.deepEqual(pressed, [code]);
     down(code);
@@ -111,7 +107,6 @@ test("E, F and R answer once for each press, also after a combination whose rele
 
 test("Shift lets go when any key says that it is up", () => {
   const { keys, down, up } = keyboard();
-  // Windows keeps quiet about the first of two Shift keys that is released.
   down("ShiftLeft", { shiftKey: true });
   down("ShiftRight", { shiftKey: true });
   up("ShiftRight");

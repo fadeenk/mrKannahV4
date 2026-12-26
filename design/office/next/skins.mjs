@@ -1,12 +1,3 @@
-// The skins on the landing pad: locked at first, and open for good after five goals (the soccer ball) and after the seven
-// Dragon Balls (the six others). They are on the drone when the visitor picks one, and still open on the next visit.
-// There two of them do not load. coat.mjs looks at the coat that the drone starts in.
-//
-//   node design/office/next/skins.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//     [--hand mouse|keys|touch|voice] [--calm] [--refuse] [--shots <folder>]
-// --calm asks for less motion, --refuse is a browser that stores nothing. open-world.mjs says how to point it at
-// Playwright. Exits 1 when a check fails or the console has a problem.
-
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -71,12 +62,9 @@ const comes = (what, arg, timeout = 8000) =>
 const shot = async (name) => opt.shots && page.screenshot({ path: path.join(opt.shots, `${name}-${opt.backend}-${opt.hand}.png`) });
 const radio = (id) => page.locator(`input[type=radio][value="${id}"]`);
 const isOpen = async (id) => (await radio(id).getAttribute("aria-disabled")) === null;
-/** The line over the skins that open together with this one. */
 const lineOf = (id) => page.locator(`fieldset:has(input[value="${id}"]) [role=status]`);
-/** A line of news over the view, and for a screen reader. */
 const newsComes = (begins, timeout) =>
   comes((begins) => [...document.querySelectorAll("p[aria-hidden=true]")].some((p) => p.textContent.startsWith(begins)), begins, timeout);
-/** Rolls the ball over the line, until the page counts so many goals. */
 const score = async (upTo) => {
   for (let goals = await page.evaluate(() => window.officeWorld.state.goals); goals < upTo; goals++) {
     await page.evaluate(() => {
@@ -90,18 +78,15 @@ const score = async (upTo) => {
 };
 const pick = async (id) => {
   const tile = page.locator(`label:has(input[value="${id}"])`);
-  // A place on the screen and not the element: Playwright does not press what says that it is off.
   const middle = async () => {
     await tile.evaluate((e) => e.scrollIntoView({ block: "center" }));
     const box = await tile.boundingBox();
     return [box.x + box.width / 2, box.y + box.height / 2];
   };
   if (opt.hand === "mouse") await page.mouse.click(...(await middle()));
-  // Voice software presses the control that has the spoken name.
   else if (opt.hand === "voice") await radio(id).evaluate((e) => e.click());
   else if (touch) await page.touchscreen.tap(...(await middle()));
   else {
-    // The arrows walk through the group, as a visitor with the keys does it.
     for (let i = 0; i < 14; i++) {
       if (await radio(id).evaluate((e) => e === document.activeElement)) return;
       await page.keyboard.press("ArrowDown");
@@ -132,7 +117,6 @@ try {
   await (touch ? enter.tap() : enter.click());
   await land();
 
-  // 1. Locked. The arrows put on each plain colour on their way to the skins.
   const plain = opt.hand === "keys" ? "graphite" : "white";
   if (opt.hand === "keys") await radio("white").focus();
   for (const [id, name, [opens, how] = DRAGON] of SKINS) {
@@ -151,7 +135,6 @@ try {
   }
   await shot("locked");
 
-  // 2. Five goals, with the panel open.
   const kept = () =>
     page.evaluate(() => {
       try {
@@ -160,7 +143,6 @@ try {
         return "refused";
       }
     });
-  // The browser lists them in an order of its own.
   const sorted = (facts) => JSON.stringify(Object.entries(facts).sort());
   const added = async (fact, from) => opt.refuse || sorted({ ...JSON.parse(from), ...fact }) === sorted(JSON.parse(await kept()));
   const atFirst = await kept();
@@ -174,7 +156,6 @@ try {
   const GIFT = "You unlocked the soccer skin for your drone. Pick it on the landing pad.";
   if (!party) {
     check("the page says nothing before the party", !(await said()).includes(GIFT));
-    // The feature that starts it is not in this version.
     await page.evaluate(() => window.officeWorld.state.signals.emit("party", true));
   }
   check("the page says it when the party begins", await newsComes(GIFT, 12_000));
@@ -182,7 +163,6 @@ try {
   await shot("scored");
   if (!party) await page.evaluate(() => window.officeWorld.state.signals.emit("party", false));
 
-  // 3. The seven balls.
   const before = await kept();
   await page.evaluate(() => {
     const hunt = window.officeWorld.features.get("hunt");
@@ -199,7 +179,6 @@ try {
   check("a screen reader hears it", (await said()).some((t) => t.startsWith("The dragon unlocked its skins for your drone.")));
   await shot("gift");
 
-  // 4. Every skin.
   if (opt.hand === "keys") await radio("white").focus();
   for (const [id, name] of SKINS) {
     const from = Date.now();
@@ -215,7 +194,6 @@ try {
   else await pick("galaxy");
   const last = await wears();
 
-  // 5. The skin flies with the drone, and a plain colour takes it off again.
   const off = page.getByRole("button", { name: "Take off" });
   await (touch ? off.tap() : opt.hand === "keys" ? off.press("Enter") : off.click());
   await comes(() => window.officeWorld.features.get("landing").flight.phase === "away", null, 12_000);
@@ -227,7 +205,6 @@ try {
   await page.waitForTimeout(80);
   check("a plain colour takes the skin off", (await wears()) === "plain" && (await radio("orange").isChecked()));
 
-  // 6. The next visit. The names of these files come from the test server (dev.mjs).
   let refused = 0;
   await page.route(/skins_(scales|amber)_ts/, async (route) => {
     refused++;
@@ -244,7 +221,6 @@ try {
   const first = opt.refuse ? "white" : "orange";
   check(`the drone starts in ${first}`, (await wears()) === "plain" && (await radio(first).isChecked()));
 
-  // 7. Two skins that do not load, one picked while the other is on its way.
   if (!opt.refuse) {
     await page.evaluate(() => {
       const { signals } = window.officeWorld.state;
@@ -259,7 +235,6 @@ try {
     else check("two skins that do not load give way to the last coat", told && left === words && (await wears()) === "plain" && (await radio(first).isChecked()), left);
     for (const [i, text] of [...problems.entries()].reverse()) if (/the skin "(scales|amber)" did not load/.test(text)) problems.splice(i, 1);
   } else {
-    // 8. A party that does not load: its line about lost things comes in the same moment, and must not cover the news.
     const loseParty = () => page.evaluate(() => window.officeWorld.state.signals.emit("lost", "party"));
     if (party) await loseParty();
     await score(5);

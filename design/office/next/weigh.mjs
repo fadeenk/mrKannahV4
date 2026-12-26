@@ -1,9 +1,3 @@
-// Adds up what /office-next downloads before Enter works, and after it, from the files the server really sends.
-//
-//   node design/office/next/weigh.mjs [--base http://localhost:3000] [--backend webgpu|webgl2] [--coat galaxy]
-// --coat: what the drone wears since the last visit, because the file of a skin then comes before Enter.
-// Run it against the production build (npm run build, npm run serve). open-world.mjs says how to point it at Playwright.
-
 import { parseArgs } from "node:util";
 import { openWorld } from "./open-world.mjs";
 
@@ -16,7 +10,6 @@ const { values: opt } = parseArgs({
 });
 const visit = { ...opt, viewport: { width: 1280, height: 720 } };
 
-// Held back, the files that follow the first picture cannot slip into the first sum.
 const first = await openWorld({ ...visit, firstLight: true });
 const list = (page) =>
   page.evaluate(() =>
@@ -39,7 +32,6 @@ await first.browser.close();
 
 const whole = await openWorld(visit);
 await whole.page.waitForSelector('[data-day="here"]', { timeout: 40_000 });
-// The finer night light of the parts that stream in comes last.
 for (let files = -1, now = 0; now !== files; now = (await list(whole.page)).length) {
   files = now;
   await whole.page.waitForTimeout(3000);

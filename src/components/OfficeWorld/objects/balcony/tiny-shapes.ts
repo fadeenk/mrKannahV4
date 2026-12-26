@@ -13,30 +13,22 @@ import {
   Vector3,
 } from "three";
 
-/** Builds one mesh out of many small shapes, so that a whole robot or room is one draw call. Millimetres. */
-
 export type Rgb = readonly [number, number, number];
-/** A part of the sheet of pictures, from its top left corner: x, y, width and height, 0 to 1. */
 export type Region = readonly [number, number, number, number];
 export type Paint = {
-  /** Linear. */
   color: Rgb;
   rough: number;
   metal?: number;
-  /** Light it gives off, times its colour. */
   glow?: number;
-  /** Tells the shader what to draw on it; 0 is nothing. */
   kind?: number;
   picture?: Region;
 };
 export type Place = {
   at?: readonly [number, number, number];
-  /** Radians about x, y and z. */
   turn?: readonly [number, number, number];
   size?: readonly [number, number, number];
 };
 
-/** A white spot at the lower right corner of the sheet, for whatever wears no picture. */
 export const WHITE: Region = [0.996, 0.996, 0, 0];
 
 const p = new Vector3();
@@ -46,7 +38,6 @@ const matrix = new Matrix4();
 const turned = new Quaternion();
 const euler = new Euler();
 
-/** A box with round edges, around the origin. */
 export function block(width: number, height: number, depth: number, round: number, steps = 3): BufferGeometry {
   const r = Math.min(round, width / 2, height / 2, depth / 2);
   const cuts = steps * 2 + 1;
@@ -69,7 +60,6 @@ export function block(width: number, height: number, depth: number, round: numbe
   return g;
 }
 
-/** A thin plate that lies flat, with round corners. */
 export function plate(width: number, depth: number, corner: number, thick: number): BufferGeometry {
   const [x, y] = [width / 2 - corner, depth / 2 - corner];
   const outline = new Shape();
@@ -81,14 +71,12 @@ export function plate(width: number, depth: number, corner: number, thick: numbe
   return g.translate(0, 0, -thick / 2).rotateX(Math.PI / 2);
 }
 
-/** Turns an outline of [radius, height] points about the y axis. The outline runs from the foot outward and up. */
 export const turn = (outline: readonly (readonly [number, number])[], segments = 24): BufferGeometry =>
   new LatheGeometry(
     outline.map(([r, y]) => new Vector2(r, y)),
     segments,
   );
 
-/** A disc or rod that stands on the origin, with a small bevel. */
 export function drum(radius: number, height: number, bevel: number, segments = 24): BufferGeometry {
   const b = bevel * 0.3;
   return turn(
@@ -117,7 +105,6 @@ export class Shapes {
     skinWeight: [] as number[],
   };
   private readonly index: number[] = [];
-  /** The bone that the next shapes hang on. */
   bone = 0;
 
   add(shape: BufferGeometry, paint: Paint, { at = [0, 0, 0], turn: by = [0, 0, 0], size = [1, 1, 1] }: Place = {}): this {
@@ -171,14 +158,12 @@ export class Shapes {
   }
 }
 
-/** Where a point of a box lies on a picture that runs along its longest side. Takes the point as shares of the box. */
 function around(share: Vector3, normal: Vector3): [number, number] {
   const sides = [0, 1, 2].filter((axis) => Math.abs(normal.getComponent(axis)) < 0.7);
   const [a = 0, b = 1] = sides.sort((i, j) => span.getComponent(j) - span.getComponent(i));
   return [MathUtils.clamp(share.getComponent(a), 0, 1), MathUtils.clamp(share.getComponent(b), 0, 1)];
 }
 
-/** The colours of the robot on the bookshelf, design/office/next/parts/back_shelf.py. */
 export const PAINT = {
   ceramic: { color: [0.78, 0.77, 0.74], rough: 0.24 },
   charcoal: { color: [0.045, 0.048, 0.052], rough: 0.5 },

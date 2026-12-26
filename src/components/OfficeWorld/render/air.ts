@@ -34,7 +34,6 @@ type F = Node<"float">;
 
 const NOISE_SIZE = 32;
 
-/** Tiling value noise for the drifting unevenness of the air. */
 function noiseVolume(): Data3DTexture {
   const n = NOISE_SIZE;
   const layer = (cells: number, seed: number): ((x: number, y: number, z: number) => number) => {
@@ -71,13 +70,8 @@ function noiseVolume(): Data3DTexture {
   return t;
 }
 
-/**
- * What lights the air: the drone's lamp, with the shadows it casts, and the shaft that the sun or the moon
- * sends through the window. The haze and the dust both read it, so a speck shines exactly where the beam is.
- */
 export class AirLight {
   private readonly noise = noiseVolume();
-  /** Fades the lamp's beam out where it would start inside the drone. */
   readonly lampReach = uniform(4);
 
   constructor(
@@ -85,7 +79,6 @@ export class AirLight {
     private readonly lamp: SpotLight,
   ) {}
 
-  /** 1 where the lamp can see the point. Needs the lamp's shadow map, so the lamp must have drawn once. */
   private lampSees(point: V3): F {
     const map = this.lamp.shadow.map?.depthTexture;
     if (!map) return float(1);
@@ -96,30 +89,25 @@ export class AirLight {
       .r;
   }
 
-  /** Light of the lamp at a point in the air, without the colour. */
   readonly lampAt = (point: V3, shadows: boolean): F => {
     const { lampPosition, lampDirection, lampPower } = this.levels;
     const to = point.sub(lampPosition).toVar();
     const d = max(to.length(), 1e-3).toVar();
     const along = dot(to.div(d), lampDirection);
-    // The clear air outdoors shows less of the beam, and behind it lies half a city: there it has no edge and ends sooner.
     const open = smoothstep(WINDOW.z, WINDOW.z + 1.5, lampPosition.z);
     const soft = smoothstep(Math.cos(BEAM_OUTER * 1.25), 1, along).pow2();
     const cone = mix(smoothstep(Math.cos(BEAM_OUTER), Math.cos(BEAM_INNER), along), soft.mul(0.7), open);
     const reach = clamp(float(1).sub(d.div(this.lampReach.mul(mix(1, 0.42, open)))), 0, 1);
-    // Softer than the inverse square, so the beam carries across the room and does not end at the nose.
     const falloff = reach.div(d.mul(d).add(d.mul(0.55)).add(0.035));
     const lit = cone.mul(falloff).mul(lampPower);
     return shadows ? lit.mul(this.lampSees(point)) : lit;
   };
 
-  /** Share of the sun or moon disc that a point sees through the panes of the window. */
   readonly windowAt = (point: V3): F => {
     const [dx, dy, dz] = SUN_DIRECTION;
     const back = float(WINDOW.z).sub(point.z).div(-dz).toVar();
     const x = point.x.sub(back.mul(dx));
     const y = point.y.sub(back.mul(dy));
-    // The penumbra of the sun, widened a little: this air is marched in coarse steps.
     const soft = back.mul(0.012).add(0.006).toVar();
     const inside = (v: F, lo: number, hi: number): F =>
       smoothstep(soft.negate(), soft, v.sub(lo)).mul(smoothstep(soft.negate(), soft, float(hi).sub(v)));
@@ -135,7 +123,6 @@ export class AirLight {
     }, lit);
   };
 
-  /** Uneven haze, 0.35 to 1.65, that drifts slowly. */
   readonly haze = (point: V3): F => {
     const t = this.levels.time;
     const p = point.mul(0.62).add(vec3(t.mul(0.011), t.mul(-0.007), t.mul(0.009)));
@@ -143,7 +130,6 @@ export class AirLight {
     return texture3D(this.noise, p).level(float(0)).r.mul(0.62).add(wisps.mul(0.38)).mul(3.6).sub(0.8).clamp(0.25, 1.9);
   };
 
-  /** Colour of the shaft: warm sun by day, a faint blue moon at night. */
   shaftColor(): V3 {
     return mix(vec3(1, 0.84, 0.62).mul(0.5), vec3(0.42, 0.6, 1).mul(0.075), this.levels.night);
   }
@@ -158,17 +144,12 @@ export const SHAFT_HAZE = uniform(0.16);
 
 type March = { cameraAt: V3; pixel: F; steps: number };
 
-/**
- * Light that the haze sends to the camera between it and `end`. The lamp's samples crowd around the point of
- * the ray nearest the lamp (equiangular sampling), because that is where the beam is bright.
- */
 export function marchAir(air: AirLight, levels: Levels, { cameraAt, pixel, steps }: March) {
   return Fn(([end]: [V3]) => {
     const path = end.sub(cameraAt).toVar();
     const far = max(path.length(), 1e-3).toVar();
     const ray = path.div(far).toVar();
 
-    // The lamp.
     const toLamp = levels.lampPosition.sub(cameraAt).toVar();
     const nearest = dot(toLamp, ray).toVar();
     const height = max(toLamp.sub(ray.mul(nearest)).length(), 0.004).toVar();
@@ -183,7 +164,6 @@ export function marchAir(air: AirLight, levels: Levels, { cameraAt, pixel, steps
       lampSum.addAssign(air.lampAt(p, true).mul(air.haze(p)).mul(weight));
     }
 
-    // The window shaft, only inside the room.
     const inv = vec3(1).div(ray.add(vec3(1e-5))).toVar();
     const t0 = vec3(...ROOM.min).sub(cameraAt).mul(inv);
     const t1 = vec3(...ROOM.max).sub(cameraAt).mul(inv);
@@ -201,7 +181,6 @@ export function marchAir(air: AirLight, levels: Levels, { cameraAt, pixel, steps
     shaftSum.mulAssign(span.div(shaftSteps));
 
     const lamp = levels.lampColor.mul(lampSum).mul(LAMP_HAZE);
-    // Haze sends more light onward than back, so the shaft glows most when it comes toward the viewer.
     const facing = dot(ray, vec3(...SUN_DIRECTION).negate());
     const phase = exp(facing.sub(1).mul(1.4)).mul(1.1).add(0.35);
     return lamp.add(air.shaftColor().mul(shaftSum).mul(SHAFT_HAZE).mul(phase));

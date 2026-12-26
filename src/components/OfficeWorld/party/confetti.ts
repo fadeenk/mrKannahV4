@@ -32,14 +32,10 @@ type F = Node<"float">;
 type V3 = Node<"vec3">;
 type V4 = Node<"vec4">;
 
-/** Half the size of a piece, metres. */
 const HALF = [0.0075, 0.0135] as const;
-/** The pieces lie until this second of the party, and are gone one after another in the time after it. */
 const LIES = 42;
 const GOES = 14;
-/** Metres around the camera that stay free, so that no piece covers the drone. */
 const NEAR = [0.32, 0.62] as const;
-/** Linear colours, and how much of each is foil. */
 const COLORS = [
   [1, 0.6, 0.1, 0.6],
   [1, 0.6, 0.1, 0.6],
@@ -50,7 +46,6 @@ const COLORS = [
   [0.86, 0.88, 0.92, 0.5],
 ] as const;
 
-/** All of the confetti in one draw. The seconds since the start of the party alone say where each piece is. */
 export class Confetti {
   readonly mesh: Mesh;
   private readonly plan: ConfettiPlan;
@@ -99,11 +94,9 @@ export class Confetti {
       const since = this.age.sub(lands.w).toVar();
       const t = clamp(since, 0, seconds).toVar();
       const left = seconds.sub(t).toVar();
-      // heightAt in confetti-plan.ts.
       const rises = starts.w.sub(starts.y).mul(float(1).sub(exp(t.div(-SHOT))));
       const falling = speed.mul(t.sub(float(1).sub(exp(t.div(-FLOATS))).mul(FLOATS)));
       const flown = float(1).sub(exp(t.div(-SHOT * 1.7)));
-      // It swings from side to side, and less and less over the place where it lies.
       const swing = smoothstep(0, 0.9, left).mul(smoothstep(0, 0.5, t)).mul(0.055);
       const aside = vec3(sin(left.mul(3.1).add(turn)), 0, cos(left.mul(2.7).add(turn.mul(1.7)))).mul(swing);
       const lies = own.mul(0.0025).add(0.0012);
@@ -115,7 +108,6 @@ export class Confetti {
         .add(aside)
         .toVar();
 
-      // It tumbles about its long side, and lies flat when it lands. A little bend and tilt stay.
       const heading = turn.add(left.mul(own.sub(0.5)).mul(1.6)).toVar();
       const along = vec3(sin(heading), 0, cos(heading)).toVar();
       const right = vec3(cos(heading), 0, sin(heading).negate()).toVar();
@@ -139,12 +131,10 @@ export class Confetti {
     const color = varying(paint) as unknown as V4;
     m.colorNode = vec4(color.rgb, 1);
     m.metalnessNode = color.a as unknown as F;
-    // Thin paper: some of the light on its other side comes through.
     m.emissiveNode = color.rgb.mul(levels.night.mul(0.035).add(0.02)).mul(levels.house);
     return m;
   }
 
-  /** Lays the pieces on the things of the room, for about `ms`. Returns whether that is done. */
   place(under: Under, ms: number): boolean {
     if (this.ready) return true;
     if (!this.plan.place(under, ms)) return false;
@@ -152,7 +142,6 @@ export class Confetti {
     return (this.ready = true);
   }
 
-  /** `age` is the seconds since the party began. Returns whether any piece is still there. */
   update(age: number): boolean {
     this.age.value = age;
     return (this.mesh.visible = age < Math.max(SETTLED, LIES + GOES + 1));

@@ -36,24 +36,18 @@ import type { ProbeLitSurface } from "../../render/surfaces";
 import type { Frame, WorldContext } from "../../scene/feature";
 import { free, meshesNamed, need, type Thing } from "./nodes";
 
-/** How far the ball rises off its stand, metres. */
 const RISE = 0.055;
-/** Its slow turn at rest, and the turn while it is powered up, rad/s. */
 const IDLE_TURN = 0.22;
 const FULL_TURN = 1.4;
 const HOLD = 3.6;
 const HOLD_CALM = 1.4;
-/** Glow at rest: none by day, a little by night. */
 const REST_GLOW = 0.42;
-/** Size of the card that the aura is drawn on, and how far its middle is above the ball. */
 const AURA = { width: 0.26, height: 0.36, up: 0.075 };
-/** Top of the riser under the ball. */
 const RISER = 0.5553;
 
 const UP = new Vector3(0, 1, 0);
 const spun = new Quaternion();
 
-/** The four-star Dragon Ball: amber glass with its stars inside. Used, it rises, spins and burns in its aura. */
 export class DragonBall implements Thing {
   private readonly node: Object3D;
   private readonly rest = new Vector3();
@@ -65,9 +59,7 @@ export class DragonBall implements Thing {
   private readonly glow = uniform(0);
   private readonly burn = uniform(0);
   private readonly day = uniform(0);
-  /** Seconds since the ball was powered up, for the ring that runs out over the wood. */
   private readonly since = uniform(99);
-  /** Runs the flames; it stands still for visitors who asked for less motion. */
   private readonly clock = uniform(0);
   private readonly lift = spring(0);
   private held = 0;
@@ -85,13 +77,11 @@ export class DragonBall implements Thing {
     const flame = new MeshBasicNodeMaterial();
     flame.name = "DragonBallAura";
     flame.transparent = true;
-    // Light on top of the view by night. By day it also covers the bright wall behind it, or it would not show.
     flame.blending = CustomBlending;
     flame.blendSrc = OneFactor;
     flame.blendDst = OneMinusSrcAlphaFactor;
     flame.depthWrite = false;
     flame.colorNode = Fn(() => {
-      // Metres from the middle of the ball.
       const p = uv().sub(0.5).mul(vec3(AURA.width, AURA.height, 0).xy).add(vec3(0, AURA.up, 0).xy).toVar();
       const r = p.length().toVar();
       const halo = exp(r.mul(r).mul(-420)).mul(0.62).mul(this.glow);
@@ -100,7 +90,6 @@ export class DragonBall implements Thing {
       const flow = mx_noise_float(vec3(p.x.mul(34), p.y.mul(17).sub(t.mul(2.6)), t.mul(0.7))).toVar();
       const fine = mx_noise_float(vec3(p.x.mul(88), p.y.mul(38).sub(t.mul(5.2)), t.mul(1.3).add(7)));
       const rise = clamp(p.y.add(0.045).div(0.24), 0, 1).toVar();
-      // A teardrop of light: as wide as the ball at its foot, drawn out to a point above it.
       const wide = mix(float(0.05), float(0.004), rise.pow(0.8)).mul(smoothstep(-0.052, -0.012, p.y)).toVar();
       const foot = smoothstep(-0.042, -0.016, p.y);
       const side = abs(p.x.add(flow.mul(0.013).mul(rise.add(0.25)))).div(wide.add(0.0015)).toVar();
@@ -134,7 +123,6 @@ export class DragonBall implements Thing {
     scene.add(this.aura, this.pool);
   }
 
-  /** The file's amber is an opaque skin around the stars; this one lets them show, as the glass in /office does. */
   private dress(): void {
     const { glass } = this;
     glass.name = "DragonBallGlass";
@@ -145,7 +133,6 @@ export class DragonBall implements Thing {
     glass.emissiveIntensity = 0;
     const facing = clamp(dot(normalView, positionViewDirection), 0, 1);
     const rim = float(1).sub(facing).pow(2.4);
-    // Light gathers in the lower half of a glass ball.
     const gathered = smoothstep(0.75, -0.9, normalWorld.y).mul(0.85).add(0.4);
     glass.emissiveNode = vec3(materialEmissive).mul(gathered);
     glass.opacityNode = mix(float(0.74), float(0.97), rim);

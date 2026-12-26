@@ -11,10 +11,8 @@ import useSignal from "./use-signal";
 import useTouch from "./use-touch";
 import styles from "./places-bar.module.css";
 
-/** An object in reach is announced when the drone stays with it this long, ms. */
 const SETTLED = 600;
 
-/** The place that brings the drone home from far out. */
 const HOME: PlaceId = "balcony";
 const HOME_KEY = PLACES.findIndex(({ id }) => id === HOME) + 1;
 
@@ -30,7 +28,6 @@ function usePointerLocked(): boolean {
   return locked;
 }
 
-/** What a screen reader hears about the flight. The same words at another time are news again. */
 function useNews({ link: { signals }, entered }: UiProps, touch: boolean): { text: string; at: number } {
   const [news, tell] = useState({ text: "", at: 0 });
   useEffect(() => {
@@ -90,7 +87,6 @@ function useNews({ link: { signals }, entered }: UiProps, touch: boolean): { tex
   return news;
 }
 
-/** Buttons that fly the drone to each place, and then to each object there. */
 export default function PlacesBar(props: UiProps): JSX.Element {
   const { link, entered, calm } = props;
   const { signals } = link;
@@ -100,9 +96,7 @@ export default function PlacesBar(props: UiProps): JSX.Element {
   const flying = useSignal(signals, "flying", null);
   const panel = useSignal(signals, "panel", null);
   const far = useSignal(signals, "far", false);
-  // What the deck's button does depends on it.
   useSignal(signals, "deck", false);
-  // And what the badge's does.
   useCell(badgeSide);
   const [place, setPlace] = useState<PlaceId | null>(null);
   const [flown, setFlown] = useState(false);
@@ -117,7 +111,6 @@ export default function PlacesBar(props: UiProps): JSX.Element {
       setFlown(flies);
       if (!flies) return;
       overlay.opener = null;
-      // Whoever holds the keyboard focus in the bar still needs the list.
       if (!bar.current?.contains(document.activeElement)) setPlace(null);
     };
     return () => {
@@ -125,7 +118,6 @@ export default function PlacesBar(props: UiProps): JSX.Element {
     };
   }, [signals]);
 
-  // The list has as many rows as it needs, and the page's lines stand over it. An open panel hides it.
   useLayoutEffect(() => {
     const list = things.current;
     const page = bar.current?.parentElement;
@@ -144,12 +136,10 @@ export default function PlacesBar(props: UiProps): JSX.Element {
     };
   }, [signals, entered, place, panel]);
 
-  // Far out the way home is in view, which is the last button of the row.
   useEffect(() => {
     row.current?.scrollTo(far ? row.current.scrollWidth : 0, 0);
   }, [place, far]);
 
-  // The drone leaves for an object of another place, by a click in the room.
   useEffect(
     () =>
       signals.on("flying", (id) => {
@@ -159,7 +149,6 @@ export default function PlacesBar(props: UiProps): JSX.Element {
     [signals],
   );
 
-  // Without a free pointer the places are on the number keys, and Tab leads into the bar.
   useEffect(() => {
     if (!entered || panel !== null) return;
     const onKey = (e: globalThis.KeyboardEvent): void => {
@@ -179,7 +168,6 @@ export default function PlacesBar(props: UiProps): JSX.Element {
     return () => window.removeEventListener("keydown", onKey);
   }, [signals, entered, panel, place]);
 
-  /** A mouse click leaves no focus behind: Space would press the button again instead of climbing. */
   const letGo = (e: MouseEvent<HTMLButtonElement>): void => {
     if ((e.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") e.currentTarget.blur();
   };
@@ -198,7 +186,6 @@ export default function PlacesBar(props: UiProps): JSX.Element {
     signals.emit("askUse", id);
   };
   const onKeyDown = (e: KeyboardEvent): void => {
-    // An open panel takes the first Escape.
     if (e.key !== "Escape" || panel !== null) return;
     const button = place && buttons.current.get(place);
     if (button) {

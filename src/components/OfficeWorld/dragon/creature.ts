@@ -60,14 +60,11 @@ type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 type V4 = Node<"vec4">;
 
-/** Draw order: before the rain (5) and the rain glass (6), which bends what is behind it. */
 const ORDER = { trail: 1, solid: 2, haze: 3, light: 4 } as const;
-/** Soft discs of lit haze along the body, and their radius in metres. */
 const PUFFS = 26;
 const PUFF_RADIUS = 13;
 const NOISE = 32;
 
-/** Tiling noise for the haze that the dragon lights up. */
 function hazeNoise(): Data3DTexture {
   const n = NOISE;
   const data = new Uint8Array(n ** 3);
@@ -100,30 +97,22 @@ function hazeNoise(): Data3DTexture {
   return t;
 }
 
-/** Colour of its own light by place on the body, 0 snout to 1 tail: ice, blue, violet, rose. */
 const hue = Fn(([at]: [F]): V3 => {
   const front = mix(vec3(0.16, 0.58, 1), vec3(0.05, 0.3, 1), smoothstep(0.04, 0.34, at));
   const back = mix(vec3(0.27, 0.12, 1), vec3(1, 0.14, 0.42), smoothstep(0.66, 1.05, at));
   return mix(front, back, smoothstep(0.34, 0.72, at)) as V3;
 });
 
-/** At an antialiased edge a value from 0 to 1 can come out just below 0, and pow() of that is no number. */
 const power = (base: F, exponent: number): F => pow(max(base, 1e-5), exponent) as F;
 
-/** The colour of the seven balls, which burn inside it. */
 const EMBER = vec3(1, 0.4, 0.06);
 
 export class Creature {
   readonly root = new Group();
-  /** Runs its waves, its fins and its heartbeat, seconds. */
   readonly swim = uniform(0);
-  /** How far the lower jaw is open, radians. */
   readonly jaw = uniform(0.2);
-  /** 0 to 1: how much of it is there. It goes from the tail to the head. */
   readonly there = uniform(1);
-  /** Metres that the tail has flown along the way, for the light it leaves behind. */
   readonly passed = uniform(0);
-  /** Strength of that light. */
   readonly trail = uniform(1);
   readonly body: Mesh;
   readonly trailMesh: Mesh;
@@ -144,7 +133,6 @@ export class Creature {
     this.root.add(this.trailMesh, this.body, this.buildHaze(), this.buildLights());
   }
 
-  /** A place on the straight dragon, taken to where that place is now. `frame` turns directions the same way. */
   private bend(rest: V3): { at: V3; frame: (direction: V3) => V3 } {
     const f = clamp(rest.z.div(SPINE_STEP), 0, SPINE_POINTS - 1.001).toVar();
     const i = floor(f).toVar();
@@ -174,13 +162,11 @@ export class Creature {
     return { at: middle.add(side.mul(rest.x)).add(up.mul(rest.y)) as V3, frame };
   }
 
-  /** 1 where the dragon is, 0 where it has gone or not come yet; `ragged` 0 to 1 breaks the edge up. */
   private presence(z: F, ragged: F): F {
     const edge = this.there.mul(BODY_LENGTH + 46).toVar();
     return smoothstep(edge.add(2), edge.sub(16), z.add(ragged.mul(14))) as F;
   }
 
-  /** Slow waves of brightness that run from the head to the tail and wind around the body. */
   private waves(z: F, around: F): F {
     const t = this.swim;
     const one = cos(z.div(17).sub(t.mul(0.27)).mul(Math.PI * 2).add(around.mul(Math.PI * 2).cos().mul(1.1)));
@@ -188,25 +174,21 @@ export class Creature {
     return power(one.mul(0.5).add(0.5), 2.4).mul(0.72).add(two.mul(0.5).add(0.5).mul(0.28)) as F;
   }
 
-  /** The seven lights: how strongly the nearest burns at a place, with a beat that runs down the body. */
   private hearts(z: F, wide: number): F {
     let sum: F = float(0);
     for (const [i, heart] of HEARTS.entries()) {
       const beat = power(sin(this.swim.mul(1.5).sub(i * 0.5)).mul(0.5).add(0.5), 3).mul(0.75).add(0.45);
       const off = z.sub(heart).div(wide).toVar();
       const square = off.mul(off).negate().toVar();
-      // A core and a wide faint edge, so that no line shows where the light ends.
       sum = sum.add(exp(square).mul(0.66).add(exp(square.mul(0.16)).mul(0.24)).mul(beat)) as F;
     }
     return sum;
   }
 
-  /** Light that the city's haze takes away with distance. */
   private clear(distance: F): F {
     return exp(distance.mul(-0.0034)) as F;
   }
 
-  /** How strong the whole dragon shines: by day it is a pale ghost of itself. */
   private night(): F {
     return mix(0.1, 1, this.levels.night) as F;
   }
@@ -224,7 +206,6 @@ export class Creature {
     m.vertexNode = Fn(() => {
       const rest = vec3(positionGeometry).toVar();
       const n = vec3(normal).toVar();
-      // The lower jaw and all that grows on it turn around the hinge.
       const [hy, hz] = JAW_HINGE;
       const angle = this.jaw.mul(skin.z).toVar();
       const [cs, sn] = [cos(angle), sin(angle)];
@@ -253,7 +234,6 @@ export class Creature {
       const tint = vec3(hue(back.div(BODY_LENGTH))).toVar();
       const wave = this.waves(back, around).toVar();
 
-      // Scales: overlapping rows, each a bright rim over a dark root. They melt into their mean when they get small.
       const head = is(SKIN.head).toVar();
       const size = mix(0.92, 0.6, head).toVar();
       const cell = vec2(around.mul(mix(16, 20, head)), back.div(size)).toVar();
@@ -262,7 +242,6 @@ export class Creature {
       const along = fract(cell.y);
       const reach = vec2(shifted.mul(1.55), along.sub(0.12)).length().toVar();
       const rim = smoothstep(0.42, 0.74, reach).mul(smoothstep(0.98, 0.8, reach));
-      // Smooth at the snout, where the rows would run together in one point.
       const fine = clamp(float(1.25).sub(max(cell.x.fwidth(), cell.y.fwidth()).mul(2.1)), 0, 1).mul(smoothstep(0.7, 2.4, back)).toVar();
       const scale = mix(0.36, rim.add(smoothstep(0.7, 0.1, reach).mul(0.16)), fine).toVar();
 
@@ -271,7 +250,6 @@ export class Creature {
       const deep = tint.mul(form.mul(form)).mul(wave.mul(0.42).add(0.1));
       const lines = mix(tint, vec3(0.7, 0.92, 1), wave.mul(0.34)).mul(scale).mul(wave.mul(wave).mul(1.7).add(0.1)).mul(form.add(0.15));
       const outline = mix(tint, vec3(0.7, 0.9, 1), 0.16).mul(edge).mul(wave.mul(0.8).add(0.5));
-      // Broad plates under the belly, and a bright keel along the back.
       const under = smoothstep(-0.62, -0.9, top);
       const plates = smoothstep(0.08, 0.3, fract(back.div(1.5))).mul(smoothstep(1, 0.86, fract(back.div(1.5))));
       const belly = mix(tint, vec3(0.85, 0.9, 1), 0.4)
@@ -280,17 +258,14 @@ export class Creature {
         .mul(wave.mul(0.36).add(0.1))
         .mul(smoothstep(9.5, 19, back));
       const keel = mix(tint, vec3(1), 0.45).mul(smoothstep(0.965, 0.998, top)).mul(wave.mul(1.2).add(0.5));
-      // The hearts shine through the skin where one looks straight into it; the scales stand dark before them.
       const heart = this.hearts(back, 1.7).mul(facing.mul(facing).mul(0.85).add(0.12));
       const ember = EMBER.mul(heart).mul(mix(0.8, smoothstep(0.8, 0.1, reach).mul(1.25).add(0.12), fine)).mul(2.1);
       const trunk = deep.add(lines).add(outline).add(belly).add(keel).add(ember).toVar();
 
-      // Nostrils.
       const hole = vec2(float(0.5).sub(around.sub(0.5).abs()).sub(0.12).div(0.034), back.sub(0.6).div(0.17)).length();
       const nostril = smoothstep(1.2, 0.7, hole).toVar();
       const bare = deep.mul(1.25).add(lines.mul(0.6)).add(outline.mul(1.1)).add(tint.mul(smoothstep(0.95, 1, top)).mul(0.45));
       const skull = mix(bare, vec3(0.004, 0.008, 0.03), nostril);
-      // Horns are ringed, dark at the root and bright at the tip.
       const rings = smoothstep(0.1, 0.5, fract(around.mul(13))).mul(0.5).add(0.5);
       const horn = mix(vec3(0.07, 0.34, 1), vec3(0.72, 0.93, 1), around.mul(around))
         .mul(form.mul(form).mul(0.32).add(edge.mul(0.75)).add(power(around, 3).mul(1.1)).add(0.05))
@@ -299,7 +274,6 @@ export class Creature {
       const slit = smoothstep(0.05, 0.11, around.sub(0.5).abs());
       const eye = mix(vec3(1, 0.3, 0.02), vec3(1, 0.72, 0.26), smoothstep(0.3, 0.95, facing)).mul(slit.mul(2.3).add(0.12));
       const breath = sin(this.swim.mul(0.9)).mul(0.2).add(0.8);
-      // Dark at the lips, with ridges across the palate, and the fire of the first heart far down the throat.
       const throat = clamp(back.sub(1.6).div(6.2), 0, 1).toVar();
       const ridges = smoothstep(0.15, 0.5, fract(back.mul(1.7))).mul(smoothstep(1, 0.7, fract(back.mul(1.7)))).mul(0.5).add(0.6);
       const centre = smoothstep(0.55, 0.98, top.abs());
@@ -310,7 +284,6 @@ export class Creature {
       const lips = smoothstep(0.12, -0.12, what.w).toVar();
       const tooth = vec3(0.86, 0.94, 1).mul(form.add(0.12)).mul(0.95);
 
-      // The head's skin runs into the body's without a seam.
       const hide = mix(trunk, skull, smoothstep(12, 8.6, back)).toVar();
       const light = hide
         .mul(is(SKIN.body))
@@ -347,7 +320,6 @@ export class Creature {
     const back = varying(float(0)) as unknown as F;
     const thin = varying(float(1)) as unknown as F;
 
-    /** Every thread and fin floats: the swing grows toward its free end and runs backwards along it. */
     const float3 = (rest: V3): V3 => {
       const q = motion.x;
       const t = this.swim;
@@ -372,7 +344,6 @@ export class Creature {
       const view = cameraViewMatrix.mul(vec4(place, 1)).xyz.toVar();
       const going = cameraViewMatrix.mul(vec4(next, 1)).xyz.sub(view).toVar();
       const across = normalize(cross(going, view).add(vec3(1e-6, 0, 0)));
-      // Never thinner than a pixel: what it gains in width it loses in light.
       const half = ahead.w.abs().toVar();
       const least = pixelAt(view.z.negate().max(0.1)).mul(0.75);
       const drawn = max(half, least).toVar();
@@ -393,7 +364,6 @@ export class Creature {
       const soft = float(1).sub(how.y.mul(how.y)).max(0);
       const strand = soft.mul(soft).mul(power(float(1).sub(q), 0.85)).mul(run.mul(0.95).add(0.55));
 
-      // Rays with a thin skin between them that is brightest at its root.
       const f = how.y;
       const nearRay = float(0.5).sub(fract(f).sub(0.5).abs()).toVar();
       const blur = f.fwidth().mul(0.8).add(0.035);
@@ -404,14 +374,12 @@ export class Creature {
 
       const shape = mix(mix(fan, crest, isCrest), strand, isStrand);
       const heat = mix(tint, vec3(0.86, 0.96, 1), clamp(shape.mul(0.32), 0, 0.5));
-      // Close to the hearts the threads take their colour.
       const warm = EMBER.mul(this.hearts(back, 3.4)).mul(isStrand.mul(0.6).add(0.12)).mul(shape).mul(float(1).sub(q));
       const ragged = texture3D(this.noise, world.mul(0.09)).level(float(0)).r;
       const strength = what.z.mul(thin).mul(this.presence(back, ragged)).mul(this.clear(distance)).mul(this.night());
       return vec4(heat.mul(shape).add(warm).mul(strength), 1);
     })();
     m.side = DoubleSide;
-    // Both sides add light, so their order does not matter, and one draw call is enough.
     m.forceSinglePass = true;
     m.transparent = true;
     m.blending = AdditiveBlending;
@@ -423,7 +391,6 @@ export class Creature {
     return mesh;
   }
 
-  /** The haze around it takes its light: soft discs along the body, cut into wisps by still noise in the air. */
   private buildHaze(): Mesh {
     const quad = new PlaneGeometry(2, 2);
     const geometry = new InstancedBufferGeometry();
@@ -446,7 +413,6 @@ export class Creature {
       const middle = this.bend(vec3(0, 0, z)).at.toVar();
       const toEye = cameraPosition.sub(middle).toVar();
       const distance = toEye.length().toVar();
-      // Close to the eye a disc would fill the view, so it stays smaller there.
       const radius = min(float(PUFF_RADIUS), distance.mul(0.42)).toVar();
       const view = cameraViewMatrix.mul(vec4(middle, 1)).toVar();
       view.xy.addAssign(positionGeometry.xy.mul(radius));
@@ -477,7 +443,6 @@ export class Creature {
     return mesh;
   }
 
-  /** What stays in the sky: a curtain of light where it flew, that hangs there and fades. */
   private buildTrail(way: ConstructorParameters<typeof Creature>[2]): Mesh {
     const lane = varying(attribute<"vec2">("lane", "vec2")) as unknown as V2;
     const m = new MeshBasicNodeMaterial();
@@ -498,7 +463,6 @@ export class Creature {
       const folds = texture3D(this.noise, p).level(float(0)).r;
       const fine = texture3D(this.noise, vec3(lane.x.mul(0.055).add(folds.mul(0.7)), t.mul(0.02), 0.7)).level(float(0)).r;
       const rays = smoothstep(0.3, 0.78, fine).mul(0.8).add(0.2).mul(smoothstep(0.22, 0.66, folds));
-      // Sharp at its lower edge, long and soft above, as an aurora is.
       const rise = smoothstep(0, 0.09, v).mul(power(float(1).sub(v), 1.7));
       const tint = mix(vec3(0.09, 0.5, 0.95), mix(vec3(0.35, 0.16, 0.95), vec3(0.9, 0.2, 0.6), v), smoothstep(0.02, 0.62, v));
       const distance = cameraPosition.sub(positionWorld).length();

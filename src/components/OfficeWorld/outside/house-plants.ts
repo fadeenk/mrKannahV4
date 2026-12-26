@@ -1,8 +1,6 @@
 import { Color } from "three";
 import { HouseWriter, PART, type Lamp, type Look, NO_LAMP } from "./house-writer.ts";
 
-/** What grows around our house: plants of the desert, drawn from code. */
-
 const colors = (...hex: string[]): Color[] => hex.map((c) => new Color(c));
 const AGAVE = colors("#6f8a78", "#7d9683", "#5f7d6c", "#8a9a78");
 const GREEN = colors("#5c7040", "#6c7c42", "#4f6338", "#7a8448");
@@ -20,10 +18,6 @@ type Point = readonly [number, number, number];
 
 const pick = <T>(w: HouseWriter, from: readonly T[]): T => from[Math.floor(w.rnd() * from.length)];
 
-/**
- * One small, pointed leaf from `at` toward `to`, folded along its middle, and lit as if it belonged to a bush that
- * faces `out`. A `fine` one has an outline of six points, the other one of four.
- */
 function leaf(w: HouseWriter, at: Point, to: Point, long: number, wide: number, out: Point, color: Color, fine: boolean): void {
   const size = long / (Math.hypot(to[0], to[1], to[2]) || 1);
   const [dx, dy, dz] = [to[0] * size, to[1] * size, to[2] * size];
@@ -31,7 +25,6 @@ function leaf(w: HouseWriter, at: Point, to: Point, long: number, wide: number, 
   let [sx, sy, sz] = [dy * rz - dz * ry, dz * rx - dx * rz, dx * ry - dy * rx];
   const k = (wide * 0.5) / (Math.hypot(sx, sy, sz) || 1);
   [sx, sy, sz] = [sx * k, sy * k, sz * k];
-  // Up from the leaf: its two halves rise from the fold by a third of their width.
   const [ux, uy, uz] = [sy * dz - sz * dy, sz * dx - sx * dz, sx * dy - sy * dx].map((v) => (v / long) * 0.35);
   const side = (along: number, off: number): Point => [at[0] + dx * along + sx * off + ux, at[1] + dy * along + sy * off + uy, at[2] + dz * along + sz * off + uz];
   const tip: Point = [at[0] + dx, at[1] + dy - long * 0.16, at[2] + dz];
@@ -50,7 +43,6 @@ function leaf(w: HouseWriter, at: Point, to: Point, long: number, wide: number, 
   for (const s of [1, -1]) w.quad([...at, ...side(0.3, s), ...side(0.66, s * 0.74), ...tip], lean(s), look, [0.5, dark, 0.5, dark + 0.26, 0.5, dark + 0.4, 0.5, dark + 0.5]);
 }
 
-/** A rosette of stiff, pointed leaves, one metre in radius. `spiky` makes the thin leaves of a desert spoon. */
 function drawAgave(w: HouseWriter, count: number, spiky: boolean): void {
   const color = pick(w, spiky ? SILVER : AGAVE);
   for (let i = 0; i < count; i++) {
@@ -75,7 +67,6 @@ function drawAgave(w: HouseWriter, count: number, spiky: boolean): void {
   }
 }
 
-/** A golden barrel cactus, one metre in radius: a ball with ribs, and from close by with spines along them. */
 function drawBarrel(w: HouseWriter, close: boolean): void {
   const [ribs, rows] = [close ? 15 : 10, close ? 7 : 4];
   const at = (i: number, j: number): [number[], number[]] => {
@@ -105,7 +96,6 @@ function drawBarrel(w: HouseWriter, close: boolean): void {
     }
 }
 
-/** A bush of single leaves, `r` metres in radius; `blooms` is the share of its outer leaves that are blossom. One that is not `fine` has fewer, larger leaves. */
 function drawBush(w: HouseWriter, r: number, tall: number, blooms: number, fine: boolean): void {
   const size = fine ? 1 : 1.75;
   const [green, bloom] = [pick(w, GREEN), pick(w, BLOOM)];
@@ -127,7 +117,6 @@ function drawBush(w: HouseWriter, r: number, tall: number, blooms: number, fine:
   }
 }
 
-/** One string of leaves that hangs down `long` metres. */
 function drawString(w: HouseWriter, long: number, blooms: number, fine: boolean): void {
   const size = fine ? 1 : 1.9;
   const [green, bloom] = [pick(w, GREEN), pick(w, BLOOM)];
@@ -139,7 +128,6 @@ function drawString(w: HouseWriter, long: number, blooms: number, fine: boolean)
   }
 }
 
-/** A sprig of a climber before a wall behind z = 0: some leaves, or a bunch of blossom. */
 function drawSprig(w: HouseWriter, isBloom: boolean, fine: boolean): void {
   const color = pick(w, isBloom ? BLOOM : GREEN);
   for (let k = 0; k < 7; k++) {
@@ -150,7 +138,6 @@ function drawSprig(w: HouseWriter, isBloom: boolean, fine: boolean): void {
   }
 }
 
-/** Arched fronds around the top of a palm, `long` metres long; the material cuts them into leaflets. */
 function drawCrown(w: HouseWriter, long: number): void {
   const count = 34;
   for (let i = 0; i < count; i++) {
@@ -176,7 +163,6 @@ function drawCrown(w: HouseWriter, long: number): void {
   }
 }
 
-/** The outer twigs of a palo verde: small leaves in the air, half a metre around its middle. */
 function drawSpray(w: HouseWriter): void {
   const color = pick(w, PALO);
   for (let i = 0; i < 52; i++) {
@@ -189,15 +175,12 @@ function drawSpray(w: HouseWriter): void {
   }
 }
 
-/** Lengths of the strings that hang from a planter, metres. */
 const STRINGS = [0.16, 0.34, 0.7] as const;
-/** Radius and height of a low and a high bush, metres. */
 const BUSHES = [
   [0.21, 0.36],
   [0.25, 0.68],
 ] as const;
 
-/** Sets plants in place. Most kinds are drawn once or twice, and then turned and scaled for each place. */
 export class Plants {
   private readonly w: HouseWriter;
   private readonly models = new Map<string, HouseWriter>();
@@ -210,7 +193,6 @@ export class Plants {
     return pick(this.w, from);
   }
 
-  /** One of the `variants` of a kind, drawn when it is first asked for. */
   private one(kind: string, variants: number, draw: (w: HouseWriter) => void): HouseWriter {
     const name = `${kind} ${Math.floor(this.w.rnd() * variants)}`;
     let model = this.models.get(name);
@@ -224,7 +206,6 @@ export class Plants {
 
   agave(x: number, y: number, z: number, r: number, lamp: Lamp = NO_LAMP, spiky = false): void {
     const { w } = this;
-    // Small ones two floors under the drone's air and lower do with fewer leaves.
     const few = r < 0.4 && y < -6;
     const count = spiky ? (few ? 24 : 34) : r > 0.4 ? 24 : few ? 12 : 15;
     const model = this.one(`agave ${count}`, spiky ? 2 : 4, (m) => drawAgave(m, count, spiky));
@@ -232,7 +213,6 @@ export class Plants {
     this.spikes(x, y, z, r);
   }
 
-  /** The shadow of something pointed: slim boxes that get lower to its sides. */
   private spikes(x: number, y: number, z: number, r: number): void {
     for (let k = -2; k <= 2; k++) {
       const [at, thick] = [k * r * 0.26, r * (0.09 - Math.abs(k) * 0.018)];
@@ -247,7 +227,6 @@ export class Plants {
     w.shade(x - r * 0.55, x + r * 0.55, y, y + r * 1.7, z - r * 0.5, z + r * 0.5);
   }
 
-  /** A bush of single leaves. The `fine` one is for close by. */
   bush(x: number, y: number, z: number, r: number, tall: number, lamp: Lamp, blooms: number, fine: boolean): void {
     const { w } = this;
     const [wide, high] = BUSHES[tall < 0.5 ? 0 : 1];
@@ -255,7 +234,6 @@ export class Plants {
     w.stamp(model, x, y, z, r / wide, tall / high, w.rnd() * 6.3, lamp);
   }
 
-  /** Strings of single leaves that fall over the edge of a planter. */
   strands(x0: number, x1: number, y: number, z: number, fall: number, lamp: Lamp, blooms: number, fine: boolean): void {
     const { w } = this;
     const phase = w.rnd() * 6;
@@ -268,7 +246,6 @@ export class Plants {
     }
   }
 
-  /** A climber on thin wires, for close by: three stems, sprigs of leaves, and blossom toward its top. */
   vine(x0: number, x1: number, y0: number, y1: number, z: number, lamp: Lamp = NO_LAMP): void {
     const { w } = this;
     const [mid, half] = [(x0 + x1) / 2, (x1 - x0) / 2];
@@ -294,7 +271,6 @@ export class Plants {
     }
   }
 
-  /** A clump of leaves for far away: crossed, bent sheets that the material cuts into leaves. */
   tuft(x: number, y: number, z: number, r: number, tall: number, lamp: Lamp = NO_LAMP, bloom = false): void {
     const { w } = this;
     const color = bloom ? this.pick(BLOOM) : this.pick(GREEN);
@@ -307,7 +283,6 @@ export class Plants {
     }
   }
 
-  /** What falls over the edge of a planter far away: sheets side by side, some with blossom. */
   trailing(x0: number, x1: number, y: number, z: number, fall: number, lamp: Lamp = NO_LAMP, blooms = 0): void {
     const { w } = this;
     for (let x = x0; x < x1; ) {
@@ -323,7 +298,6 @@ export class Plants {
     }
   }
 
-  /** Sprigs that climb a wall, denser at the bottom, with blossom toward the top. */
   climber(x0: number, x1: number, y0: number, y1: number, z: number, lamp: Lamp = NO_LAMP): void {
     const { w } = this;
     const count = (x1 - x0) * (y1 - y0) * 105;
@@ -338,7 +312,6 @@ export class Plants {
     }
   }
 
-  /** A slender date palm: a trunk with rings, and its crown. */
   palm(x: number, y: number, z: number, high: number, lamp: Lamp = NO_LAMP): void {
     const { w } = this;
     const top = y + high;
@@ -350,7 +323,6 @@ export class Plants {
     w.shade(x - 1.1, x + 1.1, top - 0.6, top + 1, z - 1.1, z + 1.1);
   }
 
-  /** A palo verde: green, forked stems and a light crown. */
   tree(x: number, y: number, z: number, high: number, lamp: Lamp = NO_LAMP): void {
     const { w } = this;
     const crown = high * 0.42;

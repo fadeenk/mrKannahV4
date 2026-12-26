@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SignGlow } from "./sign-glow.ts";
@@ -11,7 +10,6 @@ function run(sign: SignGlow, seconds: number, on: boolean, calm: boolean): numbe
   return seen;
 }
 
-/** How often the light falls by a tenth or more after it rose. */
 function flashes(levels: readonly number[]): number {
   let count = 0;
   let top = 0;
@@ -40,7 +38,6 @@ test("the sign is dark until it is switched on, then flickers at most twice and 
   const sign = new SignGlow();
   assert.ok(run(sign, 1, false, false).every((level) => level === 0));
   const start = run(sign, 1.5, true, false);
-  // Three flashes within one second can harm somebody.
   assert.equal(flashes(start), 2);
   assert.equal(start[start.length - 1], 1);
   assert.ok(start.every((level) => level >= 0 && level <= 1));

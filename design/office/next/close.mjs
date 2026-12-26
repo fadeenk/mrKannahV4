@@ -1,7 +1,3 @@
-// Checks that light and pictures stay smooth on the frame, the plaster, the stone and the wood from as near as the eye gets.
-//   node design/office/next/close.mjs [--base http://localhost:3120] [--shots <folder>]
-// Both renderers draw the same close views. A surface whose pixels are not blended breaks into squares: it then has
-// more hard steps between neighbouring pixels on that renderer than on the other.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { openWorld, wholeWorld } from "./open-world.mjs";
@@ -11,8 +7,8 @@ const base = arg("--base", "http://localhost:3120");
 const shots = arg("--shots", null);
 if (shots) mkdirSync(shots, { recursive: true });
 
-const HARD_STEP = 12; // of 255, between two neighbours in a row
-const MOST_APART = 0.12; // per cent of all neighbours
+const HARD_STEP = 12;
+const MOST_APART = 0.12;
 
 const VIEWS = {
   "window frame": [[1.35, 1.3, 0.42], [1.13, 1.3, 0.08]],
@@ -25,19 +21,16 @@ const VIEWS = {
 };
 
 async function look(backend) {
-  // In a window this small, a busy computer does not get a smaller picture (render/tiers.ts).
   const { browser, page, problems } = await openWorld({ base, backend, viewport: { width: 900, height: 720 }, query: "tier=desktop" });
   await page.getByRole("button", { name: "Enter" }).click();
   await page.addStyleTag({ content: "[data-ready] > :not([class*=canvas]) { display: none !important }" });
   await wholeWorld(page);
-  // The balcony's finer light for the night comes after the day.
   await page.waitForFunction(
     () => ["night", "glow"].every((kind) => performance.getEntriesByType("resource").some((e) => e.name.endsWith(`/balcony_${kind}.ktx2`))),
     null,
     { timeout: 40_000 },
   );
   await page.waitForTimeout(3000);
-  // The pine that turns and the dust would change the count from one picture to the next.
   await page.evaluate(() => {
     const { context, has } = window.officeWorld;
     window.moving = [has.dust.mesh];

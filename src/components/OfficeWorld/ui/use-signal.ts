@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SignalMap, Signals } from "../sim/signals.ts";
 
-/** The last value of a signal, as React state. */
 export default function useSignal<K extends keyof SignalMap>(
   signals: Signals,
   name: K,

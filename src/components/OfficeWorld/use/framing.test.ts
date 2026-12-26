@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { Vector2, Vector3 } from "three";
@@ -19,7 +18,6 @@ import { clearOfHouse, hoverSpot } from "./framing.ts";
 import { wholeWorld } from "./test-quarter.ts";
 
 const FRAME = 1 / 60;
-/** CSS pixels: nearly square, wide, a tablet and a phone in both positions, and the widest screens, up to four times as wide as high. */
 const WINDOWS = [
   [1280, 1250],
   [1600, 900],
@@ -46,13 +44,11 @@ before(async () => {
   city = objects.find(({ id }) => id === "city") as WorldObject;
 });
 
-/** What an open panel covers, as ui/object-panel.tsx says before it opens. */
 function coveredIn([width, height]: Window, { Panel }: WorldObject): { right: number; bottom: number } {
   if (!Panel) return { right: 0, bottom: 0 };
   return width <= 760 && height >= width ? { right: 0, bottom: 0.56 } : { right: Math.min(0.55, 456 / width), bottom: 0 };
 }
 
-/** The camera when it has come to rest behind a drone at a spot. */
 function behind(spot: Spot, camera: LensCamera): LensCamera {
   const follow = new FollowCamera(camera);
   const drone = createDrone(spot.at, spot.yaw);
@@ -76,7 +72,6 @@ test("the drone and the camera stay on the side of the window from which a thing
     if (outdoors(spot.at) !== out || !cameraIsRight || !air.fits(spot.at))
       wrong.push(`${id} at ${window.join("x")}: drone ${named(spot.at)}, camera ${named(camera.position)}`);
   };
-  // To be shown whole, these two need more way back than there is before the window.
   const wide: WorldObject = { ...city, id: "a wide thing outdoors", allAround: undefined };
   const inRoom: WorldObject = { ...wide, id: "a wide thing in the room", at: [1.5, 1.1, -1], view: { at: [1.5, 1.2, -0.45], yaw: 0, pitch: 0 } };
   for (const window of WINDOWS) {
@@ -124,7 +119,6 @@ test("the city view hovers over the balcony, and nothing stands near before the 
     camera.updateMatrixWorld();
     const name = `${window.join("x")}: drone ${named(spot.at)}, camera ${named(camera.position)}`;
     assert.ok(spot.at.z > 0.8 && spot.at.z <= BALCONY.max[2], name);
-    // The part of the picture that the panel leaves free, from its middle up to where the lights hang.
     const [right, bottom] = [1 - 2 * covered.right, -1 + 2 * covered.bottom];
     for (let x = 0.05; x < 1; x += 0.1) {
       for (let y = 0.5; y < 0.8; y += 0.05) {

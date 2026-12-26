@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Vector3 } from "three";
@@ -43,7 +42,6 @@ test("the tune of the deck fits its loop and no voice cuts into its next note", 
       if (i > 0 && line !== score.drums.clap) assert.ok(at > line[i - 1].at, "a voice plays its notes in order");
     });
   }
-  // Two sets of voices take turns at the chords.
   score.chords.forEach(({ at }, i) => {
     const before = score.chords[i - 2];
     if (before) assert.ok(before.at + before.seconds < at, `chord ${i} cuts off chord ${i - 2}`);

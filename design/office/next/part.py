@@ -1,16 +1,3 @@
-"""Build one streamed part of the world by itself and write it for the test page, without a bake or a render.
-
-  blender -b design/office/next/work/built.blend --python-exit-code 1 --python design/office/next/part.py -- back
-
-It writes design/office/next/work/preview/<part>.glb; open /office-next?preview=<part> on dev.mjs to see it. The
-page lights it from the probe grid until world.py has baked it. A part is a module in parts/ with
-
-  EMITTERS         material name -> emitter kind of render/surfaces.ts, for things that shine
-  MOVERS           "DYN_<id>" -> names of the objects that become that one movable node
-  build(B, coll)   makes the objects (B is v2's build_office: box, cylinder, tiled, printed, simple, paint, ...)
-  light(add, day, night)   adds its lamps for the bake to the two rig collections (add is v2's lighting.light)
-"""
-
 import importlib
 import os
 import pathlib
@@ -25,7 +12,6 @@ import bpy  # noqa: E402
 
 
 def load(name, B):
-    """The part's module, built into its own collection."""
     part = importlib.import_module(f"parts.{name}")
     coll = B.collection(f"Part_{name}")
     part.build(B, coll)
@@ -44,7 +30,6 @@ def bound_helpers():
 
 
 def movable(sources, name, P):
-    """One node with its origin in the middle of its bounds, like v2's movers."""
     from mathutils import Matrix, Vector
     ob = P.join([P.applied_copy(o, f"{name}_part") for o in sources], name)
     pts = [v.co for v in ob.data.vertices]

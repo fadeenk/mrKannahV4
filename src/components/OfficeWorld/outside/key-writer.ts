@@ -3,16 +3,11 @@ import type { Point3 } from "./shape-writer.ts";
 
 export type Cell = readonly [number, number, number, number];
 
-/** How a corner of a key looks. What `kind` and `cell` mean is for the material of each landmark to say. */
 export type Skin = {
-  /** Its paint by day. */
   color: Color;
-  /** Its own light at night, linear. */
   glow?: Color;
   kind?: number;
-  /** Four numbers that the shader draws a pattern from. A function gets the place along (u) and up (v) of the shape. */
   cell?: Cell | ((u: number, v: number) => Cell);
-  /** For parts that turn with the wheel: the middle they hang from, and 1 when they turn over themselves as well. */
   arm?: readonly [x: number, y: number, own: number];
 };
 
@@ -24,7 +19,6 @@ const OUT = new Vector3();
 
 const sub = (a: Point3, b: Point3): Vector3 => new Vector3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-/** Gathers the shapes of one landmark, with a pattern on each corner, into one geometry. */
 export class KeyWriter {
   private count = 0;
   private room: number;
@@ -36,7 +30,6 @@ export class KeyWriter {
   private arm: Float32Array<ArrayBuffer>;
   private readonly index: number[] = [];
 
-  /** `room` corners fit in before it has to grow. */
   constructor(room = 4096) {
     this.room = room;
     this.position = new Float32Array(room * 3);
@@ -93,7 +86,6 @@ export class KeyWriter {
     this.index.push(a, b, c);
   }
 
-  /** A flat face, counter-clockwise from outside. The pattern runs from corner 0 (0, 0) over 1 (1, 0) to 2 (1, 1) and 3 (0, 1). */
   face(corners: readonly Point3[], skin: Skin, uv: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [1, 1], [0, 1]]): void {
     const n = sub(corners[1], corners[0]).cross(sub(corners[2], corners[0])).normalize();
     const at = corners.map((p, i) => this.corner(p, n, skin, ...uv[i]));
@@ -110,17 +102,12 @@ export class KeyWriter {
     this.face([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], skin);
   }
 
-  /**
-   * A smooth skin over rings of equally many places, each ring counter-clockwise seen from the end. Its pattern runs
-   * around (u, 0 to 1) and from ring to ring (v, 0 to 1). `closed` false leaves the seam open.
-   */
   loft(rings: readonly (readonly Point3[])[], skin: Skin, closed = true): void {
     const around = rings[0].length;
     const last = rings.length - 1;
     const wrap = (i: number): number => (closed ? (i + around) % around : Math.max(0, Math.min(around - 1, i)));
     const steps = closed ? around : around - 1;
     const first = this.count;
-    // Plain numbers and one vector for all: this runs for most corners of the row while the page starts.
     for (let j = 0; j <= last; j++) {
       const [ring, above, below] = [rings[j], rings[Math.min(last, j + 1)], rings[Math.max(0, j - 1)]];
       for (let i = 0; i <= steps; i++) {
@@ -140,7 +127,6 @@ export class KeyWriter {
       }
   }
 
-  /** A tube through places, round and without gaps at its joints. `r` may change along it. */
   tube(points: readonly Point3[], r: number | ((t: number) => number), skin: Skin, sides = 6, closed = false): void {
     const n = points.length;
     const radius = typeof r === "number" ? (): number => r : r;
@@ -162,7 +148,6 @@ export class KeyWriter {
     this.loft(closed ? [...rings, rings[0]] : rings, skin);
   }
 
-  /** An upright round body from its outline: pairs of height and radius, from the foot up. */
   drum(x: number, z: number, outline: readonly (readonly [y: number, r: number])[], skin: Skin, sides = 24): void {
     this.loft(
       outline.map(([y, r]) => Array.from({ length: sides }, (_, i): Point3 => [x + Math.cos((-i / sides) * TAU) * r, y, z + Math.sin((-i / sides) * TAU) * r])),
@@ -170,7 +155,6 @@ export class KeyWriter {
     );
   }
 
-  /** A flat round lid that looks up, or down with `up` -1. */
   lid(x: number, y: number, z: number, r: number, skin: Skin, sides = 24, up = 1): void {
     const n = new Vector3(0, up, 0);
     const middle = this.corner([x, y, z], n, skin, 0, 0);

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HeightMap } from "./city-map.ts";
@@ -9,14 +8,11 @@ import { SURFACE } from "./quarter-writer.ts";
 import { random } from "./random.ts";
 import { OPEN_AIR } from "./sites.ts";
 
-/** The quarter as the drone sees it from anywhere in the open air. */
-
 const { solid } = buildQuarter(new HeightMap());
 const position = solid.getAttribute("position").array as Float32Array;
 const info = solid.getAttribute("info").array as Float32Array;
 const index = solid.getIndex()!.array as Uint32Array;
 
-/** Triangles by the squares of the ground that they stand on, so that a ray asks only what lies on its way. */
 const CELL = 8;
 const cells = new Map<string, number[]>();
 for (let t = 0; t < index.length; t += 3) {
@@ -33,7 +29,6 @@ for (let t = 0; t < index.length; t += 3) {
 }
 type Vector = readonly [number, number, number];
 
-/** Metres to the nearest face on a ray, below zero where one sees the back of it. */
 function look([ox, oy, oz]: Vector, [dx, dy, dz]: Vector, far: number): number {
   let [best, back] = [Infinity, false];
   let last = "";
@@ -73,7 +68,6 @@ test("nobody in the open air looks through the back of a house", () => {
       return [Math.cos(turn) * Math.cos(up), Math.sin(up), Math.sin(turn) * Math.cos(up)];
     });
     const found = rays.map((ray) => look(from, ray, 80));
-    // An eye inside a house sees backs all around. The drone cannot be there.
     if (found.filter((one) => one < 0).length > 8) continue;
     seen += found.length;
     for (const [k, one] of found.entries()) {
@@ -92,7 +86,6 @@ test("every lot within 25 metres of the open air is drawn with all its things, a
     assert.equal(far, fromAir(x - wide / 2, x + wide / 2, Math.min(z, z + into * deep), Math.max(z, z + into * deep)));
     if (far < REACHES[0]) assert.equal(level, 1);
   }
-  // Behind our own house and beside the air the quarter goes on until the haze takes it.
   const reach = [lots.map(({ x }) => x), lots.map(({ z }) => z)].map((all) => [Math.min(...all), Math.max(...all)]);
   assert.ok(reach[0][0] < -400 && reach[0][1] > 400 && reach[1][0] < -200, reach.flat().map(Math.round).join(" "));
 });

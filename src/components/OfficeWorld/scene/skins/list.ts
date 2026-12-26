@@ -1,27 +1,18 @@
 import type { MakeSkin } from "./body";
 
-/**
- * A picture in a circle of 28 units: its ground, and paths in one colour each, filled or as a line of this width. No
- * gradients: the browser would build a shader for each when the panel opens, and the picture would stop.
- */
 export type Sign = { ground: string; marks: readonly (readonly [path: string, color: string, line?: number])[] };
 
-/** What opens a skin: the dragon that came, or the goals of one visit. */
 export type Giver = "dragon" | "goals";
 
 export type Skin = {
   id: string;
   name: string;
   by: Giver;
-  /** Its small picture in the panel. */
   sign: Sign;
-  /** The hubs of the rotors wear this plain colour with the skin, and so does the shell until the skin is ready. Linear RGB. */
   color: readonly [number, number, number];
-  /** A few kilobytes. First in line, because the first picture may need it and does not wait for it. */
   load: () => Promise<{ default: MakeSkin }>;
 };
 
-/** The skins of the landing pad, in its order. A skin that leaves this list is gone everywhere. */
 export const SKINS = [
   {
     id: "soccer",

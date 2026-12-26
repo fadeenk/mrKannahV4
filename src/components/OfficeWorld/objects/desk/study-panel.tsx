@@ -7,7 +7,6 @@ import { PanelActions, PanelHeading, PanelLink, PanelText, PanelTitle } from "..
 import type { PanelProps } from "../types";
 import styles from "./desk-panels.module.css";
 
-/** The panel of one case study binder. */
 export function studyPanel(slug: CaseSlug): ComponentType<PanelProps> {
   const study = getCaseStudy(slug);
   return function StudyPanel(): JSX.Element {

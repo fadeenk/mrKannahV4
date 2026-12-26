@@ -4,10 +4,6 @@ import { PARTY_AT } from "../../sim/goal.ts";
 import type { Signals } from "../../sim/signals.ts";
 import type { Giver } from "./list.ts";
 
-/**
- * What the browser keeps, as a key and its value, once the visitor did what opens skins: they are open for good then.
- * The page stores nothing else about it.
- */
 const KEPT: Record<Giver, readonly [key: string, value: string]> = {
   dragon: ["office-dragon", "came"],
   goals: ["office-goals", "scored"],
@@ -22,7 +18,6 @@ function openBefore(by: Giver): boolean {
   }
 }
 
-/** Whether the visitor may wear the skins that each of them gives. */
 export const unlocked: Readonly<Record<Giver, Cell<boolean>>> = {
   dragon: new Cell(openBefore("dragon")),
   goals: new Cell(openBefore("goals")),
@@ -32,12 +27,9 @@ function unlock(by: Giver): void {
   unlocked[by].write(true);
   try {
     window.localStorage.setItem(...KEPT[by]);
-  } catch {
-    // Private windows may refuse to store: the skins then stay open for this visit.
-  }
+  } catch {}
 }
 
-/** What opens a skin. */
 export const OPENS: Readonly<Record<Giver, string>> = {
   dragon: "Summon the dragon",
   goals: `Score ${PARTY_AT} goals`,
@@ -51,10 +43,6 @@ const NEWS: Readonly<Record<Giver, string>> = {
   goals: "You unlocked the soccer skin for your drone. Pick it on the landing pad.",
 };
 
-/**
- * Opens the skins with the seventh Dragon Ball and with the fifth goal of a visit. It says so when the dragon rises and
- * when the party begins. A party that did not load never begins, so the news does not wait for it.
- */
 export function openSkins(signals: Pick<Signals, "on">, say: (words: string) => void): () => void {
   const untold = new Set<Giver>();
   let noParty = false;

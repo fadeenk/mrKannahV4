@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Color, Vector3, type BufferGeometry } from "three";
@@ -15,10 +14,8 @@ const plan = new TowersPlan();
 const built = plan.build();
 const [EX, EY, EZ] = RAIL_EYE;
 
-/** Real metres that a hotel's walls reach. Published heights, or measured on pictures that are scaled on one. */
 const REACH: Record<string, number> = {
   "gold-hotel": 146,
-  // The teeth of its wall stand on the 72 m of the slab.
   castle: 72 + 1.1 / SCALE,
   "little-manhattan": 137,
   "green-slab": 89,
@@ -33,7 +30,6 @@ const REACH: Record<string, number> = {
   "tall-tower": 68,
 };
 
-/** Each corner of a geometry, as degrees to the viewer's left with the pyramid on the left, and metres over the street. */
 function* corners(g: BufferGeometry): Generator<{ az: number; high: number; x: number; z: number }> {
   const at = g.getAttribute("position");
   for (let i = 0; i < at.count; i++) {
@@ -49,7 +45,6 @@ test("each hotel is as high as its source says, and stands where the layout has 
     const top = Math.max(...own.map(({ high }) => high));
     assert.ok(Math.abs(top - REACH[id] * SCALE) < 0.8, `the walls of ${id} reach ${(top / SCALE).toFixed(1)} real metres`);
     const { x, wide } = standOf(id);
-    // The temples stand beside the lake hotel, and the hotel of the tall tower is wider than the tower.
     const room = wide / 2 + (id === "roman-hotel" ? 30 : id === "tall-tower" ? 30 : 10);
     for (const { corners: spots } of own)
       for (const [px] of spots) assert.ok(Math.abs(turned(px) - x) < room, `${id} has a wall ${Math.abs(turned(px) - x).toFixed(0)} m beside its place`);
@@ -61,7 +56,6 @@ test("nothing low stands before the ball or the pyramid", () => {
     const { x, z, wide } = standOf(id);
     const middle = (Math.atan2(DIRECTION * (x - EX), z - EZ) * 180) / Math.PI;
     const half = id === "sphere" ? (Math.asin(wide / 2 / Math.hypot(x - EX, z - EZ)) * 180) / Math.PI : 0;
-    // The pyramid is widest at its two near corners and at the far one on the right.
     const [from, to] =
       id === "sphere"
         ? [middle - half, middle + half]

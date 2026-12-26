@@ -6,15 +6,11 @@ import { BALL, type FrameId } from "./places";
 
 type View = NonNullable<WorldObject["view"]>;
 
-/** Built the first time it is needed, together with the life of all these objects. */
 const reactAs = (id: string): WorldObject["react"] => async (world) => (await import("./life")).reactionOf(world, id);
 
 const GamesPanel = lazy(() => import("./games-panel"));
 
-// The drone always flies in the lower middle of the picture. These views look down enough to have the object above it.
-/** The half of the shelf with the two big boxes, and the die in front of them. */
 const DIE_VIEW: View = { at: [1.72, 0.64, -1], yaw: 3.14, pitch: -0.65 };
-/** An EXIT box, a little aside, so that the die in the other half shows too when the window is wide enough. */
 const exitView = (x: number): View => ({ at: [x + 0.2, 0.64, -1], yaw: 3.14, pitch: -0.65 });
 
 function game(id: string, name: string, at: Vec3, half: Vec3, own: RegExp, view: View): WorldObject {
@@ -22,7 +18,6 @@ function game(id: string, name: string, at: Vec3, half: Vec3, own: RegExp, view:
   return { id, name, verb: "Roll", place: "playground", at, half, body, view, Panel: GamesPanel, react: reactAs(id) };
 }
 
-/** `panel` picks the component of this frame out of the one file that holds them all. */
 function frame(
   id: FrameId,
   name: string,

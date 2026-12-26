@@ -7,7 +7,6 @@ const top = new Vector3();
 const basis = new Matrix4();
 const turn = new Quaternion();
 
-/** The upright frame of a face, as the shader of the balls makes it: `right` and `up` for `front`. */
 function frame(): void {
   right.set(front.z, 0, -front.x);
   if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
@@ -15,10 +14,6 @@ function frame(): void {
   up.crossVectors(front, right);
 }
 
-/**
- * Turns the face of a ball the way it rolled. `aimed` 0 to 1 brings it to the direction it had, with the stars
- * upright. Returns how far the stars lean from upright, radians.
- */
 export function tumble(face: Vector4, rolled: Quaternion, aimed: number): number {
   front.set(face.x, face.y, face.z);
   frame();

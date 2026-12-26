@@ -1,44 +1,24 @@
-/**
- * The picture outside the balcony as plain numbers, without three: the street below, the quiet quarter, and the row
- * of landmarks behind it. It is arranged for the view from the rail and matches no real place. layout.test.ts holds
- * the rules that let a stranger know each landmark at a glance.
- *
- * Metres as in src/data/office-world.ts: +Z leads away from the house, +X is the visitor's left, Y is up. `az` counts
- * degrees from straight ahead, above zero to the visitor's left.
- */
-
-/** Which way round the row stands: 1 has the pyramid on the visitor's left, -1 on the right. */
 export const DIRECTION: 1 | -1 = 1;
 
-/** Floors between the balcony and the street. */
 export const FLOORS_DOWN = 6;
-/** Height of one floor of our house, and the underside of the balcony's own slab. */
 export const STOREY = 2.855;
 export const SLAB_Y = -0.235;
-/** The street before the house. */
 export const STREET_Y = SLAB_Y - FLOORS_DOWN * STOREY - 0.085;
 
-/** The visitor's eye at the balcony's rail. The picture is composed for it. */
 export const RAIL_EYE = [1.5, 1.6, 2.4] as const;
 
-/** Everything in the row stands at this share of its real size, so that it fits inside the sky's sphere. */
 export const SCALE = 0.5;
-/** The quarter ends here and the row begins. */
 export const ROW_Z = 336;
 
 export type Landmark = {
   id: string;
-  /** Middle of its foot, for DIRECTION 1. */
   az: number;
   z: number;
-  /** Real metres: what the rail sees of its width, and its height. */
   wide: number;
   high: number;
-  /** One of the six that everybody must know at a glance. */
   key?: true;
 };
 
-/** From left to right for DIRECTION 1. Hotels carry ids of their own, because no hotel is named here. */
 export const LANDMARKS: readonly Landmark[] = [
   { id: "gold-hotel", az: 41.5, z: 372, wide: 210, high: 146 },
   { id: "pyramid", az: 33, z: 400, wide: 184, high: 109, key: true },
@@ -60,7 +40,6 @@ export const LANDMARKS: readonly Landmark[] = [
   { id: "tall-tower", az: -37.8, z: 432, wide: 45, high: 350, key: true },
 ];
 
-/** Where a landmark stands in the world, and its size there. */
 export type Stand = { x: number; z: number; wide: number; high: number };
 
 export function standOf(id: string): Stand {
@@ -70,12 +49,10 @@ export function standOf(id: string): Stand {
   return { x, z: mark.z, wide: mark.wide * SCALE, high: mark.high * SCALE };
 }
 
-/** Nothing stands higher than a metre here, so that the camera of the fountain show sees the water. */
 export const LAKE_WEDGE = { z0: 290, z1: 418, half: 52 } as const;
 export const beforeLake = (x: number, z: number, room = 0): boolean =>
   z > LAKE_WEDGE.z0 - room && z < LAKE_WEDGE.z1 + room && Math.abs(x - standOf("fountains").x) < LAKE_WEDGE.half + room;
 
-/** Trees nearer than this keep out of the lines from the rail to the six keys, with room for half a crown. */
 export const NEAR_TREES = { z: 70, crown: 2.6 } as const;
 export function beforeKey(x: number, z: number): boolean {
   if (z > NEAR_TREES.z) return false;

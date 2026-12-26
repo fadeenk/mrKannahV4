@@ -1,13 +1,10 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { Governor } from "./governor.ts";
 import type { Step } from "./steps.ts";
 
 const step = (share: number, ease: Step["ease"] = 0, rescue = false): Step => ({ share, most: Infinity, ease, rescue });
-/** Sizes only, as a phone has them. */
 const SIZES = [step(1), step(0.75), step(0.5), step(0.375)];
-/** Light first, size last, as a desktop card has it. */
 const LIGHT = [step(1), step(1, 1), step(1, 2), step(0.87, 2), step(0.75, 2), step(0.5, 2, true), step(0.3, 2, true)];
 const EASED = [1, 0.93, 0.82];
 const page = { hidden: false };
@@ -19,7 +16,6 @@ beforeEach(() => {
 
 type Shot = { step: number; at: number };
 
-/** Runs a device whose frame time, in ms, follows from the cost of the picture (1 is the full one) and the time. */
 function run(seconds: number, device: (cost: number, now: number) => number, steps = SIZES, patience = 60) {
   const cost = ({ share, ease }: Step): number => share ** 2 * EASED[ease];
   const shots: Shot[] = [];
@@ -114,7 +110,6 @@ test("a computer that is busy with loading gets the full picture back and is not
 });
 
 test("the full picture comes back after every busy time", () => {
-  // Something else takes the graphics card for 40 seconds, ten times.
   const busy = (now: number): boolean => now % 200 < 40 && now > 5;
   const { shots } = run(2000, (cost, now) => Math.max(16.7, (busy(now) ? 30 : 11) * cost), LIGHT);
   for (let round = 0; round < 10; round++) {
@@ -125,7 +120,6 @@ test("the full picture comes back after every busy time", () => {
 });
 
 test("tries that fail while the computer is busy do not keep the full picture away", () => {
-  // Every 9 seconds the busy computer has 6 good ones.
   const { last, shots } = run(140, (_, now) => (now < 100 && now % 15 < 9 ? 40 : 16.7), LIGHT);
   assert.equal(last, 0);
   assert.ok(shots.at(-1)!.at < 120, `full after ${shots.at(-1)!.at} s`);

@@ -6,11 +6,8 @@ import { Collider } from "./collider.ts";
 import { GOAL, netSheets } from "./goal.ts";
 import { Solids } from "./solids.ts";
 
-/** For tests: the goal in its corner, and a ball to throw at it. */
-
 export const R = 0.11;
 export const FRAME = 1 / 60;
-/** Where the ball starts, on the rug. */
 export const HOME = new Vector3(1.48, 0.11, -1.38);
 export const LEFT = GOAL.x - GOAL.width / 2;
 export const RIGHT = GOAL.x + GOAL.width / 2;
@@ -18,7 +15,6 @@ export const RIGHT = GOAL.x + GOAL.width / 2;
 const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): BufferGeometry =>
   new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
-/** Simplified: the closed room, the low shelf, the riser with its table and curtain. */
 export function corner(net = netSheets()): Solids {
   const [w, h, d] = [ROOM.max[0], ROOM.max[1], -ROOM.min[2]];
   const shelf = TABLE_TOPS[1];
@@ -65,10 +61,8 @@ export function thrown(at: [number, number, number], velocity: [number, number, 
   return ball;
 }
 
-/** On the goal, or in a gap beside it. */
 export const onTop = ({ position: { x, y, z } }: Ball): boolean => x > 2.09 && x < 3.27 && z > GOAL.mouthZ - R && y > 0.13;
 
-/** The same numbers in every run. */
 export function dice(seed: number): (from: number, to: number) => number {
   let state = seed;
   return (from, to) => {

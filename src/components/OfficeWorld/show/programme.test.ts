@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { jetsFor } from "./jets.ts";
@@ -6,7 +5,6 @@ import { ALONE_EVERY, FIRST_ALONE, Programme, secondsOf } from "./programme.ts";
 import { SHOW_LASTS } from "./show-lasts.ts";
 
 const TICK = 0.1;
-/** Lets the clock run, and says when each piece began. */
 function run(programme: Programme, from: number, to: number, quiet: (now: number) => boolean = () => true): string[] {
   const began: string[] = [];
   let last = programme.playing;
@@ -24,7 +22,6 @@ test("the page says how long the pieces last", () => {
 });
 
 test("a short piece plays by itself every four minutes, and never in the first one", () => {
-  // The clock of the weather runs already when the fountains arrive.
   const began = run(new Programme(), 70, 70 + FIRST_ALONE + ALONE_EVERY + 40);
   const long = secondsOf("idle");
   assert.deepEqual(began, [

@@ -4,16 +4,12 @@ import type { RestingSurface } from "../../render/surfaces";
 import type { Frame, WorldContext } from "../../scene/feature";
 import { meshesNamed, type Thing } from "./nodes";
 
-/** Rows of the sheet between its top and its foot. */
 const ROWS = 16;
-/** The push that lifts the sheet, rad/s, its weight, and what the air takes, 1/s. */
 const PUSH = 5.4;
 const WEIGHT = 17;
 const AIR = 1.5;
-/** The sheet meets the wall again this softly. */
 const TAP = 0.22;
 
-/** The wall calendar: this month with today marked, on a sheet that lifts and falls back. */
 export class Calendar implements Thing {
   private readonly page: Mesh;
   private readonly sheet: Mesh;
@@ -24,7 +20,6 @@ export class Calendar implements Thing {
   private readonly half: number;
   private day: string;
   private sinceLook = 0;
-  /** How far the foot of the sheet has turned off the wall, radians. */
   private bend = 0;
   private speed = 0;
   private ripple = 0;
@@ -60,7 +55,6 @@ export class Calendar implements Thing {
     this.shape();
   }
 
-  /** The page's four corners as a strip of rows, with the same print and light map. */
   private weave(corners: readonly Vector3[]): BufferGeometry {
     const { page, top, height } = this;
     const uv = page.geometry.getAttribute("uv");
@@ -87,7 +81,6 @@ export class Calendar implements Thing {
     return g;
   }
 
-  /** Lays the rows out: each one hangs from the one above it, further off the wall the lower it is. */
   private shape(): void {
     const { top, height, half, sheet } = this;
     const position = sheet.geometry.getAttribute("position") as BufferAttribute;

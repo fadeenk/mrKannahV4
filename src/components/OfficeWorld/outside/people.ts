@@ -60,29 +60,19 @@ type V3 = Node<"vec3">;
 type V4 = Node<"vec4">;
 
 const TURN = Math.PI * 2;
-/** Height of the pavement over the street. */
 const CURB = 0.03;
-/** Share of a stride for which a foot stands on the ground. */
 const STANCE = 0.6;
-/** Metres that a bicycle rolls in one turn of its pedals. */
 const GEARED = 4.6;
-/** A hand that holds nothing, in the table. */
 const SWINGS = -9;
-/** Rows of the table: the path, the walk, the joints, the hands, and the rest. */
 const ROW = { path: 0, walk: 1, frame: 2, hands: 3, more: 4 } as const;
-/** What a shadow belongs to. */
 const CAST_BY = { person: 0, dog: 1, stroller: 2, bicycle: 3 } as const;
 
-/** Heights and places of both legs, and everything else that the walk decides. */
 type Walk = { at: V2; ahead: V2; gone: F; frame: V4; more: V4; seed: F };
 type Leg = { thigh: F; shin: F; foot: F; knee: V2; ankle: V2 };
 
-/** Turns (z, y) about the walk's own cross axis: above zero what hangs down swings forward. */
 const swung = (z: F, y: F, angle: F): V2 => vec2(z.mul(cos(angle)).sub(y.mul(sin(angle))), z.mul(sin(angle)).add(y.mul(cos(angle))));
-/** (z, y) of a limb of this length that hangs at this angle. */
 const hanging = (long: F, angle: F): V2 => vec2(sin(angle).mul(long), cos(angle).mul(long).negate());
 
-/** The people on the pavements. The graphics card moves them by the clock alone, so they cost the processor nothing. */
 export class People {
   readonly group = new Group();
   private readonly table: DataTexture;
@@ -146,7 +136,6 @@ export class People {
     return textureLoad(this.table, ivec2(int(person.add(0.5)), int(row))).toVar() as unknown as V4;
   }
 
-  /** Where someone is now, or what goes `before` him on the same path. pathAt() in people-plan.ts does the same sum. */
   private walk(person: F, before: F): Walk {
     const middle = this.row(person, ROW.path);
     const walk = this.row(person, ROW.walk);
@@ -155,7 +144,6 @@ export class People {
     const arc = r.mul(Math.PI / 2);
     const half = wide.add(deep).add(arc.mul(2)).toVar();
     const gone = walk.x.add(walk.y.mul(weatherOf(this.levels).clock)).toVar();
-    // Two sides and two corners, and then the same again from the other end.
     const s = mod(gone.add(before), half.mul(2)).toVar();
     const back = step(half, s).toVar();
     const u = s.sub(back.mul(half)).toVar();
@@ -167,12 +155,10 @@ export class People {
     return { at, ahead: vec2(cos(angle), sin(angle)).mul(flip).toVar(), gone, frame: this.row(person, ROW.frame), more: this.row(person, ROW.more), seed: walk.w };
   }
 
-  /** How far the whole body is under its full height, because the legs open and close. */
   private sunk({ gone, frame, more }: Walk): F {
     return cos(gone.div(frame.w).mul(TURN * 2)).mul(0.011).add(0.021).mul(more.w).mul(float(1).sub(more.x));
   }
 
-  /** One leg: a foot that stands on the ground stays where it is, and the knee follows from that. */
   private leg(walk: Walk, isRight: number): Leg {
     const { gone, frame, more } = walk;
     const [ride, tall] = [more.x, more.w];
@@ -180,7 +166,6 @@ export class People {
     const t = fract(gone.div(mix(stride, float(GEARED), ride)).add(isRight * 0.5)).toVar();
     const stood = t.div(STANCE).min(1);
     const flown = t.sub(STANCE).div(1 - STANCE).max(0).toVar();
-    // The heel leaves the ground first and the toes last; the heel comes down first.
     const tiptoe = smoothstep(0.32, STANCE, t).mul(float(1).sub(smoothstep(0.62, 0.86, t))).mul(0.9).toVar();
     const heel = smoothstep(0.8, 0.97, t).add(float(1).sub(smoothstep(0, 0.1, t))).mul(0.3).toVar();
     const z = mix(mix(0.3, -0.3, stood), smoothstep(0, 1, flown).mul(0.6).sub(0.3), step(STANCE, t)).mul(stride);
@@ -207,10 +192,8 @@ export class People {
     const weather = weatherOf(levels);
     const m = new MeshBasicNodeMaterial();
     m.side = DoubleSide;
-    /** Colour and thinness of the cloth; normal and the light that reaches it. */
     const cloth = varying(vec4(0));
     const facing = varying(vec4(0));
-    /** Sun, open sky, metres over the street, and how much of the air is haze. */
     const around = varying(vec4(0));
     const lamps = varying(vec3(0));
     const haze = varying(vec4(0));
@@ -247,7 +230,6 @@ export class People {
       const legged = mix(mix(inThigh, inShin, upTo), inFoot, downTo).toVar();
       const legTilt = mix(mix(thigh, shin, upTo), foot, downTo);
 
-      // An arm swings against the leg of its own side, unless its hand holds something.
       const onArm = is(LIMB.armLeft).add(is(LIMB.armRight)).toVar();
       const isRight = is(LIMB.armRight);
       const hands = this.row(person, ROW.hands);
@@ -265,13 +247,11 @@ export class People {
       const inFore = hanging(longArm, upperArm).add(swung(p.z.sub(pivot.y), p.y.sub(pivot.x).add(longArm), foreArm));
       const armed = vec2(pivot.y, pivot.x.sub(sunk)).add(mix(inUpper, inFore, upTo)).toVar();
 
-      // Wheels roll as far as they go, and the paws of a dog swing in pairs.
       const [onWheel, onPaw] = [is(LIMB.wheel), is(LIMB.paw)];
       const rolled = gone.div(max(pivot.z, 0.05)).negate();
       const paw = sin(gone.div(0.62).add(pivot.z).mul(TURN)).mul(0.5);
       const spun = vec2(pivot.y, pivot.x).add(swung(p.z.sub(pivot.y), p.y.sub(pivot.x), mix(rolled, paw, onPaw)));
 
-      // A skirt gives way to the knees under it.
       const onSkirt = is(LIMB.skirt);
       const [front, rear] = [max(left.knee.x, right.knee.x), min(left.knee.x, right.knee.x)];
       const pushed = mix(rear, front, smoothstep(-0.12, 0.12, p.z)).mul(bend).mul(0.95).mul(onSkirt);
@@ -282,7 +262,6 @@ export class People {
       const zy = mix(mix(mix(plain, legged, onLeg), armed, onArm), spun, onWheel.add(onPaw)).toVar();
       tilt.assign(legTilt.mul(onLeg).add(mix(upperArm, foreArm, upTo).mul(onArm)).add(mix(rolled, paw, onPaw).mul(onWheel.add(onPaw))));
       p.assign(vec3(p.x, zy.y, zy.x));
-      // Folded, the umbrella hides in the coat.
       p.assign(mix(p, mix(vec3(0, frame.x.add(0.1), 0), p, open), onUmbrella));
       const turnedN = swung(n.z, n.y, tilt).toVar();
       n.assign(vec3(n.x, turnedN.y, turnedN.x));
@@ -307,13 +286,11 @@ export class People {
     m.fragmentNode = Fn(() => {
       const albedo = cloth.rgb.toVar();
       const n = facing.xyz.normalize().toVar();
-      // The inner side of a skirt or an umbrella looks the other way.
       n.mulAssign(step(dot(n, seen.normalize()), 0.3).mul(2).sub(1));
       const high = around.z;
       const sun = vec3(...CITY_SUN);
       const lit = dot(n, sun);
       const [direct, through] = [max(lit, 0), max(lit.negate(), 0).mul(cloth.a)];
-      // Pale ground in the sun throws a warm light up at whoever stands on it.
       const bounced = vec3(1.05, 0.84, 0.62).mul(float(0.5).sub(n.y.mul(0.5))).mul(around.x.mul(0.75).add(0.25)).mul(smoothstep(2.6, 0, high).mul(0.6).add(0.4));
       const day = albedo.mul(SUNLIGHT.mul(direct.add(through)).mul(around.x).add(dayGlow(n, around.y).mul(vec3(1.35, 1.12, 0.85))).add(bounced)).mul(facing.w);
       const under = n.y.mul(0.5).add(0.5);
@@ -325,7 +302,6 @@ export class People {
     return m;
   }
 
-  /** The shadow of the sun shows the walk: legs, body and head of the person who throws it. At night only the feet darken the ground. */
   private shadows(): MeshBasicNodeMaterial {
     const { levels } = this;
     const { night } = levels;
@@ -335,13 +311,10 @@ export class People {
     m.blendDst = OneMinusSrcAlphaFactor;
     m.depthWrite = false;
     m.side = DoubleSide;
-    /** Metres on the ground beside the person and ahead of him. */
     const p = varying(vec2(0));
-    /** Knee and ankle of both legs as (ahead, height), and what else the shadow has to know. */
     const leftLeg = varying(vec4(0));
     const rightLeg = varying(vec4(0));
     const body = varying(vec4(0));
-    /** Metres that the shadow of one metre reaches, beside and ahead; the sun; the clear air. */
     const sun = varying(vec4(0));
     const kind = varying(vec2(0));
     m.vertexNode = Fn(() => {
@@ -353,7 +326,6 @@ export class People {
       const side = vec2(ahead.y, ahead.x.negate());
       const slope = vec2(CITY_SUN[0], CITY_SUN[2]).div(-CITY_SUN[1]);
       const reach = vec2(dot(slope, side), dot(slope, ahead)).toVar();
-      // A box around the feet and the far end of the shadow.
       const tip = reach.mul(more.w.add(0.1)).mul(float(1).sub(night)).toVar();
       const [low, high] = [min(vec2(0), tip).sub(1.1), max(vec2(0), tip).add(1.1)];
       const here = mix(low, high, corner.xy.mul(0.5).add(0.5)).toVar();
@@ -372,9 +344,7 @@ export class People {
       return beforeRoad(world);
     })();
     m.fragmentNode = Fn(() => {
-      /** The ground under a point beside the person, ahead of him and above the ground, seen from the sun. */
       const ground = (x: F, zy: V2): V2 => vec2(x, zy.x).add(sun.xy.mul(zy.y));
-      /** A soft limb between two points: the higher they are, the softer. */
       const limb = (x: F, a: V2, b: V2, wide: F, soft: number): F => {
         const [from, to] = [ground(x, a).toVar(), ground(x, b).toVar()];
         const line = to.sub(from).toVar();
@@ -399,7 +369,6 @@ export class People {
       const cart = max(limb(float(0), vec2(-0.28, 0.6), vec2(0.28, 0.5), float(0.24), 0.05), limb(float(0), vec2(-0.3, 0.15), vec2(0.4, 0.1), float(0.18), 0.05));
       const frame = max(limb(float(0), vec2(-0.4, 0.33), vec2(0.7, 0.33), float(0.05), 0.04), limb(float(0), vec2(0.66, 0.4), vec2(0.5, 0.95), float(0.04), 0.04));
       const cast = person.add(dog.mul(is(CAST_BY.dog))).add(cart.mul(is(CAST_BY.stroller))).max(frame.mul(is(CAST_BY.bicycle))).min(1);
-      // Where the feet stand, the ground gets less of the sky and of the lamps.
       const near = (x: F, z: F, h: F, r: number): F => smoothstep(r, 0.02, vec2(p.x.sub(x), p.y.sub(z)).length()).mul(smoothstep(0.32, 0.05, h));
       const feet = max(near(legX, leftLeg.z.add(0.05), leftLeg.w, 0.26), near(legX.negate(), rightLeg.z.add(0.05), rightLeg.w, 0.26)).mul(is(CAST_BY.person));
       const under = max(feet, smoothstep(0.55, 0.1, vec2(p.x.div(0.6), p.y.div(1.2)).length()).mul(float(1).sub(is(CAST_BY.person)))).mul(0.55);
@@ -414,5 +383,4 @@ export class People {
   }
 }
 
-/** Length of the upper arm as a share of the height. */
 const ARM = 0.165;

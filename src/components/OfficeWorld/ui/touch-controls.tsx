@@ -14,10 +14,8 @@ const BUTTONS = [
 type ButtonId = (typeof BUTTONS)[number]["id"];
 type Finger = { id: ButtonId; x: number; y: number; startX: number; startY: number; looks: boolean };
 
-/** A thumb on a button rolls a little; past this, in pixels, it means to look around. */
 const LOOK_SLOP = 9;
 
-/** The stick under the left thumb and the buttons under the right one, over the view. */
 export default function TouchControls({ link: { signals, stick }, entered }: UiProps): JSX.Element {
   const touch = useTouch();
   const panel = useSignal(signals, "panel", null);
@@ -44,7 +42,6 @@ function Controls({ stick, lamp, onLamp }: { stick: Stick; lamp: boolean; onLamp
     setHeld(down);
   };
 
-  // The stick moves on every touch event: straight to the element, without React.
   useEffect(() => {
     stick.onThumb = (thumb) => {
       const ring = base.current;
@@ -74,7 +71,6 @@ function Controls({ stick, lamp, onLamp }: { stick: Stick; lamp: boolean; onLamp
       setHeld([]);
     };
     onFingersLost(letGo, stop.signal);
-    // React listens to touchstart passively, and only this keeps the browser's own gestures away.
     pad.current?.addEventListener("touchstart", (e) => e.preventDefault(), { signal: stop.signal, passive: false });
     return () => {
       stop.abort();
@@ -89,7 +85,6 @@ function Controls({ stick, lamp, onLamp }: { stick: Stick; lamp: boolean; onLamp
     fingers.current.set(e.pointerId, { id, x, y, startX: x, startY: y, looks: false });
     apply();
   };
-  // The same thumb holds a button and looks around.
   const move = (e: PointerEvent): void => {
     const f = fingers.current.get(e.pointerId);
     if (!f) return;
@@ -110,7 +105,6 @@ function Controls({ stick, lamp, onLamp }: { stick: Stick; lamp: boolean; onLamp
         <span className={styles.knob} />
       </div>
       <div className={styles.right}>
-        {/* The name says what a press does, so the state goes to the look alone. */}
         <button
           type="button"
           className={styles.button}

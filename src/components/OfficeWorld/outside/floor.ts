@@ -1,19 +1,12 @@
 import type { Rect } from "./quarter-site.ts";
 
-/**
- * The ground of a yard as one surface. From the balcony the picture tells heights apart only from a few centimetres
- * on, so a drive that lies on gravel would flicker through it: here every place belongs to one layer alone.
- */
-
 export type Layer<T> = { rect: Rect; paint: T };
 
 const edges = (all: readonly number[]): number[] => [...all].sort((a, b) => a - b).filter((v, i, sorted) => i === 0 || v - sorted[i - 1] > 1e-6);
 
-/** Cuts layers that lie on each other into pieces side by side. Where two meet, the later one wins. */
 export function sideBySide<T>(layers: readonly Layer<T>[]): Layer<T>[] {
   const us = edges(layers.flatMap(({ rect }) => rect.u));
   const vs = edges(layers.flatMap(({ rect }) => rect.v));
-  /** Number of the topmost layer at a place, -1 for none. */
   const on = (u: number, v: number): number => {
     let i = layers.length - 1;
     for (; i >= 0; i--) {
@@ -23,7 +16,6 @@ export function sideBySide<T>(layers: readonly Layer<T>[]): Layer<T>[] {
     return i;
   };
   const done: Layer<T>[] = [];
-  /** Pieces that still grow, by where they begin: a row with the same piece makes it longer. */
   let open = new Map<string, { u0: number; u1: number; v0: number; v1: number; top: number }>();
   const close = (kept: typeof open): void => {
     for (const [key, { u0, u1, v0, v1, top }] of open) if (!kept.has(key)) done.push({ rect: { u: [u0, u1], v: [v0, v1] }, paint: layers[top].paint });

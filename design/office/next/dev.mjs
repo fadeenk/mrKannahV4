@@ -1,11 +1,3 @@
-// Serves /office-next by itself, without Docusaurus, so that several people or agents can test at once.
-//
-//   node design/office/next/dev.mjs [--port 3120] [--world design/office/next/work/trial]
-//
-// It rebuilds after a change; reload the page to see it. It serves static/ and, under /preview/, the files of
-// design/office/next/work/preview. --world takes the files of /models/world/ from a trial bake (OFFICE_WORLD_OUT)
-// where it has them. The real page (npm start, npm run build) stays the reference.
-
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";

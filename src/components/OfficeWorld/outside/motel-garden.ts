@@ -7,17 +7,13 @@ import { BLOCK, MotelWriter, paint, PART, type P3, type Paint } from "./motel-wr
 import { PlantWriter } from "./plants.ts";
 import { random } from "./random.ts";
 
-/** The court of the motel: its ground, the pool with all that stands around it, the wall along the street, and what grows. */
-
 const GROUND = paint("#8f8a80", 0.3, PART.ground);
 const KERB = paint("#a8a195", 0.2);
 const LEAF = paint("#6d8f76", 0.2);
 const SIGN = paint("#1a6f73", 0.4, PART.label, { use: 0 });
-/** One sees through the holes of a wall that stands alone. */
 const OPEN_SCREEN: Paint = { ...SCREEN, code: 1, seed: 0.3 };
 const RAD = Math.PI / 180;
 
-/** Turn that lets a chair at this side of the pool look at the water. */
 const toWater = (turn: number): number => Math.atan2(-Math.cos(turn), -Math.sin(turn)) / (Math.PI / 2);
 
 function ground(w: MotelWriter): void {
@@ -26,7 +22,6 @@ function ground(w: MotelWriter): void {
   w.box(x0, x1, STREET_Y - 0.05, GARDEN_Y, z0, z1, KERB, "fblr");
 }
 
-/** The rim of the pool, a ladder, a board to jump from, and two things that float. */
 function pool(w: MotelWriter): void {
   const pieces = 72;
   const profile = [[0, -0.02], [0, 0.05], [0.03, 0.075], [POOL.rim - 0.03, 0.075], [POOL.rim, 0.05], [POOL.rim, -0.01]] as const;
@@ -61,7 +56,6 @@ function pool(w: MotelWriter): void {
     w.box(-0.25, 0.25, 0.4905, 0.494, 1.9, 2.75, TEAL, "t");
     w.solid(-0.26, 0.26, 0, 0.5, -1.05, 2.76);
   });
-  // A ring in two colours, and a ball.
   const [rx, ry, rz] = [30.7, GARDEN_Y + 0.035, 36.6];
   const parts = 20;
   for (let k = 0; k < parts; k++) {
@@ -78,9 +72,7 @@ function pool(w: MotelWriter): void {
   w.ball(25.9, GARDEN_Y + 0.13, 38.6, 0.17, SUN, 12, 8);
 }
 
-/** Chairs in the sun and in the shade around the water. */
 function seats(w: MotelWriter): void {
-  // On the side of our balcony nothing stands before the water.
   const pairs: readonly [turn: number, shade: Paint | null, cloth: Paint, towel: Paint | null][] = [
     [-142, null, SUN, null],
     [-108, null, TEAL, null],
@@ -113,7 +105,6 @@ function seats(w: MotelWriter): void {
   }
 }
 
-/** A bench of boards on two feet. It looks along +out. */
 function bench(w: MotelWriter, x: number, z: number, turn: number): void {
   w.at(x, GARDEN_Y, z, turn, () => {
     for (const k of [0, 1, 2]) w.box(-0.8, 0.8, 0.4, 0.44, -0.2 + k * 0.14, -0.08 + k * 0.14, WOOD, "fblrtu");
@@ -127,7 +118,6 @@ function bench(w: MotelWriter, x: number, z: number, turn: number): void {
   });
 }
 
-/** Breeze blocks along the street, between piers of stone. */
 function streetWall(w: MotelWriter): void {
   const { z, x0, x1, gate } = STREET_WALL;
   const [low, rows, half] = [0.3, 4, 0.05];
@@ -161,7 +151,6 @@ function streetWall(w: MotelWriter): void {
   }
 }
 
-/** A plate on a slim post that says what lies behind. */
 function plate(w: MotelWriter, x: number, z: number, turn: number, word: string): void {
   w.at(x, GARDEN_Y, z, turn, () => {
     w.tube([[0, 0, 0], [0, 1.25, 0]], 0.022, 6, STEEL);
@@ -187,14 +176,11 @@ export function* drawGarden(w: MotelWriter): Generator<void> {
     bench(w, 25.2, 30.9, 0);
     plate(w, 33.2, 24.3, 0, "POOL");
     plate(w, 34.6, 41.1, 0.4, "NO DIVING");
-    // Pots at the gate, before the lobby and at the ends of the walks.
     for (const [x, z, size, of] of [[33.1, 25.2, 0.34, SUN], [37.3, 25.2, 0.34, SUN], [19.6, 32.4, 0.38, TEAL], [19.6, 34.6, 0.3, CORAL], [46.9, 42.6, 0.36, WHITE], [21.9, 40.6, 0.32, SUN]] as const) {
       pot(w, x, GARDEN_Y, z, size, of);
       swords(w, x, GARDEN_Y + size * 0.9, z, 0.95, 26, LEAF);
     }
-    // Stops for the wheels of cars, and posts that keep them off the garden.
     for (let z = 24.6; z < 32; z += 1.5) w.block(DRIVE.x1 + 0.05, DRIVE.x1 + 0.17, STREET_Y, GARDEN_Y + 0.55, z, z + 0.12, WHITE, "fblrt");
-    // Trunks stop the drone, crowns give way.
     for (const { x, z, high, kind } of PALMS) {
       const r = kind === "fan" ? 0.17 : 0.24;
       w.solid(x - r, x + r, STREET_Y, STREET_Y + high, z - r, z + r);
@@ -202,12 +188,10 @@ export function* drawGarden(w: MotelWriter): Generator<void> {
   });
 }
 
-/** What grows in the court: palms, and beds of desert plants in the gravel between them. */
 export function gardenPlants(): BufferGeometry {
   const rnd = random(77);
   const plants = new PlantWriter(rnd, { corners: 40_000, triangles: 26_000 });
   for (const { x, z, high, kind } of PALMS) plants.fanPalm(x, z, high, kind === "stout", [0, 0, 0], 1, 0.26);
-  // Along the wall at the street, inside it.
   for (let x = 21; x < 60; x += 1.9 + rnd()) {
     if (x > 32.4 && x < 38) continue;
     const z = 24 + rnd() * 0.35;
@@ -216,9 +200,7 @@ export function gardenPlants(): BufferGeometry {
     else if (pick < 0.75) plants.shrub(x, z, 0.34 + rnd() * 0.16, 1);
     else plants.barrel(x, z, 0.2 + rnd() * 0.08);
   }
-  // The strip between the side wing and the wall of the neighbours.
   for (let z = 26; z < 50; z += 2.3 + rnd()) (rnd() < 0.5 ? plants.shrub(60.2 + rnd() * 0.3, z, 0.42, 2) : plants.agave(60.2, z, 0.5, 2));
-  // Beds in the gravel around the foot of the palms.
   for (const { x, z } of PALMS) {
     if (x > 47 || toPool(x, z) < 1) continue;
     for (let k = 0; k < 3; k++) {

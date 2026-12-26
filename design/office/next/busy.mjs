@@ -1,5 +1,3 @@
-// Checks that a busy computer gets the full picture back: something holds up every frame for some seconds, twice.
-//   node busy.mjs [--base http://localhost:3140] [--backend webgpu|webgl2] [--tier desktop] [--held 45]
 import { parseArgs } from "node:util";
 import { openWorld, wholeWorld } from "./open-world.mjs";
 
@@ -8,7 +6,6 @@ const { values: options } = parseArgs({
     base: { type: "string", default: "http://localhost:3140" },
     backend: { type: "string", default: "webgpu" },
     tier: { type: "string", default: "desktop" },
-    /** Milliseconds that each frame of the busy time lasts longer. */
     held: { type: "string", default: "45" },
   },
 });
@@ -37,7 +34,6 @@ const start = Date.now();
 const since = (from) => (Date.now() - from) / 1000;
 let last = "";
 let fell = false;
-/** What the page draws now, printed when it changes. Returns whether it is the full picture. */
 const look = async () => {
   const { share, ease, width } = await page.evaluate(() => ({ ...window.officeWorld.picture, width: document.querySelector("canvas").width }));
   const now = `canvas ${width} px, ${Math.round(share * 100)} % of it drawn, ease ${ease}`;

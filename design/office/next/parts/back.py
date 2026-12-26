@@ -1,11 +1,3 @@
-"""The back half of the room: the bookshelf and the On Air corner. See ../part.py for what a part provides.
-
-back_shelf.py, back_stage.py   the furniture and what stands on it
-back_books.py                  the books: facts, places, meshes, and src/data/bookshelf.ts
-back_textures.py               pictures; runs in the PC's Python, from here when a source changed
-back_kit.py                    shapes and materials
-"""
-
 import pathlib
 import subprocess
 import sys
@@ -27,7 +19,6 @@ MOVERS = {
 
 
 def clear(B, coll):
-    """The saved room may hold an older build of this part, whose names would push ours to "Lamp.001"."""
     data = B.bpy.data
     old = list(coll.all_objects)
     worn = {slot.material for ob in old for slot in ob.material_slots if slot.material}

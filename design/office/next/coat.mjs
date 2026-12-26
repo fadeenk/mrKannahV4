@@ -1,15 +1,3 @@
-// The drone's coat at the next visit: chosen on the landing pad, kept by the browser, and on the drone from the first
-// picture on. It looks at every frame, and at the pixels of the first one.
-//
-//   node design/office/next/coat.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//     [--part color|skin|refused|full|lost|leave|mirror] [--skin galaxy] [--shots <folder>]
-// color and skin choose a coat and load the page again. refused: coats that this browser may not wear, also where it may
-// wear the skins of the other kind, unknown ones, and a blocked storage. full: a full storage. lost: the file of the
-// skin does not come, or never ends. leave: the visitor leaves and comes back without a new load, while a file is on its
-// way. lost and leave need the test server (dev.mjs): they know the file by the name that it has there. mirror: at the
-// start the drone hangs right at the eye that captures the room's mirror, so every skin is in there, large; --skin takes
-// several. open-world.mjs says how to point it at Playwright. Exits 1 when a check fails or the console has a problem.
-
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -32,7 +20,6 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "pass" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
 };
 
-/** Runs in the page before it: notes what the drone wears in each frame, and copies the first picture. */
 function watchCoats() {
   const seen = (window.coats = { order: [], first: null, patches: [], bare: null });
   let world;
@@ -46,7 +33,6 @@ function watchCoats() {
     worn()
       .map(({ name }) => (name === "BODY_DroneShell" ? "plain" : name.slice(5)))
       .join("+");
-  /** The mean colour of the picture where the drone is, 0 to 255. */
   const patch = () => {
     const { camera, drone, renderer } = world.context;
     const source = renderer.domElement;
@@ -68,11 +54,9 @@ function watchCoats() {
         frame.apply(made, all);
         const now = wears();
         if (seen.order.at(-1) !== now) seen.order.push(now);
-        // A copy has to be taken before the browser shows the frame.
         if (++frames === 1) seen.first = made.context.renderer.domElement.toDataURL("image/png");
         if (frames === 1 || frames === 40) seen.patches.push(patch());
         if (frames !== 1) return;
-        // The same picture without the shell: what is not drawn at all looks like this.
         const { pipeline } = made.has;
         const on = worn();
         for (const o of on) o.visible = false;
@@ -113,7 +97,6 @@ async function again(page) {
   await page.waitForSelector(`[data-ready="true"][data-backend="${opt.backend}"]`, { timeout: 60_000 });
 }
 
-/** Enter, and to the landing pad. */
 async function land(page) {
   await page.getByRole("button", { name: "Enter" }).click();
   await comes(page, () => ["landing", "use", "hunt"].every((name) => window.officeWorld.features.get(name)), null, 40_000);
@@ -126,7 +109,6 @@ async function land(page) {
 const apart = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
 const show = (c) => c.map(Math.round).join(" ");
 
-/** What the first picture of this visit shows. */
 async function firstPicture(page, name) {
   await comes(page, () => window.coats.patches.length === 2);
   const { first, patches, order, bare } = await page.evaluate(() => window.coats);
@@ -138,7 +120,6 @@ const clean = (problems, where) => {
   check(`the console is clean ${where}`, problems.length === 0, JSON.stringify(problems).slice(0, 800));
   problems.length = 0;
 };
-/** Opens every skin, as the seven Dragon Balls and five goals do. */
 const openAll = (page) =>
   page.evaluate(() => {
     const hunt = window.officeWorld.features.get("hunt");
@@ -148,7 +129,6 @@ const openAll = (page) =>
     }
     for (let goals = 1; goals <= 5; goals++) window.officeWorld.state.signals.emit("goal", goals);
   });
-/** The colour of the plain shell. */
 const color = (page) =>
   page.evaluate(() => {
     let found = null;
@@ -205,7 +185,6 @@ const PARTS = {
       check("the pad shows the kept skin as the chosen one", await radio(page, opt.skin).isChecked());
       check("no frame showed another coat", (await page.evaluate(() => window.coats.order.join())) === opt.skin);
 
-      // In the first picture only the hubs of the rotors had the plain material: the shell must be ready all the same.
       await page.evaluate(() => {
         window.longest = 0;
         let last = performance.now();
@@ -275,7 +254,6 @@ const PARTS = {
       await firstPicture(page, "full");
       check("a full storage gives white, not the older choice", (await color(page))[0] === 0.8);
 
-      // The same with a skin that opens while nothing more fits in.
       await land(page);
       await page.evaluate(() => {
         Storage.prototype.setItem = () => {
@@ -361,7 +339,6 @@ const PARTS = {
         });
         const day = await roomMirror(page, false);
         const worn = skin === "white" ? "plain" : skin;
-        // The daylight is not here yet, so by day only a broken pixel counts, and not a dark side.
         const whole = !night.some(({ broken }) => broken) && !day.some(({ bad }) => bad);
         const means = [...night, ...day].map(({ mean }) => mean.toFixed(3)).join(" ");
         check(`${skin} at the start leaves the room's mirror whole, night and day`, order.join() === worn && whole, means);

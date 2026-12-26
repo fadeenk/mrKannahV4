@@ -8,27 +8,19 @@ import type { Spot } from "./autopilot.ts";
 import { sees, type Cast } from "./boxes.ts";
 import type { OnScreen, Overlay } from "./overlay.ts";
 
-/** Metres the camera stays behind the drone in the room, and farther outdoors with the longer lens (scene/follow-camera.ts). */
 const CAMERA_BEHIND = 0.36;
-/** Share of the free part of the window that an object may fill. */
 const FILL = 0.78;
 const MAX_BACK = 1.1;
-/** Room to keep behind the drone when it backs off. */
 const BACK_ROOM = 0.14;
-/** Distance to an object that comes without a view. */
 const STAND_OFF = 0.4;
-/** The camera stays on its side of the window: beyond this outdoors, clear of the house and its corners, and before that in the room. */
 const OUTSIDE_FROM = BALCONY.min[2] + 0.12;
 const INSIDE_TO = 0;
 
-/** In a window lower than this, CSS pixels, the drone would hang behind the places bar, which takes this much. */
 const LOW_WINDOW = 480;
 const DOCK = 68;
 const docked = { right: 0, bottom: 0 };
-/** The part of the picture, -1..1, where a thing that the page chose for the visitor is found at once. */
 const SEEN = { across: 0.84, up: 0.86, down: -0.5 } as const;
 
-/** The part of a low window that the places bar takes. */
 export function dock(): Overlay["covered"] {
   docked.bottom = window.innerHeight < LOW_WINDOW ? DOCK / window.innerHeight : 0;
   return docked;
@@ -40,7 +32,6 @@ const upward = new Vector3();
 const middle = new Vector3();
 const point = new Vector3();
 
-/** Moves the picture aside so that what the camera looks at is in the middle of what the page leaves free. */
 export class ViewShift {
   private right = 0;
   private down = 0;
@@ -63,7 +54,6 @@ export class ViewShift {
 
   private apply(): void {
     const { camera, right, down } = this;
-    // Set by hand: setViewOffset also sets the aspect, which belongs to the stage.
     camera.view =
       right === 0 && down === 0
         ? null
@@ -83,12 +73,10 @@ function look(yaw: number, pitch: number): void {
   upward.crossVectors(across, direction);
 }
 
-/** Half the size of an object's box along a direction. */
 function extent({ half }: WorldObject, along: Vector3): number {
   return Math.abs(along.x) * half[0] + Math.abs(along.y) * half[1] + Math.abs(along.z) * half[2];
 }
 
-/** A place to hover for an object whose author gave none: in free air, in sight of it, near where `from` is. */
 function findView(object: WorldObject, from: Vector3, air: AirRoutes, cast: Cast): Spot {
   middle.set(...object.at);
   const wanted = new Vector3().subVectors(from, middle).normalize();
@@ -109,13 +97,8 @@ function findView(object: WorldObject, from: Vector3, air: AirRoutes, cast: Cast
   return best ?? { at: from.clone(), yaw: Math.atan2(from.x - middle.x, from.z - middle.z), pitch: 0 };
 }
 
-/** Metres from the drone to the camera behind it. */
 const cameraBehind = (aspect: number, out: boolean): number => (CAMERA_BEHIND * tallIn(aspect)) / tallIn(aspect, out ? 1 : 0);
 
-/**
- * Moves a place that looks out from the balcony toward the rail, until the camera behind the drone is clear of the house.
- * The balcony is deep enough for windows up to about 4.8 times as wide as high.
- */
 export function clearOfHouse(spot: Spot, camera: LensCamera): Spot {
   const outward = -Math.cos(spot.yaw) * Math.cos(spot.pitch);
   const least = OUTSIDE_FROM + outward * cameraBehind(camera.aspect, true);
@@ -123,7 +106,6 @@ export function clearOfHouse(spot: Spot, camera: LensCamera): Spot {
   return { ...spot, at: spot.at.clone().setZ(Math.min(least, BALCONY.max[2])) };
 }
 
-/** Where the drone hovers for an object: its view, further back when the free part of the window is narrow. */
 export function hoverSpot(
   object: WorldObject,
   from: Vector3,
@@ -134,9 +116,7 @@ export function hoverSpot(
 ): Spot {
   const { view } = object;
   const found = view ? { ...view, at: new Vector3(...view.at) } : findView(object, from, air, cast);
-  // The ball can lie on the balcony too, but its place is the one for the kick.
   const spot = object.place === "balcony" ? clearOfHouse(found, camera) : found;
-  // Its box is only where one points at it, and does not have to fit into the picture.
   if (object.allAround) return spot;
   look(spot.yaw, spot.pitch);
   const out = outdoors(spot.at);
@@ -153,7 +133,6 @@ export function hoverSpot(
   const back = Math.min(MAX_BACK, needed - behind - middle.dot(direction));
   if (back <= 0.02) return spot;
   direction.negate();
-  // Whatever stands behind the drone ends the way back, and the camera does not go through the open window.
   let free = Math.min(back, cast(spot.at, direction, back + BACK_ROOM) - BACK_ROOM);
   for (; free > 0.03; free -= 0.05) {
     point.copy(spot.at).addScaledVector(direction, free);
@@ -168,7 +147,6 @@ type Box = Pick<WorldObject, "at" | "half">;
 
 const edges: Edges = { left: 0, right: 0, top: 0, bottom: 0 };
 
-/** Where the box of an object is on the screen. The result is overwritten by the next call. */
 export function onScreen({ at, half }: Box, camera: LensCamera): OnScreen {
   edges.left = edges.bottom = Infinity;
   edges.right = edges.top = -Infinity;
@@ -189,7 +167,6 @@ export function onScreen({ at, half }: Box, camera: LensCamera): OnScreen {
   return edges.left < Infinity ? edges : null;
 }
 
-/** Whether an object is where the visitor sees it well: not at the rim of the picture, and over the places bar. */
 export function inPicture(object: WorldObject, camera: LensCamera): boolean {
   const seen = onScreen(object, camera);
   if (!seen) return false;

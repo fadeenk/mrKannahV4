@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { Vector3 } from "three";
@@ -15,7 +14,6 @@ import { AirRoutes } from "../use/air-route.ts";
 import { loadSolid } from "../use/test-room.ts";
 import { HULL, placeIsFree, standSolid, TROPHY } from "./trophy-place.ts";
 
-/** The room as the page loads it, with the trophy in it. */
 const room = new Solids();
 
 before(async () => {
@@ -42,7 +40,6 @@ test("beside the real furniture a ball comes to rest where the visitor gets it b
   for (let n = 0; n < 260; n++) {
     const ball = createBall(new Vector3(between(2.95, 3.6), between(0.13, 1.2), between(-0.8, -0.14)), R);
     if (!placeIsFree({ ball: ball.position }) || room.forBall.some((s) => s.resolve(ball.position.clone(), R + 0.002))) continue;
-    // Not from inside of a closed piece of furniture: its walls are only surfaces.
     if (room.cast(ball.position, new Vector3(0, 1, 0), 1.2) < 1.2) continue;
     ball.velocity.set(between(-3, 3), between(-2, 1), between(-1, 3));
     wake(ball);

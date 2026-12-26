@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ROOM } from "../../../data/office-world.ts";
@@ -6,7 +5,6 @@ import { ConfettiPlan, heightAt, SETTLED, TOP, type Under } from "./confetti-pla
 import { PARTY_SECONDS } from "./party-time.ts";
 import { TROPHY } from "./trophy-place.ts";
 
-/** A desk along one wall, and a pole that nothing can lie on. */
 const under: Under = (x, z) => (x < 0.8 ? 0.73 : x > 2 && x < 2.2 && z < -2 ? null : 0);
 
 function finished(count = 900): ConfettiPlan {

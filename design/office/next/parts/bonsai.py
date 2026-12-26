@@ -1,17 +1,3 @@
-"""Grows the pine over the desk's plinth and writes it as the page's bonsai.glb.
-
-  blender -b --factory-startup --python-exit-code 1 --python design/office/next/parts/bonsai.py [-- --out <folder>]
-
-The file goes to <folder>/bonsai.glb, by default work/bonsai/pine. It takes about half a minute, on the processor.
-
-The tree turns, so it carries no light map: a baked light would turn with it. The page lights it from the probe
-grid, and the shade between its needles is in the vertex colours. `build()` makes the objects in an open scene, in
-their place in the room, for a bake of what stands around it.
-
-Bark: Poly Haven pine_bark (CC0). Moss: ambientCG Moss002 (CC0). They lie in assets/bonsai-<name>/ as diff.jpg,
-disp.jpg and ao.jpg. All the rest is made here.
-"""
-
 import argparse
 import math
 import pathlib
@@ -30,20 +16,15 @@ from parts import bonsai_grow as G  # noqa: E402
 from parts import bonsai_leaves as F  # noqa: E402
 from parts import bonsai_pot as P  # noqa: E402
 
-# From the feet of the pot to the top, and how high the feet float over the plinth. The tree stands between the Contact
-# and the Apps view and the badge on the wall: ../badge.mjs says whether it still leaves the whole badge free.
 SIZE = 0.30
 HOVER = 0.030
 WIDEST = 0.165
-FRONT = math.radians(60.6)     # turns the front (-Y) towards the room
+FRONT = math.radians(60.6)
 SPOT = (L.BONSAI["x"], L.BONSAI["y"], L.DESK["h"] + L.BONSAI_BASE["h"] + HOVER)
 UP = np.array([0, 0, 1.0])
 
 
-# ---------------------------------------------------------------- foliage pads
-
 def pad(rng, at, a, b, h, heading=0.0, gap=0.0070):
-    """Points that a branch grows its twigs to: a flat cloud with an uneven edge, dense at its upper side."""
     n = int(math.pi * a * b / gap**2 * 1.25)
     t, r = rng.uniform(0, 2 * math.pi, n), np.sqrt(rng.random(n))
     edge = 1 + 0.16 * np.sin(2 * t + rng.uniform(0, 6)) + 0.13 * np.sin(3 * t + rng.uniform(0, 6)) + 0.08 * np.sin(5 * t + rng.uniform(0, 6))
@@ -54,8 +35,6 @@ def pad(rng, at, a, b, h, heading=0.0, gap=0.0070):
 
 
 def crown(wood, trunk, branches, top, rng, pull):
-    """Draws the branches and lets each grow its own pads. Returns the grown nodes, the middle of their pad, and the
-    branches."""
     nodes, middles, drawn = [], [], []
     for height, heading, length, rise, sag, r0, r1, pads in branches:
         ids = wood.branch(trunk, height, heading, length, rise, sag, r0, r1)
@@ -79,7 +58,6 @@ def crown(wood, trunk, branches, top, rng, pull):
 
 
 def pick(wood, nodes, mids, count, rng, deep):
-    """About `count` places for foliage, evenly apart: the tips of the twigs first, then what lies behind them."""
     ok = np.flatnonzero(wood.height[nodes] <= deep)
     order = ok[np.lexsort((rng.random(len(ok)), wood.height[nodes[ok]] > 0))]
     p, lo, hi, best = wood.pos[nodes], 0.001, 0.03, order
@@ -90,15 +68,11 @@ def pick(wood, nodes, mids, count, rng, deep):
             lo, best = mid, got
         else:
             hi = mid
-    # The twigs grow in even steps, so the number jumps at such a gap: the rest goes, tips last.
     best = best[:count]
     return nodes[best], mids[best]
 
 
-# ---------------------------------------------------------------- the pine
-
 def spread_roots(wood, trunk, soil, at, count, r, reach, rng, turn=0.0):
-    """Roots that leave the foot of the trunk over the soil and go under, inside the pot."""
     at, low = np.asarray(at[:2], float), float(soil(np.asarray(at[:2], float)[None])[0])
     line = wood.pos[trunk]
     axis = lambda up: np.array([np.interp(low + up, line[:, 2], line[:, k]) for k in (0, 1)])  # noqa: E731
@@ -126,14 +100,12 @@ def spread_roots(wood, trunk, soil, at, count, r, reach, rng, turn=0.0):
 
 
 def fluted(a, st):
-    """An uneven trunk: soft ribs that run up from the roots and turn a little."""
     z = st.s[:, None]
     ribs = np.sin(a[None] * 3 + z * 9 + 1) * 0.5 + np.sin(a[None] * 5 - z * 14 + 2) * 0.35 + np.sin(a[None] * 2 + z * 31) * 0.3
     return 1 + 0.075 * ribs * (0.55 + 0.9 * np.exp(-z / 0.05))
 
 
 def pine(rng):
-    """Pot, soil, wood, needles and small parts of an informal upright black pine: thick plated bark, flat cushions of needles, one long branch that hangs, two dead branches."""
     pot = P.Pot(0.106, 0.077, 7, 0.052, flare=0.20)
     foot = (-0.020, 0.0)
     soil = P.Soil(pot, 11, share=0.66, at=foot)
@@ -169,7 +141,6 @@ def pine(rng):
 
 
 def dead_branch(wood, trunk, height, heading, long, r, rng):
-    """A branch that died and lost its bark: grey, dry, kinked, with a few broken side twigs."""
     i = trunk[np.abs(wood.pos[trunk, 2] - height).argmin()]
     a = math.radians(heading)
     out, side = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
@@ -196,7 +167,6 @@ def dead_branch(wood, trunk, height, heading, long, r, rng):
 
 
 def wire(wood, ids, end, pitch, gauge):
-    """Copper wire wound along a branch from the trunk outwards."""
     ids = ids[2:max(6, int(len(ids) * end))]
     st = G.Strand(wood.pos[ids], wood.r[ids])
     turns = st.s[-1] / pitch
@@ -209,10 +179,7 @@ def wire(wood, ids, end, pitch, gauge):
     return v, f, np.tile([0.185, 0.088, 0.045], (len(v), 1))
 
 
-# ---------------------------------------------------------------- shade, and objects for Blender
-
 def open_share(world, at, out, rng, rays, far=0.12):
-    """How much of the light in front of each point gets through: 1 for the open air, less among leaves."""
     d = G.unit(np.repeat(out, rays, 0) * 1.02 + G.unit(rng.normal(size=(len(at) * rays, 3))))
     o = np.repeat(at + out * 0.0022, rays, 0)
     got = np.ones(len(d))
@@ -244,14 +211,12 @@ def material(name, image, rough, two_sided=False):
 
 
 def weld(p, n, c):
-    """Joins corners that are the same in every way, which makes the file far smaller."""
     key = np.round(np.concatenate([p * 2e5, n * 100, c * 400], -1).reshape(-1, 9)).astype(np.int64)
     _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
     return p.reshape(-1, 3)[first], back.reshape(-1, 3), n.reshape(-1, 3)[first], c.reshape(-1, 3)[first]
 
 
 def make(name, v, f, n, c, uv, mat):
-    """One mesh: `n` and `c` per point or per corner, `uv` per corner or None."""
     me = G.to_mesh(f"S_room_SPINbonsai_{name}", v, f)
     corner = lambda x: x if x.ndim == 3 else x[f]  # noqa: E731
     if uv is not None:
@@ -268,7 +233,6 @@ def make(name, v, f, n, c, uv, mat):
 
 
 def build(coll=None):
-    """The tree as objects in their place in the room. Returns them."""
     rng = np.random.default_rng(3)
     pot, soil, wood, needles, details = pine(rng)
     strands = wood.strands() + wood.roots
@@ -303,11 +267,9 @@ def build(coll=None):
     spots, back = np.unique(np.round(np.hstack([core, face]), 5), axis=0, return_inverse=True)
     rays = int(np.clip(520_000 / len(spots), 9, 40))
     lit = look(spots[:, :3], spots[:, 3:], 0.26, rays, far=0.10)[back.ravel()]
-    # Light that comes through a needle takes its colour, so the shade is a deeper shade of it and not grey.
     c = np.clip(c, 0, 1) * lit[:, None] ** np.array([0.95, 0.60, 1.05])
     made.append(make("Needles", *weld(p, n, c), None, material("BonsaiNeedles", None, 1.0, True)))
 
-    # A colour in the file goes up to 1 only: the picture carries the brightness of the rim, the points take it back.
     rim = np.array([1.12, 1.08, 1.05])
     fresh = P.mix(np.ones(3), rim, np.clip(thin, 0, 1)[:, None]) / rim.max()
     clay = P.clay_picture(512, (0.385, 0.225, 0.165), (0.325, 0.185, 0.140), (0.47, 0.31, 0.235), 5)
@@ -353,7 +315,6 @@ def build(coll=None):
 
 
 def place(made, coll):
-    """To its height, over the plinth, with the front towards the room."""
     pts = np.array([v.co for o in made for v in o.data.vertices])
     size = SIZE / pts[:, 2].max()
     wide = np.hypot(pts[:, 0], pts[:, 1]).max() * size
@@ -365,16 +326,11 @@ def place(made, coll):
     for o in made:
         o.data.transform(m)
         o["spin"] = "bonsai"
-        # three.js axes, like v2's prepare.py.
         o["pivot"] = [SPOT[0], SPOT[2], -SPOT[1]]
         coll.objects.link(o)
 
 
 def stand_in(coll):
-    """Puts the tree into the built room in place of v2's, for the bake: it shades the desk and gets no light map.
-
-    A DYN_ name is what v2's prepare.py keeps as it is, and what world.py leaves out of the light maps.
-    """
     old = bpy.data.objects.get("PROP_bonsai")
     for o in [*old.children_recursive, old] if old else []:
         bpy.data.objects.remove(o)
@@ -385,7 +341,6 @@ def stand_in(coll):
 
 
 def write(folder):
-    """Writes <folder>/bonsai.glb. It empties the open scene."""
     import export_glb as X
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)

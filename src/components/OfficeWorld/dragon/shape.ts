@@ -1,26 +1,13 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
 import { BODY_LENGTH, SPINE_POINTS, SPINE_STEP } from "./flight.ts";
 
-/**
- * The dragon at rest, stretched out straight: X is its side, Y is up, and Z counts metres back from the snout. The
- * graphics card bends it along the spine. It is an invented animal: a long body without legs, fans of rays like a
- * sea creature's, a crest of swept horns, and seven warm lights under the skin.
- */
-
-/**
- * What a point of the solid part belongs to. The shader reads it. The inside of the mouth is head too: there the
- * fourth number of `skin` goes below 0, so that the line of the lips is smooth.
- */
 export const SKIN = { body: 0, head: 1, horn: 2, eye: 3, tongue: 4, tooth: 5 } as const;
-/** What a point of the trailing light belongs to. */
 export const LIGHT = { strand: 0, crest: 1, fan: 2 } as const;
 
-/** Where the seven lights sit, metres behind the snout. */
 export const HEARTS: readonly number[] = Array.from({ length: 7 }, (_, i) => 21 + i * 11.6);
 
 type Point = readonly [number, number, number];
 
-/** Small repeatable generator, so the dragon is the same on every visit. */
 function random(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
@@ -37,7 +24,6 @@ const clamp = (v: number): number => Math.min(1, Math.max(0, v));
 const smooth = (v: number): number => clamp(v) ** 2 * (3 - 2 * clamp(v));
 const pow = (v: number, e: number): number => Math.sign(v) * Math.abs(v) ** e;
 
-/** Reads a row of a table whose first column rises, with a smooth curve through the rows. */
 function row(table: readonly (readonly number[])[], at: number): number[] {
   let i = 0;
   while (i < table.length - 2 && table[i + 1][0] < at) i++;
@@ -53,7 +39,6 @@ function row(table: readonly (readonly number[])[], at: number): number[] {
   );
 }
 
-/** Metres back, half width, half height of the body. */
 const GIRTH = [
   [0, 1.4, 1.5],
   [9, 1.55, 1.6],
@@ -77,7 +62,6 @@ class Solid {
   readonly skin: number[] = [];
   readonly index: number[] = [];
 
-  /** A closed skin of rings. `at(r, c)` gives a point, `skin` what it is; c runs once around. */
   rings(
     rows: number,
     columns: number,
@@ -104,7 +88,6 @@ class Solid {
         this.skin.push(...skin(r, c, normal));
       }
     }
-    // The first ring was written before the winding was known.
     if (flip < 0) for (let i = base * 3; i < (base + columns + 1) * 3; i++) this.normal[i] *= -1;
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < columns; c++) {
@@ -115,7 +98,6 @@ class Solid {
       }
   }
 
-  /** A round spike or ridge along points, with a radius at each. */
   horn(points: readonly Point[], radii: readonly number[], kind: number, jaw = 0, bright = 1, rows = 14, columns = 8): void {
     const path = points.map((p, i) => [i, ...p, radii[i]]);
     const last = points.length - 1;
@@ -150,7 +132,6 @@ class Solid {
   }
 }
 
-/** Metres back, half width, top, bottom: the skull with the upper jaw. */
 const SKULL = [
   [0, 0.2, 0.42, 0.1],
   [0.35, 0.5, 0.74, 0.0],
@@ -175,7 +156,6 @@ const LOWER_JAW = [
   [8.2, 1.46, -0.9, -1.85],
 ] as const;
 
-/** Where the lower jaw turns: height and metres back. */
 export const JAW_HINGE = [-0.75, 7.6] as const;
 
 function buildHead(s: Solid): void {
@@ -188,7 +168,6 @@ function buildHead(s: Solid): void {
   ): void => {
     const columns = 28;
     const [first, last] = [table[0][0], table[table.length - 1][0]];
-    // More rings toward the snout, where the shape changes fast.
     const zAt = (r: number): number => lerp(first, last, (r / rows) ** 1.35);
     s.rings(
       rows,
@@ -216,7 +195,6 @@ function buildHead(s: Solid): void {
   );
 
   for (const m of [-1, 1]) {
-    // Eyes under a brow that runs on into the crest.
     const [ex, ey, ez] = [m * 1.27, 1.33, 5.3];
     const tilt = 0.42;
     s.rings(
@@ -232,7 +210,6 @@ function buildHead(s: Solid): void {
       (r) => [SKIN.eye, r / 8, 0, 1],
     );
     s.horn([[m * 0.62, 1.12, 3.1], [m * 1.12, 1.6, 4.4], [m * 1.66, 2.22, 6], [m * 2.0, 2.62, 7.6], [m * 2.1, 2.9, 8.8]], [0.03, 0.15, 0.21, 0.17, 0.01], SKIN.horn, 0, 0.9, 20);
-    // The crest: three horns a side, swept back like the rays of a comet, the last curl turned up.
     s.horn(
       [[m * 1.05, 2.1, 6.9], [m * 1.75, 3.6, 8.2], [m * 2.5, 4.7, 10.8], [m * 2.75, 5.3, 14], [m * 2.35, 6.5, 17.2]],
       [0.42, 0.31, 0.21, 0.12, 0.01], SKIN.horn, 0, 1, 34, 10,
@@ -245,9 +222,7 @@ function buildHead(s: Solid): void {
       [[m * 1.7, 0.1, 8.1], [m * 2.7, 0.2, 9.4], [m * 3.3, 0.25, 11.2], [m * 3.35, 0.7, 13]],
       [0.24, 0.16, 0.09, 0.01], SKIN.horn, 0, 0.8, 18, 7,
     );
-    // Jaw spur.
     s.horn([[m * 1.2, -1.15, 6.6], [m * 1.85, -1.8, 7.9], [m * 2.05, -2.0, 9.6]], [0.28, 0.17, 0.02], SKIN.horn, 1, 0.7, 10, 7);
-    // Nostrils flare over the snout.
     s.horn([[m * 0.42, 1.0, 0.72], [m * 0.72, 1.26, 1.15], [m * 0.66, 1.2, 1.8]], [0.07, 0.17, 0.04], SKIN.horn, 0, 0.8, 8, 7);
 
     for (const [z, long] of [[0.85, 0.74], [1.7, 0.3], [2.45, 0.4], [3.2, 0.34], [3.95, 0.3], [4.7, 0.25]]) {
@@ -276,7 +251,6 @@ export function solidGeometry(): BufferGeometry {
       const [w, h] = girth(z);
       const a = (c / columns) * Math.PI * 2;
       const [x, y] = [Math.sin(a), Math.cos(a)];
-      // A keel along the back, a flat belly.
       return [pow(x, 0.94) * w, (y > 0 ? pow(y, 1.18) : pow(y, 0.82) * 0.86) * h, z];
     },
     (_, c) => [SKIN.body, c / columns, 0, 1],
@@ -301,7 +275,6 @@ class Lights {
       }
   }
 
-  /** A thread that always turns its flat side to the eye. `sway` is how far its end swings, metres; `crowd` above 1 puts more of its points near the root, where it bends most. */
   strand(
     at: (q: number) => Point,
     width: (q: number) => number,
@@ -322,7 +295,6 @@ class Lights {
     this.quads(base, rows, 1);
   }
 
-  /** A fin: `at(q, v)` with q outward from the body and v along its root, both 0 to 1. */
   fin(
     kind: number,
     outward: number,
@@ -353,13 +325,11 @@ class Lights {
   }
 }
 
-/** The mane, the whiskers, the fins, the threads along the flanks and the plume of the tail. */
 export function lightGeometry(): BufferGeometry {
   const s = new Lights();
   const rnd = random(7);
   const far = (SPINE_POINTS - 3) * SPINE_STEP;
 
-  // Mane: broad soft locks under fine bright threads, rooted behind the crest and thickest on top.
   for (let i = 0; i < 74; i++) {
     const broad = i < 24;
     const a = (rnd() * 2 - 1) ** 3 * 0.9 + (rnd() * 2 - 1) * 1.35;
@@ -380,7 +350,6 @@ export function lightGeometry(): BufferGeometry {
   }
 
   for (const m of [-1, 1]) {
-    // Whiskers.
     for (const [x, y, z, wide, drop, long, bright] of [
       [0.55, 0.85, 1.2, 5.2, 0.4, 34, 2.1],
       [0.6, 0.4, 2, 3.4, -2.2, 22, 1.4],
@@ -393,7 +362,6 @@ export function lightGeometry(): BufferGeometry {
         (q) => 0.075 * (1 - q) ** 0.6 * (0.2 + 0.8 * smooth(q * 14)) + 0.006,
         { sway: 1.9, phase: m * 0.6 + y, hue: 0, bright, rows: 64 },
       );
-    // Beard, moving with the head and not with the jaw.
     for (let i = 0; i < 4; i++) {
       const long = 7 + rnd() * 7;
       const z0 = 5.6 + i * 0.8;
@@ -404,7 +372,6 @@ export function lightGeometry(): BufferGeometry {
       );
     }
 
-    // Fans of rays: a frill behind the jaw, the great pair at the chest, a smaller pair far back.
     for (const [root, base, long, up, rays, bright] of [
       [10.2, 2.4, 6.4, 0.55, 5, 0.8],
       [26, 6.5, 19, 0.5, 9, 1],
@@ -418,7 +385,6 @@ export function lightGeometry(): BufferGeometry {
           const z0 = root + base * v;
           const [w] = girth(z0);
           const sweep = lerp(-0.12, 1.12, v);
-          // The rays reach past the skin between them.
           const ray = 0.5 + 0.5 * Math.cos(v * rays * Math.PI * 2);
           const reach = long * (1 - 0.42 * v) * (0.8 + 0.2 * ray) * q;
           const curl = q * q * long * 0.3;
@@ -432,7 +398,6 @@ export function lightGeometry(): BufferGeometry {
       );
   }
 
-  // The crest along the back: flames that lean backwards.
   s.fin(
     LIGHT.crest,
     5,
@@ -447,7 +412,6 @@ export function lightGeometry(): BufferGeometry {
     { rays: 26, flap: 0.5, phase: 0, hue: 0.12, bright: 0.85 },
   );
 
-  // Threads that run along the flanks.
   for (let i = 0; i < 9; i++) {
     const a0 = (i / 9) * Math.PI * 2 + 0.35;
     const wind = (rnd() - 0.5) * 2.4;
@@ -464,7 +428,6 @@ export function lightGeometry(): BufferGeometry {
     );
   }
 
-  // The plume.
   for (let i = 0; i < 26; i++) {
     const broad = i % 3 === 0;
     const a = (i / 26) * Math.PI * 2 + rnd() * 0.4;

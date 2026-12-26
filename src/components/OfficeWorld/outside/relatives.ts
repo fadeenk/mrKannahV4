@@ -4,18 +4,10 @@ import { STREET_Y } from "./layout.ts";
 import type { Rect, Side, Site } from "./quarter-site.ts";
 import { ink, LIT, PATTERN, SHAPE, SURFACE, type Ink } from "./quarter-writer.ts";
 
-/**
- * Small relatives of the three larger buildings: each kind in three sizes, of which a low lot takes the first two.
- * They keep to the footprint of all houses, so that the yards know where the drive, the gate and the terrace lie.
- */
-
 type Rnd = () => number;
 const BLACK = new Color("#201d1a");
 
-/** Which of its sizes a house has. */
 const sizeOf = (site: Site, rnd: Rnd): number => Math.floor(rnd() * (site.lot.low ? 2 : 3));
-
-/* Modern desert: stucco in two tones, a pier of pale stone, bronze, wide glass under a slim roof */
 
 const SAND = colors("#ecdfc9", "#dfcaa9", "#f1e8d8", "#d9bf9f");
 const EARTH = colors("#bb7a54", "#ab704b", "#c48c64", "#9f6d50", "#b98a69");
@@ -35,7 +27,6 @@ export function desert(site: Site, rnd: Rnd): Home {
   const top = b.solid(SLAB, PATTERN.coat);
   const wood = b.solid(CEDAR, PATTERN.planks, TRIM_LIFT);
   const dark = { bronze: true, band: 0.04 } as const;
-  /** A thin roof that floats over a dark band of glass, with wood under its eaves. */
   const slimRoof = (rect: Rect, y: number, ...slabs: readonly Rect[]): number => {
     for (const slab of slabs) {
       site.slab(slab, [y + 0.34, y + 0.54], bronze, top, b.solid(CEDAR, PATTERN.planks));
@@ -46,7 +37,6 @@ export function desert(site: Site, rnd: Rnd): Home {
     return y + 0.54;
   };
 
-  // The garage and the bedrooms: a plain block in the darker tone.
   const block: Rect = { u: [-W - 0.1, -2], v: [FRONT, back] };
   const low = 2.85;
   const gravel = b.solid(SLAB, PATTERN.gravel);
@@ -61,7 +51,6 @@ export function desert(site: Site, rnd: Rnd): Home {
   b.window("left", -W - 0.1, 16.6, 0.9, 1.7, 1.5, low, dark, rnd() < 0.4);
   b.window("back", back, -5.2, 0.6, 2.6, 1.9, low, { ...dark, cols: 2 }, rnd() < 0.5);
 
-  // The living room: glass from wall to wall.
   const hall: Rect = { u: [-2, W], v: [front, back] };
   const high = 3.05;
   b.walls(hall, [0, high]);
@@ -75,16 +64,13 @@ export function desert(site: Site, rnd: Rnd): Home {
   b.window("back", back, 3.4, 0.08, 6.4, 2.6, high, { ...dark, shape: SHAPE.patio, cols: 5 }, true);
   b.window("back", back, -1, 0.9, 1.2, 1.5, high, dark);
 
-  // The pier of stone goes through the roof and leads to the door.
   const stone = b.solid(LIMESTONE, PATTERN.ashlar);
   const tall = size === 2 ? Math.min(7.1, HIGHEST) : 4.3;
   site.box({ u: [-2.55, -1.65], v: [7, 12.2] }, [0, tall], stone, b.solid(LIMESTONE.clone().multiplyScalar(0.9)));
   site.opening("front", front, -0.75, 0.05, 1.2, 2.5, { shape: rnd() < 0.5 ? SHAPE.doorWithGlass : SHAPE.door, color: b.frontDoor, band: 0.06, lit: b.someone ? LIT.warm : LIT.dark, seed: rnd() }, high);
   if (b.small) {
-    // Slats of wood between the door and the glass, and a post under the long eave.
     site.box({ u: [0.25, 1.75], v: [front - 0.1, front] }, [0.1, high - 0.1], wood, wood);
     for (const [u, v] of [[8.2, front - 1], [8.2, back + 2.1], [-1.2, back + 2.1]]) b.post(u, v, high + 0.34, 0.12, bronze);
-    // Light under the eave.
     if (b.porchOn) {
       const paint = ink(SURFACE.lamp, new Color(1, 0.7, 0.4), { extra: 0.55 });
       site.box({ u: [-0.95, -0.55], v: [front - 0.75, front - 0.6] }, [high + 0.24, high + 0.33], paint, null);
@@ -95,7 +81,6 @@ export function desert(site: Site, rnd: Rnd): Home {
   b.lantern("front", FRONT, -2.28, 1.9, 0.7);
 
   if (size === 0 && b.small) {
-    // Panels for the sun, tilted a little, and the machine that they feed.
     for (const row of [0, 1]) for (let k = 0; k < 3; k++) {
       const [u, v] = [-7.5 + k * 1.75, 9 + row * 2.6];
       site.tilted({ u: [u, u + 1.62], v: [v, v + 2] }, [low - 0.3, low + 0.12], b.solid(GLASS, PATTERN.solar));
@@ -103,7 +88,6 @@ export function desert(site: Site, rnd: Rnd): Home {
     site.machine(-5, 16.4, low - 0.4, 1.1, 0.8, METAL, lot.seed);
   }
   if (size === 1) {
-    // A terrace on the roof, under beams of wood.
     site.patch({ u: [-7.6, -2.6], v: [6.6, 14] }, low - 0.34, b.solid(CEDAR, PATTERN.planks, TRIM_LIFT));
     if (b.small) {
       for (const [u, v] of [[-7.4, 8], [-2.9, 8], [-7.4, 13.6], [-2.9, 13.6]]) site.box({ u: [u - 0.06, u + 0.06], v: [v - 0.06, v + 0.06] }, [low - 0.34, 4.86], bronze, null);
@@ -113,7 +97,6 @@ export function desert(site: Site, rnd: Rnd): Home {
     }
   }
   if (size === 2) {
-    // A second floor over the garage, with a deep balcony in its front.
     const rooms: Rect = { u: [-W, 1.4], v: [7.4, 16.4] };
     const [foot, up] = [low + 0.05, Math.min(5.75, HIGHEST - 0.7)];
     const under = foot - 0.3;
@@ -136,7 +119,6 @@ export function desert(site: Site, rnd: Rnd): Home {
     }
   }
   if (b.near) {
-    // The low wall of stone in the front yard.
     const cap = b.solid(BRONZE);
     site.box({ u: [2.2, 8.9], v: [1.1, 1.4] }, [0, 0.62], stone, null);
     site.box({ u: [2.14, 8.96], v: [1.04, 1.46] }, [0.62, 0.7], cap, cap);
@@ -147,7 +129,6 @@ export function desert(site: Site, rnd: Rnd): Home {
   return { ...b.done(back, { u: -0.75, v: front }, 3.4, Math.max(ridge, tall)), fence: SAND[(lot.wall + 1) % SAND.length] };
 }
 
-/** Beams side by side over a terrace, on two rails. Farther away they are one plate with the lines painted on it. */
 function pergola(b: Builder, { u, v }: Rect, y: number, color: Color): void {
   const { site } = b;
   const paint = b.solid(color);
@@ -163,7 +144,6 @@ function pergola(b: Builder, { u, v }: Rect, y: number, color: Color): void {
   }
 }
 
-/** A long box of earth with bushes in bloom. */
 function planters(b: Builder, { u, v }: Rect, y: number): void {
   const paint = b.solid(BRONZE);
   b.site.box({ u, v }, [y, y + 0.42], paint, b.solid(new Color("#4b3a2a")));
@@ -171,7 +151,6 @@ function planters(b: Builder, { u, v }: Rect, y: number): void {
   for (let k = 0; k < many; k++) b.blooms.push({ u: u[0] + ((k + 0.5) * (u[1] - u[0])) / many, v: (v[0] + v[1]) / 2, y: y + 0.42, r: 0.3 + b.rnd() * 0.2 });
 }
 
-/** A railing of thin bars. From farther away only its two rails are left. */
 function railing(b: Builder, side: Side, plane: number, span: readonly [number, number], y: number, paint: Ink): void {
   const { site } = b;
   const isFront = side === "front" || side === "back";
@@ -189,8 +168,6 @@ function railing(b: Builder, side: Side, plane: number, span: readonly [number, 
   }
 }
 
-/* The fifties: white walls, pierced blocks, a roof that floats or folds, one door in a bright colour */
-
 const CHALK = colors("#f3f0e8", "#ebe8dd", "#f5f1e6", "#e9ede6");
 const POPS = colors("#1f9c96", "#ee6a4a", "#efab40", "#7fccc0", "#d9553c");
 const WHITE = new Color("#f3f1ea");
@@ -203,7 +180,6 @@ export function fifties(site: Site, rnd: Rnd): Home {
   const size = sizeOf(site, rnd);
   const home = size === 2 ? motel(b, pop) : bungalow(b, pop, size === 1);
   if (b.near) {
-    // Pierced blocks along the pavement, and two globes on posts beside the path.
     const blocks = b.solid(WHITE, PATTERN.screen);
     const cap = b.solid(WHITE);
     const from = home.door.u + 1.1;
@@ -214,10 +190,8 @@ export function fifties(site: Site, rnd: Rnd): Home {
   return { ...home, fence: new Color("#dfd9cc") };
 }
 
-/** A white ball of light on a thin post that begins `from` metres up. */
 function globe(b: Builder, u: number, v: number, y: number, r = 0.17, from = 0): void {
   const { site } = b;
-  // Opal glass is white by day, and dark at night when nobody has turned it on.
   const paint = b.porchOn ? ink(SURFACE.lamp, new Color(1, 0.82, 0.58), { extra: 0.35 }) : b.solid(WHITE);
   site.box({ u: [u - 0.03, u + 0.03], v: [v - 0.03, v + 0.03] }, [from, y - r * 0.7], b.solid(WHITE), null);
   if (site.level === 1) {
@@ -232,7 +206,6 @@ function globe(b: Builder, u: number, v: number, y: number, r = 0.17, from = 0):
   if (b.porchOn && from === 0) site.lamp(u, v, 0, 0, { color: [1, 0.76, 0.5], power: 0.75, reach: 4, high: 0.7 });
 }
 
-/** One long floor with deep eaves, a carport and a screen of blocks. Its roof is one flat plate, or folds like paper. */
 function bungalow(b: Builder, pop: Color, folded: boolean): Home {
   const { site, rnd } = b;
   const { lot } = site;
@@ -246,9 +219,7 @@ function bungalow(b: Builder, pop: Color, folded: boolean): Home {
   const over: Rect = { u: [-8.7, 8.7], v: [FRONT - 1.4, 20.8] };
   let top = E + 0.28;
   if (folded) {
-    // The carport keeps a flat roof; over the rooms four folds stand side by side, with glass in their gables.
     site.slab({ u: [-8.7, -2.6], v: over.v }, [E, top], edge, coat, edge);
-    // The walls go on up to the folds.
     site.wall("right", W, [front, back], [E, E + 0.62], b.wall);
     site.wall("left", -2.2, [front, back], [E, E + 0.36], b.wall);
     const FOLDS = 4;
@@ -260,7 +231,6 @@ function bungalow(b: Builder, pop: Color, folded: boolean): Home {
   } else {
     site.slab(over, [E, top], rnd() < 0.4 ? b.solid(pop) : edge, coat, edge);
     site.raise(over, top);
-    // A part of the roof stands higher, with a band of windows under it.
     const high: Rect = { u: [-0.4, 5.6], v: [10.4, 17.4] };
     const lid = top + 0.62;
     b.walls(high, [top, lid]);
@@ -272,12 +242,10 @@ function bungalow(b: Builder, pop: Color, folded: boolean): Home {
   }
   b.window("front", front, 4.4, 0.3, 4.6, 2.15, E, { ...steel, cols: 4 }, true);
   b.frontDoorAt(front, -0.9, E);
-  // A panel in the bright colour under the high window beside the door.
   b.window("front", front, 1.15, 1.35, 1, 1.1, E, { ...steel, cols: 1 });
   if (b.small) {
     site.box({ u: [0.65, 1.65], v: [front - 0.06, front] }, [0.25, 1.28], b.solid(pop, PATTERN.smooth, TRIM_LIFT), null);
     for (const u of [-8.3, -5.4, -2.5]) b.post(u, FRONT - 1.1, E, 0.1, edge);
-    // The screen stands beside the way to the door.
     const blocks = b.solid(WHITE, PATTERN.screen);
     site.box({ u: [-2.35, -2.2], v: [FRONT - 0.6, front] }, [0, E - 0.02], blocks, null);
     site.opening("front", 11, -6.6, 0.05, 0.95, 2.1, { shape: SHAPE.door, color: b.trim, band: 0.07 }, E);
@@ -297,14 +265,12 @@ function bungalow(b: Builder, pop: Color, folded: boolean): Home {
   b.window("back", back, -6.5, 1.5, 0.9, 0.6, E, { ...steel, shape: SHAPE.frosted, cols: 1 });
   b.lantern("back", back, 4.2, 2.05, 0.8);
   if (b.porchOn) {
-    // A lamp under the roof of the carport.
     site.box({ u: [-5.5, -4.9], v: [5.9, 6.1] }, [E - 0.08, E - 0.01], ink(SURFACE.lamp, new Color(1, 0.7, 0.4), { extra: 0.55 }), null);
     site.lamp(-5.2, 6, 0, 0, { color: GLOW.soft, power: 0.8, reach: 5.4, high: 0.7 });
   }
   return { ...b.done(back, { u: -0.9, v: front }, 1.6, top), drive: 11 };
 }
 
-/** A small motel: four rooms on each of two floors, a gallery with bright panels, and a pylon of brick with a ball of light. */
 function motel(b: Builder, pop: Color): Home {
   const { site, rnd } = b;
   const [front, back] = [9.8, 18.6];
@@ -329,13 +295,11 @@ function motel(b: Builder, pop: Color): Home {
     }
   if (b.small) {
     for (let k = 0; k <= 4; k++) b.post(-W + 0.06 + k * ((2 * W - 0.12) / 4), rail + 0.06, eaves, 0.11, edge);
-    // Stairs behind a wall of pierced blocks at the end of the gallery.
     site.box({ u: [W - 0.02, W + 0.2], v: [rail - 0.4, front + 0.1] }, [0, eaves], b.solid(WHITE, PATTERN.screen), null);
     site.machine(2.6, 13.6, eaves + 0.24, 1.4, 1, METAL, site.lot.seed);
     site.machine(-3.2, 15.6, eaves + 0.24, 1, 0.8, METAL, site.lot.seed);
     b.pipes([[5.6, 12, eaves + 0.24], [-6, 12.4, eaves + 0.24]]);
   }
-  // The pylon with its ball of light over the forecourt.
   const pylon: Rect = { u: [-W, -W + 1], v: [6.6, 8] };
   const high = Math.min(7.3, HIGHEST - 0.9);
   site.box(pylon, [0, high], b.solid(BRICK, PATTERN.stone), b.solid(WHITE));
@@ -351,8 +315,6 @@ function motel(b: Builder, pop: Color): Home {
     }
   return { ...b.done(back, { u: -W + wide + 0.85, v: rail }, 1, high + 0.9), drive: 7.8 };
 }
-
-/* The patio: cream walls, clay tiles, arches, iron, flowers on the walls */
 
 const CREAM = colors("#f3e9d3", "#efd9ab", "#ecc6a6", "#f6efe0", "#e9d2b4");
 const CLAY = colors("#c4683f", "#b85d3c", "#cb7a50", "#ad5a3e", "#c0714e");
@@ -374,18 +336,15 @@ export function patio(site: Site, rnd: Rnd): Home {
   return { ...home, fence: CREAM[(lot.wall + 1) % CREAM.length] };
 }
 
-/** Wooden shutters on both sides of a window. */
 function shutters(b: Builder, side: Side, plane: number, middle: number, sill: number, wide: number, high: number, color: Color): void {
   if (!b.small) return;
   for (const s of [-1, 1]) b.site.opening(side, plane, middle + s * (wide / 2 + 0.42), sill, 0.46, high, { shape: SHAPE.vent, color, band: 0.04 }, 0);
 }
 
-/** A band in the colour of clay along the foot of a wall. */
 function footBand(b: Builder, side: Side, plane: number, span: readonly [number, number]): void {
   if (b.small) b.site.wall(side, plane + (side === "front" || side === "left" ? -0.006 : 0.006), span, [0, 0.42], b.solid(FOOT, PATTERN.smooth, TRIM_LIFT));
 }
 
-/** Flowers that climb a wall: balls of leaves, half of each behind the plaster. */
 function climber(b: Builder, side: Side, plane: number, middle: number, high: number): void {
   const n = side === "front" || side === "left" ? -1 : 1;
   const isFront = side === "front" || side === "back";
@@ -395,7 +354,6 @@ function climber(b: Builder, side: Side, plane: number, middle: number, high: nu
   }
 }
 
-/** Three wings around a court behind a wall with a gate. The larger one has a small tower. */
 function court(b: Builder, tower: boolean): Home {
   const { site, rnd } = b;
   const E = 2.8;
@@ -404,14 +362,12 @@ function court(b: Builder, tower: boolean): Home {
   const main: Rect = { u: [-W, W], v: [inner, back] };
   b.walls(main, [0, E]);
   const ridge = site.hip(main, E, b.roof);
-  // Both roofs run on into the slope of the main one, up to where their ridges meet it.
   b.garage(16.7, 2.7, "gable");
   const end = 7.6;
   const wing: Rect = { u: [3.5, end], v: [8, 15.9] };
   b.walls(wing, [0, 2.7], b.accent);
   site.gable(wing, 2.7, "v", b.roof, b.under(20, b.accent), [true, false]);
 
-  // The wall of the court, its gate and its cap of tiles.
   const cap = b.solid(CLAY[site.lot.roof % CLAY.length]);
   const run = (u: readonly [number, number], high: number): void => {
     site.box({ u, v: [8, 8.28] }, [0, high], b.wall, null);
@@ -423,7 +379,6 @@ function court(b: Builder, tower: boolean): Home {
   site.opening("front", 8, 0.75, 0.03, 1.4, 2.35, { shape: SHAPE.porch, color: b.frontDoor, band: 0.12, lit: b.porchOn ? LIT.warm : LIT.dark, seed: rnd() }, 0);
   if (b.porchOn) site.lamp(0.75, 7.9, 0, -1, { color: GLOW.warm, power: 1.1, reach: 5, high: 0.8 });
 
-  // Arches along the court, and the fountain in its middle.
   for (const [k, u] of [-1.05, 0.75, 2.55].entries()) site.opening("front", inner, u, 0.04, 1.35, 2.3, { shape: SHAPE.porch, color: b.frontDoor, band: 0.1, lit: k === 1 && b.someone ? LIT.warm : LIT.dark, seed: rnd() }, E);
   if (b.someone) site.lamp(0.75, inner - 0.1, 0, -1, { color: GLOW.warm, power: 0.9, reach: 4.4, high: 0.8 });
   if (b.small) {
@@ -438,7 +393,6 @@ function court(b: Builder, tower: boolean): Home {
     climber(b, "left", 3.5, 9.6, 2.6);
     b.blooms.push({ u: 3.1, v: 8.1, y: 2.05, r: 0.42 }, { u: 2.5, v: 8.1, y: 2, r: 0.34 });
     b.pipes([[-4.6, 16.4, ridge - 0.45], [5.4, 17.8, ridge - 0.5]]);
-    // The chimney with a small roof of its own.
     site.box({ u: [6, 6.8], v: [15.2, 16] }, [E, ridge + 0.35], b.wall, null);
     site.box({ u: [5.92, 6.88], v: [15.12, 16.08] }, [ridge + 0.35, ridge + 0.47], cap, cap);
   }
@@ -473,7 +427,6 @@ function court(b: Builder, tower: boolean): Home {
   return b.done(back, { u: 0.75, v: 8 }, -0.9, high);
 }
 
-/** Two floors behind an arcade that carries a terrace with an iron railing, and a low wing. */
 function townhouse(b: Builder): Home {
   const { site, rnd } = b;
   const wood = SHUTTERS[site.lot.roof % SHUTTERS.length];
@@ -495,7 +448,6 @@ function townhouse(b: Builder): Home {
   footBand(b, "back", back, [-6.6, W]);
   footBand(b, "right", W, [7.4, back]);
   const panes = { bronze: true, cols: 2, rows: 3, band: 0.08 } as const;
-  // A door to the terrace over the arcade, and windows with shutters beside it.
   b.window("front", front, 2.2, up + 0.06, 1.5, 2.2, E, { ...panes, shape: SHAPE.arched, rows: 4 }, rnd() < 0.5);
   b.window("front", front, 5.9, up + 0.75, 1, 1.35, E, panes, rnd() < 0.3);
   shutters(b, "front", front, 5.9, up + 0.75, 1, 1.35, wood);

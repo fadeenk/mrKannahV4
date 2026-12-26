@@ -1,11 +1,3 @@
-"""The books on the shelf: which ones, where each stands, their picture atlas and their data for the page.
-
-One JSON per book in ../books holds the facts. To add a book: add its JSON and its two pictures, and put it into
-ROWS below. `build` in back.py then makes the picture atlas, the meshes and src/data/bookshelf.ts from here.
-
-This module runs in any Python; only `make` needs Blender.
-"""
-
 import json
 import math
 import pathlib
@@ -22,29 +14,21 @@ PAGE_DATA = REPO / "src" / "data" / "bookshelf.ts"
 
 ATLAS_W, ATLAS_H = 4096, 2048
 PAD = 8
-# The height of the pictures in textures/books.
 SOURCE_PX = 1024
 
-# Names as the page shows them, where a fact file holds the whole imprint or its publisher's wording.
 NAMES = {
     "steins-gate-1": ("Steins;Gate, Vol. 1", "Yomi Sarachi, 5pb. and Nitroplus"),
     "log-horizon-1": ("Log Horizon, Vol. 1", "Kazuhiro Hara and Mamare Touno"),
     "parasyte-1": ("Parasyte, Vol. 1", "Hitoshi Iwaaki"),
 }
-# Pages of his own notes, by the folder in docs/Books. docs/ is served at /blog, and these files have no slug.
 NOTES = {
     "elegant-puzzle": "/blog/Books/elegantPuzzle",
     "your-money-or-your-life": "/blog/Books/YourMoney",
     "zero-to-one": "/blog/Books/zeroToOne",
 }
-# They read from right to left: the binding is on the right when the front cover faces you.
 MANGA = {"steins-gate-1", "gurren-lagann-artworks", "log-horizon-1", "parasyte-1"}
 
-# The inside of the shelf's back panel and the front edge of its boards (Blender y).
 BACK_Y, FRONT_Y = 2.904, 2.646
-# Rows: board top z, then books from left to right. "stand" shows the spine, "lean" too but tilts onto the book
-# before it, "face" shows the front cover: against the back panel, or `y` metres behind the front edge on an easel.
-# `x` starts at that place, `gap` leaves air before the book.
 ROWS = (
     (1.608, (
         {"id": "zero-to-one", "pose": "face", "x": 3.050, "y": 0.105, "tilt": 11},
@@ -68,7 +52,6 @@ ROWS = (
 
 
 def facts(book_id):
-    """What the shelf needs to know about one book."""
     d = json.loads((FACTS / f"{book_id}.json").read_text(encoding="utf-8"))
     title, author = NAMES.get(book_id, (d["title"], d["author"]))
     size = d["size_mm"]
@@ -81,19 +64,12 @@ def books():
     return [facts(slot["id"]) for _, row in ROWS for slot in row]
 
 
-# ---------------------------------------------------------------- picture atlas
-
 def in_the_hand(b):
-    """How tall a book looks when the visitor holds it: objects/back/library.ts holds a tall one further away."""
     h = b["h"] / 1000
     return h / max(0.37, 1.55 * h)
 
 
 def cells(all_books):
-    """Pixel boxes (x, y, w, h) from the top left, per book: front, spine, cloth and paper edge.
-
-    Every cover gets the same number of texels for a pixel of the screen, as many as the atlas holds.
-    """
     tallest = max(in_the_hand(b) for b in all_books)
     for most in range(SOURCE_PX, 300, -4):
         placed = _pack(all_books, {b["id"]: round(most * in_the_hand(b) / tallest) for b in all_books})
@@ -109,7 +85,6 @@ def _pack(all_books, heights):
         boxes.append((b["id"], "front", round(h * b["w"] / b["h"]), h))
         boxes.append((b["id"], "spine", max(12, round(h * b["t"] / b["h"])), h))
     rows, out = [], {b["id"]: {} for b in all_books}
-    # The tallest first: the first book of a row sets its height.
     for book_id, side, w, h in sorted(boxes, key=lambda box: (-box[3], -box[2])):
         for row in rows:
             if row["x"] + w + PAD <= ATLAS_W:
@@ -122,7 +97,6 @@ def _pack(all_books, heights):
             rows.append(row)
         out[book_id][side] = (row["x"], row["y"], w, h)
         row["x"] += w + PAD
-    # Along the bottom: a plain cell and a cell of paper edges for each book.
     for i, b in enumerate(all_books):
         out[b["id"]]["cloth"] = (PAD + i * 84, ATLAS_H - 48, 32, 40)
         out[b["id"]]["page"] = (PAD + 42 + i * 84, ATLAS_H - 48, 32, 40)
@@ -130,7 +104,6 @@ def _pack(all_books, heights):
 
 
 def stale():
-    """Whether a source is newer than the atlas."""
     if not ATLAS.exists():
         return True
     made = ATLAS.stat().st_mtime
@@ -138,14 +111,7 @@ def stale():
     return any(p.stat().st_mtime > made for p in sources)
 
 
-# ---------------------------------------------------------------- where each book stands
-
 def poses():
-    """Per book: its foot, the turn about the vertical and the tilt, in Blender axes.
-
-    A book is modelled with its front cover toward the room (-Y), its spine on the left (on the right when it is
-    bound there) and its foot at z = 0.
-    """
     rng = random.Random(7)
     out = []
     for z, row in ROWS:
@@ -161,7 +127,6 @@ def poses():
                     foot_y = FRONT_Y + slot["y"]
                 else:
                     foot_y = BACK_Y - 0.001 - h * math.sin(tilt)
-                # The lowest edge is the back one, because the top leans away.
                 out.append({**b, "pose": "face", "yaw": math.radians(slot.get("yaw", rng.uniform(-3, 3))), "tilt": tilt,
                             "foot": (x + w / 2, foot_y - t / 2 * math.cos(tilt), z + t / 2 * math.sin(tilt) + 0.0032 * ("y" in slot)),
                             "board": z, "easel": "y" in slot})
@@ -180,18 +145,12 @@ def poses():
     return out
 
 
-# ---------------------------------------------------------------- Blender
-
 def _uv(cell, u, v):
     x, y, w, h = cell
     return ((x + u * w) / ATLAS_W, 1 - (y + (1 - v) * h) / ATLAS_H)
 
 
 def _profile(b, w, t):
-    """Outline of the cover from the front fore edge around the spine to the back fore edge, spine on the left.
-
-    Points (x, y, where): y < 0 is the front. Also the thickness of the cover at each point.
-    """
     hw, ht = w / 2, t / 2
     if b["format"] == "hardcover":
         board, joint = 0.0028, 0.0065
@@ -214,7 +173,6 @@ def _profile(b, w, t):
 
 
 def make(B, coll, pose, cell, material):
-    """One book as one mesh, standing where `pose` puts it. Returns its object."""
     import bpy
     from mathutils import Matrix, Vector
     h, w, t = pose["h"] / 1000, pose["w"] / 1000, pose["t"] / 1000
@@ -231,13 +189,11 @@ def make(B, coll, pose, cell, material):
         smooth.append(soft)
         shows.append(cell_name)
 
-    # Outer and inner skin of the cover.
     def inward(i):
         a = outline[max(0, i - 1)]
         c = outline[min(len(outline) - 1, i + 1)]
         dx, dy = c[0] - a[0], c[1] - a[1]
         d = math.hypot(dx, dy) or 1
-        # The outline runs with the book's inside on its right.
         return outline[i][0] - dy / d * thick * -1, outline[i][1] + dx / d * thick * -1
 
     inner = [inward(i) for i in range(len(outline))]
@@ -253,7 +209,6 @@ def make(B, coll, pose, cell, material):
         length.append(length[-1] + math.hypot(c[0] - a[0], c[1] - a[1]))
 
     def across(i):
-        """(cell, u) of an outline point, seen from the side it belongs to."""
         x = outline[i][0]
         if i < n_front:
             return "front", (x + w / 2) / w
@@ -269,7 +224,6 @@ def make(B, coll, pose, cell, material):
         elif i >= n_front + n_arc:
             side, ui, uj = "cloth", across(i)[1], across(j)[1]
         else:
-            # The spine's picture reads from the back edge to the front edge as you look at it.
             side = "spine"
             ui = across(i)[1] if n_front <= i < n_front + n_arc else 0.0
             uj = across(j)[1] if j < n_front + n_arc else 1.0
@@ -283,7 +237,6 @@ def make(B, coll, pose, cell, material):
         ring = (o0 + i, i0 + i, i1 + i, o1 + i)
         quad(ring[::-1] if flip else ring, "cloth", [(0.3, 0.3), (0.7, 0.3), (0.7, 0.7), (0.3, 0.7)])
 
-    # The block of pages, with a fore edge that curves in a little.
     inset = 0.0034 if hard else 0.0004
     x0 = -w / 2 + (0.0042 if hard else 0.0009)
     x1 = w / 2 - inset
@@ -308,7 +261,6 @@ def make(B, coll, pose, cell, material):
     quad(tuple(range(base + m, base + 2 * m)), "page", cap)
 
     if pose["bound_right"]:
-        # Mirror the solid, then give the front picture its reading direction back.
         verts = [(-x, y, z) for x, y, z in verts]
         faces = [f[::-1] for f in faces]
         uvs = [u[::-1] for u in uvs]
@@ -344,31 +296,18 @@ def matrix(pose, Matrix, Vector):
     return Matrix.Translation(Vector(pose["foot"])) @ turn
 
 
-# ---------------------------------------------------------------- data for the page
-
 HEADER = """import type { Vec3 } from "@site/src/data/office-scene";
 
-/**
- * The books on the shelf of /office-next, and where each one stands. The build of the shelf writes this file from
- * design/office/next/books/*.json and parts/back_books.py: change those, then run part.py.
- */
-
 export type ShelfBook = {
-  /** Also the name of its node in back.glb: DYN_book_<id>. */
   id: string;
   title: string;
   author: string;
-  /** Page of Fadee's own notes on it. */
   notes?: string;
   manga?: true;
-  /** Middle and half size of the space it takes on the shelf, metres. */
   at: Vec3;
   half: Vec3;
-  /** Height, width and thickness, metres. */
   size: Vec3;
-  /** The turn it stands in on the shelf (x, y, z, w). At no turn its front cover faces the room, upright. */
   rest: readonly [number, number, number, number];
-  /** The side the binding is on when the front cover faces you. */
   binding: "left" | "right";
 };
 
@@ -376,7 +315,6 @@ export type ShelfBook = {
 
 
 def write_page_data(placed):
-    """`placed`: (pose, matrix, lowest corner, highest corner) of each book, in Blender axes."""
     lines = [HEADER, "export const SHELF_BOOKS: readonly ShelfBook[] = [\n"]
     num = lambda v: f"{round(v, 4):g}"  # noqa: E731
     vec = lambda vs: "[" + ", ".join(num(v) for v in vs) + "]"  # noqa: E731

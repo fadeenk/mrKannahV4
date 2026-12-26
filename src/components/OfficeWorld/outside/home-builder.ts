@@ -4,8 +4,6 @@ import { GARAGE } from "./quarter-lots.ts";
 import { ink, LIT, PATTERN, SHAPE, SURFACE, type Ink } from "./quarter-writer.ts";
 import type { OpeningLook, Rect, RoofLook, Side, Site } from "./quarter-site.ts";
 
-/** What all houses are built with: their paints, windows, doors, garages, lamps and pipes. Each stands on a lot of its own axes, so that it can be mirrored and turned to its street. */
-
 export const colors = (...hex: string[]): Color[] => hex.map((c) => new Color(c));
 const STUCCO = colors("#e8d8bd", "#cfb592", "#bd9f7a", "#d3ab93", "#b9ada0", "#eee3d0", "#c99f7c", "#d9c49d");
 const TILES = colors("#916c5e", "#9c664e", "#775b4d", "#6b645d", "#998065", "#875847", "#877066");
@@ -21,46 +19,32 @@ const PIPE = new Color("#8d8a84");
 export const CONCRETE = new Color("#c2b8ab");
 export const STONE = new Color("#a08a72");
 
-/** Light of a room, a porch lamp and a garage lamp. */
 export const GLOW = {
   warm: [1, 0.56, 0.22],
   soft: [1, 0.68, 0.38],
   cool: [0.72, 0.86, 1],
 } as const;
 
-/** No ridge comes nearer than nine metres under the eye at the rail, however high the balcony hangs. */
 export const HIGHEST = Math.min(8.2, RAIL_EYE[1] - 9 - STREET_Y - 0.12);
 
-/** Bands, planks and caps stand a few centimetres before their wall: too little for the depth of the picture. */
 export const TRIM_LIFT = 60;
 
-/** Half the width of a house. */
 export const W = 7.9;
 export const FRONT = GARAGE.from;
-/** The garage's walls, and the middle of its door. */
 export const GARAGE_WALLS = [-8, -2] as const;
 
 export type Home = {
-  /** Metres from the pavement to its back wall. */
   back: number;
-  /** Where the front door opens, for the path to it. */
   door: { u: number; v: number };
-  /** Middle of the glass door to the yard. */
   patio: number;
   high: number;
-  /** Windows with light that a camera can see. */
   lit: number;
-  /** Bushes in bloom that climb its walls or grow on its roof: place, metres over the street, and radius. */
   blooms: { u: number; v: number; y: number; r: number }[];
-  /** Paved ground that belongs to the house. */
   floors: { rect: Rect; color: Color; code: number }[];
-  /** Metres from the pavement to the end of the drive, when it goes on past the usual garage door. */
   drive?: number;
-  /** Colour of the walls around its garden, when they follow the house. */
   fence?: Color;
 };
 
-/** Colours that a kind of house brings along. */
 export type Palette = { wall?: Color; accent?: Color; tiles?: Color; fascia?: Color; trim?: Color; frontDoor?: Color; garageDoor?: Color };
 
 export class Builder {
@@ -90,7 +74,6 @@ export class Builder {
     const color = wall ?? STUCCO[lot.wall % STUCCO.length];
     const pick = <T>(from: readonly T[]): T => from[Math.floor(rnd() * from.length)];
     this.wall = ink(SURFACE.wall, color, { seed: lot.seed });
-    // The second tone of the stucco is lighter on a dark house and darker on a pale one.
     const light = color.r * 0.3 + color.g * 0.6 + color.b * 0.1;
     this.accent = ink(SURFACE.wall, accent ?? color.clone().multiplyScalar(light > 0.5 ? 0.72 : 1.32), { seed: lot.seed });
     const [ownTrim, ownDoor, ownGarage, ownFascia] = [pick(TRIM), pick(DOORS), pick(GARAGES), rnd() < 0.55 ? new Color("#efe6d6") : new Color("#6b5444")];
@@ -102,22 +85,18 @@ export class Builder {
     this.porchOn = rnd() < 0.55;
   }
 
-  /** Paint of a wall under a roof edge at this height. */
   under(top: number, wall = this.wall): Ink {
     return { ...wall, top };
   }
 
-  /** `lift` is for thin things on a wall. */
   solid(color: Color, code: number = PATTERN.smooth, lift = 0): Ink {
     return ink(SURFACE.plain, color, { code, seed: this.site.lot.seed, lift });
   }
 
-  /** Four walls under a roof edge. */
   walls(rect: Rect, y: readonly [number, number], wall = this.wall): void {
     this.site.box(rect, y, this.under(y[1], wall), null);
   }
 
-  /** `main` marks the window of a room where somebody sits when anybody is at home. */
   window(side: Side, plane: number, middle: number, sill: number, wide: number, high: number, top: number, look: Partial<OpeningLook> = {}, main = false): void {
     const { rnd, someone, site } = this;
     const [dice, tone, cloth, seed] = [rnd(), rnd(), rnd(), rnd()];
@@ -127,7 +106,6 @@ export class Builder {
     const shown = site.opening(side, plane, middle, sill, wide, high, { color: this.trim, cols: 2, blind, lit, seed, ...look }, top);
     if (!shown || !on) return;
     this.lit++;
-    // Light falls out of the low windows on the ground before them.
     if (sill < 1.2 && site.lot.far < 130 && blind < 0.9) {
       const n = side === "front" || side === "left" ? -1 : 1;
       const isFront = side === "front" || side === "back";
@@ -142,7 +120,6 @@ export class Builder {
     this.site.opening("front", plane, middle, 0.06, 1.05, 2.15, { shape: glass ? SHAPE.doorWithGlass : SHAPE.door, color: this.frontDoor, band: 0.1, lit: this.someone ? LIT.warm : LIT.dark, seed: this.rnd() }, top);
   }
 
-  /** A lamp beside a door. It is a small lantern near by, and only its light far away. */
   lantern(side: Side, plane: number, middle: number, y: number, power = 1): void {
     if (!this.porchOn) return;
     const n = side === "front" || side === "left" ? -1 : 1;
@@ -157,7 +134,6 @@ export class Builder {
     site.lamp(lu, lv, isFront ? 0 : n, isFront ? n : 0, { color: GLOW.warm, power: 1.35 * power, reach: 6.2, high: 1 });
   }
 
-  /** The garage with its door, before the house. `roof` says how it is closed above. */
   garage(back: number, high: number, roof: "hip" | "gable" | "none"): void {
     const { site, rnd } = this;
     const rect: Rect = { u: GARAGE_WALLS, v: [FRONT, back] };
@@ -184,7 +160,6 @@ export class Builder {
     }
   }
 
-  /** Pipes and vents that stand out of a slope or a flat roof. */
   pipes(places: readonly (readonly [u: number, v: number, y: number])[]): void {
     if (!this.small) return;
     for (const [u, v, y] of places) {
@@ -193,7 +168,6 @@ export class Builder {
     }
   }
 
-  /** The roof over the terrace behind the house: beams or a solid cover on posts. */
   patio(u: readonly [number, number], from: number, deep: number): void {
     if (!this.small) return;
     const { site } = this;

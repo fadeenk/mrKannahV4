@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { Vector3 } from "three";
@@ -14,11 +13,8 @@ import { BOOST_SECONDS } from "./landing-plan.ts";
 const FRAME = 1 / 60;
 const IDLE: Pilot = { forward: 0, right: 0, up: 0, boost: false };
 const FULL: Pilot = { ...IDLE, forward: 1, boost: true };
-/** From the middle of the drone to the tip of a corner rotor, metres. */
 const TIP = 0.0865;
-/** Its belly may come closer to the plate only over the middle of it. */
 const OVER_PLATE = PLATE.y + TIP * DRONE_SQUASH + 0.002;
-/** Where the autopilot leaves it: `view` in landing-object.ts. */
 const SPOT = { at: new Vector3(PLATE.x, 1.07, -2.16), yaw: 0 };
 
 let room: Collider[] = [];
@@ -29,7 +25,6 @@ before(async () => {
 
 type Track = { drone: Drone; flight: PadFlight; fastest: number; step: (pilot?: Pilot, frame?: number) => void };
 
-/** A drone with the pad's pilot. It fails as soon as a rotor comes near the shelf. */
 function start(at = SPOT.at, yaw = SPOT.yaw): Track {
   const drone = createDrone(at, yaw);
   const flight = new PadFlight(drone);
@@ -176,7 +171,6 @@ test("a ball that bumps into the drone does not push it off its way", () => {
   assert.ok(Math.hypot(drone.position.x - PLATE.x, drone.position.z - PLATE.z) < 1e-6);
 });
 
-/** Top speed along the room at a charge. */
 function topSpeed(charge: number): number {
   const drone = createDrone(new Vector3(0, 0, 0), 0);
   drone.charge = charge;
@@ -226,7 +220,6 @@ test("the seconds wait while another pilot has the drone, and a second landing s
 });
 
 test("at the stronger boost the drone passes through nothing, also at twenty frames a second", () => {
-  // Behind the window wall it may be out over the city.
   const inside = (p: Vector3): boolean => p.z > 0 || (p.x > -0.01 && p.x < 4.5 && p.y > -0.01 && p.y < 2.71 && p.z > -2.93);
   const probe = new Vector3();
   let passed = 0;
@@ -241,7 +234,6 @@ test("at the stronger boost the drone passes through nothing, also at twenty fra
           updateDrone(drone, FULL, frame, room);
           confine(drone.position);
           assert.ok(inside(drone.position), `left the room at ${drone.position.toArray()}`);
-          // No solid surface lies between two places of its middle.
           probe.subVectors(drone.position, from);
           const far = probe.length();
           if (far < 1e-6) continue;

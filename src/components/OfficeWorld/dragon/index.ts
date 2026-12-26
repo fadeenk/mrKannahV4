@@ -8,18 +8,13 @@ import { Creature } from "./creature";
 import { dragonLights } from "./dragon-light";
 import { BODY_LENGTH, Spine, SPINE_STEP, Way } from "./flight.ts";
 
-/** Metres of slow circles before it starts to go, and the seconds it takes to go. */
 const CIRCLES = 190;
 const GOING = 9;
-/** Seconds from a call with the ball on the shelf to the dragon. */
 const CALLED_AGAIN = 1.5;
-/** Seconds that it stays, and its speed, for visitors who asked for less motion. */
 const CALM_STAY = 45;
 const CALM_SPEED = 0.8;
 const CALM_FADE = 5;
-/** Light left in the sky for the rest of the night. */
 const AFTERGLOW = 0.5;
-/** Points of the spine that light the city, and how strongly. */
 const LAMPS = [
   [3, 95],
   [15, 120],
@@ -29,7 +24,6 @@ const LAMPS = [
 
 type Test = { start: number; rate: number };
 
-/** `?dragon` calls it at Enter without the hunt, `?dragon=24` joins it after 24 seconds, `?dragon=24,0` holds it there. */
 function testFromAddress(): Test | null {
   const asked = new URLSearchParams(window.location.search).get("dragon");
   if (asked === null) return null;
@@ -37,27 +31,22 @@ function testFromAddress(): Test | null {
   return { start: start || 0, rate };
 }
 
-/** A dragon of light: it rises from the street, flies one long way over the city, and leaves its light in the sky. */
 class Dragon {
   private readonly way = new Way();
   private readonly spine = new Spine(this.way);
   private readonly creature: Creature;
   private readonly stop: (() => void)[];
-  /** Seconds until it comes; Infinity when nobody called. */
   private wait = Infinity;
-  /** The night falls with this much of the wait left; -Infinity once it was asked for. */
   private dusk = -Infinity;
   private readonly night: BorrowedNight;
   private flying = false;
   private seen = false;
   private at = 0;
   private swim = 0;
-  /** Seconds in the air, and seconds since it started to go; -1 before that. */
   private age = 0;
   private going = -1;
   private rate = 1;
   private gone = false;
-  /** The fountains have the view. The dragon waits for their end. */
   private waits = false;
 
   constructor(private readonly world: WorldContext) {
@@ -71,7 +60,6 @@ class Dragon {
       signals.on("found", ({ total }) => {
         if (total === ORB_COUNT) this.call(CALL.arrive, CALL.arrive - CALL.answer);
       }),
-      // Whoever has seen it once can call it again with the ball on the shelf.
       signals.on("used", (id) => {
         if (id === "dragonball" && this.seen) this.call(CALLED_AGAIN, CALLED_AGAIN);
       }),
@@ -85,7 +73,6 @@ class Dragon {
         .catch(() => undefined);
   }
 
-  /** One call at a time: a dragon that flies or is on its way does not hear another. */
   private call(wait: number, dusk: number): void {
     if (this.flying || this.wait < Infinity) return;
     this.wait = wait;
@@ -138,7 +125,6 @@ class Dragon {
     const there = come * (1 - MathUtils.smoothstep(this.going, 0, span));
     creature.there.value = there;
     creature.swim.value = this.swim;
-    // It breathes with its mouth a little open, and opens it wide as it rises and as it passes the house.
     const near = 1 - MathUtils.smoothstep(spine.head.distanceTo(world.camera.position), 18, 62);
     creature.jaw.value = 0.13 + 0.05 * Math.sin(this.swim * 1.1) + (calm ? 0 : 0.17 * near * (0.6 + 0.4 * Math.sin(this.swim * 0.7)));
     creature.passed.value = calm ? way.rest + this.age * 6 : this.at - BODY_LENGTH * 0.72;
@@ -147,7 +133,6 @@ class Dragon {
     LAMPS.forEach(([point, strength], i) => {
       const p = spine.points[point];
       const here = there * 1.4 > (point * SPINE_STEP) / BODY_LENGTH ? there : 0;
-      // Under the street it lights nothing.
       dragonLights[i].set(p.x, p.y, p.z, strength * here * night * MathUtils.smoothstep(p.y, STREET_Y - 2, STREET_Y + 6));
     });
 

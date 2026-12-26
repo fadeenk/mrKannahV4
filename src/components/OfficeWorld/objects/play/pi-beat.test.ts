@@ -1,15 +1,12 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CardLight, LOADING } from "./pi-beat.ts";
 
 const FRAME = 1 / 60;
-/** The longest step of the world, seconds. */
 const SLOW_FRAME = 0.05;
 
 type Run = { on: number[]; off: number[]; falls: number[] };
 
-/** How long the light stays the same, for each time that it changes, and when it goes out, seconds. */
 function run(seconds: number, { frame = FRAME, uses = (_time: number): boolean => false } = {}): Run {
   const light = new CardLight();
   const out: Run = { on: [], off: [], falls: [] };
@@ -51,7 +48,6 @@ test("the work comes in bursts, with a breath after each one", () => {
 });
 
 test("it never flashes more than 3 times in a second, whenever the visitor uses the board", () => {
-  // Seldom, so that rest and work take turns at every moment of a round, and then as fast as a hand can.
   const habits = [() => false, (time: number) => time % 2.17 < FRAME, (time: number) => time % 0.23 < FRAME];
   for (const uses of habits)
     for (const frame of [FRAME, SLOW_FRAME]) {

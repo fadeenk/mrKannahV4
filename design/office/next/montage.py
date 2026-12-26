@@ -1,5 +1,3 @@
-"""Tile review images into one JPEG: python design/office/next/montage.py out.jpg cols cell_width img [img ...]"""
-
 import sys
 
 from PIL import Image

@@ -1,14 +1,10 @@
 import { BufferAttribute, BufferGeometry, Color, Vector3 } from "three";
 import { mirrored, twice } from "./facade-writer.ts";
 
-/** The look of a shape in the row: its colour by day, and what it does at night. */
 export type Look = {
   color: Color;
-  /** Its own light at night, linear and as strong as the picture shows it. */
   glow?: Color;
-  /** Light that lamps at its foot throw up its walls at night, 0 to 1. */
   wash?: number;
-  /** 1: the light goes on and off, as an aircraft lamp. */
   blink?: number;
 };
 
@@ -23,10 +19,6 @@ const along = new Vector3();
 const side = new Vector3();
 const up = new Vector3();
 
-/**
- * Gathers tubes, drums, balls and faces into one geometry for the landmarks of the row. It writes into typed arrays
- * with plain loops, because all of it runs once and cold, before the first picture.
- */
 export class ShapeWriter {
   private corners = 0;
   private indices = 0;
@@ -43,7 +35,6 @@ export class ShapeWriter {
     this.glow = twice(this.glow);
   }
 
-  /** One corner with the normal `m`. Gives its number. */
   private corner(x: number, y: number, z: number, m: Vector3, look: Look): number {
     const at = this.corners++;
     if (at * 3 === this.position.length) this.widen();
@@ -75,7 +66,6 @@ export class ShapeWriter {
     this.index[this.indices++] = k;
   }
 
-  /** Draws something by hand and gives what repeats it `x` and `z` metres away, which costs much less. */
   stamp(draw: () => void): (x: number, z: number) => void {
     const [c0, i0] = [this.corners, this.indices];
     draw();
@@ -98,7 +88,6 @@ export class ShapeWriter {
     };
   }
 
-  /** A flat face with three or four corners, counter-clockwise from outside. */
   face(corners: readonly Point3[], look: Look | readonly Look[]): void {
     const [p, q, r] = corners;
     a.set(p[0], p[1], p[2]);
@@ -113,7 +102,6 @@ export class ShapeWriter {
     for (let i = 2; i < corners.length; i++) this.triangle(first, first + i - 1, first + i);
   }
 
-  /** An upright box. */
   box(x: readonly [number, number], y: readonly [number, number], z: readonly [number, number], look: Look): void {
     const [[x0, x1], [y0, y1], [z0, z1]] = [x, y, z];
     this.face([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], look);
@@ -123,7 +111,6 @@ export class ShapeWriter {
     this.face([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], look);
   }
 
-  /** A round tube between two places, or a cone when the end has another radius. The end may have a look of its own. */
   rod(from: Point3, to: Point3, r0: number, look: Look, r1 = r0, sides = 5, end = look): void {
     along.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize();
     const steep = Math.abs(along.y) > 0.9;
@@ -146,12 +133,10 @@ export class ShapeWriter {
     }
   }
 
-  /** A tube through many places. */
   tube(points: readonly Point3[], r: number, look: Look, sides = 5): void {
     for (let i = 1; i < points.length; i++) this.rod(points[i - 1], points[i], r, look, r, sides);
   }
 
-  /** An upright drum or cone with a lid. */
   drum(x: number, z: number, y0: number, y1: number, r0: number, r1: number, look: Look, sides = 12, lid = true): void {
     this.rod([x, y0, z], [x, y1, z], r0, look, r1, sides);
     if (!lid || r1 < 0.05) return;
@@ -184,7 +169,6 @@ export class ShapeWriter {
     return this.indices / 3;
   }
 
-  /** `mirror`: the upright line, as an x, on whose other side everything is to stand. */
   geometry(mirror?: number): BufferGeometry {
     const { corners } = this;
     const [position, normal, index] = [this.position.slice(0, corners * 3), this.normal.slice(0, corners * 4), this.index.slice(0, this.indices)];

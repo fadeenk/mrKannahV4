@@ -6,10 +6,8 @@ import type { UiProps } from "./types";
 
 const TYPING = "input, textarea, select, [contenteditable]";
 
-/** Turns the sound of the world on and off, with a click or with M. */
 export default function SoundButton({ link: { signals }, entered }: UiProps): JSX.Element {
   const [on, setOn] = useState(soundWanted);
-  /** What to say after M: the focus is elsewhere then, so the pressed state alone would go unheard. */
   const [spoken, setSpoken] = useState("");
 
   const toggle = useCallback((): boolean => {
@@ -34,7 +32,6 @@ export default function SoundButton({ link: { signals }, entered }: UiProps): JS
   const onClick = (e: MouseEvent<HTMLButtonElement>): void => {
     setSpoken("");
     toggle();
-    // After a click with the mouse, Space must fly the drone up again and not press this button.
     if (e.detail > 0) e.currentTarget.blur();
   };
 

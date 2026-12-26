@@ -3,11 +3,9 @@ import { Dial, filter, gain, loop } from "./kit";
 import { Place, type Mixer } from "./mixer";
 import type { Noise } from "./noise";
 
-/** The computer at the desk (layout.py MONITOR) and the wall clock (layout.py CLOCK). */
 const COMPUTER = new Vector3(0.25, 0.8, -1.46);
 const CLOCK = new Vector3(0.05, 2.24, -2.28);
 
-/** What a quiet office still does: a computer that breathes, and a clock that only a drone beside it can hear. */
 export class RoomTone {
   private readonly computer: Place;
   private readonly clock: Place;

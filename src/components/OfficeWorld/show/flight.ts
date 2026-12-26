@@ -10,17 +10,12 @@ type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 type V4 = Node<"vec4">;
 
-/** Where the fountains are in their roll. All water in the picture follows from these numbers. */
 export function createHands() {
   return {
-    /** The clock of the water, seconds. It never jumps, so nothing in the air does. */
     now: uniform(0),
-    /** When the piece that plays began. What left earlier belongs to the piece before it. */
     turn: uniform(0),
-    /** Seconds on the roll less seconds on the clock, for each of the two. */
     place: uniform(0),
     placeBefore: uniform(0),
-    /** When the pumps of the piece before stopped. */
     stopBefore: uniform(0),
   };
 }
@@ -28,7 +23,6 @@ export type Hands = ReturnType<typeof createHands>;
 
 const BRAKE = FALL / SINKS;
 
-/** No pump gives its full pressure all the time, so the tops stand uneven and tremble. A share of the speed, at most 1. */
 function pressure(row: F, moment: F): F {
   const own = fract(sin(row.mul(913.7)).mul(43758.5453)).toVar();
   const slow = sin(moment.mul(2.3).add(own.mul(40)));
@@ -36,25 +30,20 @@ function pressure(row: F, moment: F): F {
   return own.mul(0.03).add(slow.mul(0.009)).add(quick.mul(0.007)).add(0.016).oneMinus();
 }
 
-/** What left a nozzle at `moment`: speed, lean along x and z, how much water. For the vertex stage. */
 export function launched(roll: Texture, width: number, { turn, place, placeBefore, stopBefore }: Hands, row: F, moment: F): V4 {
   const isNew = step(turn, moment).toVar();
-  // The figure of the last water stays as it is after the pumps stop.
   const read = select(isNew.greaterThan(0.5), moment.add(place), min(moment, stopBefore).add(placeBefore));
   const look = texture(roll, vec2(read.div(COLUMN).add(0.5).div(width), row)).level(float(0));
   return vec4(look.x.mul(pressure(row, moment)), look.yz, look.w.mul(max(isNew, step(moment, stopBefore))));
 }
 
 export type Drop = {
-  /** From the nozzle, metres. */
   at: V3;
-  /** Seconds of its climb, and seconds since its top. */
   climb: F;
   down: F;
   speed: V3;
 };
 
-/** `dropAt` of jets.ts for the graphics card. */
 export function flight(launch: V4, age: F): Drop {
   const climb = launch.x.div(FALL).toVar();
   const up = min(age, climb).toVar();
@@ -68,16 +57,11 @@ export function flight(launch: V4, age: F): Drop {
   return { at: vec3(gone.x, y, gone.y), climb, down, speed: vec3(aside.x.mul(rest), rises, aside.y.mul(rest)) };
 }
 
-/**
- * Where the lake shows a point over the water: the eye sees it at the place where the way to its mirror image meets
- * the surface. A little nearer to the eye than the lake, so that the depth of the picture keeps them apart.
- */
 export function onLake(at: V3): V3 {
   const below = vec3(at.x, float(WATER_Y * 2).sub(at.y), at.z).sub(cameraPosition).toVar();
   return cameraPosition.add(below.mul(float(WATER_Y).sub(cameraPosition.y).div(min(below.y, -0.1)).mul(0.994)));
 }
 
-/** 1 on the lake, 0 past its shore. `p` counts from the lake's middle. The same line as `shoreAt`, a little inside. */
 export function withinShore(p: V2, half: number, front: number, back: number): F {
   const u = min(p.x.abs().div(half), 1).toVar();
   const near = u.mul(u).mul(17).add(front);

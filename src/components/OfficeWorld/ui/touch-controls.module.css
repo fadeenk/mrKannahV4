@@ -1,4 +1,3 @@
-/* Thin and see-through: the drone flies in the middle, and the room stays visible under both thumbs. */
 .layer {
   position: absolute;
   inset: 0;
@@ -11,7 +10,6 @@
   display: none;
 }
 
-/* The view itself takes the touches, so the thumb may land anywhere on the left. */
 .stick {
   --dx: 0px;
   --dy: 0px;
@@ -99,7 +97,6 @@
   color: var(--quiet);
 }
 
-/* On its side a phone is too low for four buttons in a column. */
 @media (max-height: 480px) {
   .right {
     flex-direction: row;

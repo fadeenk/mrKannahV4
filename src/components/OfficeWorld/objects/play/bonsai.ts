@@ -5,18 +5,14 @@ import type { Frame, WorldContext } from "../../scene/feature";
 import { bonsaiMiddle, bonsaiParts } from "../../scene/leaves";
 import { free, hinge, type Thing } from "./nodes";
 
-/** The slow turn at rest, rad/s, and the push that using it gives. */
 const IDLE_TURN = 0.22;
 const PUSH = 5.2;
 const FULL = 7;
-/** How the turn runs out again, 1/s. */
 const RUN_OUT = 0.55;
 const BOB = 0.008;
 const BOB_SPEED = 1.35;
-/** The drone's air reaches this far, metres, and leans the tree this much, radians. */
 const WIND_REACH = 0.75;
 const LEAN = 0.13;
-/** Top of the plinth, and its half width (layout.py BONSAI_BASE). */
 const PLINTH = 0.7487;
 const PLINTH_RADIUS = 0.14;
 
@@ -26,7 +22,6 @@ const lean = new Quaternion();
 const spin = new Quaternion();
 const UP = new Vector3(0, 1, 0);
 
-/** The bonsai that floats over its plinth and turns. The drone's air leans it over and shakes its leaves. */
 export class Bonsai implements Thing {
   private readonly tree: Object3D;
   private readonly ring: Mesh;
@@ -85,7 +80,6 @@ export class Bonsai implements Thing {
     away.y = 0;
     const near = 1 - MathUtils.smoothstep(Math.hypot(away.length(), height * 1.2), 0.22, WIND_REACH);
 
-    // A damped spring: the tree swings a little before it stands straight again.
     away.normalize().multiplyScalar(near * LEAN * (0.8 + 0.2 * Math.sin(time * 7.3)));
     tipSpeed.addScaledVector(axis.subVectors(away, tip), 46 * dt).multiplyScalar(Math.exp(-4.2 * dt));
     tip.addScaledVector(tipSpeed, dt);

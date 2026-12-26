@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BoxGeometry, Vector3, type BufferGeometry } from "three";
@@ -17,7 +16,6 @@ const [W, H, D] = [ROOM.max[0], ROOM.max[1], -ROOM.min[2]];
 const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): BufferGeometry =>
   new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
-/** The empty room with its open window, and the balcony with a rail that nothing passes. */
 function house(more: BufferGeometry[] = []): Solids {
   const { min, max } = AIRSPACE[1];
   const solids = new Solids();
@@ -80,7 +78,6 @@ test("in the open a kick goes the way it was asked; in a dead end it finds anoth
   kickClicked(ball, new Vector3(1.4, 1.2, -1.4), room);
   assert.ok(ball.velocity.x > 2.5 && Math.abs(ball.velocity.z) < 0.01, `${ball.velocity.toArray()}`);
 
-  // A narrow lane that is open only toward the visitor: a soft kick into it bounces back, but not out of it.
   const lane = house([box(2, 3, 0, 1, -0.75, -0.7), box(2.1, 2.2, 0, 1, -2, -0.7), box(2.55, 2.65, 0, 1, -2, -0.7)]);
   const shut = createBall(new Vector3(2.37, R, -0.88), R);
   kickFrom(shut, new Vector3(2.37, 0.5, -1.5), true, lane);

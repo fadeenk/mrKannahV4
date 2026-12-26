@@ -52,24 +52,16 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 
 export type PipelineOptions = {
-  /** Samples along each view ray for the lamp's beam. */
   airSteps: number;
-  /** Size of the air pass against the screen. */
   airScale: number;
   samples: number;
-  /** 1 smooths the edges of the finished picture, and enlarges it here where it is smaller than the canvas. */
   fine: number;
 };
 
-/** Just under the largest number that a half float holds. */
 const LARGEST = 65_000;
-/** A sharp highlight of a lamp can be far brighter; one pixel of it would shine like a star. */
 const BRIGHTEST = 500;
-/** Size of the bloom against the picture, as three has it. */
 const GLOW_SCALE = 0.5;
-/** Pixels around the part that shows, for the steps that look at their neighbours. */
 const RIM = 16;
-/** Size of the lit air against its usual size where the device needs time, and the frames in which the air comes and goes. */
 const EASED_AIR = 0.7;
 const AIR_FADE = 40;
 
@@ -93,16 +85,11 @@ function pass(name: string, output: Node): QuadMesh {
   return new QuadMesh(m);
 }
 
-/**
- * One frame: the scene in linear light, the lit air at a lower size, bloom, then exposure, AgX, vignette and
- * grain. Every step is TSL, so WebGPU and WebGL2 run the same code.
- */
 export class Pipeline {
   private readonly sceneTarget: RenderTarget;
   private readonly airTarget = target("air");
   private readonly blurTarget = target("air blur");
   private readonly smoothTarget = target("air smooth");
-  /** The finished picture, before and after its edges are smooth. */
   private readonly finished = target("finished", { type: UnsignedByteType });
   private readonly smoothed = target("smoothed", { type: UnsignedByteType });
   private readonly texel = uniform(new Vector2());
@@ -111,12 +98,9 @@ export class Pipeline {
   private readonly cameraAt;
   private readonly pixel = uniform(new Vector2());
   private readonly drawn = uniform(new Vector2());
-  /** 1 when every pixel of the canvas has one of the picture and nothing bends it. */
   private readonly whole = uniform(1);
-  /** The canvas in such a picture: its size, and where it begins. */
   private readonly part = uniform(new Vector2(1, 1));
   private readonly from = uniform(new Vector2());
-  /** The lens: half the picture across as a tangent, its bend, how much farther the flat picture reaches, and its middle. */
   private readonly across = uniform(1);
   private readonly bend = uniform(0);
   private readonly over = uniform(1);
@@ -128,7 +112,6 @@ export class Pipeline {
   private readonly airOn: boolean;
   private readonly airShare = uniform(1);
   private airSize = 0;
-  /** Whether the picture gets its size from the canvas in a pass of its own. */
   readonly fine: boolean;
   private ease: Ease = 0;
 
@@ -151,7 +134,6 @@ export class Pipeline {
 
     const viewAt = (at: V2) => getViewPosition(at, texture(depth, at).r, this.projectionInverse);
 
-    // Air: colour in rgb, distance to the surface in a, for the blur and the upsampling.
     const jitter = fract(interleavedGradientNoise(screenCoordinate.xy).add(this.frame.mul(0.61803)));
     const airNode = Fn(() => {
       const view = viewAt(uv()).toVar();
@@ -184,7 +166,6 @@ export class Pipeline {
       pass("air blur y", blur(this.blurTarget, vec2(0, 1))),
     );
 
-    /** The low-size air at full size, without light leaking over the edge of what stands in front. */
     const airAt = Fn(([at, distance]: [V2, F]) => {
       const sum = vec3(0).toVar();
       const total = float(1e-5).toVar();
@@ -202,14 +183,11 @@ export class Pipeline {
       return sum.div(total);
     });
 
-    // A pixel that is infinite or not a number counts as black, or the bloom would spread it over the whole picture.
     const sceneAt = (at: V2) => {
       const drawn = texture(this.sceneTarget.texture, at).rgb.toVar();
       return select(max(drawn.r, max(drawn.g, drawn.b)).lessThan(LARGEST), min(drawn, BRIGHTEST), vec3(0));
     };
-    // What is out of sight may be old.
     this.glow = bloom(vec4(Fn(() => sceneAt(uv().clamp(levels.seenFrom, levels.seenTo)))(), 1), 0.42, 0.62, 0.85);
-    /** Where the flat picture has what the visitor sees at a place: `flatOf` in lens.ts. */
     const flat = Fn(([seen]: [V2]) => {
       const { bend } = this;
       const off = seen.sub(this.middle).toVar();
@@ -226,8 +204,6 @@ export class Pipeline {
       light.mulAssign(float(1).sub(smoothstep(0.38, 0.86, fromMiddle).mul(0.28)));
       const mapped = agx(max(light.mul(levels.exposure), vec3(0)));
       const shown = (sRGBTransferOETF(mapped) as Node<"vec3">).toVar();
-      // Film grain, strongest in the middle greys. The dark keeps just enough of it to hide the steps of eight bits: more
-      // would make the stars tremble.
       const seed = screenCoordinate.xy.add(vec2(this.frame.mul(37.7), this.frame.mul(17.3)));
       const grain = fract(seed.x.mul(12.9898).add(seed.y.mul(78.233)).sin().mul(43758.5453)).sub(0.5);
       const coarse = mix(0.006, 0.02, smoothstep(0.2, 0.6, max(shown.r, max(shown.g, shown.b))));
@@ -250,10 +226,6 @@ export class Pipeline {
     );
   }
 
-  /**
-   * `share` of the canvas's width and height is drawn. Only a fine picture can be smaller than its canvas. A whole one has room
-   * for what the lens shows outdoors, so that its middle keeps the canvas's own pixels there: `lens.spare` says so.
-   */
   setSize(width: number, height: number, share = 1, ease: Ease = 0): void {
     const { lens } = this.camera;
     const sized = (side: number): number =>
@@ -272,7 +244,6 @@ export class Pipeline {
       }
       this.airSize = 0;
     }
-    // The bloom measures the canvas and not the picture.
     this.glow.setResolutionScale((GLOW_SCALE * w) / width);
     const airSize = this.options.airScale * (ease > 0 ? EASED_AIR : 1);
     if (this.airSize === airSize) return;
@@ -282,19 +253,16 @@ export class Pipeline {
     this.texel.value.set(1 / this.airTarget.width, 1 / this.airTarget.height);
   }
 
-  /** Gets a model ready to be drawn, so that the flight does not stop when it joins the scene. */
   prepare(root: Object3D): Promise<void> {
     return compileInto(this.sceneTarget, this.renderer, root, this.camera, this.scene);
   }
 
-  /** Draws the scene alone, which also draws the lamp's shadow map that the air reads. */
   renderScene(): void {
     this.renderer.setRenderTarget(this.sceneTarget);
     this.renderer.render(this.scene, this.camera);
     this.renderer.setRenderTarget(null);
   }
 
-  /** `still` keeps the grain where it is, for a visitor who asked for less motion. */
   render(still = false): void {
     this.frame.value = still ? 0 : (this.frame.value + 1) % 64;
     this.cameraAt.value.setFromMatrixPosition(this.camera.matrixWorld);
@@ -302,13 +270,11 @@ export class Pipeline {
     this.across.value = lens.tall * aspect;
     this.bend.value = lens.bend;
     this.over.value = lens.over;
-    // Places in a texture count from the top.
     const { x, y } = this.camera.middle(this.middle.value);
     this.middle.value.set(0.5 + x / 2, 0.5 - y / 2);
     this.whole.value = lens.spare && lens.bend === 0 ? 1 : 0;
     this.skipUnseen(lens.seen);
     this.renderScene();
-    // By day most of the room is bright; the night's bloom would lay a veil over it.
     const night = this.levels.night.value;
     this.glow.strength.value = MathUtils.lerp(0.12, 0.42, night);
     this.glow.threshold.value = MathUtils.lerp(1.7, 0.85, night);
@@ -318,7 +284,6 @@ export class Pipeline {
       this.fine ? [[finish, this.finished], [edges, this.smoothed], [show, null]] : [[finish, null]];
     if (this.airOn && this.airShare.value > 0)
       steps.unshift([air, this.airTarget], [blurX, this.blurTarget], [blurY, this.smoothTarget]);
-    // The last pass writes finished sRGB values, so the renderer must not encode them again.
     const { outputColorSpace } = this.renderer;
     this.renderer.outputColorSpace = LinearSRGBColorSpace;
     for (const [quad, to] of steps) {
@@ -329,7 +294,6 @@ export class Pipeline {
     this.renderer.outputColorSpace = outputColorSpace;
   }
 
-  /** Leaves out the rim of the flat picture that the lens does not show. */
   private skipUnseen(seen: number): void {
     const { value: middle } = this.middle;
     const [from, to] = [this.levels.seenFrom.value, this.levels.seenTo.value];

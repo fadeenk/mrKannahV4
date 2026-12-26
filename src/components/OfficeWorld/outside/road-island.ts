@@ -3,18 +3,14 @@ import { STREET_Y } from "./layout.ts";
 import { ink, SURFACE, type Drawing } from "./quarter-writer.ts";
 import { GRID, ISLAND, LAST_STREET } from "./traffic-roads.ts";
 
-/** The planted island in the middle of the boulevard: one between each two crossings, with a kerb all round. */
-
 export const KERB = { wide: 0.17, high: 0.14 } as const;
 
-/** Where each island begins and ends along the road. */
 export const islands = (): { z0: number; z1: number }[] =>
   Array.from({ length: LAST_STREET }, (_, j) => {
     const [near, far] = [GRID.z + j * GRID.dz + GRID.street, GRID.z + (j + 1) * GRID.dz - GRID.street];
     return { z0: near + ISLAND.from, z1: far - ISLAND.from };
   });
 
-/** Metres from a place to the edge of the nearest island, below zero on it. The ground's shader has the same form. */
 export function toIsland(x: number, z: number): number {
   const { half, round } = ISLAND;
   return Math.min(
@@ -25,13 +21,11 @@ export function toIsland(x: number, z: number): number {
   );
 }
 
-/** Kerb stones round the islands that lie near enough to see their height. Farther out the ground paints them. */
 export function drawKerbs(out: Drawing): void {
   const stone = ink(SURFACE.plain, new Color("#c4baa9"), { lift: 24 });
   const { half, round } = ISLAND;
   const STEPS = 6;
   for (const { z0, z1 } of islands().slice(0, 2)) {
-    /** Points of the edge with the way out of the island, once round. */
     const rim: (readonly [x: number, z: number, nx: number, nz: number])[] = [];
     for (const [sx, sz, start] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]] as const)
       for (let i = 0; i <= STEPS; i++) {

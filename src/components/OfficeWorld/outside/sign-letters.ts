@@ -1,16 +1,8 @@
-/** The words of the roadside sign as plain lines: the sheet of letters paints them, and the letters of neon are bent along them. */
-
 export type Spot = readonly [number, number];
-/** One stroke of the brush. `cut`: its first and its last end are cut level, at the height where they stand. */
 export type Stroke = { spots: readonly Spot[]; cut: readonly [boolean, boolean] };
 
 type Letter = { wide: number; lines: string };
 
-/**
- * Letters as strokes in a box one unit high: no font, so every machine draws the same sign. A bar parts the strokes,
- * and one that starts with ~ is a smooth bow through its points, up to a slash. An end above 1 or under 0 is cut
- * level with the strokes that lie there.
- */
 const BLOCK: Record<string, Letter> = {
   A: { wide: 0.8, lines: "0,-.06 .37,.98 .43,.98 .8,-.06|.13,.25 .67,.25" },
   C: { wide: 0.68, lines: "~.68,.79 .54,.94 .36,1 .18,.933 .048,.75 0,.5 .048,.25 .18,.067 .36,0 .54,.06 .68,.21" },
@@ -47,24 +39,19 @@ const SCRIPT: Record<string, Letter> = {
   u: { wide: 0.46, lines: "~.08,.45 .03,.16 .1,.0 .23,.05 .37,.42|~.38,.45 .32,.13 .38,.0 .49,.1" },
 };
 
-/** Letters that lean away from each other stand closer. */
 const KERN: Record<string, number> = { LA: -0.14, AS: -0.05, GA: -0.05, VA: -0.24, AD: -0.03, EV: -0.08, DA: -0.06, TO: -0.05, LY: -0.24, CA: -0.05, YE: -0.08 };
 
 export type Word = {
   text: string;
-  /** Its middle and its size, metres of the sign. The height is that of a capital between the middles of its strokes. */
   at: Spot;
   wide: number;
   high: number;
-  /** Width of the brush, and the free space between two letters. */
   thick: number;
   clear?: number;
-  /** Written by hand, with round ends. */
   script?: boolean;
   slant?: number;
 };
 
-/** The strokes of a word, in metres. `bend`: straight pieces for each part of a bow. */
 export function strokesOf({ text, at: [middle, y], wide, high, thick, clear = 0, script = false, slant = 0 }: Word, bend = 5): Stroke[] {
   const letters = [...text];
   const book = script ? SCRIPT : BLOCK;
@@ -107,7 +94,6 @@ export function strokesOf({ text, at: [middle, y], wide, high, thick, clear = 0,
   return out;
 }
 
-/** A smooth way through places. */
 function bow(spots: readonly Spot[], steps: number): Spot[] {
   const out: Spot[] = [spots[0]];
   for (let i = 1; i < spots.length; i++) {
@@ -125,13 +111,11 @@ function bow(spots: readonly Spot[], steps: number): Spot[] {
   return out;
 }
 
-/** The painted words. The two sides look the same to whoever stands before them: `at` counts to the reader's right. */
 export const FRONT_RED: readonly Word[] = [
   { text: "LAS", at: [-1.37, -0.23], wide: 1.24, high: 0.5, thick: 0.15, clear: 0.05 },
   { text: "VEGAS", at: [0.97, -0.23], wide: 2.34, high: 0.5, thick: 0.15, clear: 0.05 },
 ];
 export const FRONT_BLUE: readonly Word[] = [
-  // A little bolder than the real one, so that it reads from the balcony.
   { text: "TO", at: [-1.52, 0.31], wide: 0.44, high: 0.225, thick: 0.066, clear: 0.055 },
   { text: "Fabulous", at: [0.21, 0.365], wide: 2.28, high: 0.46, thick: 0.072, script: true, slant: 0.24 },
   { text: "NEVADA", at: [-0.04, -0.84], wide: 1.62, high: 0.2, thick: 0.068, clear: 0.07 },
@@ -146,8 +130,6 @@ export const BACK_BLUE: readonly Word[] = [
   { text: "SOON", at: [-0.06, -0.86], wide: 1.42, high: 0.18, thick: 0.078, clear: 0.05, slant: 0.24 },
 ];
 
-/** The name of the sign's maker near the foot of both sides. The owner of the sign asks that it stays there. */
 export const MAKER: Word = { text: "YESCO", at: [-0.01, -1.166], wide: 0.285, high: 0.069, thick: 0.0175, clear: 0.013 };
 
-/** One letter of WELCOME, around the middle of its disc. */
 export const discLetter = (letter: string): Word => ({ text: letter, at: [0, 0], wide: Math.min(0.36, BLOCK[letter].wide * 0.42), high: 0.36, thick: 0.09 });

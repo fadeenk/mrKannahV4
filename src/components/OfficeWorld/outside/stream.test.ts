@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LANDMARKS, RAIL_EYE, ROW_Z, standOf, STREET_Y } from "./layout.ts";
@@ -29,7 +28,6 @@ test("a flyover rises only where no key landmark needs a free foot", () => {
   }
   for (const { x, half } of FLYOVERS) {
     assert.ok(half > 30 && highAt(BOULEVARD, x) > BOULEVARD.high + 3, `the flyover at ${x.toFixed(0)}`);
-    // The rail looks down on its lamps, so the row behind it stays free.
     assert.ok(STREET_Y + highAt(BOULEVARD, x) + STREAM_LAMPS.high < RAIL_EYE[1] - 3);
   }
 });

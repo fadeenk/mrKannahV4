@@ -36,14 +36,10 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 
-/** Linear. The glow of the four-star ball in /office. */
 export const AMBER = [1, 0.34, 0.025] as const;
-/** Weaker than real glass, so the stars stay readable near the edge. */
 const INDEX_OF_REFRACTION = 1.22;
-/** The stars float on a disc this far in front of the middle, in radii. */
 const DISC = 0.12;
 
-/** 1 inside a five-pointed star that stands upright at the origin. */
 const star = Fn(([p, size, soft]: [V2, F, F]): F => {
   const slice = (Math.PI * 2) / 5;
   const angle = p.x.atan(p.y);
@@ -51,7 +47,6 @@ const star = Fn(([p, size, soft]: [V2, F, F]): F => {
   const r = p.length().toVar();
   const x = r.mul(cos(folded));
   const y = r.mul(sin(folded));
-  // The edge runs from the tip (size, 0) to the notch between two points.
   const notch = 0.44;
   const nx = notch * Math.cos(slice / 2);
   const ny = notch * Math.sin(slice / 2);
@@ -60,14 +55,12 @@ const star = Fn(([p, size, soft]: [V2, F, F]): F => {
   return smoothstep(soft, soft.negate(), away);
 });
 
-/** One star alone, up to four in a ring, or a ring around one in the middle. */
 const pattern = Fn(([p, count, soft]: [V2, F, F]): F => {
   const middle = step(4.5, count).add(step(count, 1.5));
   const ring = count.sub(middle).toVar();
   const size = select(count.lessThan(1.5), float(0.36), mix(float(0.3), float(0.19), clamp(count.sub(2).div(5), 0, 1))).toVar();
   const reach = mix(float(0.34), float(0.55), clamp(count.sub(2).div(4), 0, 1));
   const slice = float(Math.PI * 2).div(max(ring, 1)).toVar();
-  // Four stars stand in a square, two side by side; the others have one at the top.
   const turn = select(ring.sub(4).abs().lessThan(0.5), float(Math.PI / 4), select(ring.sub(2).abs().lessThan(0.5), float(Math.PI / 2), float(0))).toVar();
   const angle = p.x.atan(p.y).sub(turn);
   const at = round(angle.div(slice)).mul(slice).add(turn).toVar();
@@ -75,14 +68,10 @@ const pattern = Fn(([p, count, soft]: [V2, F, F]): F => {
   return max(around, star(p, size, soft).mul(middle));
 });
 
-/** The seven balls: amber glass with red stars inside, in one draw call. */
 export class Orbs {
   readonly mesh: Mesh;
-  /** Middle and radius. */
   readonly at = Array.from({ length: ORB_COUNT }, () => new Vector4(0, -100, 0, 0));
-  /** Direction that the stars face, and how many there are. */
   readonly face = Array.from({ length: ORB_COUNT }, () => new Vector4(0, 0, 1, 1));
-  /** Own glow, how much of the drone's lamp reaches the ball, and how far its stars lean from upright, radians. */
   readonly shine = Array.from({ length: ORB_COUNT }, () => new Vector4());
   private readonly material: ProbeLitSurface;
 
@@ -101,7 +90,6 @@ export class Orbs {
     const outward = normalize(positionWorld.sub(centre)) as V3;
     m.normalNode = cameraViewMatrix.transformDirection(outward);
 
-    /** What the eye meets inside: x is the stars, y the thickness of the glass, z the lamp gathered at the back. */
     const inside = Fn(() => {
       const front = normalize(vec3(face.xyz)).toVar();
       const right = normalize(cross(vec3(0, 1, 0), front)).toVar();
@@ -109,7 +97,6 @@ export class Orbs {
       const local = (v: V3): V3 => vec3(dot(v, right), dot(v, up), dot(v, front));
       const n = local(outward).toVar();
       const ray = local(refract(normalize(positionWorld.sub(cameraPosition)), outward, float(1 / INDEX_OF_REFRACTION)) as V3).toVar();
-      // Seen from behind, the disc moves to the near side, so the stars are never lost.
       const disc = select(ray.z.lessThan(0), float(DISC), float(-DISC));
       const along = disc.sub(n.z).div(select(ray.z.abs().lessThan(0.05), float(0.05), ray.z)).toVar();
       const hit = n.add(ray.mul(along)).toVar();

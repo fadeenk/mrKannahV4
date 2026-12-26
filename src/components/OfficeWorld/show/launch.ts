@@ -1,13 +1,9 @@
 import type { Jet, JetGroup } from "./jets.ts";
 import { BEAT, type Cue, type LampColor, type Move, type Piece } from "./show-score.ts";
 
-/** Reads a score: what each jet throws and how each lamp burns at one beat. Pure functions of their arguments. */
-
-/** Seconds that a pump needs to start, to stop, and to go over to its next height. */
 const OPENS = 0.14;
 const CLOSES = 0.22;
 const GOES_OVER = 0.55;
-/** Seconds after a stop in which the next move does not yet bend the last water. */
 const HOLDS = 0.45;
 
 const TAU = Math.PI * 2;
@@ -17,10 +13,8 @@ const soft = (v: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-/** Its place in the group, 0 to 1. */
 const along = ({ group, at }: Jet): number => (group === "line" ? (at + 1) / 2 : at);
 
-/** Beats after the start of a move at which this jet begins. */
 function waits(jet: Jet, { runs }: Move): number {
   if (!runs) return 0;
   const u = along(jet);
@@ -29,22 +23,16 @@ function waits(jet: Jet, { runs }: Move): number {
   return (runs.from === "left" ? 1 - u : u) * runs.beats;
 }
 
-/** What leaves a nozzle at one moment. */
 export type Launch = {
-  /** Metres that this water will rise. */
   high: number;
-  /** Aside and outward, metres for each metre of the way up. */
   sway: number;
   lean: number;
-  /** How much water: 0 the pump stands, 1 it runs. */
   flow: number;
 };
 
-/** A move goes on into the next one, so its pump does not stop between them. */
 const joins = (jet: Jet, a: Move | undefined, b: Move | undefined): boolean =>
   a !== undefined && b !== undefined && !a.shots && !b.shots && Math.abs(b.at[0] - a.at[1]) < 0.05 && waits(jet, b) === 0;
 
-/** The figure of a move, also before its start and after its end. */
 function shape(jet: Jet, { at, high, wave, sway, lean }: Move, beat: number): Omit<Launch, "flow"> {
   const u = along(jet);
   const share = clamp((beat - at[0]) / (at[1] - at[0]));
@@ -81,7 +69,6 @@ function movesFor(piece: Piece, group: JetGroup): readonly Move[] {
   return moves;
 }
 
-/** What a jet throws at one beat of a piece. */
 export function launchAt(jet: Jet, piece: Piece, beat: number): Launch {
   const moves = movesFor(piece, jet.group);
   if (!moves.length) return NOTHING;
@@ -100,7 +87,6 @@ export function launchAt(jet: Jet, piece: Piece, beat: number): Launch {
   return { high: mixed("high"), sway: mixed("sway"), lean: mixed("lean"), flow };
 }
 
-/** Strength and colour of a group's lamps: the two cues around a beat, and how far it is between them. */
 export function lampAt(cues: readonly Cue[], beat: number): { level: number; from: LampColor; to: LampColor; over: number } {
   const next = cues.findIndex(([at]) => at > beat);
   if (next <= 0) {

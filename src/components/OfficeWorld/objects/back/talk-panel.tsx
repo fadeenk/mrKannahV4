@@ -1,7 +1,6 @@
 import React, { type JSX } from "react";
 import { PanelActions, PanelImage, PanelLink, PanelText, PanelTitle } from "../../ui/panel-kit";
 
-/** His own talk. The title and the text are the words of its page in docs/Talks. */
 export default function TalkPanel(): JSX.Element {
   return (
     <>

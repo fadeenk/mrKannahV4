@@ -28,18 +28,15 @@ const LINKS = [
   ...PERSONAL_PROFILES.map(({ label, href }) => ({ label, href })),
 ];
 
-/** The badge on the lanyard: every contact action of /card. */
 export default function BadgePanel({ act }: PanelProps): JSX.Element {
   const { siteConfig } = useDocusaurusContext();
   const share = useMemo(() => cardShareData(siteConfig.url), [siteConfig.url]);
   const bookHref = useCalUrl("office");
   const side = useCell(badgeSide);
-  /** The badge still hangs on its hook while its reaction loads, or when it failed: then the panel turns alone. */
   const [turned, setTurned] = useState(false);
   const code = side === "hangs" ? turned : side === "code";
   const turn = (): void => {
     if (side === "hangs") setTurned(!turned);
-    // A reaction that comes later catches up with these, so that the badge shows the same side.
     act("turn");
   };
 
@@ -61,7 +58,6 @@ export default function BadgePanel({ act }: PanelProps): JSX.Element {
         }))}
       />
       <PanelActions>
-        {/* No `download` attribute, as on /card: iOS Safari opens Add to Contacts. */}
         <a href={VCARD_HREF} className={kit.strong}>
           Save contact
         </a>

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { coatOf, refusal } from "../../objects/back/landing-coat.ts";
@@ -13,7 +12,6 @@ const page = globalThis as { window?: { localStorage: Store } };
 afterEach(() => delete page.window);
 
 let visits = 0;
-/** The page as a visitor opens it: the module starts again with what the browser kept. */
 async function visit(localStorage: Store): Promise<Module & { signals: Signals; said: string[]; leave: () => void }> {
   page.window = { localStorage };
   const module = (await import(`./unlock.ts?visit=${visits++}`)) as Module;
@@ -26,7 +24,6 @@ function browser(kept: Record<string, string> = {}): Store & { kept: Record<stri
   return { kept, getItem: (key) => kept[key] ?? null, setItem: (key, value) => void (kept[key] = value) };
 }
 
-/** Finds the balls from the first to this many. */
 function find(signals: Signals, upTo: number, from = 1): void {
   for (let total = from; total <= upTo; total++) signals.emit("found", { stars: total, total });
 }
@@ -108,7 +105,6 @@ test("a dragon that came without the seven balls opens nothing", async () => {
   assert.deepEqual(said, []);
 });
 
-/** Scores from the first goal to this many. */
 function score(signals: Signals, upTo: number, from = 1): void {
   for (let goals = from; goals <= upTo; goals++) signals.emit("goal", goals);
 }

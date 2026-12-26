@@ -15,17 +15,12 @@ type V4 = Node<"vec4">;
 const RED = vec3(1, 0.05, 0.025);
 const AMBER = vec3(1, 0.42, 0.03);
 const GREEN = vec3(0.07, 1, 0.48);
-/** Metres that a lamp hangs before the arm, toward the cars. */
 const BEFORE = 0.2;
-/** Metres that an image runs on toward the eye. A longer one would come out on the other side of the island. */
 const IMAGE_RUN = 26;
-/** Metres from the middle of a lamp to its edge. */
 const LENS = 0.16;
 
-/** The burning lamps of the traffic lights, and their reflections on the wet road. The city draws poles and housings. */
 export class SignalLights {
   readonly mesh: Mesh;
-  /** Seconds in the cycle of the lights: the same clock that the cars obey. */
   private readonly now = uniform(0);
 
   constructor(levels: Levels, clouds: Texture) {
@@ -51,7 +46,6 @@ export class SignalLights {
     this.mesh.renderOrder = 3;
   }
 
-  /** `time` is the traffic's own. */
   show(time: number): void {
     this.now.value = time % LIGHT.cycle;
   }
@@ -74,7 +68,6 @@ export class SignalLights {
       const lamp: V4 = attribute<"vec4">("lamp", "vec4");
       const plan: V4 = attribute<"vec4">("plan", "vec4");
       const [alongX, green, isFlat] = [float(1).sub(plan.x), plan.y, plan.w];
-      // The same sum as signalAt() does for the cars.
       const { cycle, amber, clear } = LIGHT;
       const at = mod(this.now.add(plan.z), cycle);
       const into = at.sub(alongX.mul(green.add(amber + clear))).toVar();
@@ -100,7 +93,6 @@ export class SignalLights {
       const view = cameraViewMatrix.mul(vec4(world.add(toEye.mul(0.12)), 1)).toVar();
       const sprite = cameraProjectionMatrix.mul(vec4(view.xy.add(own.mul(drawn)), view.z, 1));
 
-      // On the wet road the picture covers every place from which water can send the lamp to the eye.
       const level = cameraPosition.xz.sub(lamp.xy).toVar();
       const far = level.length().max(0.5).toVar();
       const toward = level.div(far).toVar();
@@ -124,7 +116,6 @@ export class SignalLights {
       const pixel = max(max(abs(dFdx(ground.x)), abs(dFdx(ground.z))), max(abs(dFdy(ground.x)), abs(dFdy(ground.z))));
       const image = mirrorOf(ground, burning, float(LENS)).mul(asphaltAt(ground.xz, pixel.mul(0.5).add(0.06))).mul(filmOn(clouds, ground.xz)).mul(smoothstep(1, 0.4, q.y));
       const r2 = dot(q, q).toVar();
-      // By day a lens with an edge, at night a glow around it.
       const lens = smoothstep(0.75, 0.45, r2).mul(0.75);
       const halo = float(1).sub(r2).max(0);
       const glow = exp(r2.mul(-10)).add(halo.mul(halo).mul(0.12));

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Vector2, Vector3 } from "three";
@@ -15,7 +14,6 @@ function cameraWith(aspect: number, open: number, boost = 1, view: { x: number; 
   return camera;
 }
 
-/** Where a direction, in radians to the right and up, shows in the window. */
 function shown(camera: LensCamera, right: number, up = 0): Vector3 {
   const at = new Vector3(Math.sin(right) * Math.cos(up), Math.sin(up), -Math.cos(right) * Math.cos(up)).multiplyScalar(100);
   return camera.toWindow(at.project(camera));

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Quaternion, Vector3 } from "three";
@@ -6,11 +5,9 @@ import { DIE_HALF, levelled, poseAt, throwDie, type DiePose, type DieTable } fro
 import { ROOM_TILES } from "./room-tiles.ts";
 
 const FLOOR = 0.105;
-/** Radius of the rounded corners of the die. */
 const ROUND = 0.0025;
 const HOME = { x: 1.85, z: -0.35 };
 
-/** The left bay of the shelf, with the Tsuro box behind the die and the room tiles beside it. */
 const TABLE: DieTable = {
   floor: FLOOR,
   blocks: [
@@ -25,7 +22,6 @@ const TABLE: DieTable = {
   home: HOME,
 };
 
-/** The same numbers on every run. */
 function dice(seed: number): () => number {
   let s = seed;
   return () => {
@@ -36,7 +32,6 @@ function dice(seed: number): () => number {
 
 const CORNERS = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => new Vector3(x, y, z))));
 
-/** How deep a corner of the die is in one of the tiles, metres. */
 function depthInTiles({ position, rotation }: DiePose): number {
   let deepest = 0;
   for (const corner of CORNERS) {
@@ -50,14 +45,12 @@ function depthInTiles({ position, rotation }: DiePose): number {
   return deepest;
 }
 
-/** Air between the die and the top of the flat tile below it, metres; infinite when it is not above that tile. */
 function airOverLarder({ position, rotation }: DiePose): number {
   const [{ centre, half, turn }] = ROOM_TILES;
   let least = Infinity;
   for (const corner of CORNERS) {
     const at = corner.clone().multiplyScalar(DIE_HALF - ROUND).applyQuaternion(rotation).add(position);
     const over = at.sub(centre).applyQuaternion(turn.clone().invert());
-    // The leaning tile covers the part of it in front.
     if (Math.abs(over.x) < half.x && Math.abs(over.z) < half.z && at.z + centre.z > -0.3) least = Math.min(least, over.y - half.y - ROUND);
   }
   return least;

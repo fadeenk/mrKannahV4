@@ -15,7 +15,6 @@ type F = Node<"float">;
 
 type LightingContext = { irradiance: V3; radiance: V3; lightingModel: { clearcoatRadiance?: V3 | null } };
 
-/** Adds light that a surface scatters evenly, in the unit three expects (irradiance). */
 export class DiffuseLightNode extends LightingNode {
   static get type(): string {
     return "DiffuseLightNode";
@@ -31,7 +30,6 @@ export class DiffuseLightNode extends LightingNode {
   }
 }
 
-/** Adds what a surface mirrors. `sample` gets a world direction and a roughness. */
 export class ReflectedLightNode extends LightingNode {
   static get type(): string {
     return "ReflectedLightNode";
@@ -46,7 +44,6 @@ export class ReflectedLightNode extends LightingNode {
 
   setup(builder: NodeBuilder): undefined {
     const context = builder.context as LightingContext;
-    // As in three's EnvironmentNode: a rough surface gathers light around its normal, not its mirror direction.
     const seen = (normal: V3, rough: F): V3 => {
       const direction = rough.pow4().mix(positionViewDirection.negate().reflect(normal), normal).normalize();
       return this.sample(vec3(direction.transformDirection(cameraWorldMatrix)), rough).mul(this.occlusion);

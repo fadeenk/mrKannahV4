@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { costOf, pictureOf, type Step } from "./steps.ts";
@@ -8,7 +7,6 @@ const FULL: Step = { share: 1, most: Infinity, ease: 0 };
 const CARD = { canvas: 8.3, fine: true };
 const PHONE = { canvas: Infinity, fine: false };
 
-/** Drawn pixels per CSS pixel. */
 const drawn = ({ pixelRatio, share }: { pixelRatio: number; share: number }): number => pixelRatio * share;
 
 test("a desktop card draws the screen's own pixels, up to 4K", () => {

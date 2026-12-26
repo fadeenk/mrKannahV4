@@ -1,11 +1,3 @@
-// Chooses and opens each of the twelve books, from the arrival view of Books and from a hover before its row, with a
-// held mouse, a free mouse, keys alone and a finger on a phone. The title of the panel tells which book it is.
-//
-//   node design/office/next/books.mjs [--base http://localhost:3120] [--backend webgpu|webgl2]
-//       [--input mouse|free|keys|touch] [--shots <folder>]
-// Without --input the four parts run side by side. open-world.mjs says how to point it at Playwright.
-// Node 22.18 or later. Exits 1 when a book cannot be opened or the console has a problem.
-
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -48,7 +40,6 @@ const { browser, page, problems } = await openWorld({
   context: touch ? { hasTouch: true, isMobile: true } : {},
 });
 page.setDefaultTimeout(4000);
-// The wait for a free browser does not count.
 const started = Date.now();
 
 let failed = 0;
@@ -68,13 +59,11 @@ const shot = async (name) => {
   await page.screenshot({ path: `${opt.shots}/books_${opt.backend}_${opt.input}_${name}.png` });
 };
 
-/** The row of a book, and a hover close before it. */
 const HOVER = { top: [3.21, 1.64, -2.12], middle: [3.05, 1.3, -2.12], low: [3.38, 1.0, -2.12] };
 const BOOKS = SHELF_BOOKS.map(({ id, title, at, half }) => ({
   id: `book-${id}`,
   title,
   row: at[1] > 1.6 ? "top" : at[1] > 1.2 ? "middle" : "low",
-  /** The middle of the side that faces the room, and half its width. */
   front: [at[0], at[1], at[2] + half[2]],
   half: half[0],
 }));
@@ -89,7 +78,6 @@ await page.evaluate((rest) => {
   Object.assign(window, { near: null, panel: null, flying: null, arrived: null, nears: 0, rest });
   for (const name of ["near", "panel", "flying", "arrived"]) signals.on(name, (v) => (window[name] = v));
   signals.on("near", () => window.nears++);
-  // Frames in which no panel was on the page, for the way from one open book to the next.
   window.bare = 0;
   const next = () => {
     if (!document.querySelector('[role="dialog"]')) window.bare++;
@@ -99,7 +87,6 @@ await page.evaluate((rest) => {
 }, null);
 await wait(400);
 
-/** The mouse moves from where it was: only the difference counts while the page holds it. */
 const mouse = { x: 640, y: 360 };
 const move = async (x, y, steps = 4) => {
   Object.assign(mouse, { x, y });
@@ -108,7 +95,6 @@ const move = async (x, y, steps = 4) => {
 const read = (name) => page.evaluate((n) => window[n], name);
 const said = () => page.evaluate(() => document.querySelector('button[class*="prompt"][data-shown="true"]')?.textContent ?? null);
 const title = () => page.evaluate(() => document.querySelector("#object-panel-title")?.textContent ?? null);
-/** Where a point of the room is in the window. */
 const onScreen = (at) =>
   page.evaluate((at) => {
     const { camera } = window.officeWorld.state;
@@ -116,7 +102,6 @@ const onScreen = (at) =>
     return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight];
   }, at);
 
-/** Waits until the picture stands: after a flight, or while it slides back to the middle from beside a panel. */
 const steady = () =>
   until(
     () => {
@@ -124,7 +109,6 @@ const steady = () =>
       const now = camera.matrixWorldInverse.clone().premultiply(camera.projectionMatrix).elements;
       const before = window.lastPicture ?? now.map(() => 0);
       window.lastPicture = now;
-      // The largest change of any number that places a point on the screen: a tenth of a pixel or so.
       window.stood = Math.max(...now.map((n, i) => Math.abs(n - before[i]))) < 0.0004 ? (window.stood ?? 0) + 1 : 0;
       if (window.stood < 5) return false;
       window.stood = 0;
@@ -134,9 +118,7 @@ const steady = () =>
     2500,
   );
 
-/** The arrival view of Books (objects/places.ts). */
 const ARRIVAL = [[3.29, 1.4, -1.55], 0, -0.1];
-/** Puts the drone somewhere at once, and ends the flight that it may still be on. */
 const place = async (at, yaw, pitch) => {
   await page.evaluate(
     ([at, yaw, pitch]) => {
@@ -147,11 +129,9 @@ const place = async (at, yaw, pitch) => {
   );
   await steady();
 };
-/** Flies to Books, as the visitor does. */
 const arrive = async () => {
   await page.evaluate(() => void (window.arrived = null));
   if (touch) {
-    // On the phone the bar folds its list away on the second tap.
     const bar = page.locator("nav > ul > li > button", { hasText: "Books" }).first();
     if ((await bar.getAttribute("aria-expanded")) === "true") await bar.tap();
     await bar.tap();
@@ -161,7 +141,6 @@ const arrive = async () => {
 };
 const hover = (row) => place(HOVER[row], 0, -0.05);
 
-/** Turns the view with the held mouse until its middle rests on a point, as an eye would steer it. */
 const lookAt = async (at, within) => {
   for (let i = 0; i < 8; i++) {
     const [right, down] = await page.evaluate((at) => {
@@ -170,14 +149,12 @@ const lookAt = async (at, within) => {
       return [Math.atan2(p.x, -p.z), Math.atan2(-p.y, -p.z)];
     }, at);
     if (Math.hypot(right, down) < within) return true;
-    // Radians per pixel of a held mouse (scene/pilot-input.ts).
     await move(mouse.x + Math.round(right / 0.0021), mouse.y + Math.round(down / 0.0021));
     await steady();
   }
   return false;
 };
 const isNear = (id) => until((v) => window.near === v, id, 900);
-/** A step with the keys until the book is chosen: the shorter way around. */
 const stepTo = async (id) => {
   const count = BOOKS.length + 1;
   const order = [...BOOKS.map((b) => b.id), "bookshelf"];
@@ -188,13 +165,11 @@ const stepTo = async (id) => {
     await page.keyboard.press(key);
     await wait(60);
   }
-  // The drone may have turned to it.
   await wait(80);
 };
 
 const CHOOSE = {
   mouse: async ({ front, half }) => {
-    // Inside its own edges, a quarter of its width from each.
     const eye = await page.evaluate((z) => window.officeWorld.state.camera.position.z - z, front[2]);
     return lookAt(front, Math.min(0.02, (half * 0.5) / eye));
   },
@@ -208,7 +183,6 @@ const CHOOSE = {
   },
   touch: async () => true,
 };
-/** What a finger met on its way to a book, when it was not the view. */
 let met = "";
 const open = async ({ front }) => {
   if (touch) {
@@ -231,7 +205,6 @@ const close = async () => {
   else await page.keyboard.press(opt.input === "free" ? "Escape" : "e");
   await until(() => window.panel === null);
 };
-/** Closes it when the drone has come to rest before the book. */
 const closeAtRest = async () => {
   await until(() => window.panel !== null && window.flying === null);
   await close();
@@ -239,14 +212,12 @@ const closeAtRest = async () => {
 };
 const held = () => page.evaluate(() => document.pointerLockElement !== null);
 
-/** Chooses one book and opens it, and tells what the page called it on the way. */
 const takeOut = async (from, it) => {
   if (opt.input === "mouse" && !(await until(() => document.pointerLockElement !== null, null, 1500))) {
     check(`${from}: the page holds the mouse`, false);
     return;
   }
   const aimed = await CHOOSE[opt.input](it);
-  // A finger opens the book at once; the others show first which one it will be.
   const chosen = touch || (await isNear(it.id));
   const prompt = touch ? null : await said();
   await open(it);
@@ -264,7 +235,6 @@ const takeOut = async (from, it) => {
 
 const more = {
   mouse: async () => {
-    // A book that was just put back stays chosen, until the visitor looks at its neighbour.
     const [a, b] = [book("myth-of-the-goddess"), book("world-mythology")];
     await hover("middle");
     await lookAt(a.front, 0.006);
@@ -277,14 +247,12 @@ const more = {
     check("after a book was open, a small look goes on to its neighbour", kept && (await isNear(b.id)), `${await read("near")}`);
     await shot("neighbour");
 
-    // Only the chosen book glows and comes out of the row.
     await wait(900);
     const lit = await page.evaluate(() =>
       window.officeWorld.state.levels.hint.lit.map(({ object, strength }) => ({ id: object.id, strength })),
     );
     check("the green light is on the chosen book alone", lit.length === 1 && lit[0].id === b.id && lit[0].strength > 0.5, JSON.stringify(lit));
 
-    // The view rests on the edge between two thin spines, and trembles.
     await hover("top");
     const [left, right] = [book("elegant-puzzle"), book("your-money-or-your-life")];
     await lookAt([(left.front[0] + left.half + right.front[0] - right.half) / 2, left.front[1], left.front[2]], 0.0015);
@@ -298,7 +266,6 @@ const more = {
     check("on the edge between two books the choice stands still", changes <= 1 && /elegant|money/.test(await read("near")), `${changes} changes`);
   },
   free: async () => {
-    // With one book out, a click on another one swaps them; a click on the book in the hand does nothing.
     const [a, b] = [book("myth-of-the-goddess"), book("ready-player-one")];
     await hover("middle");
     await move(...(await onScreen(a.front)), 2);
@@ -320,7 +287,6 @@ const more = {
     await until(() => window.flying === null);
     await steady();
 
-    // A drag that turns the view to another book takes it too: one that the book in the hand does not hide.
     const dragTo = async (at, within) => {
       for (let i = 0; i < 9; i++) {
         const [right, down] = await page.evaluate((at) => {
@@ -329,7 +295,6 @@ const more = {
           return [Math.atan2(p.x, -p.z), Math.atan2(-p.y, -p.z)];
         }, at);
         if (Math.hypot(right, down) < within) break;
-        // A drag moves the picture with the hand (scene/pilot-input.ts).
         await move(mouse.x - right / 0.0042, mouse.y - down / 0.0042, 5);
         await steady();
       }
@@ -344,7 +309,6 @@ const more = {
     await shot("look");
     await until(() => window.flying === null);
     await steady();
-    // The book beside it is hidden behind the one in the hand, which makes room when the view turns past it.
     const d = book("how-to-win-friends");
     await move(300, 560);
     await page.mouse.down();
@@ -357,7 +321,6 @@ const more = {
     await close();
   },
   keys: async () => {
-    // From one open book to the next through the whole shelf, without a way back to the hover.
     await arrive();
     await stepTo(BOOKS[0].id);
     await page.keyboard.press("e");
@@ -388,7 +351,6 @@ const more = {
     await close();
   },
   touch: async () => {
-    // The arrows beside the prompt step, and stay under the finger.
     await arrive();
     const next = page.getByRole("button", { name: "Next one", includeHidden: true });
     const wrong = [];
@@ -414,7 +376,6 @@ const more = {
       const last = BOOKS.at(-1).title;
       check("the prompt opens it", await until((v) => document.querySelector("#object-panel-title")?.textContent === v, last, 2500), `${await title()}`);
     }
-    // With a book out, the arrows of its panel go on.
     const inPanel = page.getByRole("dialog").getByRole("button", { name: "Previous one" });
     if (await inPanel.count()) await inPanel.tap();
     check("the panel's arrow takes the one before it", await until((v) => document.querySelector("#object-panel-title")?.textContent === v, book("parasyte-1").title, 2000), `${await title()}`);
@@ -427,7 +388,6 @@ try {
   check("the page holds the mouse only when it should", (await held()) === (opt.input === "mouse" || opt.input === "keys"));
   for (const it of BOOKS) {
     if (opt.input === "mouse") await move(640, 360, 1);
-    // One real flight; the others start where it ends.
     if (it === BOOKS[0]) {
       await arrive();
       await shot("arrival");

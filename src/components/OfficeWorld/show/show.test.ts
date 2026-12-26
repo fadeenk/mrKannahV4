@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { PerspectiveCamera, Scene, Vector3 } from "three";
@@ -6,8 +5,6 @@ import { loadFile } from "../objects/load-registry.ts";
 import type { Feature, MakeFeature, WorldContext } from "../scene/feature";
 import { createDrone, type Drone } from "../sim/drone.ts";
 import { Signals } from "../sim/signals.ts";
-
-/** The states of the show, in a world that has only what the show asks for. */
 
 type Files = {
   show: { default: MakeFeature };
@@ -30,7 +27,6 @@ Object.assign(globalThis, {
   requestAnimationFrame: setImmediate,
 });
 
-/** Counts who still listens. */
 class CountedSignals extends Signals {
   open = 0;
   override on: Signals["on"] = (name, listener) => {
@@ -47,7 +43,6 @@ let signals: CountedSignals;
 let drone: Drone;
 let camera: PerspectiveCamera;
 let world: WorldContext;
-/** Lets the water compile, or fail. */
 let compiled: { resolve: () => void; reject: (error: Error) => void };
 let shows: boolean[];
 let made: Feature | null;
@@ -75,13 +70,11 @@ beforeEach(() => {
     part: () => new Promise(() => undefined),
   } as unknown as WorldContext;
   made = null;
-  // The visitor has been here for a while.
   time = 100;
 });
 
 afterEach(() => made?.dispose());
 
-/** The world for some seconds. `meanwhile` stands for the other features. */
 function run(seconds: number, calm = false, meanwhile: () => void = () => undefined): void {
   for (let i = 0; i < Math.round(seconds / TICK); i++) {
     time += calm ? 0 : TICK;

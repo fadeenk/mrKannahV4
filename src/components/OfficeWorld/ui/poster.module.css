@@ -10,7 +10,6 @@
   object-fit: cover;
 }
 
-/* Scrolls by itself when the text is larger than the window. */
 .over {
   position: absolute;
   inset: 0;
@@ -20,7 +19,6 @@
   gap: 1.5rem;
   overflow-y: auto;
   padding: clamp(1.25rem, 5vw, 4.5rem) max(clamp(1.25rem, 5vw, 4.5rem), var(--side)) max(clamp(1.25rem, 4vw, 3.5rem), var(--bottom));
-  /* The text ends at 31.5rem in every window, and the day still is white behind it. */
   background: linear-gradient(
     90deg,
     rgba(8, 11, 15, 0.95) 0,
@@ -31,13 +29,11 @@
   );
 }
 
-/* Holds the text at the bottom without cutting its top off when it does not fit. */
 .over::before {
   content: "";
   margin-top: auto;
 }
 
-/* It takes the focus only so that a reader says it: Tab goes on to its buttons. */
 .card:focus {
   outline: none;
 }
@@ -117,7 +113,6 @@
   outline-offset: 2px;
 }
 
-/* Upright, the picture is above the text and fades out behind it. */
 @media (orientation: portrait) {
   .still img {
     height: auto;

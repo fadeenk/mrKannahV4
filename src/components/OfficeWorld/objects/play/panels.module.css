@@ -1,4 +1,3 @@
-/* A recording made on a phone: tall, so it takes the middle of the panel and not its full width. */
 .phone {
   width: min(13rem, 62%);
   margin: 0 auto;

@@ -4,7 +4,6 @@ import { PanelActions, PanelHeading, PanelLink, PanelTitle } from "../../ui/pane
 import type { PanelProps } from "../types";
 import styles from "./back-panels.module.css";
 
-/** Every book on the shelf. A pressed one comes out of its place. */
 export default function ShelfPanel({ act }: PanelProps): JSX.Element {
   const [shown, setShown] = useState<ShelfBook | null>(null);
   const show = (book: ShelfBook): void => {

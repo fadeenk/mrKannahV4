@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Box3, Ray, Vector3 } from "three";
@@ -58,7 +57,6 @@ test("each face winds the way its light points, so that no side of it is lit ins
 });
 
 test("from nowhere in the air one sees into a wall or under a roof", () => {
-  // Rooms without the thickness of their walls and the depth of their windows, and what lies under the slopes.
   const rooms = INDOORS.flatMap(({ x, z, y, roof }) => {
     const inner = (by: number, low: number, high: number): Box3 => new Box3(new Vector3(x[0] + by, low + STREET_Y, z[0] + by), new Vector3(x[1] - by, high + STREET_Y, z[1] - by));
     return [inner(0.4, y[0] + 0.1, y[1] - 0.12), ...(roof ? [inner(1.2, y[1] - 0.12, y[1] + 0.4)] : [])];
@@ -70,7 +68,6 @@ test("from nowhere in the air one sees into a wall or under a roof", () => {
   const seen: string[] = [];
   const say = (p: Vector3): string => `${p.x.toFixed(2)} ${(p.y - STREET_Y).toFixed(2)} ${p.z.toFixed(2)}`;
   for (let n = 0; n < 60000; n++) {
-    // Around the site and over it, and in the patio.
     if (n % 4 === 0) from.set(-57 + rnd() * 25, STREET_Y + 0.6 + rnd() * 11, 57.8 + rnd() * 12);
     else {
       const a = rnd() * Math.PI * 2;

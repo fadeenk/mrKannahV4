@@ -1,15 +1,3 @@
-"""Build, bake and export the closed room the drone flies in, on top of the v2 office pipeline.
-
-  blender -b [<file>.blend] --python-exit-code 1 --python design/office/next/world.py -- <step> [step options]
-
-Steps: build, look, prepare, bake, encode, probes, export (design/office/next/run.sh runs them in order).
-The v2 scripts do the work; this file only changes their settings and adds the parts v2 does not have:
-the far half of the room, a ceiling, the goal against the window wall, the wall-wash fixture and the cables, and the
-parts of parts/ (the bookshelf and On Air corner, the balcony), which go into files of their own.
-Everything is written to design/office/next/work and static/models/world, so /office keeps its own files.
-OFFICE_WORLD_OUT writes the finished files to another folder, for a trial.
-"""
-
 import math
 import os
 import pathlib
@@ -31,26 +19,17 @@ import part as parts  # noqa: E402
 from parts import bonsai, room_backs, room_tiles  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-# The TechAlley cover hangs in the On Air corner; the other four frames stand in two even rows over the desk.
 _LOWER = {"techcrunch": {"y": 0.49, "z": 1.55}, "coolcompanies": {"y": 1.006, "z": 1.55}}
 L.FRAMES = [{**f, **_LOWER.get(f["id"], {})} for f in L.FRAMES if f["id"] != "techalley"]
 
 BUILT = WORK / "built.blend"
 OUT = pathlib.Path(os.environ.get("OFFICE_WORLD_OUT", C.REPO / "static" / "models" / "world")).resolve()
 PARTS = ("back", "balcony")
-# The files the page loads, next to bonsai.glb: the tree has a third of the room's triangles, so it follows the first
-# picture. It turns, so it has no light map.
 FILES = {"office": "world", "back": "back", "balcony": "balcony"}
-DEPTH = 4.49          # window-wall length of the closed room; the v2 room stops at L.D
-# src/components/OfficeWorld/sim/goal.ts holds the same numbers. Its middle is halfway between the low shelf (x 2.08)
-# and the riser of the On Air corner (x 3.28): the ball fits into neither gap.
+DEPTH = 4.49
 GOAL = {"x": 2.68, "y_mouth": 0.406, "y_back": 0.026, "y_wall": 0.012, "z_wall": 0.50, "w": 0.84, "h": 0.455, "r": 0.011}
 GALLERY = {"x": 0.58, "y0": 0.42, "y1": 2.34, "z": 2.63}
-# Turn about Z in degrees at which the headphones look along +X, as the display does: their right cup is on the display's
-# side.
 HEADPHONES_TURN = -90
-
-# ---------------------------------------------------------------- v2 settings for a camera that goes anywhere
 
 C.OUT = OUT
 C.TRI_BUDGET = {
@@ -69,7 +48,7 @@ C.ATLASES = {
     "books": {"density": 900, "max": 1024, "angle": 66, "pad": 3},
     "balcony": {"density": 500, "max": 2048, "angle": 66, "pad": 3},
 }
-FAR = "Far"           # material-name suffix of the shell beyond L.D
+FAR = "Far"
 _v2_atlas_for = C.atlas_for
 
 
@@ -80,17 +59,12 @@ def atlas_for(group, material):
 
 
 C.atlas_for = atlas_for
-# Movers that rest somewhere carry a lightmap for that pose; the runtime fades it out when they leave.
 RESTING = ("DYN_binder_", "DYN_engcard_", "DYN_pincard_", "DYN_die", "DYN_calendar_page", "DYN_book_", "DYN_frame_")
-# Movers without a shadow in the bake: the die lands elsewhere, and the others bare what lies behind them when they move.
 NO_SHADOW = ("DYN_die", "DYN_pincard_", "DYN_calendar_page")
-# Movers that stay out of the bake: they hang, turn, shine or roll.
 UNBAKED = ("DYN_ball", "DYN_badge", "DYN_lanyard", "DYN_clock_", "DYN_dragonball", "DYN_robot")
 
 
-# How far the lower sash is pushed up, so that the drone fits through (WINDOW_GAP in src/data/office-world.ts).
 SASH_UP = 0.735
-# By day the sun is strong enough to light a closed room; the balcony gets a sun of its own.
 SUN_OUTDOORS = 5.0
 
 
@@ -100,7 +74,6 @@ def part_modules():
 
 
 def part_of(name):
-    """The part an object or one of its parents was built for, or None."""
     o = bpy.data.objects.get(name)
     while o:
         if o.get("part"):
@@ -109,8 +82,6 @@ def part_of(name):
     return None
 
 
-# ---------------------------------------------------------------- build
-
 def far_copy(mat):
     m = mat.copy()
     m.name = mat.name + FAR
@@ -118,7 +89,6 @@ def far_copy(mat):
 
 
 def tube(name, pts, r, mat, coll, sides=12, closed=False):
-    """A bent round bar along a polyline with rounded corners."""
     cu = bpy.data.curves.new(name, "CURVE")
     cu.dimensions = "3D"
     cu.bevel_depth = r
@@ -146,7 +116,6 @@ def tube(name, pts, r, mat, coll, sides=12, closed=False):
 
 
 def bar(name, a, b, r, mat, coll, sides=16):
-    """Straight round bar with flat ends."""
     a, b = Vector(a), Vector(b)
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
@@ -170,7 +139,6 @@ def close_room(B, room):
     white = bpy.data.materials["TrimWhite"]
     skin = bpy.data.materials["WallSkin"]
     pf, of, sf, tf = (far_copy(m) for m in (plaster, bpy.data.materials["OakPlanks"], skin, white))
-    # The far shell meets the v2 shell edge to edge: a bevel would cut a groove at the joint.
     for o in room.objects:
         if o.name == "Planks" or o.name.startswith(("DeskWall_", "WindowWall")):
             for m in list(o.modifiers):
@@ -180,7 +148,6 @@ def close_room(B, room):
     box("Far_Planks", L.D, DEPTH, 0.0, W, zb, 0.0, of, room, bevel=0)
     box("Far_WindowWall", L.D, DEPTH, -L.T_INNER, 0.0, zb, H, pf, room, bevel=0)
     box("Far_WindowWallSkin", L.D, DEPTH, -L.T, -L.T_INNER, zb, H, sf, room, bevel=0)
-    # opposite walls and ceiling: near half in the near material, so it keeps the finer lightmap
     box("Near_RightWall", 0.0, L.D, W, W + T, zb, H, plaster, room, bevel=0)
     box("Far_RightWall", L.D, DEPTH, W, W + T, zb, H, pf, room, bevel=0)
     box("Far_EndWall", DEPTH, DEPTH + T, 0.0, W, zb, H, pf, room, bevel=0)
@@ -191,7 +158,6 @@ def close_room(B, room):
     box("Far_Skirting_Right", L.D, DEPTH, W - sk_t, W, 0.0, sk_h, tf, room, bevel=0)
     box("Far_Skirting_Window", L.D, DEPTH, 0.0, sk_t, 0.0, sk_h, tf, room, bevel=0)
     box("Far_Skirting_End", DEPTH - sk_t, DEPTH, sk_t, W - sk_t, 0.0, sk_h, tf, room, bevel=0.003)
-    # shadow-gap cove where the walls meet the ceiling
     for name, x0, x1, y0, y1, m in (
         ("Cove_Desk", 0.0, 0.022, 0.0, W, white), ("Cove_Right", 0.0, L.D, W - 0.022, W, white),
         ("Cove_Window", 0.0, L.D, 0.0, 0.022, white), ("Far_Cove_Right", L.D, DEPTH, W - 0.022, W, tf),
@@ -201,10 +167,6 @@ def close_room(B, room):
 
 
 def add_goal(B, coll):
-    """A child-size football goal with its back to the window wall; the runtime draws the net between these bars.
-
-    Its top rises to the wall, so that a ball that lands on the net rolls back into the room.
-    """
     g = GOAL
     white = B.simple("GoalWhite", (0.86, 0.87, 0.86), rough=0.28)
     x0, x1, ym, yb, h, r = g["x"] - g["w"] / 2, g["x"] + g["w"] / 2, g["y_mouth"], g["y_back"], g["h"], g["r"]
@@ -230,7 +192,6 @@ def add_goal(B, coll):
 
 
 def add_cables(B, coll):
-    """What a drone finds under a real desk: a steel cable tray, a power strip and the leads between them."""
     tray = B.simple("TraySteel", (0.10, 0.105, 0.11), rough=0.42, metal=0.35)
     rubber = B.simple("CableBlack", (0.016, 0.016, 0.018), rough=0.5)
     white = B.simple("StripWhite", (0.78, 0.78, 0.76), rough=0.4)
@@ -246,7 +207,6 @@ def add_cables(B, coll):
         y = 1.075 + i * 0.062
         box(f"Strip_Plug{i}", 0.076, 0.108, y - 0.016, y + 0.016, z + 0.036, z + 0.066, rubber, coll, bevel=0.004)
     m = L.MONITOR
-    # monitor lead: down the wall side of the desk, into the tray
     tube("Cable_Monitor", [(m["x"] - 0.085, m["y"] + 0.02, 0.90), (m["x"] - 0.11, m["y"] + 0.02, 0.80), (0.060, m["y"], 0.742),
                            (0.004, m["y"] - 0.02, 0.730), (0.006, m["y"] - 0.05, 0.660), (0.070, m["y"] - 0.10, 0.655),
                            (0.092, m["y"] - 0.22, 0.672)], 0.0030, rubber, coll)
@@ -254,7 +214,6 @@ def add_cables(B, coll):
                         (0.095, 0.95, 0.630), (0.092, 1.10, 0.672)], 0.0026, rubber, coll)
     tube("Cable_Loop", [(0.092, 1.20, 0.672), (0.12, 1.34, 0.560), (0.10, 1.62, 0.540), (0.12, 1.86, 0.600), (0.09, 2.05, 0.628),
                         (0.08, 2.30, 0.620)], 0.0030, rubber, coll)
-    # wall socket and the strip's own lead to it
     box("Socket_Plate", 0.0, 0.009, 1.90, 1.986, 0.26, 0.346, white, coll, bevel=0.003)
     box("Socket_Plug", 0.009, 0.040, 1.918, 1.956, 0.284, 0.322, rubber, coll, bevel=0.007)
     tube("Cable_Mains", [(0.038, 1.937, 0.303), (0.090, 1.930, 0.290), (0.110, 1.84, 0.33), (0.085, 1.66, 0.52), (0.10, 1.50, 0.640),
@@ -262,7 +221,6 @@ def add_cables(B, coll):
 
 
 def add_gallery(B, coll):
-    """The slim ceiling bar that throws the warm wall wash v2 lights without showing its source."""
     g = GALLERY
     black = bpy.data.materials["AluBlack"]
     glow = B.simple("GalleryDiffuser", (0.9, 0.86, 0.78), rough=0.4)
@@ -300,7 +258,6 @@ def add_parts(B):
 
 
 def light_room():
-    """v2 lit an open set. A closed room gets its day from the window and the lamps a visitor can see."""
     import lighting
     day, night = bpy.data.collections["RIG_Day"], bpy.data.collections["RIG_Night"]
     for name in ("Fill_Day", "Fill_Night"):
@@ -318,7 +275,6 @@ def light_room():
     f.location, f.data.energy, f.data.size = (1.5, 1.46, 2.6), 13, 1.8
     f.rotation_euler = (0, 0, 0)
     far = lighting.light("Fill_Far", "AREA", day, (3.5, 1.46, 2.6), rot=(0, 0, 0), power=11, colour=(1.0, 0.95, 0.88), size=1.8)
-    # The back half has lamps of its own; this only keeps its ceiling and corners from going black.
     lighting.light("Far_Glow_Night", "AREA", night, (3.6, 1.46, 2.6), rot=(0, 0, 0), power=1.6, colour=(1.0, 0.72, 0.44), size=1.2)
     g = bpy.data.objects["Gallery_Wash_Night"]
     g.location = (GALLERY["x"], 1.38, GALLERY["z"] - 0.006)
@@ -351,10 +307,7 @@ def build():
     print("saved", BUILT)
 
 
-# ---------------------------------------------------------------- look: quick Cycles views from inside
-
 VIEWS = {
-    # position, target (Blender x, y, z), horizontal fov
     "desk": ((1.55, 1.75, 1.30), (0.15, 0.75, 0.95), 62),
     "under": ((1.60, 1.95, 0.34), (0.10, 1.20, 0.28), 62),
     "room": ((4.25, 2.70, 1.75), (0.4, 0.7, 0.9), 68),
@@ -401,10 +354,7 @@ def look(argv):
             print("rendered", sc.render.filepath)
 
 
-# ---------------------------------------------------------------- prepare
-
 def against_walls(p):
-    """Drops the faces of a part that lie on a wall, the floor or the ceiling and look at it."""
     bm = bmesh.new()
     bm.from_mesh(p.data)
     e = 0.002
@@ -421,7 +371,6 @@ def against_walls(p):
 
 
 def inside_only(pieces, _views):
-    """Replaces v2's camera-based culling: drop only shell faces that no point inside the room can see."""
     gone = 0
     for p in pieces:
         if p["group"] in PARTS:
@@ -438,7 +387,6 @@ def inside_only(pieces, _views):
             behind = ((c.x < 0.002 and n.x < 0.5) or (c.x > DEPTH - 0.002 and n.x > -0.5)
                       or (c.y > L.W - 0.002 and n.y > -0.5) or (c.z > L.H - 0.002 and n.z > -0.5)
                       or (c.z < 0.0005 and n.z < 0.5))
-            # The window wall is thick and open: keep the reveal, the sill and the sashes.
             w = L.WINDOW
             in_opening = w["x0"] - 0.05 < c.x < w["x1"] + 0.05 and w["z0"] - 0.06 < c.z < w["z1"] + 0.05
             behind = behind or (c.y < 0.002 and n.y < 0.5 and not in_opening)
@@ -460,7 +408,6 @@ def prepare_world():
     C.zone_of = lambda name: part_of(name) or zone_of(name)
     shining = {m for part in part_modules().values() for m in part.EMITTERS}
     ghost = P.is_ghost
-    # The lamps of a part light the bake through light(); their own bulbs must not stand in that light.
     P.is_ghost = lambda mat: ghost(mat) or mat.name in shining
     plain_uvs = P.lightmap_uvs
 
@@ -473,14 +420,11 @@ def prepare_world():
         charts.check(atlases)
         return atlases
     P.lightmap_uvs = with_movers
-    P.add_monitor_backlight = lambda: None  # room_backs.py makes the light behind the display
+    P.add_monitor_backlight = lambda: None
     P.main()
 
 
-# ---------------------------------------------------------------- bake, encode, export
-
 def link_suns(outdoors):
-    """The room's sun leaves the balcony alone, both its surfaces and its shadow; the balcony has its own."""
     room, own = (bpy.data.collections.new(n) for n in ("NotOutdoors", "OnlyOutdoors"))
     for o in outdoors:
         room.objects.link(o)
@@ -490,19 +434,16 @@ def link_suns(outdoors):
     for name in ("Sun", "Sky_Day", "Sky_Night"):
         bpy.data.objects[name].light_linking.receiver_collection = room
         bpy.data.objects[name].light_linking.blocker_collection = room
-    # The page lights the balcony with its own moon, which stands elsewhere and goes out in the rain.
     bpy.data.objects["Moon"].light_linking.receiver_collection = room
     bpy.data.objects["Sun_Outdoors"].light_linking.receiver_collection = own
 
 
 def unseen(o):
-    """Lit by the scene, but without an effect on it."""
     for attr in ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_shadow", "visible_volume_scatter"):
         setattr(o, attr, False)
 
 
 def ready_scene(K, sc):
-    """v2's setup, with the resting movers in the light and the glow of every lamp left to the lights."""
     K.prepare_scene(sc)
     for o in bpy.data.objects:
         if o.name.startswith("DYN_"):
@@ -519,7 +460,6 @@ def ready_scene(K, sc):
 
 
 def join_atlases(atlases):
-    """One object per light map. Blender loads the whole scene again for each object that it bakes."""
     for atlas in atlases.values():
         ghosts = [n for n in atlas["objects"] if bpy.data.objects[n].get("ghost")]
         joined = []
@@ -550,14 +490,11 @@ def bake_world(argv):
     K.main()
 
 
-# ---------------------------------------------------------------- light probes for what moves
-
 PROBE_STEP = 0.2
-PROBE_FACES = ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0), (0, 1, 0))  # three.js +X -X +Y -Y +Z -Z
+PROBE_FACES = ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0), (0, 1, 0))
 
 
 def probe_axes():
-    """The room, and the balcony beyond the window wall."""
     import numpy as np
     axes = []
     for lo, hi in ((0.06, DEPTH - 0.06), (-1.6, L.W - 0.06), (0.05, L.H - 0.06)):
@@ -566,12 +503,10 @@ def probe_axes():
 
 
 def probe_order(ax, ay, az):
-    """Probe centres in the order of the runtime's 3D texture: three.js x fastest, then y, then z."""
     return [(x, y, z) for y in reversed(ay) for z in az for x in ax]
 
 
 def buried(centres):
-    """True for a probe inside a solid or closer to a surface than a finger's width."""
     dg = bpy.context.evaluated_depsgraph_get()
     dirs = [Vector((x, y, z)).normalized() for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z]
     bad = []
@@ -586,11 +521,6 @@ def buried(centres):
 
 
 def probes(argv):
-    """Bakes the six-way light at a grid of points and writes static/models/world/probes.bin.
-
-    Header: 9 float32 (first probe x, y, z; step x, y, z; counts x, y, z) in three.js axes. Then day, night and
-    glow, each as counts.z * 6 slices of RGB bytes (face order PROBE_FACES), encoded like the lightmaps.
-    """
     import bake as K
     import numpy as np
     sc = bpy.context.scene
@@ -623,7 +553,6 @@ def probes(argv):
     m = bpy.data.materials.new("ProbeMat")
     m.use_nodes = True
     grids = []
-    # The points outdoors are an object of their own, because another sun lights them.
     for name, wanted in (("Probes_In", lambda y: y > -0.1), ("Probes_Out", lambda y: y <= -0.1)):
         mine = [f for f in faces if wanted(verts[f[0]].y)]
         me = bpy.data.meshes.new(name)
@@ -663,7 +592,6 @@ def probes(argv):
 
 
 def fill_buried(data, mask):
-    """Grow the light of open probes into the buried ones, so nothing near a surface blends to black."""
     import numpy as np
     data, open_ = data.copy(), ~mask
     while not open_.all():
@@ -683,7 +611,6 @@ def fill_buried(data, mask):
 
 
 def encode_world():
-    """Like v2's encode, with a range for each mode: on the day's range, 8 bits would show steps in the dark night."""
     import concurrent.futures as futures
     import encode as E
     import numpy as np
@@ -699,7 +626,6 @@ def encode_world():
         lit = [light[a, kind][maps[a, "day"][..., 3] > 0].max(axis=1) for a in atlases]
         return float(f"{np.percentile(np.concatenate(lit), percentile):.4g}")
 
-    # The sun patch is white on screen from about 9 up, so the day keeps its steps for the rest of the room.
     limits = {"day": min(top("day", 99.8), 9.0), "night": top("night", 99.9), "glow": top("glow", 99.95)}
     print("limits", limits, "day before the cut", top("day", 99.8))
     C.PNG.mkdir(parents=True, exist_ok=True)
@@ -709,7 +635,6 @@ def encode_world():
     for a in atlases:
         for kind, limit in limits.items():
             power = C.GLOW_LM_POWER if kind == "glow" else 2.0
-            # The visit starts at night on quarter-size maps: soft, but without the blocks of a smaller format.
             sizes = {"": light[a, kind]} | ({} if kind == "day" else {"_lo": E.half(E.half(light[a, kind]))})
             for suffix, data in sizes.items():
                 png = C.PNG / f"{a}_{kind}{suffix}.png"
@@ -724,10 +649,6 @@ def encode_world():
 
 
 def close_joint():
-    """Slide the far shell 1 mm into the near one: edge to edge, single pixels of the sky show between the two meshes.
-
-    After the bake, because texels in the overlap would bake black.
-    """
     moved = 0
     for o in bpy.data.objects:
         if o.type == "MESH" and o.get("lm") == "far":
@@ -747,7 +668,6 @@ def export_world():
     convert = X.convert
 
     def with_lamps(src, mover, cache):
-        """A lamp keeps its own colour and strength; v2 makes every emitter plain white."""
         new = convert(src, mover, cache)
         if src.name in lamps:
             to, frm = (m.node_tree.nodes["Principled BSDF"].inputs for m in (new, src))
@@ -759,15 +679,12 @@ def export_world():
     def export(path):
         for k in ("dayMax", "nightMax", "glowMax"):
             bpy.context.scene[k] = float(meta[k])
-        # The page puts its own picture on the display.
         for m in bpy.data.materials:
             if m.name.startswith("ScreenDay") and m.node_tree:
                 for node in [x for x in m.node_tree.nodes if x.type == "TEX_IMAGE"]:
                     m.node_tree.nodes.remove(node)
-        # Black print on white paper keeps its edges in the small format, which `compress` gives to every "tex_".
         for name in ("Artpatentsound", "Artpatentmeeting"):
             bpy.data.images[f"art_{name}"].name = f"tex_{name}"
-        # Both floors use one picture; the exporter would write it twice.
         near, far = bpy.data.images.get("tile_OakPlanks"), bpy.data.images.get("tile_OakPlanksFar")
         if near and far:
             far.user_remap(near)
@@ -780,16 +697,13 @@ def export_world():
     compress = X.compress
 
     def compress_all(raw, out):
-        # Each file in a folder of its own: v2's compress has fixed names for its files in between.
         with futures.ThreadPoolExecutor(len(FILES)) as pool:
             list(pool.map(lambda f: compress(raw.parent / "raw" / f / "raw.glb", out.with_name(f"{FILES[f]}.glb")), FILES))
     X.compress = compress_all
     X.ART_MAX_PX = 512
     X.SCREEN_MAX_PX = 1024
-    # The visitor holds the books close and reads the patents from near.
     X.ART_PX = {"Strap": 1024, "Engtab": 128, "ArtBooks": 4096, "ArtBackPrints": 1024, "ArtStartupWeek": 1024,
                 "Artpatentsound": 1024, "Artpatentmeeting": 1024, "BinderSpineagi": 1024, "BinderSpineportico": 1024}
-    # Long strips: (width, height).
     X.TEX_PX = {**X.TEX_PX, "BetrayalSide": (512, 128), "ddjsb3front": (1024, 256)}
     X.TILE_PX = {**X.TILE_PX, "OakPlanksFar": 1024, "PlasterFar": 256, "WallSkinFar": 256, "Oak": 512, "DeskMat": 512,
                  "RugCharcoal": 512}
@@ -801,7 +715,6 @@ def export_world():
         for sizes in ("TEX_PX", "TILE_PX"):
             getattr(X, sizes).update(getattr(part, sizes, {}))
     X.TEX_PX.update(room_tiles.TEX_PX)
-    # The tree gave its shade to the bake. Its own file follows below.
     for o in [o for o in bpy.data.objects if o.name.startswith("DYN_bonsai")]:
         bpy.data.objects.remove(o)
     X.main()
@@ -811,7 +724,6 @@ def export_world():
 
 
 def file_of(o):
-    """Which of the world's files an exported object goes into."""
     lm = o.get("lm")
     if lm in FILES:
         return lm

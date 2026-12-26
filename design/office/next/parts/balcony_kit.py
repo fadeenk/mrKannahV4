@@ -1,35 +1,27 @@
-"""Shapes for the balcony, gathered into one mesh per material. Every shape knows its own normals, so round things
-look round with few triangles. Blender axes: the city is toward -Y."""
-
 import math
 
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-# In the order of balcony_textures.CELLS: 4 x 4 cells, row by row from the top.
 CELLS = ("leaf", "pothos", "blade", "flower", "terracotta", "glaze", "cream", "cushion",
          "blanket", "paint", "soil", "bark", "door", "shell", "brass", "book")
 INSET = 0.03
 
 
 def cell(name, u, v):
-    """Picture coordinates of a point (0 to 1) in one cell, a little inside its border."""
     row, col = divmod(CELLS.index(name), 4)
     u, v = (min(1.0, max(0.0, t)) * (1 - 2 * INSET) + INSET for t in (u, v))
     return (col + u) / 4, (3 - row + v) / 4
 
 
 def at(x, y, z, turn=0.0, tilt=0.0, roll=0.0):
-    """Place and turn: degrees about Z, then X, then Y of the thing itself."""
     r = math.radians
     return (Matrix.Translation((x, y, z)) @ Matrix.Rotation(r(turn), 4, "Z") @ Matrix.Rotation(r(tilt), 4, "X")
             @ Matrix.Rotation(r(roll), 4, "Y"))
 
 
 class Shapes:
-    """One mesh in the making, with one material."""
-
     def __init__(self, name, mat):
         self.name, self.mat = name, mat
         self.verts, self.normals, self.faces, self.uvs = [], [], [], []
@@ -46,7 +38,6 @@ class Shapes:
         self.uvs += [[uvs[i] for i in f] for f in faces]
 
     def box(self, size, m, bevel=0.002, segments=2, look=None):
-        """A box around the origin of `m` with rounded edges."""
         h = Vector(size) / 2
         r = min(bevel, *(c * 0.48 for c in h))
         bm = bmesh.new()
@@ -77,12 +68,10 @@ class Shapes:
         self.add(verts, normals, faces, uvs, m)
 
     def span(self, x0, x1, y0, y1, z0, z1, bevel=0.002, segments=2, look=None):
-        """The same box from its bounds."""
         self.box((x1 - x0, y1 - y0, z1 - z0), Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)),
                  bevel, segments, look)
 
     def tube(self, points, r, sides=8, look=None, r_end=None, caps=True, m=None, closed=False):
-        """A round bar along points; it may get thinner toward its end."""
         pts = [Vector(p) for p in points]
         n = len(pts)
         verts, normals, uvs, faces = [], [], [], []
@@ -120,7 +109,6 @@ class Shapes:
         self.tube([a, b], r, sides, look, caps=caps, m=m)
 
     def lathe(self, profile, m, steps=24, look=None, sharp=38.0, turns=1.0):
-        """Turns (radius, height) points about Z. A corner sharper than `sharp` degrees stays an edge."""
         runs, run = [], [Vector((*profile[0], 0))]
         pts = [Vector((*p, 0)) for p in profile]
         for i in range(1, len(pts)):
@@ -162,7 +150,6 @@ class Shapes:
         self.lathe(profile, m, steps, look, sharp=180)
 
     def leaf(self, m, length, width, look, bend=0.25, fold=0.25, wide=0.38):
-        """A leaf that grows along +Y of `m`, folded on its rib and bent down at its tip: 16 triangles."""
         rest = 1 - wide
         rows = [(0.0, 0.0), (wide * 0.40, 0.66), (wide, 1.0), (wide + rest * 0.42, 0.80), (wide + rest * 0.78, 0.38), (1.0, 0.0)]
         verts, uvs, normals = [], [], []
@@ -184,7 +171,6 @@ class Shapes:
         self.add(verts, normals, faces, uvs, m)
 
     def strip(self, points, widths, look, normal=(0, 0, 1), m=None):
-        """A flat blade along points, as wide as `widths` says."""
         pts = [Vector(p) for p in points]
         verts, normals, uvs = [], [], []
         for i, (p, w) in enumerate(zip(pts, widths)):
@@ -199,7 +185,6 @@ class Shapes:
         self.add(verts, normals, faces, uvs, m)
 
     def sheet(self, point, nu, nv, look, m=None, repeat=(1, 1)):
-        """A cloth: point(u, v) gives each place on it."""
         e = 1e-3
         verts, normals, uvs = [], [], []
         for j in range(nv + 1):
@@ -216,7 +201,6 @@ class Shapes:
         self.add(verts, normals, faces, uvs, m)
 
     def to_object(self, coll):
-        # The page turns the normal of a face it sees from behind, so each face must wind the way its normals point.
         for i, f in enumerate(self.faces):
             a, b, c = (self.verts[k] for k in f[:3])
             if (b - a).cross(c - a).dot(sum((self.normals[k] for k in f), Vector())) < 0:

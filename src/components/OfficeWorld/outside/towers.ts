@@ -5,7 +5,6 @@ import { RowShade } from "./row-shade.ts";
 import { towerShapeMaterial, towersMaterial } from "./towers-material";
 import { TowersPlan, turned } from "./towers-plan.ts";
 
-/** The hotels and the low halls of the row. */
 export function buildTowers(levels: Levels, clouds: Texture): { group: Group; free: () => void } {
   const { blocks, shapes, standing } = new TowersPlan().build();
   const shade = new RowShade();

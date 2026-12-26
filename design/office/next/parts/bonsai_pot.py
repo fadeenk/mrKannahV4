@@ -1,5 +1,3 @@
-"""Pot, soil, moss and pictures of the bonsai. Pictures are square numpy arrays, row 0 at the top."""
-
 import math
 import pathlib
 
@@ -11,10 +9,7 @@ from .bonsai_grow import unit, waves
 ASSETS = pathlib.Path(__file__).resolve().parents[1] / "assets"
 
 
-# ---------------------------------------------------------------- pictures
-
 def load(folder, name, size):
-    """A downloaded picture as sRGB numbers, rows from the top."""
     img = bpy.data.images.load(str(ASSETS / folder / f"{name}.jpg"), check_existing=False)
     img.scale(size, size)
     px = np.empty(size * size * 4, np.float32)
@@ -24,7 +19,6 @@ def load(folder, name, size):
 
 
 def picture(name, px):
-    """`px` as a packed image. The name's start picks the codec (tile_ and tex_: small; art_: fine)."""
     h, w = px.shape[:2]
     img = bpy.data.images.new(name, w, h, alpha=False)
     out = np.ones((h, w, 4), np.float32)
@@ -35,14 +29,12 @@ def picture(name, px):
 
 
 def brighter(px, times):
-    """An sRGB picture with so many times the light."""
     px = np.clip(px, 0, 1)
     light = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4) * times
     return np.where(light <= 0.0031308, light * 12.92, 1.055 * np.power(np.maximum(light, 1e-9), 1 / 2.4) - 0.055)
 
 
 def cloud(size, rough, seed, stretch=(1, 1)):
-    """Noise that repeats, 0..1: every frequency weighted by 1 / f^rough."""
     rng = np.random.default_rng(seed)
     fy, fx = np.fft.fftfreq(size)[:, None] * size * stretch[1], np.fft.rfftfreq(size)[None] * size * stretch[0]
     f = np.hypot(fx, fy)
@@ -53,7 +45,6 @@ def cloud(size, rough, seed, stretch=(1, 1)):
 
 
 def grains(size, cells, seed):
-    """A repeating floor of small stones: distance to the nearest stone's middle, to its edge, and its number."""
     rng = np.random.default_rng(seed)
     at = rng.random((cells, cells, 2)) * 0.8 + 0.1
     y, x = np.mgrid[0:size, 0:size] / size * cells
@@ -71,13 +62,11 @@ def grains(size, cells, seed):
 
 
 def mix(a, b, t):
-    # A picture's shares have no colour axis yet; a list of points brings its own.
     t = np.asarray(t)[..., None] if np.ndim(t) == 2 and np.shape(t)[1] != 1 else t
     return np.asarray(a) * (1 - t) + np.asarray(b) * t
 
 
 def bark_picture(folder, size, gain, sat, tint, deep=1.2):
-    """The bark's colour with its own cracks darkened, because the page has no normal map to show them."""
     px, ao = load(folder, "diff", size), load(folder, "ao", size)[..., :1]
     grey = px.mean(-1, keepdims=True)
     return np.clip((grey + (px - grey) * sat) * gain * np.asarray(tint), 0, 1) * np.clip(ao, 0, 1) ** deep
@@ -88,7 +77,6 @@ def height(folder, size):
 
 
 def soil_picture(size, seed, half, moss_share):
-    """The soil from above: moss in cushions, small baked clay between them. Returns it and the share of moss."""
     moss = load("bonsai-Moss002", "diff", size // 2)
     moss = np.tile(moss, (2, 2, 1))
     grey = moss.mean(-1, keepdims=True)
@@ -105,50 +93,39 @@ def soil_picture(size, seed, half, moss_share):
 
 
 def clay_picture(size, base, dark, light, seed):
-    """Unglazed clay: fired unevenly, with fine grains and the marks of the hand along the wall."""
     px = mix(dark, base, np.clip(cloud(size, 1.6, seed) * 1.5, 0, 1))
     px = mix(px, light, np.clip(cloud(size, 1.2, seed + 1, (0.25, 2.5)) - 0.55, 0, 1) * 0.9)
     speck = cloud(size, 0.15, seed + 2)
     return px * (0.88 + 0.24 * speck)[..., None]
 
 
-# ---------------------------------------------------------------- pot
-
 class Pot:
-    """A pot from its outline seen from above (half sizes a and b, and how square it is), its height and how far its
-    wall leans out."""
-
     def __init__(self, a, b, square, tall, flare):
         self.a, self.b, self.square, self.tall, self.flare = a, b, square, tall, flare
         self.wall, self.lip, self.foot = 0.007, 0.006, 0.008
 
     def outline(self, t, inset=0.0):
-        """Points around the pot; `inset` moves them in by so many metres."""
         c, s = np.cos(t), np.sin(t)
         e = 2 / self.square
         x, y = np.sign(c) * np.abs(c) ** e, np.sign(s) * np.abs(s) ** e
         return np.stack([(self.a - inset) * x, (self.b - inset) * y], -1)
 
     def reach(self, xy):
-        """0 in the middle, 1 at the inside of the wall."""
         q = self.square
         a, b = self.a - self.wall - 0.001, self.b - self.wall - 0.001
         return ((np.abs(xy[..., 0]) / a) ** q + (np.abs(xy[..., 1]) / b) ** q) ** (1 / q)
 
     def turns(self, n):
-        """Angles that lie evenly along the outline."""
         t = np.linspace(0, 2 * math.pi, 4096)
         p = self.outline(t)
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
         return np.interp(np.linspace(0, s[-1], n, endpoint=False), s, t), s[-1]
 
     def mesh(self, n=88, tile=0.12):
-        """Points, triangles, uv per corner, and for each point how close it is to an edge, where hands polish the clay."""
         h, f, w, lip = self.tall, self.foot, self.wall, self.lip
         fl = self.flare * h
         low, high = f + 0.004, h - lip - 0.004
         body = [(fl + 0.010, f - 0.001), (fl + 0.003, f), (fl + 0.0006, f + 0.003),
-                # A sunk panel.
                 (fl * 0.86, low + 0.004), (fl * 0.85 + 0.0016, low + 0.0052), (fl * 0.30 + 0.0016, high - 0.0052), (fl * 0.29, high - 0.004),
                 (0.0008, high), (0.0, high + 0.002), (-0.0040, h - lip), (-0.0048, h - lip + 0.0008), (-0.0048, h - 0.0012),
                 (-0.0038, h - 0.0002), (-0.0022, h), (w - 0.002, h), (w - 0.0006, h - 0.0008), (w, h - 0.003), (w + 0.002, h - 0.020)]
@@ -168,7 +145,6 @@ class Pot:
                              np.stack([np.stack(x, -1) for x in ((u0, v0), (u1, v1), (u0, v1))], 1)])
         thin = np.repeat(np.exp(-np.minimum(np.abs(q[:, 1] - (h - 0.0008)), np.abs(q[:, 1] - (h - lip))) / 0.0012), n)
         parts = [(v, tris, uv, thin)]
-        # The underside, and the feet.
         c = np.arange(n)
         under = np.vstack([v[:n], [[0, 0, f - 0.001]]])
         ut = np.stack([np.full(n, n), (c + 1) % n, c], -1)
@@ -179,7 +155,6 @@ class Pot:
         return parts
 
     def one_foot(self, mid, tile):
-        """A low cloud foot that follows the wall and comes in towards the table."""
         f, fl = self.foot, self.flare * self.tall
         m = 11
         t = mid + np.linspace(-0.36, 0.36, m)
@@ -197,17 +172,12 @@ class Pot:
         return v, tris, np.stack([v[tris][..., 0] + v[tris][..., 1], v[tris][..., 2]], -1) / tile, np.zeros(len(v))
 
 
-# ---------------------------------------------------------------- soil
-
 class Soil:
-    """The ground in the pot: a low dome, higher at the trunk, with cushions of moss."""
-
     def __init__(self, pot, seed, share, at):
         self.pot, self.seed, self.dome, self.share, self.at = pot, seed, 0.007, share, np.asarray(at, float)
         self.edge = pot.tall - 0.0055
 
     def moss(self, xy):
-        """Above 0 where moss grows."""
         near = np.exp(-(np.linalg.norm(xy - self.at, axis=-1) / 0.055) ** 2)
         return waves(xy, 0.055, self.seed) * 0.5 + self.share - 0.5 + near * 0.25 - np.clip(self.pot.reach(xy) - 0.86, 0, 1) * 3
 
@@ -232,7 +202,6 @@ class Soil:
         return v, np.concatenate(tris)
 
     def scatter(self, count, rng, on_moss):
-        """Points on the ground, on the moss or beside it."""
         xy = rng.uniform(-1, 1, (count * 12, 2)) * [self.pot.a, self.pot.b]
         m = self.moss(xy)
         xy = xy[(self.pot.reach(xy) < 0.95) & ((m > 0.10) if on_moss else (m < 0.02))][:count]
@@ -240,7 +209,6 @@ class Soil:
 
 
 def stones(at, size, rng):
-    """Small rounded stones: an octahedron each, squeezed and turned. Returns points, triangles, normals, colours."""
     o = np.array([[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], float)
     t = np.array([[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4], [1, 0, 5], [2, 1, 5], [3, 2, 5], [0, 3, 5]])
     m = len(at)

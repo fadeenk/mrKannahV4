@@ -4,8 +4,6 @@ import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import styles from "./panel-kit.module.css";
 
-/** The parts that the panels of all objects are made of, so that they look and read as one set. */
-
 type Children = { children: ReactNode };
 
 export function PanelTitle({ children, note }: Children & { note?: ReactNode }): JSX.Element {
@@ -17,7 +15,6 @@ export function PanelTitle({ children, note }: Children & { note?: ReactNode }):
   );
 }
 
-/** A heading inside a panel. */
 export function PanelHeading({ children }: Children): JSX.Element {
   return <h3 className={styles.heading}>{children}</h3>;
 }
@@ -26,7 +23,6 @@ export function PanelText({ children }: Children): JSX.Element {
   return <p className={styles.text}>{children}</p>;
 }
 
-/** Label and value pairs. */
 export function PanelFacts({ facts }: { facts: readonly { label: string; value: ReactNode }[] }): JSX.Element {
   return (
     <dl className={styles.facts}>
@@ -53,15 +49,12 @@ export function PanelQuote({ children, by }: Children & { by: ReactNode }): JSX.
   );
 }
 
-/** Buttons and links side by side. */
 export function PanelActions({ children }: Children): JSX.Element {
   return <div className={styles.actions}>{children}</div>;
 }
 
-/** The bar under the scrolling text, which object-panel.tsx gives to every panel. */
 export const PanelBar = createContext<HTMLElement | null>(null);
 
-/** What stays at the bottom of the panel while its text scrolls. */
 export function PanelFoot({ children }: Children): JSX.Element | null {
   const bar = useContext(PanelBar);
   return bar && createPortal(children, bar);
@@ -69,7 +62,6 @@ export function PanelFoot({ children }: Children): JSX.Element | null {
 
 type PanelLinkProps = Children & { strong?: boolean } & ({ to: string; href?: never } | { href: string; to?: never });
 
-/** `to` for a page of this site, `href` for another site. */
 export function PanelLink({ to, href, strong = false, children }: PanelLinkProps): JSX.Element {
   const look = strong ? styles.strong : styles.button;
   if (to) {
@@ -96,12 +88,10 @@ export function PanelButton({ onClick, strong = false, pressed, children }: Pane
   );
 }
 
-/** A picture from static/. */
 export function PanelImage({ src, alt }: { src: string; alt: string }): JSX.Element {
   return <img className={styles.media} src={useBaseUrl(src)} alt={alt} loading="lazy" decoding="async" />;
 }
 
-/** A silent recording from static/, with controls. */
 export function PanelVideo({ src, poster, label }: { src: string; poster?: string; label: string }): JSX.Element {
   return (
     <video

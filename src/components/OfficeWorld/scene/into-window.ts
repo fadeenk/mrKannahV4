@@ -1,7 +1,6 @@
 import { Mesh, Plane, Sphere, Vector3, type Object3D } from "three";
 import { WINDOW } from "@site/src/data/office-world";
 
-/** Corners of the glass, in order around it. */
 const CORNERS = [
   [WINDOW.x0, WINDOW.y0],
   [WINDOW.x1, WINDOW.y0],
@@ -9,19 +8,15 @@ const CORNERS = [
   [WINDOW.x0, WINDOW.y1],
 ].map(([x, y]) => new Vector3(x, y, WINDOW.z));
 const MIDDLE = CORNERS.reduce((sum, corner) => sum.add(corner), new Vector3()).divideScalar(CORNERS.length);
-/** Bounds that no camera sees. */
 const NOWHERE = new Sphere(new Vector3(), -Infinity);
 
-/** three asks a mesh for this sphere before it asks its geometry. */
 type Bounded = Mesh & { boundingSphere?: Sphere };
 
-/** For a viewer outdoors, leaves out what stands in the room and does not show through its window. */
 export class IntoWindow {
   private readonly meshes: { mesh: Bounded; at: Sphere }[] = [];
   private readonly sides = CORNERS.map(() => new Plane());
   private hides = false;
 
-  /** Takes the meshes of a tree that stand still in the room; what can move always shows. */
   add(root: Object3D): void {
     root.updateWorldMatrix(true, true);
     const take = (o: Object3D): void => {
@@ -52,7 +47,6 @@ export class IntoWindow {
     }
   }
 
-  /** The reflections of the room are taken from its middle. */
   showAll(): void {
     if (!this.hides) return;
     this.hides = false;

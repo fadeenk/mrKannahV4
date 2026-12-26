@@ -6,12 +6,6 @@ import type { WorldObject } from "../types";
 import { BADGE_STEP, badgeSide } from "./badge-side";
 import type { View } from "./held";
 
-/**
- * What /office has in its zones Clients, Apps and Contact. This file only says where each thing is; its art, its
- * movement and its panel load when it is used.
- */
-
-/** The drone hovers with its nose to the desk wall. */
 const TO_WALL = Math.PI / 2;
 
 function binder(id: string, client: string, slug: CaseSlug, z: number): WorldObject {
@@ -85,7 +79,6 @@ function quote(who: string, name: string, y: number, z: number, lean: number): W
     at: [0.034, y, z],
     half: [0.009, 0.0565, 0.083],
     body: { own: new RegExp(`^DYN_pincard_${who}`) },
-    // The binders under the board are closer to a drone that reads.
     reach: 0.6,
     view,
     Panel: lazy(async () => ({ default: (await import("./quote-panel")).quotePanel(name) })),
@@ -99,7 +92,6 @@ function quote(who: string, name: string, y: number, z: number, lean: number): W
       const person = PINNED_TESTIMONIALS.find((t) => t.name === name);
       if (!person) throw new Error(`There is no quote from ${name}.`);
       return makeCard(world, {
-        // Its pin stays in the board.
         node: (room) => mover(room, `DYN_pincard_${who}_1`),
         faces: await quoteFaces(person),
         size: [0.162, 0.108, 0.002],
@@ -151,7 +143,6 @@ export const DESK_OBJECTS: readonly WorldObject[] = [
     place: "apps",
     at: [0.196, 1.018, -1.46],
     half: [0.016, 0.176, 0.307],
-    // The glass and the metal edge around the display; its back and its foot are of the same metal.
     body: {
       gain: 1.25,
       own: /^DYN_screen$/,
@@ -174,7 +165,6 @@ export const DESK_OBJECTS: readonly WorldObject[] = [
     at: [0.034, 1.0095, -2.46],
     half: [0.007, 0.081, 0.0445],
     body: { own: /^(DYN_badge|Badge)/ },
-    // The bonsai in front of it is closer.
     reach: 0.75,
     view: BADGE_VIEW,
     Panel: lazy(() => import("./badge-panel")),

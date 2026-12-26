@@ -2,48 +2,30 @@ import { MathUtils, Vector3 } from "three";
 import { BOOST_CLIMB, CLIMB, powerOf, type Drone, type Pilot } from "../sim/drone.ts";
 import type { AirRoutes, Route } from "./air-route.ts";
 
-/**
- * Flies the drone along a route by asking the flight model for speeds, like a skilled pilot. The visitor takes
- * over with any flight key or turn.
- */
-
-/** Where to hover, which way to look, radians. */
 export type Spot = { at: Vector3; yaw: number; pitch: number };
 type Turn = { yaw: number; pitch: number };
 
-/** Boost comes on over the first speed and goes off under the second, m/s. */
 const BOOST_ON = 1;
 const BOOST_OFF = 0.75;
 
-/** Speed, m/s, and how fast it is picked up, m/s². */
 const TOP_SPEED = 1.95;
 const PICK_UP = 2.5;
-/** A way longer than this, from far outside, is flown faster still. */
 const LONG_WAY = 4.5;
 const LONG_SPEED = 2.6;
 const LONG_PICK_UP = 4;
-/** The drone climbs slower than it flies ahead. */
 const TOP_CLIMB = CLIMB * BOOST_CLIMB * 0.95;
-/** Sideways pull in a curve, m/s². */
 const CURVE_PULL = 3.2;
-/** The same out in the open air over the quarter: the way home may be a hundred metres long. */
 const OPEN = { speed: 21, pickUp: 9.5, climb: 10, curve: 13 } as const;
-/** How far a pace, m/s, stretches what the drone can do. The room's own flights are slower than where it starts. */
 const stretchFor = (pace: number): number => 1 + Math.max(0, pace - LONG_SPEED) / 2.4;
 const SLOWEST = 0.22;
-/** Pull back to the route, 1/s. */
 const CORRECT = 5;
-/** It asks for more than it wants, so the drone answers this many times faster than it would for a visitor. */
 const SKILL = 2.2;
-/** The route waits for a drone that is this far off it. */
 const PATIENCE = 0.16;
 const LOST = 0.2;
 const LOST_SECONDS = 0.45;
 const MAX_ROUTES = 4;
-/** A flight that takes longer than this, or longer than it planned by half, ends with a cut. */
 const MAX_SECONDS = 9;
 const LATE = 1.5;
-/** A flight this long looks where it goes. A shorter one does so only when that costs little extra turning. */
 const LOOK_FROM = 2;
 const SHORT_LOOK_FROM = 1.1;
 const EXTRA_TURN = 1;
@@ -51,14 +33,11 @@ const LOOK_AHEAD = 0.5;
 const TURN_SPEED = 2.9;
 const TURN_TIME = 0.27;
 const MAX_FLIGHT_PITCH = 0.34;
-/** What still counts as there, and as standing still, m/s. */
 const NEAR = 0.05;
 const STILL = 0.12;
 const NEAR_TURN = 0.05;
-/** With less motion the page goes dark, the drone changes place, and the page comes back. */
 const DARK_BEFORE = 0.16;
 const DARK_AFTER = 0.14;
-/** A nudge of the mouse with a click is not a wish to turn, radians. */
 const NUDGE = 0.03;
 
 const reference = new Vector3();
@@ -70,14 +49,12 @@ function turnBetween(from: number, to: number): number {
   return MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI;
 }
 
-/** A line of points with a speed at each. */
 class Track {
   readonly length: number;
   readonly seconds: number;
   private readonly points: readonly Vector3[];
   private readonly along: number[] = [0];
   private readonly speed: number[];
-  /** Seconds from each point to the end. */
   private readonly left: number[];
 
   private readonly limit: readonly number[];
@@ -94,7 +71,6 @@ class Track {
     const top = MathUtils.clamp(0.45 + 0.65 * this.length, 0.5, MathUtils.lerp(TOP_SPEED, LONG_SPEED, far));
     const pickUp = MathUtils.lerp(PICK_UP, LONG_PICK_UP, far);
     this.speed = this.pace(top, pickUp);
-    // A big turn needs time too: a slower flight looks calmer than a whirl on arrival.
     const least = 0.45 + Math.abs(turn) / 2;
     const slower = Math.min(1, this.times()[0] / least);
     if (slower < 1) this.speed = this.pace(top * slower, pickUp * slower * slower);
@@ -132,13 +108,11 @@ class Track {
     return left;
   }
 
-  /** Seconds from a place on the line to its end. */
   secondsAfter(distance: number): number {
     const next = this.along.findIndex((far) => far > distance);
     return next < 0 ? 0 : this.left[next];
   }
 
-  /** The place on the line, and optionally its direction. Returns the speed there. */
   at(distance: number, place: Vector3, direction?: Vector3): number {
     const { points, along, speed } = this;
     if (points.length < 2) {
@@ -161,9 +135,7 @@ class Track {
 }
 
 type Landing = {
-  /** The drone is there. */
   arrived: () => void;
-  /** The visitor took over, with a flight key or with a look around. */
   taken: (by: "keys" | "look") => void;
 };
 
@@ -174,15 +146,12 @@ export class Autopilot {
   private done = 0;
   private lostFor = 0;
   private seconds = 0;
-  /** Seconds that the whole flight was to take when it began. */
   private planned = 0;
   private routes = 0;
   private boosting = false;
   private looksAhead = false;
-  /** Seconds left of a cut to the spot; 0 when it flies. */
   private cutting = 0;
   private readonly turning = { yaw: 0, pitch: 0 };
-  /** Keys that were already down at the start: they count again once the visitor lets go of them. */
   private readonly held = { forward: 0, right: 0, up: 0 };
   private fresh = false;
   private nudged = 0;
@@ -191,7 +160,6 @@ export class Autopilot {
   private readonly ball: Vector3;
   private readonly jumped: () => void;
 
-  /** `jumped` hears when a cut has put the drone somewhere else at once. */
   constructor(drone: Drone, air: AirRoutes, ball: Vector3, jumped: () => void = () => undefined) {
     this.drone = drone;
     this.air = air;
@@ -199,21 +167,15 @@ export class Autopilot {
     this.jumped = jumped;
   }
 
-  /** Has the drone, on the way or hovering. */
   get flying(): boolean {
     return this.spot !== null;
   }
 
-  /** Share of the way that is behind the drone, 0 to 1. */
   get progress(): number {
     if (this.cutting > 0) return 0;
     return this.track ? this.done / Math.max(1e-6, this.track.length) : 1;
   }
 
-  /**
-   * Flies to a spot, or cuts to it when the visitor wants less motion, and hovers there until `release`.
-   * Returns how many seconds it plans to take.
-   */
   go(spot: Spot, landing: Landing, calm = false): number {
     this.spot = { at: spot.at.clone(), yaw: spot.yaw, pitch: spot.pitch };
     this.landing = landing;
@@ -228,7 +190,6 @@ export class Autopilot {
     return (this.planned = (this.track as Track | null)?.seconds ?? 0);
   }
 
-  /** Stops and gives the drone back. */
   release(): void {
     this.spot = this.track = this.landing = null;
     this.boosting = false;
@@ -236,7 +197,6 @@ export class Autopilot {
     this.turning.yaw = this.turning.pitch = 0;
   }
 
-  /** Puts the drone at the spot at once. */
   private cut(): void {
     const { drone, spot } = this;
     if (!spot) return;
@@ -249,7 +209,6 @@ export class Autopilot {
     this.jumped();
   }
 
-  /** Writes what the pilot asks this frame. Returns whether it has the drone. */
   steer(dt: number, pilot: Pilot, look: Turn): boolean {
     if (!this.spot) return false;
     const by = this.visitorTakes(dt, pilot, look);
@@ -300,7 +259,6 @@ export class Autopilot {
     this.routes += 1;
   }
 
-  /** Whether the drone turns to where it goes first, or already looks at what it flies to. */
   private worthLooking(track: Track, spot: Spot): boolean {
     if (track.length > LOOK_FROM) return true;
     if (track.length < SHORT_LOOK_FROM) return false;
@@ -316,14 +274,12 @@ export class Autopilot {
     const spot = this.spot as Spot;
     this.seconds += dt;
     const pace = track.at(this.done, reference);
-    // Out in the open the pilot flies faster than a visitor can.
     const stretch = stretchFor(Math.max(pace, drone.velocity.length()));
     drone.stretch = stretch;
     const off = behind.subVectors(reference, drone.position).length();
     this.done = Math.min(track.length, this.done + pace * dt * MathUtils.clamp(1.6 - off / PATIENCE / stretch, 0, 1));
     track.at(this.done, reference);
 
-    // The drone answers late, so it is asked now for the speed of a moment ahead.
     const lead = 1 / SKILL / powerOf(drone, this.boosting).response;
     const next = track.at(Math.min(track.length, this.done + pace * lead), asked, tangent);
     const ending = this.done + pace * lead >= track.length;
@@ -341,7 +297,6 @@ export class Autopilot {
       tangent.sub(drone.position);
       const flat = Math.hypot(tangent.x, tangent.z);
       const climb = MathUtils.clamp(Math.atan2(tangent.y, flat) * 0.6, -MAX_FLIGHT_PITCH, MAX_FLIGHT_PITCH);
-      // Straight up or down has no heading.
       this.turnTo(flat > 0.12 ? Math.atan2(-tangent.x, -tangent.z) : drone.yaw, climb, dt, look);
     } else this.turnTo(spot.yaw, spot.pitch, dt, look);
 
@@ -358,7 +313,6 @@ export class Autopilot {
     } else if (this.lostFor > LOST_SECONDS || (left < 0.002 && this.settled())) this.plan();
   }
 
-  /** At the end of a route that stops short of the spot, and standing still. */
   private settled(): boolean {
     const { drone } = this;
     const spot = this.spot as Spot;
@@ -382,7 +336,6 @@ export class Autopilot {
     this.turnTo(spot.yaw, spot.pitch, dt, look);
   }
 
-  /** Turns a wanted speed, m/s in the room, into sticks. */
   private ask(speed: Vector3, pilot: Pilot): void {
     const { yaw, pitch } = this.drone;
     const fast = speed.length();
@@ -402,7 +355,6 @@ export class Autopilot {
   }
 }
 
-/** One step of a critically damped spring over `away`, with a top speed. Returns the step. */
 function spring(away: number, turning: Turn, axis: "yaw" | "pitch", dt: number): number {
   const stiff = 2 / TURN_TIME;
   const x = stiff * dt;

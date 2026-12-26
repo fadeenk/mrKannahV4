@@ -1,13 +1,3 @@
-"""The balcony outside the window and the face of the house behind it, in the look of a modern desert house: smooth
-plaster, piers of travertine, dark bronze, cedar laths. See ../part.py for what a part provides.
-
-The rest of the house, above, below and beside, is drawn by src/components/OfficeWorld/outside/house.ts: it is large,
-plain and never close, so it would only take texels from this light map. The two piers hide the joint.
-
-The lantern's flame and its light are left out of the bake, because the visitor can put it out: the page adds them
-(outside/balcony-light.ts). BULBS and LANTERN are repeated in outside/balcony-layout.ts; change both together.
-"""
-
 import math
 import pathlib
 import random
@@ -22,20 +12,17 @@ from parts.balcony_kit import Shapes, at
 NEXT = pathlib.Path(__file__).resolve().parents[1]
 
 EMITTERS = {"BalconyBulb": "lamp"}
-# The leaf of the tiny door. It stands shut in the bake, and takes its light on the page.
 DOOR_LEAF = "Balcony_DoorLeaf"
 MOVERS = {"DYN_tinydoor": [DOOR_LEAF]}
-# Largest side in pixels of a material's picture in the exported file; the exporter's own limit is 256.
 TEX_PX = {"BalconySmall": 512}
 TILE_PX = {"BalconyPlaster": 1024, "BalconyStone": 1024, "BalconyWood": 512}
 
-X0, X1 = 0.18, 3.12            # the slab
-WALL, EDGE = -0.19, -1.66      # the face of the house and the outer edge, Blender y
-RAIL = -1.585                  # the railing, outside the air of BALCONY
-LEFT, RIGHT = 0.30, 3.00       # the side railings
+X0, X1 = 0.18, 3.12
+WALL, EDGE = -0.19, -1.66
+RAIL = -1.585
+LEFT, RIGHT = 0.30, 3.00
 FLOOR, SLAB_ABOVE = -0.02, 2.62
 HOLE = {"x0": 1.13, "x1": 1.90, "z0": 0.67, "z1": 2.38}
-# Fifteen bulbs in three swags along the front edge, and five at each side.
 BULBS = {"x0": 0.446, "step": 0.172, "count": 15, "hooks": (0.36, 1.22, 2.08, 2.94), "y": -1.50, "z": 2.575, "sag": 0.17, "drop": 0.066}
 LANTERN = (2.085, -1.22)
 TABLE = (2.17, -1.15)
@@ -50,7 +37,6 @@ def materials(B):
         finally:
             B.PH = own
     return {
-        # The page gives plaster and stone their joints and stains: outside/house-skin.ts, which repeats the two tile sizes.
         "plaster": B.tiled("BalconyPlaster", "white_stucco", "2k", 1.4, tint=(0.80, 0.67, 0.49), normal=0.5),
         "stone": tiled(NEXT / "textures" / "balcony", "BalconyStone", "travertine", "1k", 1.2, normal=0.6),
         "wood": B.tiled("BalconyWood", "oak_veneer_01", "1k", 0.62, tint=(0.66, 0.46, 0.32), normal=0.4, rough_mul=0.7, rough_add=0.25, value=0.95, sat=0.85),
@@ -68,7 +54,6 @@ def swag(t, a, b, sag):
 
 
 def strings():
-    """Every line of the string lights as (start, end, sag); five bulbs hang from each."""
     b = BULBS
     out = [((x0, b["y"], b["z"]), (x1, b["y"], b["z"]), b["sag"]) for x0, x1 in zip(b["hooks"], b["hooks"][1:])]
     for x in (b["hooks"][0], b["hooks"][-1]):
@@ -82,7 +67,6 @@ def bulb_places():
 
 def structure(m):
     plaster, stone, wood, steel, bulb = m["plaster"], m["stone"], m["wood"], m["steel"], m["bulb"]
-    # The floor's slab: a plaster edge between two bronze strips. The roof's: a bronze edge, as the roof beside it has.
     for low, high in ((-0.2335, -0.045), (SLAB_ABOVE + 0.020, 2.78)):
         plaster.span(X0 + 0.006, X1 - 0.006, EDGE + 0.006, WALL, low, high, 0.004, 1)
     for z0, z1 in ((-0.237, -0.219), (-0.052, -0.018), (SLAB_ABOVE - 0.002, 2.808)):
@@ -90,14 +74,12 @@ def structure(m):
         for x in (X0, X1):
             steel.span(x - 0.004, x + 0.004, EDGE + 0.012, WALL, z0, z1, 0.002, 1)
 
-    # Laths of cedar under the roof, with a dark gap between them.
     steel.span(X0 + 0.004, X1 - 0.004, EDGE + 0.010, WALL, SLAB_ABOVE + 0.0185, SLAB_ABOVE + 0.0205, 0, 1)
     pitch = 0.1088
     for i in range(27):
         x = X0 + 0.008 + pitch * (i + 0.5)
         wood.box((pitch - 0.019, -EDGE + WALL - 0.016, 0.018), at(x, (EDGE + WALL) / 2, SLAB_ABOVE + 0.009), 0.0022, 1)
 
-    # Large slabs of pale stone with open joints, and dark sheet under them.
     steel.span(X0 + 0.012, X1 - 0.012, EDGE + 0.014, WALL, -0.0460, -0.0442, 0, 1)
     rnd = random.Random(4)
     wide, deep = (X1 - X0) / 6, (WALL - EDGE) / 3
@@ -106,7 +88,6 @@ def structure(m):
             lift = rnd.uniform(-0.0005, 0.0005)
             stone.box((wide - 0.006, deep - 0.006, 0.024), at(X0 + wide * (i + 0.5), WALL - deep * (j + 0.5), FLOOR - 0.012 + lift), 0.0030, 2)
 
-    # The wall under the slab, with the hole of the window in a frame of bronze plates.
     h = HOLE
     for x0, x1, z0, z1 in ((0.20, h["x0"], -0.08, SLAB_ABOVE), (h["x0"], h["x1"], -0.08, h["z0"]), (h["x0"], h["x1"], h["z1"], SLAB_ABOVE)):
         plaster.add([(x0, WALL, z0), (x1, WALL, z0), (x1, WALL, z1), (x0, WALL, z1)], [(0, -1, 0)] * 4, [(0, 1, 2, 3)], [(0, 0)] * 4)
@@ -117,36 +98,30 @@ def structure(m):
         steel.span(x, x + thick, WALL - out, WALL + 0.02, z0, z1, 0.0015, 1)
     for z in (z0, z1 - thick):
         steel.span(x0 + thick, x1 - thick, WALL - out, WALL + 0.02, z, z + thick, 0.0015, 1)
-    # The room brings the window with a rough lining around its outer side: thin plates cover it.
     face = -0.137
     for x in (h["x0"], h["x1"] - 0.0145):
         steel.span(x, x + 0.0145, WALL - 0.002, face, 0.7025, h["z1"], 0, 1)
     steel.span(h["x0"] + 0.0145, h["x1"] - 0.0145, WALL - 0.002, face, h["z1"] - 0.0145, h["z1"], 0, 1)
-    # Its white sill board slopes out to z 0.236 of the page, and burns out in the sun: a folded sheet covers it.
     steel.span(h["x0"] - 0.002, h["x1"] + 0.002, WALL - 0.034, face - 0.002, h["z0"] - 0.004, 0.7035, 0.0015, 1)
     slope = math.degrees(math.atan2(0.0104, 0.085))
     steel.box((h["x1"] - h["x0"] + 0.004, 0.1070, 0.0024), at((h["x0"] + h["x1"]) / 2, -0.1900, 0.71950, 0, slope), 0.0008, 1)
     steel.span(h["x0"] - 0.002, h["x1"] + 0.002, WALL - 0.0515, WALL - 0.0475, h["z0"] + 0.004, 0.7130, 0.0008, 1)
-    # Between the plates and the window's own frame.
     a, b, c, d = h["x0"] + 0.002, h["x1"] - 0.002, h["z0"] + 0.002, h["z1"] - 0.002
     for a0, a1, c0, c1 in ((x0 + 0.002, a, z0 + 0.002, z1 - 0.002), (b, x1 - 0.002, z0 + 0.002, z1 - 0.002), (a, b, z0 + 0.002, c), (a, b, d, z1 - 0.002)):
         steel.span(a0, a1, WALL - 0.012, WALL + 0.01, c0, c1, 0, 1)
     door = props.DOOR["x"]
     for a, b in ((0.225, door - props.HOLE_HALF), (door + props.HOLE_HALF, 3.075)):
         stone.span(a, b, -props.PLINTH, WALL, FLOOR - 0.004, FLOOR + 0.095, 0.002, 1)
-    # Piers left and right. house.ts carries them on, up and down.
     for a, b in ((-0.10, 0.225), (3.075, 3.40)):
         stone.span(a, b, WALL - 0.12, WALL + 0.01, -0.235, 2.80, 0.003, 1)
     screen(wood, steel)
 
-    # Round lamp in the ceiling.
     lamp = at(1.50, -0.86, SLAB_ABOVE) @ Matrix.Rotation(math.pi, 4, "X")
     steel.lathe([(0, 0), (0.100, 0), (0.102, 0.003), (0.102, 0.010), (0.098, 0.014), (0.076, 0.014), (0.0745, 0.0205), (0.0700, 0.0225)], lamp, 40)
     bulb.lathe([(0.073, 0.012), (0.071, 0.024), (0.058, 0.038), (0.034, 0.046), (0, 0.049)], lamp, 28, sharp=180)
 
 
 def screen(wood, steel):
-    """A screen of cedar laths that slides on a rail before the window, parked beside it."""
     x0, x1, z0, z1 = 0.324, 1.080, 0.085, 2.405
     face = WALL - 0.014
     steel.span(0.262, 2.520, WALL - 0.050, WALL - 0.002, z1 + 0.030, z1 + 0.066, 0.002, 1)
@@ -168,7 +143,6 @@ def screen(wood, steel):
 
 
 def railing(steel):
-    """Flat bars in pairs, a flat handrail and steel cables."""
     top = 1.045
     posts = [(x, RAIL) for x in (LEFT, 1.20, 2.10, RIGHT)] + [(x, y) for x in (LEFT, RIGHT) for y in (-0.90, WALL - 0.026)]
     for x, y in posts:
@@ -212,7 +186,6 @@ def string_lights(steel, bulb):
         steel.lathe([(0, 0.004), (0.0060, 0.0025), (0.0085, -0.006), (0.0125, -0.012), (0.0130, -0.034), (0.0118, -0.036), (0, -0.036)][::-1], m, 12, sharp=50)
         bulb.lathe([(0.0098, -0.034), (0.0112, -0.041), (0.0185, -0.056), (0.0205, -0.066), (0.0190, -0.077), (0.0130, -0.0865), (0.0050, -0.0905),
                     (0, -0.0915)][::-1], m, 14, sharp=180)
-    # The lead comes down the corner into a socket.
     a = Vector((BULBS["hooks"][-1], WALL - 0.03, BULBS["z"] - 0.10))
     steel.tube([a, a + Vector((0.012, 0.018, -0.03)), (2.958, WALL - 0.006, 2.30), (2.958, WALL - 0.006, 0.42), (2.958, WALL - 0.014, 0.375), (2.958, WALL - 0.026, 0.350)],
                0.0026, 6)
@@ -222,7 +195,6 @@ def string_lights(steel, bulb):
 
 
 def planter(steel, x0, x1, y0, y1, z, h):
-    """A trough of folded bronze sheet with a rim, on two runners."""
     t = 0.004
     low = z + 0.018
     for x in (x0, x1 - t):
@@ -238,7 +210,6 @@ def planter(steel, x0, x1, y0, y1, z, h):
 
 
 def build(B, coll):
-    # The blend file of the built room can hold the balcony of the last bake.
     for old in list(coll.objects):
         bpy.data.objects.remove(old)
     mats = materials(B)
@@ -277,12 +248,10 @@ def build(B, coll):
 
 
 def light(add, day, night):
-    """The lantern is not here: see the note at the top."""
     for i, p in enumerate(bulb_places()):
         add(f"Balcony_String_{i}", "POINT", night, (p.x, p.y, p.z - BULBS["drop"]), power=2.4, colour=WARM, size=0.019)
     add("Balcony_SlabLamp", "POINT", night, (1.50, -0.86, SLAB_ABOVE - 0.075), power=4.0, colour=(1.0, 0.72, 0.44), size=0.05)
     add("Balcony_TinyDoor", "POINT", night, (2.607, WALL - 0.036, 0.058), power=0.010, colour=WARM, size=0.004)
-    # The city: a wide, faint, warm grey glow by night; blue sky, bright haze and warm streets by day.
     add("Balcony_City_Night", "AREA", night, (1.5, -14.0, 3.0), power=52, colour=(0.78, 0.66, 0.74), size=20, size_y=14, aim=(1.5, 0.0, 1.0))
     add("Balcony_Sky_Day", "AREA", day, (1.5, -13.0, 11.0), power=1900, colour=(0.74, 0.86, 1.0), size=22, size_y=16, aim=(1.5, 0.0, 1.0))
     add("Balcony_City_Day", "AREA", day, (1.5, -14.0, -6.0), power=520, colour=(1.0, 0.92, 0.82), size=22, size_y=12, aim=(1.5, 0.0, 1.0))

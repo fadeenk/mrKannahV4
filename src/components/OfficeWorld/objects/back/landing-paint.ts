@@ -1,10 +1,7 @@
-/** The colours of the drone's shell. */
 export type Paint = {
   id: string;
   name: string;
-  /** The colour on the page. */
   chip: string;
-  /** The same colour as the light of the room meets it, linear RGB. */
   color: readonly [number, number, number];
 };
 

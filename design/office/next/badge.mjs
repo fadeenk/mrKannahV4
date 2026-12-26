@@ -1,11 +1,3 @@
-// The contact badge is free of the pine in front of it, from the Contact and the Apps view, at every angle of its turn.
-//
-//   node design/office/next/badge.mjs [--backend webgpu|webgl2] [--size 1280x720] [--shots <folder>]
-// It needs the test server (dev.mjs). open-world.mjs says how to find Playwright.
-//
-// The tree counts as the solid that its needles sweep in a full turn, with the lean and the bob of the moment. The
-// check fails when a line from the camera to the badge comes nearer to that solid than ROOM.
-
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -19,7 +11,6 @@ const { values: opt } = parseArgs({
     shots: { type: "string" },
   },
 });
-/** Metres of air between the badge's outline and the tree. */
 const ROOM = 0.004;
 const VIEWS = { Contact: "4", Apps: "2" };
 
@@ -53,7 +44,6 @@ for (const [view, key] of Object.entries(VIEWS)) {
       if (o.userData.spin === "bonsai") tree.push(o);
       if (o.isMesh && /badge/i.test(o.name) && !/lanyard|cord/i.test(o.name)) badge.push(o);
     });
-    // The tree's widest radius in slices of 4 mm, in the frame of the hinge that turns it.
     const hinge = tree[0].parent;
     hinge.updateWorldMatrix(true, true);
     const home = hinge.matrixWorld.clone().invert();
@@ -77,7 +67,6 @@ for (const [view, key] of Object.entries(VIEWS)) {
         max.max(v);
       }
     }
-    // Where the camera is in the hinge's frame, for some moments of the bob and the lean.
     const moments = [];
     for (let i = 0; i < 16; i++) {
       hinge.updateWorldMatrix(true, false);

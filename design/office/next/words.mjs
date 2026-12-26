@@ -1,20 +1,3 @@
-// The lines that the page writes over the view: that nothing covers them, and that an empty place says so.
-//
-//   node design/office/next/words.mjs layout|stops|corner|welcome|said|empty [--base http://localhost:3120] [--backend webgpu|webgl2]
-//     [--touch] [--shots <folder>]
-// layout: every line at many window sizes, with nothing open, with the list of a place and with a panel. No line may
-//   touch a panel, the bar, its list or a button, or leave the window. The fifth goal brings a line and the big word
-//   "Goal" in one moment: they stand clear of each other.
-// stops: at each stop with its own list open and with a list twice as long: one line, two lines with the keys,
-//   and the label of the thing in reach. At the last one also the keys without a list.
-// corner: the buttons at the top right by night and by day. None may touch another one, the link home, the Credits
-//   link or, for fingers, the label with its arrows. In both checks they stand there with goals, balls and the boost.
-// welcome: in a low window every part of the words before Enter can be reached, and none lies under the buttons.
-// said: a screen reader hears the first goal and the same words twice, and the key hints come beside a line.
-// empty: a visitor who presses 6 or 8 right after Enter. The word is there at once and stays until the part shows, no
-//   label comes before its object, and a part that does not load says so.
-// open-world.mjs says how to point it at Playwright. Exits 1 when a check fails or the console has a problem.
-
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -45,17 +28,14 @@ const enterWorld = async (page) => {
   await pressEnter(page);
   await page.waitForFunction(() => ["show", "use", "landing"].every((name) => window.officeWorld.state.features.includes(name)));
 };
-/** Goals and all the balls, with a count that does not call the dragon. */
 const fill = (page) =>
   page.evaluate(() => {
     const { signals } = window.officeWorld.context;
     signals.emit("goal", 12);
     for (let stars = 1; stars <= 7; stars++) signals.emit("found", { stars, total: 1 });
   });
-/** It ends by itself, so it starts again before each look. */
 const boost = (page) => page.evaluate(() => window.officeWorld.features.get("landing").boost.take(1));
 
-/** Until the page stands still: a window that has just changed its size takes some frames. */
 const still = (page) =>
   page.evaluate(async () => {
     const where = () => [innerWidth, innerHeight, ...[...document.querySelectorAll('[class*="notice"], [role="dialog"], nav ul')].flatMap((e) => Object.values(e.getBoundingClientRect().toJSON()))].join();
@@ -66,7 +46,6 @@ const still = (page) =>
       last = now;
     }
   });
-/** What a line lies on: the line of news with all these words in sight, or else the first of these that shows. */
 const meets = (page, { words = [], of = '[class*="notice"]' }) =>
   page.evaluate(
     ([words, of]) => {
@@ -112,7 +91,6 @@ async function corner() {
     await enterWorld(page);
     await page.waitForSelector('[data-day="here"]', { timeout: 40_000 });
     await fill(page);
-    // A thing with neighbours, for the arrows.
     await page.evaluate(() => window.officeWorld.context.signals.emit("askPlace", "clients"));
     await page.waitForSelector('[class*="spot"][data-shown="true"]', { timeout: 15_000 });
     for (const night of [true, false]) {
@@ -133,7 +111,6 @@ async function corner() {
           const own = boxes.length;
           add("header a");
           add('[class*="credits"]');
-          // For the mouse it stands beside its thing, wherever that is.
           if (touch) add('[class*="spot"][data-shown="true"] > *', "the label or an arrow");
           const hits = own === 5 ? [] : [`${own} buttons and not 5`];
           for (const [n, [name, a]] of boxes.slice(0, own).entries()) {
@@ -154,7 +131,6 @@ async function corner() {
   }
 }
 
-/** The sizes in two halves, each in a browser of its own. */
 async function layout() {
   const sizes = opt.touch
     ? [[390, 844], [360, 640], [412, 915], [820, 1180], [844, 390], [667, 375], [640, 360], [915, 412], [1180, 820]]
@@ -173,7 +149,6 @@ async function layoutAt(sizes) {
   try {
     await enterWorld(page);
     await fill(page);
-    // Lists and panels are in their place at once.
     await page.addStyleTag({ content: "* { animation-duration: 1ms !important; transition-duration: 1ms !important }" });
     const STATES = {
       "nothing open": { panel: null, list: false },
@@ -194,10 +169,8 @@ async function layoutAt(sizes) {
       await page.evaluate(() => window.officeWorld.context.signals.emit("awaits", null));
       await page.waitForFunction(() => document.querySelector('[class*="notice"]') === null);
     };
-    // The longest list, at Books, when nothing there is on its way any more. The big word comes with it.
     await page.evaluate(() => window.officeWorld.context.shown("back"));
     await page.evaluate(() => document.querySelectorAll('nav[aria-label="Places in the studio"] > ul > li > button')[6].click());
-    // The line stays for 9 seconds and comes once, so it has to do for every size.
     await page.evaluate(() => window.officeWorld.context.signals.emit("party", true));
     for (const [n, [width, height]] of sizes.entries()) {
       await page.setViewportSize({ width, height });
@@ -211,13 +184,11 @@ async function layoutAt(sizes) {
     await page.evaluate(() => window.officeWorld.context.signals.emit("party", false));
     for (const [line, words] of Object.entries(LINES)) {
       if (line !== "lost") await gone();
-      // The dragon gives its present once.
       const [where, states] = line === "gift" ? [[sizes[0]], ["landing pad"]] : [sizes, Object.keys(STATES)];
       for (const [width, height] of where) {
         await page.setViewportSize({ width, height });
         for (const state of states) {
           await boost(page);
-          // The keys make a line as high as it can be. They go after some seconds.
           if (!opt.touch && (await page.locator('[class*="keys"]').count()) === 0) await page.keyboard.press("KeyH");
           await page.evaluate(({ panel, list }) => {
             const { signals } = window.officeWorld.context;
@@ -253,7 +224,6 @@ async function layoutAt(sizes) {
 }
 
 const LABEL = '[class*="spot"][data-shown="true"]';
-/** Each size in a browser of its own, all at once. */
 async function stops() {
   const sizes = opt.touch ? [[412, 915], [915, 412]] : [[1280, 720], [1600, 900], [2560, 1300]];
   await Promise.all(sizes.map(stopsAt));
@@ -281,7 +251,6 @@ async function stopsAt([width, height]) {
     const names = await bar.locator(":scope > ul > li > button").evaluateAll((all) => all.map((e) => e.lastChild.textContent));
     for (const [n, name] of names.entries()) {
       await page.evaluate(() => (window.officeAt = null));
-      // On a phone the open place stands alone in the row, and a tap on it brings the others back.
       if (opt.touch && n > 0) await bar.locator('li[data-open="true"] > button').tap();
       const button = bar.locator(":scope > ul > li > button").nth(n);
       await (opt.touch ? button.tap() : page.keyboard.press(`Digit${n + 1}`));
@@ -313,7 +282,6 @@ async function stopsAt([width, height]) {
         seen.push(await rows());
       }
       if (seen.includes(0)) hits.push("a list is not open");
-      // Once is enough for the keys alone, which wait for the list and the line to go.
       if (!opt.touch && n === names.length - 1) {
         await page.evaluate(() => document.querySelector('nav li[data-open="true"] > button').click());
         await page.waitForFunction(() => document.querySelector('[class*="notice"]') === null);
@@ -371,7 +339,6 @@ async function said() {
   const { browser, page, problems } = await openWorld({ base, backend, viewport: { width: 1280, height: 720 } });
   try {
     await page.evaluate(() => {
-      // As a screen reader: what is put into a region that stands in the page already.
       const heard = (window.heard = []);
       new MutationObserver((changes) => {
         for (const { target, addedNodes, type } of changes) {
@@ -380,7 +347,6 @@ async function said() {
         }
       }).observe(document.body, { subtree: true, childList: true, characterData: true });
     });
-    // The hints do not wait for the features, which take longer than they stay on a slow start.
     await pressEnter(page);
     const hints = page.locator('[class*="keys"]');
     const line = page.locator('[class*="notice"]');
@@ -396,7 +362,6 @@ async function said() {
     const lost = { place: "onair", lost: true };
     await emit("awaits", lost);
     await line.waitFor();
-    // Longer than the hints stay.
     await page.waitForTimeout(9400);
     await emit("awaits", null);
     await line.waitFor({ state: "detached" });
@@ -420,7 +385,6 @@ async function said() {
     check("the second goal is said", (await heard("2 goals", () => emit("goal", 2))) === 1);
     for (const n of ["", ", also the second time"])
       check(`the way back to the start is said${n}`, (await heard("Back at the start.", () => page.keyboard.press("r"))) === 1);
-    // A day that arrives after this signal would be a day that is here.
     await page.waitForSelector('[data-day="here"]', { timeout: 60_000 });
     await emit("dayLost");
     await page.waitForSelector('[data-day="lost"]');
@@ -433,7 +397,6 @@ async function said() {
   }
 }
 
-/** The page's own words and the label, noted in every frame from Enter on. */
 function watch({ part }) {
   const world = window.officeWorld;
   const { signals, scene } = world.context;
@@ -491,7 +454,6 @@ async function empty({ key, part, name, fails }) {
     const s = (t) => (t === undefined ? "never" : `${t.toFixed(2)} s`);
     check(`${name}: the part and its label come`, done, `shows ${s(shows)}, label ${s(label)}, word ${s(word)}`);
     check("no label before the part shows", frames.every((f) => f.shows || !f.label), frames.find((f) => f.label && !f.shows)?.label);
-    // It needs a frame or two to come and to go, which are long on a busy PC.
     const asked = frames.filter((f) => f.asked > 0).slice(3);
     const silent = asked.filter((f) => !f.shows && f.asked > 0.3 && !f.word.includes("on its way"));
     check("the word is there while the place is empty", silent.length === 0, `${silent.length} frames without`);
@@ -514,7 +476,6 @@ if (positionals.includes("empty")) {
     { key: "Digit8", part: "balcony", name: "Balcony" },
     { key: "Digit7", part: "back", name: "Books", fails: true },
   ];
-  // One after another: each is a start of its own, and its times count.
   for (const place of places) await empty(place);
 }
 process.exit(failed ? 1 : 0);

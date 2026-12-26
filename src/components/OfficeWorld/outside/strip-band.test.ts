@@ -1,11 +1,9 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Color, DataUtils } from "three";
 import { LANDMARKS, RAIL_EYE, standOf } from "./layout.ts";
 import { SHINE, StripBand } from "./strip-band.ts";
 
-/** The light of the band in the direction in which a landmark stands from the rail, and how high it reaches there. */
 function toward(band: StripBand, id: string): { r: number; g: number; b: number; high: number } {
   const { x, z } = standOf(id);
   const { width, data } = band.picture.image as unknown as { width: number; data: Uint16Array };
@@ -24,7 +22,6 @@ test("each landmark sends light, from where it stands", () => {
     assert.ok(r + g + b > 0.08, `${id} sends ${(r + g + b).toFixed(2)}`);
     assert.ok(high > 0.05, `${id} has no height`);
   }
-  // The wheel is pink, and the light of the row as a whole is warm.
   const wheel = toward(band, "wheel");
   assert.ok(wheel.r > wheel.g && wheel.b > wheel.g);
   assert.ok(band.mean.value.x > band.mean.value.y && band.mean.value.y > band.mean.value.z * 0.9);
@@ -39,7 +36,6 @@ test("the band follows the ball, where the ball stands and nowhere else", () => 
   assert.ok(red.r > red.b * 1.5 && blue.b > blue.r * 1.5);
   assert.deepEqual(toward(band, "pyramid"), pyramid);
   assert.ok(band.picture.version > sent);
-  // A ball that stands still costs nothing.
   const still = band.picture.version;
   band.update(new Color(0.05, 0.05, 0.9));
   assert.equal(band.picture.version, still);

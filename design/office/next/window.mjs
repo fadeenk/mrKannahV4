@@ -1,10 +1,3 @@
-// Looks through the window from both sides: each picture must be the same with and without the culling that leaves
-// out what the window hides (scene/into-window.ts, outside/through-window.ts).
-//
-//   node design/office/next/window.mjs [--base http://localhost:3120] [--backend webgpu|webgl2] [--shots <folder>]
-// open-world.mjs says how to point it at Playwright. Exits 1 when something is missing from a picture or the console
-// has a problem.
-
 import { mkdirSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { openWorld, wholeWorld } from "./open-world.mjs";
@@ -17,7 +10,6 @@ const { values: opt } = parseArgs({
   },
 });
 
-/** Eyes of the camera, and what they look at. The window is 0.77 m wide, around x 1.5. */
 const DESK = [0.35, 1.0, -1.5];
 const SHELF = [3.3, 1.1, -2.7];
 const FLOOR = [2.2, 0, -1.4];
@@ -75,7 +67,6 @@ const compare = (night) =>
         const { width, height } = target;
         return { width, height, halves: (await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height)).slice() };
       };
-      /** Every mesh with its own bounds, and none of them left out. */
       const drawAll = () => {
         const kept = [];
         scene.traverse((o) => {
@@ -96,14 +87,12 @@ const compare = (night) =>
         const [at, to] = view;
         const [dx, dy, dz] = to.map((v, i) => v - at[i]);
         world.place(at, Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)));
-        // The world's own step decides what to leave out for this eye; its camera is put there after it.
         pipeline.render = () => {
           aim(view);
           world.has.intoWindow.update(camera.position);
           render();
         };
         await frames(4);
-        // The world stands still between the two pictures.
         world.step = pipeline.render = () => undefined;
         aim(view);
         world.has.intoWindow.update(camera.position);
@@ -111,8 +100,6 @@ const compare = (night) =>
         const some = await read();
         drawAll();
         const all = await read();
-        // The sky moves on a little with every picture, so a pixel counts only when the whole picture is out of the
-        // range of the two around it.
         render();
         const again = await read();
         delete world.step;
@@ -133,7 +120,6 @@ const compare = (night) =>
             count++;
             differs.push([x, y]);
           }
-        // Names a few of the things that the culling took from the picture.
         const hidden = [];
         scene.traverse((o) => o.isMesh && o.boundingSphere && hidden.push(o));
         const spheres = hidden.map((o) => o.boundingSphere);
@@ -163,7 +149,6 @@ const rounds = [
     "after flying in and out",
     async () => {
       await page.evaluate(() => {
-        // A ball that lies elsewhere, so that things which move are part of the test.
         const { ball } = window.officeWorld.state;
         ball.position.set(1.9, 0.11, -0.7);
       });

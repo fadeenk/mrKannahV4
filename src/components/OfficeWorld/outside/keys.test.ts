@@ -14,7 +14,6 @@ import { AXLE, axle, CABIN, CABIN_AT, CABINS, cables, TURN } from "./wheel-plan.
 
 const plans = keysPlan();
 const sign = signPlan();
-/** The ball and the sheet of light: their materials need a page, so their triangles are counted by hand. */
 const BALL = 96 * 55 * 2;
 const LIGHT = 12 * 2 + 2;
 
@@ -31,7 +30,6 @@ test("the keys stay within their triangles", () => {
 test("every key stands inside the sky and leaves the water to see", () => {
   const [hx, hy, hz] = axle();
   for (const [name, { geometry }] of Object.entries(plans)) {
-    // The wheel is written around its axle, and its cabins around their own middles.
     const off = name === "wheel" ? [hx, hy, hz] : [0, 0, 0];
     const arm = name === "wheel" ? geometry.getAttribute("arm") : null;
     let i = 0;
@@ -60,12 +58,10 @@ test("the sign stands on the middle of the island, and its face leaves the lanes
   for (const [x, y, z] of places(sign.geometry)) {
     const [off, up] = [x - GRID.x, y - STREET_Y];
     const where = `the sign at ${off.toFixed(2)} beside the middle, ${up.toFixed(2)} up`;
-    // The legs, the footing and the lamps on the ground.
     if (up < 4.5) {
       assert.ok(Math.abs(off) <= MEDIAN - 0.8, `${where} is near the kerb`);
       [low, high] = [Math.min(low, off), Math.max(high, off)];
     }
-    // The dragon comes up out of the street before it, and the stop line lies behind it.
     assert.ok(z > CALL_PLACE[2] + 5, `${where} stands where the street breaks`);
     assert.ok(z < GRID.z + GRID.dz - GRID.street - STOP - 4, `${where} stands on the crossing`);
   }
@@ -85,7 +81,6 @@ test("every word of the sign lies inside the frame, below the discs", () => {
       for (const [u, v] of spots) for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         assert.ok(inside(u + (du * word.thick) / 2, v + (dv * word.thick) / 2), `${word.text} runs over the frame at ${u.toFixed(2)}, ${v.toFixed(2)}`);
       }
-  // The maker's name has the size and the place of the real one.
   assert.ok(Math.abs(MAKER.wide + MAKER.thick - 0.3) < 0.02 && Math.abs(MAKER.high + MAKER.thick - 0.086) < 0.01);
   assert.ok(MAKER.at[1] < -1.1);
 });
@@ -106,7 +101,6 @@ test("the solids of the sign hold all of it, and leave its lanes free", () => {
   for (const [x, y, z] of places(sign.geometry)) assert.ok(within(x, y, z), `the sign at ${x.toFixed(2)}, ${(y - STREET_Y).toFixed(2)}, ${z.toFixed(2)} stands out of its solids`);
   for (const { outline } of prisms) for (const [, y] of outline) assert.ok(y - STREET_Y > 4.5, "a solid hangs over a lane");
   for (const { min, max } of boxes) assert.ok(max[1] - STREET_Y < 3.2 || (min[0] > GRID.x - MEDIAN && max[0] < GRID.x + MEDIAN));
-  // Nothing closes the way between the legs, under the cabinet.
   assert.ok(!within(GRID.x, STREET_Y + 2.5, SIGN.z));
   assert.ok(within(...worldOf(DISCS[3].u, DISCS[3].v, 0.4)) && within(GRID.x, STREET_Y + MIDDLE * SIGN.scale, SIGN.z));
 });

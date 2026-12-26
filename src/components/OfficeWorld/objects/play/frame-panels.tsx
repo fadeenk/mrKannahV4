@@ -5,7 +5,6 @@ import { recognitionIn } from "./content";
 import styles from "./panels.module.css";
 import type { FrameId } from "./places";
 
-/** One framed recognition: its picture, what it was, and where to check it. */
 function FramePanel({ frame }: { frame: FrameId }): JSX.Element {
   const { year, title, detail, source, image } = recognitionIn(frame);
   const picture = useBaseUrl(image?.src ?? "");
@@ -33,7 +32,6 @@ function FramePanel({ frame }: { frame: FrameId }): JSX.Element {
   );
 }
 
-// One component per frame: an object's panel is not told which object it belongs to.
 export const PatentSound = (): JSX.Element => <FramePanel frame="patent_sound" />;
 export const PatentMeeting = (): JSX.Element => <FramePanel frame="patent_meeting" />;
 export const TechAlley = (): JSX.Element => <FramePanel frame="techalley" />;

@@ -24,7 +24,6 @@
   }
 }
 
-/* The text scrolls under the Close button, which stays. */
 .text {
   flex: 1;
   isolation: isolate;
@@ -40,7 +39,6 @@
   outline: none;
 }
 
-/* Under the text and not over it, so that the text ends above. Its ground goes down to the edge of the screen. */
 .bar {
   flex: none;
   display: flex;
@@ -100,7 +98,6 @@
   outline-offset: -3px;
 }
 
-/* A phone on its side: all the height there is, beside the view. */
 @media (max-height: 480px) {
   .panel {
     top: var(--top);
@@ -118,7 +115,6 @@
   }
 }
 
-/* An upright phone: a sheet under the object. */
 @media (max-width: 760px) and (orientation: portrait) {
   .panel {
     top: auto;

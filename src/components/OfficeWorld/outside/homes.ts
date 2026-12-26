@@ -5,9 +5,6 @@ import { LIT, PATTERN, SHAPE, type Ink } from "./quarter-writer.ts";
 import type { Rect, Site } from "./quarter-site.ts";
 import { desert, fifties, patio } from "./relatives.ts";
 
-/** The three plain kinds of house, and the list of all kinds. */
-
-/** One floor under a long hip roof, with a low porch between the garage and the wide front window. */
 function ranch(site: Site, rnd: () => number): Home {
   const b = new Builder(site, rnd);
   const E = 2.9;
@@ -21,7 +18,6 @@ function ranch(site: Site, rnd: () => number): Home {
   if (b.small) {
     b.window("front", front, 7, 0.95, 0.9, 1.15, E, { cols: 1, rows: 2 });
     b.frontDoorAt(front, -0.5, E);
-    // The porch: a small roof on two pillars.
     site.hip({ u: [-2, 1.6], v: [7.3, 11] }, 2.6, b.roof, 0.35);
     site.box({ u: [-1.9, 1.5], v: [7.35, 7.65] }, [2.2, 2.6], b.under(2.6, b.accent), null);
     b.post(1.32, 7.5, 2.2, 0.34, b.accent);
@@ -45,7 +41,6 @@ function ranch(site: Site, rnd: () => number): Home {
   return b.done(back, { u: -0.5, v: front }, -1.1, ridge);
 }
 
-/** One floor under gables: one over the garage, one over the bay of the living room. */
 function gabled(site: Site, rnd: () => number): Home {
   const b = new Builder(site, rnd);
   b.roof.pitch += 0.03;
@@ -56,7 +51,6 @@ function gabled(site: Site, rnd: () => number): Home {
   const ridge = site.gable(body, E, "u", b.roof, b.under(20));
   if (b.small) for (const side of ["left", "right"] as const) site.opening(side, side === "left" ? -W : W, (front + back) / 2, E + 0.62, 0.8, 0.6, { shape: SHAPE.vent, color: b.trim, band: 0.07 });
   b.garage(13, 2.7, "gable");
-  // The bay with an arched window, in the second tone.
   const bay: Rect = { u: [2.3, 7.3], v: [8, 13] };
   b.walls(bay, [0, 2.7], b.accent);
   site.gable(bay, 2.7, "v", b.roof, b.under(20, b.accent), [true, false]);
@@ -83,12 +77,10 @@ function gabled(site: Site, rnd: () => number): Home {
   if (b.small) b.window("back", back, 6.7, 1.3, 0.6, 0.8, E, { shape: SHAPE.frosted, cols: 1 });
   b.patio([1.6, 6.2], back, 3.2);
   b.lantern("back", back, 5.3, 2, 0.8);
-  // A chimney, for the few cold weeks.
   if (b.small && rnd() < 0.5) site.box({ u: [6.1, 7.1], v: [15.6, 16.4] }, [E, ridge + 0.5], b.accent, b.solid(DARK));
   return b.done(back, { u: -0.7, v: front }, 3.6, ridge);
 }
 
-/** Two floors under a hip roof, a tower over the entry, and lower roofs over the garage and the bay. */
 function tall(site: Site, rnd: () => number): Home {
   const b = new Builder(site, rnd);
   b.roof.pitch = 0.3;
@@ -100,7 +92,6 @@ function tall(site: Site, rnd: () => number): Home {
   const ridge = site.hip(body, E, b.roof);
   b.garage(12, 2.75, rnd() < 0.35 ? "gable" : "hip");
   if (b.small) {
-    // A band in the second tone between the floors, as builders like it here.
     const band: Ink = { ...b.accent, code: 1, lift: TRIM_LIFT };
     site.box({ u: [-6.54, W + 0.04], v: [front - 0.04, back + 0.04] }, [2.78, 3], band, band);
     const tower: Rect = { u: [-1.75, 1.45], v: [7.7, 9.6] };

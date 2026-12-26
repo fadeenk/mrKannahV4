@@ -7,11 +7,8 @@ import { lotsInReach, roadSolids, solidsOf, type Shape } from "./quarter-solids.
 import { signSolids } from "./sign-solids.ts";
 import { OPEN_AIR } from "./sites.ts";
 
-/** What the drone meets over the quarter, made in small pieces: one for the road, and one for every few lots. */
-
 export type AirPiece = { blocks: Block[]; crowns: Crown[] };
 
-/** Metres around the air in which a thing still counts: the camera flies behind the drone. */
 const ROOM = 0.6;
 const LOTS = 2;
 
@@ -29,7 +26,6 @@ function pieceOf(shapes: readonly Shape[]): AirPiece {
   return { blocks: blocks.filter(inReach), crowns };
 }
 
-/** The welcome sign on its island. */
 function sign(): Block[] {
   const { boxes, prisms } = signSolids();
   return [
@@ -38,7 +34,6 @@ function sign(): Block[] {
   ];
 }
 
-/** The crowns of the palms and trees that belong to a building. Their trunks are in its own collider. */
 const gardens: readonly Crown[] = [
   ...PALMS.map(({ x, z, high }): Crown => ({ x, y: STREET_Y + high, z, r: 2 })),
   ...COURT_CROWNS,

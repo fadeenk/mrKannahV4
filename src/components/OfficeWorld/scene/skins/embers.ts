@@ -1,12 +1,9 @@
 import { dot, exp, float, Fn, If, Loop, max, mix, sin, smoothstep, step, vec2, vec3, vec4 } from "three/tsl";
 import { bent, chance, chance3, hills, type F, type MakeSkin, type V3 } from "./body";
 
-/** Size of a plate of rock, millimetres. */
 const PLATE = 9.5;
-/** How close the hair cracks lie, 1/mm. */
 const HAIR = 0.13;
 
-/** The nearest seam between two plates: how far it is, the way to it, and a number of the plate itself. */
 const plates = Fn(([p]: [V3]) => {
   const cell = p.floor().toVar();
   const inside = p.fract().toVar();
@@ -36,11 +33,9 @@ const plates = Fn(([p]: [V3]) => {
   return vec4(dot(one.add(two).mul(0.5), over), own, 0, 0);
 });
 
-/** The colour of glowing rock from a dull red over orange to a yellow white. */
 const heatOf = (heat: F): V3 =>
   vec3(smoothstep(0, 1.15, heat).mul(0.95), smoothstep(0.25, 1.75, heat).mul(0.42), smoothstep(1.3, 2.2, heat).mul(0.03));
 
-/** Cracked black rock with fire in its seams, and a few sparks. */
 const embers: MakeSkin = ({ surfaces, body, clock }) => {
   const { at, normal, open, pixel } = body;
 
@@ -48,29 +43,24 @@ const embers: MakeSkin = ({ surfaces, body, clock }) => {
   const grain = hills(at.mul(1.15)).toVar();
   const wide = hills(at.mul(0.16).add(3)).toVar();
 
-  /** The way through the rock is bent, so that no seam is straight: how far the next one is, and a number of the plate. */
   const seam = Fn(() => {
     const crooked = at.add(wide.xyz.mul(1.15)).add(coarse.xyz.mul(0.3)).div(PLATE);
     const big = plates(crooked).toVar();
     return vec2(big.x.mul(PLATE), big.y);
   })();
-  // Hair cracks run where a noise goes through zero.
   const hair = Fn(() => {
     const line = hills(at.mul(HAIR).add(coarse.xyz.mul(0.05)).add(11)).toVar();
     return float(line.w.abs().div(max(line.xyz.length(), 0.35)).div(HAIR));
   })();
 
-  /** Rough stone: its slope, and its height. */
   const stone = Fn(() => {
     const slope = coarse.xyz.mul(0.42 * 0.62).add(grain.xyz.mul(1.15 * 0.24));
     const seen = smoothstep(1.6, 0.5, pixel);
-    // Every plate leans its own way.
     const lean = vec3(seam.y.sub(0.5), 0, seam.y.mul(7.3).fract().sub(0.5)).mul(0.42);
     const flat = slope.mul(0.95).add(lean);
     return vec4(flat.sub(normal.mul(dot(flat, normal))).mul(seen), coarse.w.mul(0.62).add(grain.w.mul(0.24)));
   })();
 
-  // The fire breathes: warm places wander slowly under the rock.
   const breath = hills(at.mul(0.03).add(vec3(0, clock.mul(0.13), clock.mul(-0.1)))).w.mul(0.95);
   const slow = sin(clock.mul(0.75).add(at.z.mul(0.035))).mul(0.12);
   const power = breath.mul(1.7).add(slow).add(0.56).clamp(0.07, 1.45);
@@ -82,7 +72,6 @@ const embers: MakeSkin = ({ surfaces, body, clock }) => {
   const heat = max(main, fine).mul(power.mul(1.02).add(0.13));
   const spill = exp(seam.x.mul(-0.85)).mul(power.mul(power)).mul(0.13);
 
-  /** Sparks drift from the nose to the tail and die there. */
   const sparks = Fn(() => {
     const p = vec2(at.x.div(8.5), at.z.sub(clock.mul(9)).add(sin(at.z.mul(0.09).add(clock.mul(0.6))).mul(1.4)).div(15)).toVar();
     const cell = p.floor().toVar();
@@ -106,7 +95,6 @@ const embers: MakeSkin = ({ surfaces, body, clock }) => {
   return m;
 };
 
-/** The dark rock never sinks into a dark room. */
 const LEAST = 0.007;
 
 export default embers;

@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Box3, MathUtils, Triangle, Vector3, type BufferGeometry } from "three";
@@ -34,7 +33,6 @@ test("the motel stays on its ground and under the line to the row", () => {
   for (const [name, geometry] of Object.entries({ solid, plants })) {
     geometry.computeBoundingBox();
     const { min, max } = geometry.boundingBox!;
-    // The leaves of a palm may hang over the walk.
     const room = name === "plants" ? 3 : 0.001;
     assert.ok(min.x > SITE.x0 - room && max.x < SITE.x1 + room, `${name}: x ${min.x.toFixed(2)} to ${max.x.toFixed(2)}`);
     assert.ok(min.z > SITE.z0 - room && max.z < SITE.z1 + room, `${name}: z ${min.z.toFixed(2)} to ${max.z.toFixed(2)}`);
@@ -56,7 +54,6 @@ test("each face looks to the side on which one sees it", () => {
     const mean = [0, 1, 2].map((k) => n[p * 4 + k] + n[q * 4 + k] + n[r * 4 + k]);
     if (turn.length() > 1e-6 && turn.x * mean[0] + turn.y * mean[1] + turn.z * mean[2] < 0) wrong++;
   }
-  // In the sharp bends of the neon some slivers fold over.
   assert.ok(wrong < 60, `${wrong} faces look away`);
 });
 
@@ -68,7 +65,6 @@ test("no two faces of different paint share a plane, where they would flicker", 
   type Face = { low: number[]; high: number[]; tone: string };
   const planes = new Map<string, Face[]>();
   for (let i = 0; i + 5 < index.length; i += 3) {
-    // Two triangles of one upright rectangle in a plane of the axes.
     if (index[i] !== index[i + 3] || index[i + 2] !== index[i + 4]) continue;
     const four = [index[i], index[i + 1], index[i + 2], index[i + 5]];
     const values = [0, 1, 2].map((k) => [...new Set(four.map((v) => Math.round(at[v * 3 + k] * 1000)))]);
@@ -96,31 +92,24 @@ test("lamps, palms and chairs keep out of the pool, and no palm stands in a hous
   assert.ok(GARDEN_Y < BASE_Y);
 });
 
-/** The air of the site and over it, up to a height where nothing stands. */
 const TOP = SITE.high + 1;
 const AIR: readonly Air[] = [OPEN_AIR[1], { min: OPEN_AIR[0].min, max: [OPEN_AIR[0].max[0], over(TOP), OPEN_AIR[0].max[2]] }];
 const inAir = (x: number, y: number, z: number): boolean => AIR.some(({ min, max }) => x >= min[0] && x <= max[0] && y >= min[1] && y <= max[1] && z >= min[2] && z <= max[2]);
 
-/** Keeps the drone in its air, as the flight over the city does. */
 function confine(p: Vector3): void {
   if (inAir(p.x, p.y, p.z)) return;
   const best = AIR.map(({ min, max }) => p.clone().clamp(new Vector3(...min), new Vector3(...max))).sort((a, b) => a.distanceToSquared(p) - b.distanceToSquared(p))[0];
   p.copy(best);
 }
 
-/** The air in cells: where a body fits, and the next step on its shortest way to the open air. */
 class Cells {
   static readonly STEPS = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]] as const;
-  /** The step that leads back. */
   static readonly BACK = [5, 2, 1, 4, 3, 0] as const;
   private readonly from = [SITE.x0 - 1.5, over(0.4), SITE.z0 - 1.5] as const;
   private readonly count: readonly [number, number, number];
-  /** 0 free, 1 blocked. */
   private readonly full: Uint8Array;
-  /** The step toward the open air plus one, or 0 for a place without a way out. */
   readonly way: Uint8Array;
 
-  /** Less than the drone is wide and high, so that no step passes through a wall without thickness. */
   private readonly size = [0.13, 0.06, 0.13] as const;
 
   constructor(radius: number, squash: number) {
@@ -135,7 +124,6 @@ class Cells {
     return (i * this.count[1] + j) * this.count[2] + k;
   }
 
-  /** The three numbers of a cell. */
   split(cell: number): [number, number, number] {
     const [, ny, nz] = this.count;
     return [Math.floor(cell / (ny * nz)), Math.floor(cell / nz) % ny, cell % nz];
@@ -169,7 +157,6 @@ class Cells {
         low[k] = Math.max(0, Math.ceil((Math.min(a, b, c) - reach[k] - from[k]) / size[k] - 0.5));
         high[k] = Math.min(this.count[k] - 1, Math.floor((Math.max(a, b, c) + reach[k] - from[k]) / size[k] - 0.5));
       }
-      // The body is a ball in a world that is stretched upward.
       const corner = (n: number): Vector3 => new Vector3(at[t + n], at[t + n + 1] / squash, at[t + n + 2]);
       triangle.set(corner(0), corner(3), corner(6));
       for (let i = low[0]; i <= high[0]; i++)
@@ -189,7 +176,6 @@ class Cells {
 
   private flood(): void {
     const [nx, ny, nz] = this.count;
-    // Straight up wherever nothing hangs over a place.
     for (let i = 0; i < nx; i++)
       for (let k = 0; k < nz; k++)
         for (let j = ny - 1; j >= 0; j--) {
@@ -225,7 +211,6 @@ class Cells {
     if (j > 0) each(cell - nz, 5);
   }
 
-  /** The nearest cell with a way out that one sees from a place: the other side of a thin wall does not count. */
   near(p: Vector3): number {
     for (const far of [0, 1, 2, 4]) {
       const cell = this.seen(p, far);
@@ -251,7 +236,6 @@ class Cells {
     return found.find(sees)?.cell ?? -1;
   }
 
-  /** Some steps further on the way out. */
   ahead(cell: number, steps: number): number {
     let [i, j, k] = this.split(cell);
     for (let n = 0; n < steps && j < this.count[1] - 1; n++) {
@@ -265,7 +249,6 @@ class Cells {
 const thin = new Cells(DRONE_RADIUS, DRONE_SQUASH);
 
 test("no narrow gap leads into a dead end", () => {
-  // Where a ball of 25 cm gets, there is room to turn. From each other place that the drone reaches, such a place is near.
   const wide = new Cells(0.125, 1);
   const seen = new Uint8Array(wide.length);
   let front: number[] = [];
@@ -298,14 +281,12 @@ test("no narrow gap leads into a dead end", () => {
         queue.push(other);
       });
     }
-    // A few cells are the corner between two things.
     if (gap.cells > 6) gaps.push(gap);
   }
   gaps.sort((a, b) => b.cells - a.cells);
   assert.equal(gaps.length, 0, [`${gaps.length} narrow gaps:`, ...gaps.slice(0, 40).map(({ box, cells }) => `${cells} cells from ${where(box.min)} to ${where(box.max)}`)].join("\n"));
 });
 
-/** Holds the sticks as a pilot does who follows the way out and looks some `steps` ahead. */
 function steer(drone: Drone, pilot: Pilot, steps: number, boost: boolean): void {
   const cell = thin.near(drone.position);
   assert.ok(cell >= 0, `the drone is in a wall at ${where(drone.position)}`);
@@ -324,7 +305,6 @@ test("from everywhere on the site a pilot flies out into the open, also after a 
   while (flights < 140) {
     const cell = Math.floor(rnd() * thin.length);
     const start = thin.place(cell);
-    // Most flights begin low or close to a wall.
     if (!thin.way[cell] || start.x < SITE.x0 || start.x > SITE.x1 || start.z < SITE.z0 || start.z > SITE.z1) continue;
     const isNear = collider.resolve(start.clone(), 0.5);
     if (!isNear && rnd() < 0.85) continue;
@@ -345,7 +325,6 @@ test("from everywhere on the site a pilot flies out into the open, also after a 
       look(drone, turn.yaw * FRAME, turn.pitch * FRAME);
       updateDrone(drone, pilot, FRAME, [collider]);
       confine(drone.position);
-      // Beyond the site the drone is in the open.
       if (drone.position.x < SITE.x0 - 1 || drone.position.x > SITE.x1 + 1 || drone.position.z < SITE.z0 - 1 || drone.position.z > SITE.z1 + 1) break;
     }
     let t = 0;
@@ -353,7 +332,6 @@ test("from everywhere on the site a pilot flies out into the open, also after a 
     const last = drone.position.clone();
     while (drone.position.y < over(SITE.high) + 0.3) {
       if (t >= turnOf) {
-        // Whoever pushes against an edge takes the corner in smaller steps for a moment.
         steps = drone.position.distanceTo(last) < 0.2 && t > 0 ? 1 : 5;
         turnOf = t + (steps === 1 ? 1.2 : 0.6);
         last.copy(drone.position);

@@ -1,5 +1,3 @@
-"""The bookshelf on the right wall, what stands on it, and the big plant beside it (Blender only)."""
-
 import math
 import random
 
@@ -10,9 +8,7 @@ import back_books as books
 X0, X1, Y0, Y1 = 2.70, 3.90, 2.64, 2.918
 SIDE, BOARD = 0.028, 0.026
 IN0, IN1 = X0 + SIDE, X1 - SIDE
-# Tops of the boards. Below the first is the cabinet, the last closes the shelf.
 TOPS = (0.528, 0.888, 1.248, 1.608, 1.968)
-# The upright of each bay, off the middle by turns: (left face, right face).
 UPRIGHTS = (3.285, 3.190, 3.415, 3.000)
 UPRIGHT = 0.020
 MID_Y = (Y0 + Y1) / 2
@@ -29,14 +25,12 @@ def carcass(k):
         front = Y0 - (0.006 if top else 0.0)
         z0 = z if top else z - BOARD
         k.block(f"Shelf_Board{i}", lo, hi, front, Y1 if top else books.BACK_Y, z0, z0 + BOARD, m["oak_long"], bevel=0.002)
-        # The same thin mint line as in the edge of the desk.
         if i < len(TOPS) - 1:
             k.block(f"Shelf_Line{i}", IN0 + 0.002, IN1 - 0.002, front - 0.0009, front + 0.004, z - 0.0150, z - 0.0112, m["inlay"], bevel=0)
     for i, x in enumerate(UPRIGHTS):
         z0, z1 = TOPS[i], TOPS[i + 1] - (BOARD if i < len(TOPS) - 2 else 0)
         k.block(f"Shelf_Upright{i}", x, x + UPRIGHT, Y0 + 0.012, books.BACK_Y, z0, z1, m["oak"], bevel=0.002)
         for j, (a, b) in enumerate(((IN0, x), (x + UPRIGHT, IN1))):
-            # Warm strips behind the front edge, in a small black channel, so that spines and covers catch the light.
             k.block(f"Shelf_Channel{i}{j}", a + 0.012, b - 0.012, Y0 + 0.020, Y0 + 0.038, z1 - 0.007, z1 + 0.0005, m["black"], bevel=0.0008)
             k.block(f"Shelf_Strip{i}{j}", a + 0.016, b - 0.016, Y0 + 0.0245, Y0 + 0.0335, z1 - 0.0084, z1 - 0.0062, m["strip"], bevel=0)
 
@@ -49,16 +43,12 @@ def cabinet(k):
     k.block("Shelf_CabinetFloor", IN0, IN1, Y0 + 0.022, Y1, 0.070, 0.090, m["grey"], bevel=0.001)
     for i, (a, b) in enumerate(((IN0 + 0.0025, mid - 0.0015), (mid + 0.0015, IN1 - 0.0025))):
         k.block(f"Shelf_Door{i}", a, b, Y0 + 0.002, Y0 + 0.021, 0.074, top - 0.003, m["grey"], bevel=0.003, segments=2)
-        # A slim brass bar by the gap between the doors.
         x = mid + (-0.040 if i == 0 else 0.040)
         k.tube(f"Shelf_Pull{i}", [(x, Y0 + 0.004, 0.300), (x, Y0 - 0.020, 0.300), (x, Y0 - 0.024, 0.306), (x, Y0 - 0.024, 0.424), (x, Y0 - 0.020, 0.430),
                                   (x, Y0 + 0.004, 0.430)], 0.0042, m["brass"], sides=10, smooth=1)
 
 
-# ---------------------------------------------------------------- what holds the books
-
 def easel(k, pose):
-    """A bent wire stand under a book that shows its cover."""
     m, tilt = k.m["frame"], pose["tilt"]
     t, h = pose["t"] / 1000, pose["h"] / 1000
     x, y, _ = pose["foot"]
@@ -76,15 +66,12 @@ def easel(k, pose):
 
 
 def bookend(k, x, z, side):
-    """An L of folded steel; `side` is where the books are."""
     y0, y1 = Y0 + 0.045, Y0 + 0.165
     k.block("Bookend_Wall", x - 0.0011, x + 0.0011, y0, y1, z, z + 0.150, k.m["frame"], bevel=0.0006)
     a, b = sorted((x, x + side * 0.090))
     k.block("Bookend_Foot", a, b, y0, y1, z + 0.0002, z + 0.0018, k.m["frame"], bevel=0.0004)
     k.block("Bookend_Edge", x - 0.0016, x + 0.0016, y0 - 0.0008, y0 + 0.004, z + 0.002, z + 0.149, k.m["mint"], bevel=0.0005)
 
-
-# ---------------------------------------------------------------- plants
 
 def pot(k, at, r, h, mat, saucer=True):
     x, y, z = at
@@ -102,11 +89,9 @@ BLADE = lambda t: (0.72 + 0.28 * math.sin(math.pi * t * 0.8)) * (1 - max(0, t - 
 
 
 def trailing_plant(k, at):
-    """A pothos on top of the shelf; its vines hang over the edge."""
     rng = random.Random(11)
     x, y, z = at
     top = pot(k, at, 0.085, 0.125, k.m["ceramic"])
-    # Per vine: where it leaves the pot (degrees, -90 is the room), how far out it goes and how low it hangs.
     vines = [(-152, 0.17, 0.46), (-128, 0.150, 0.30), (-106, 0.150, 0.62), (-86, 0.148, 0.25), (-64, 0.150, 0.40), (-172, 0.21, 0.20), (-38, 0.17, 0.12),
              (-10, 0.17, 0.05), (28, 0.10, -0.03), (150, 0.10, -0.04), (95, 0.07, -0.08)]
     for i, (angle, out, drop) in enumerate(vines):
@@ -158,7 +143,6 @@ def succulent(k, at):
 
 
 def fig_tree(k, at):
-    """A young fiddle-leaf fig in a tall pot: the green that fills the corner beside the shelf."""
     rng = random.Random(23)
     x, y, z = at
     for i in range(3):
@@ -181,7 +165,6 @@ def fig_tree(k, at):
             p = pts[j].lerp(pts[j + 1], f - j)
             a = i * 2.39996 + rng.uniform(-0.3, 0.3)
             out = Vector((math.cos(a), math.sin(a), 0))
-            # The walls are close: leaves that would grow into them turn along them.
             if p.x + out.x * 0.24 > 4.46:
                 out.x = min(out.x, 0.05)
             if p.y + out.y * 0.24 > 2.89:
@@ -192,8 +175,6 @@ def fig_tree(k, at):
             k.tube("Tree_Stalk", [p, base], 0.0022, k.m["stem"], sides=5, caps=False)
             k.leaf("Tree_Leaf", "leaf_broad", base, base + out * size, (0, 0, 1), size * 0.34, k.m["prints"], BROAD, fold=0.22, droop=0.16, rows=7)
 
-
-# ---------------------------------------------------------------- objects
 
 def globe(k, at):
     m = k.m
@@ -229,7 +210,6 @@ def globe(k, at):
 
 
 def table_lamp(k, at):
-    """A mushroom lamp of opal glass on a ceramic foot."""
     m = k.m
     k.lathe("Lamp_Foot", [(0, 0), (0.060, 0), (0.063, 0.004), (0.060, 0.010), (0.036, 0.024), (0.022, 0.050), (0.017, 0.095), (0.020, 0.135), (0.030, 0.150), (0, 0.150)],
             m["ceramic"], at=at, sides=40)
@@ -256,7 +236,6 @@ def hourglass(k, at):
 
 
 def armillary(k, at):
-    """Brass rings around a small green world: an old model of the sky."""
     m = k.m
     x, y, z = at
     k.lathe("Sky_Foot", [(0, 0), (0.046, 0), (0.048, 0.004), (0.044, 0.010), (0.020, 0.017), (0.012, 0.030), (0.010, 0.046), (0.014, 0.052), (0.008, 0.058), (0, 0.058)],
@@ -271,7 +250,6 @@ def armillary(k, at):
 
 
 def robot(k, at, turn):
-    """A toy robot of my own: white shell, mint eyes. It moves, so it is an area of its own."""
     m = k.m
     k.area = "Robot"
     k.at(*at, turn=turn)
@@ -299,7 +277,6 @@ def robot(k, at, turn):
 
 
 def landing_pad(k, at):
-    """The drone's own place between the boards."""
     x, y, z = at
     r = 0.118
     k.lathe("Pad_Body", [(0, 0), (r, 0), (r + 0.004, 0.003), (r + 0.004, 0.0085), (r, 0.0125), (0, 0.0125)], k.m["rubber"], at=at, sides=56)
@@ -325,7 +302,6 @@ def felt_box(k, x0, x1, z, label):
 
 
 def arches(k, at, turn):
-    """Nesting wooden arches."""
     k.at(*at, turn=turn)
     colours = ("oak", "cream", "forest", "mint", "terracotta")
     r = 0.112
@@ -400,14 +376,12 @@ def furnish(k):
 
 
 def books_end(z):
-    """Right side of the spines that stand together on a board."""
     row = [p for p in books.poses() if abs(p["board"] - z) < 1e-6 and p["pose"] == "spine"]
     last = max(row, key=lambda p: p["foot"][0])
     return last["foot"][0] + last["t"] / 2000 * math.cos(last["tilt"]) + 0.0018
 
 
 def build(k):
-    """Everything on and around the shelf. Returns the books as (pose, object)."""
     carcass(k)
     cabinet(k)
     furnish(k)

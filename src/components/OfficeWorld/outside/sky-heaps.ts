@@ -1,19 +1,14 @@
 import { DataTexture, LinearFilter, NoColorSpace, RedFormat, RepeatWrapping, UnsignedByteType } from "three";
 import { random } from "./random.ts";
 
-/** A map of whole heaps of cloud, seen from above: a sky made from noise alone breaks into scraps. */
-
-/** Kilometres after which the map repeats, its pixels, and the squares that hold one heap at most. */
 export const HEAPS_SPAN = 24;
 const SIZE = 320;
 const SQUARES = 5;
-/** Share of the squares with a heap, and the smallest and largest heap: half its width in kilometres. */
 const CROWD = 0.62;
 const HALF = [0.55, 1.55] as const;
 
 type Heap = { x: number; z: number; half: number };
 
-/** Where the heaps are. Each keeps to its own square, so that two never melt into one bank. */
 export function placeHeaps(): Heap[] {
   const rnd = random(5);
   const square = HEAPS_SPAN / SQUARES;
@@ -30,7 +25,6 @@ export function placeHeaps(): Heap[] {
   return heaps;
 }
 
-/** How high the clouds reach at each place, as a share of the layer: 0 where the sky is open. */
 export function heapHeights(): Float32Array {
   const rnd = random(23);
   const high = new Float32Array(SIZE * SIZE);
@@ -53,7 +47,6 @@ export function heapHeights(): Float32Array {
     const long = rnd() * Math.PI;
     const [c, s] = [Math.cos(long), Math.sin(long)];
     const tall = 0.3 + 0.62 * ((half - HALF[0]) / (HALF[1] - HALF[0]));
-    // A wide low foot, and round heads on it that are highest in the middle.
     dome(x, z, half * 0.6, tall * 0.4);
     const heads = Math.round(9 + half * 9);
     for (let k = 0; k < heads; k++) {

@@ -2,11 +2,8 @@ import { DataTexture, LinearFilter, NoColorSpace, RGBAFormat, UnsignedByteType }
 import type { Footprint } from "./facade-writer.ts";
 import { standOf } from "./layout.ts";
 
-/** The row from above: who throws a shadow on whom, and what a glass front mirrors beside itself. */
-
 const CELL = 2;
 export const SHADE = { x0: -448, z0: 336, wide: 448, deep: 80, cell: CELL, top: 200 } as const;
-/** Direction to the sun of the row, as ROW_SUN in city-light.ts. */
 export const SUN = [0.8, 0.52, -0.3] as const;
 
 export class RowShade {
@@ -22,7 +19,6 @@ export class RowShade {
     if (high > this.heights[k]) this.heights[k] = high;
   }
 
-  /** `turned` gives the place in the world of an x in the plan. */
   add(standing: readonly Footprint[], turned: (x: number) => number): void {
     for (const { corners, high } of standing) {
       const [a, b, c, d] = corners;
@@ -39,7 +35,6 @@ export class RowShade {
     }
   }
 
-  /** The two keys that are wide enough to shade their neighbours. */
   addKeys(): void {
     const over = (id: string, high: (dx: number, dz: number) => number): void => {
       const { x, z, wide, high: top } = standOf(id);
@@ -54,13 +49,11 @@ export class RowShade {
     });
   }
 
-  /** Highest point in shadow over each place, walking away from the sun column by column. */
   shadows(): Float32Array {
     const { wide, deep } = SHADE;
     const { heights } = this;
     const out = new Float32Array(wide * deep);
     const drop = (SUN[1] / SUN[0]) * CELL;
-    // Each row takes from the two rows of the next column that the light comes through.
     for (let j = 0; j < deep; j++) {
       const from = Math.max(0, Math.min(deep - 1.001, j + SUN[2] / SUN[0]));
       this.source[j] = Math.floor(from) * wide + 1;
@@ -78,7 +71,6 @@ export class RowShade {
     return out;
   }
 
-  /** R: height up to which a place lies in shadow, G: height of what stands there. Both in SHADE.top. */
   texture(): DataTexture {
     const shade = this.shadows();
     const { heights } = this;

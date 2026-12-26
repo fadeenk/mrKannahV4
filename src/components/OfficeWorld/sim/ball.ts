@@ -1,23 +1,17 @@
 import { Quaternion, Vector3 } from "three";
 import type { Solid } from "./collider.ts";
 
-/** The soccer ball: a hollow sphere with spin, so it rolls, curves and settles like a real one. */
-
 export const GRAVITY = 9.81;
 const STEP = 1 / 240;
 const MAX_FRAME = 0.05;
 const FRICTION = 0.55;
-/** Hollow sphere: moment of inertia over mass x radius squared. */
 const INERTIA = 2 / 3;
-/** Rolling losses, as in /office: exponential (1/s) plus constant (m/s^2). */
 const ROLL_DRAG = 0.42;
 const ROLL_DECEL = 0.22;
 const AIR_DRAG = 0.06;
-/** A bounce slower than this does not leave the surface. */
 const SETTLE_SPEED = 0.35;
 const REST_SPEED = 0.03;
 const REST_SECONDS = 0.25;
-/** A ball held between edges trembles about this fast and never comes to a stop: it rests after a longer look. */
 const HELD_SPEED = 0.1;
 const HELD_SECONDS = 1;
 const MAX_SPEED = 7;
@@ -26,15 +20,12 @@ export type Ball = {
   radius: number;
   position: Vector3;
   velocity: Vector3;
-  /** Angular velocity, rad/s. */
   spin: Vector3;
   rotation: Quaternion;
   resting: boolean;
-  /** Seconds that it has stood, and that something has held it, for the way into rest. */
   still: number;
   held: number;
   accumulated: number;
-  /** Hardest hit against a surface in the last frame, m/s: drives the sound. */
   impact: number;
 };
 
@@ -63,7 +54,6 @@ export function wake(ball: Ball): void {
   ball.still = ball.held = 0;
 }
 
-/** One contact: bounce along the normal, then friction that trades slide for spin. */
 function touch(ball: Ball, normal: Vector3, restitution: number): void {
   const into = ball.velocity.dot(normal);
   if (into >= 0) return;
@@ -123,7 +113,6 @@ function step(ball: Ball, h: number, colliders: readonly Solid[]): void {
   }
 }
 
-/** `fine` is the length of one step: a rehearsal may take longer ones. */
 export function updateBall(ball: Ball, delta: number, colliders: readonly Solid[], fine = STEP): void {
   ball.impact = 0;
   if (ball.resting) return;
@@ -135,11 +124,9 @@ export function updateBall(ball: Ball, delta: number, colliders: readonly Solid[
   ball.rotation.normalize();
 }
 
-/** Speed along the floor and upward, m/s. The lob goes over what fences a ball in. */
 const KICKS = { gentle: [1.2, 0.35], full: [2.6, 1.35], lob: [1.6, 3.5] } as const;
 export type KickKind = keyof typeof KICKS;
 
-/** A click or tap: away from the clicked point and up, like /office. */
 export function kick(ball: Ball, from: Vector3, kind: KickKind = "full"): void {
   const out = slip.subVectors(ball.position, from).setY(0);
   if (out.lengthSq() < 1e-8) out.set(0, 0, -1);

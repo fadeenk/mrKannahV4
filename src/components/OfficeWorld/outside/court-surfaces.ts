@@ -12,57 +12,42 @@ type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 type V4 = Node<"vec4">;
 
-/** The surfaces of the Spanish court. All patterns are worked out for each pixel, so they stay sharp from one metre. */
-
-/** What a surface may ask for. */
 export type Spot = {
   levels: Levels;
   clouds: Texture;
-  /** Cells of the pattern, and how many of them a pixel covers. */
   cell: V2;
   wide: V2;
   at: V3;
   n: V3;
   ray: V3;
-  /** Metres that a pixel covers, and metres over the street. */
   pixel: F;
   high: F;
   seed: F;
   use: F;
-  /** The second whole number of the paint. */
   more: F;
-  /** Metres on the plane of the surface, with their slopes. */
   place: V2;
   slopeX: V2;
   slopeY: V2;
-  /** Ways of `place` in the world. */
   right: V3;
   up: V3;
 };
 
-/** What a surface answers. It starts with the colour of its paint. */
 export type Skin = {
   albedo: V3;
   normal: V3;
-  /** Share of the light that the relief lets through. */
   dim: F;
-  /** How strongly it mirrors, 0 to 1, and how much more it does when it is wet. */
   gloss: F;
   soaks: F;
-  /** Share of the sun that shines through from behind. */
   thin: F;
 };
 
-/** A soft noise of the page's own picture, scaled to `scale` pictures a metre. Its slopes come along, so it may stand in a branch. */
 export const noise = ({ clouds, place, slopeX, slopeY, seed }: Spot, across: number, up: number, own = 0): V4 =>
   texture(clouds, place.mul(vec2(across, up)).add(seed.mul(own)))
     .grad(slopeX.mul(vec2(across, up)), slopeY.mul(vec2(across, up)))
     .toVar() as unknown as V4;
 
-/** 1 while a detail of `size` metres is some pixels large, 0 when it is smaller than two. */
 const near = (size: number, pixel: F): F => smoothstep(size * 0.5, size * 0.16, pixel);
 
-/** Lime wash: clouds of many coats, streaks under the rain, earth on its foot, and the marks of the trowel from near by. */
 export function drawStucco(spot: Spot, skin: Skin): void {
   const { place, slopeX, slopeY, clouds, pixel, high, n, right, up } = spot;
   const { albedo, normal, soaks } = skin;
@@ -72,7 +57,6 @@ export function drawStucco(spot: Spot, skin: Skin): void {
   const upright = step(abs(n.y), 0.5).toVar();
   const cloud = large.g.mul(0.26).add(mid.g.mul(0.18)).add(run.g.mul(upright).mul(0.14)).add(0.72);
   albedo.mulAssign(cloud);
-  // Old coats show through in warm patches, and a repair is a little paler.
   albedo.mulAssign(mix(vec3(1), vec3(0.95, 0.86, 0.74), smoothstep(0.5, 0.74, mid.r).mul(0.5)));
   albedo.mulAssign(mix(vec3(1), vec3(1.07, 1.06, 1.04), smoothstep(0.6, 0.63, large.r)));
   const foot = smoothstep(0.75, 0.02, high.sub(mid.g.mul(0.5).sub(0.2))).mul(upright);
@@ -89,7 +73,6 @@ export function drawStucco(spot: Spot, skin: Skin): void {
     const slope = vec2(height(step_, 0).sub(here), height(0, step_).sub(here)).mul(near(0.03, pixel)).mul(1.05).toVar();
     normal.assign(normal.sub(right.mul(slope.x)).sub(up.mul(slope.y)).normalize());
     albedo.mulAssign(mix(1, here.mul(0.3).add(0.88), near(0.03, pixel)));
-    // A few hairline cracks.
     const crack = texture(clouds, place.mul(0.23).add(0.4)).grad(slopeX.mul(0.23), slopeY.mul(0.23)).b;
     albedo.mulAssign(smoothstep(0.985, 1, crack).mul(near(0.012, pixel)).mul(smoothstep(0.55, 0.7, mid.r)).mul(0.4).oneMinus());
   });
@@ -101,7 +84,6 @@ const OCHRE = vec3(0.66, 0.31, 0.045);
 const GREEN = vec3(0.04, 0.22, 0.12);
 const BRICK = vec3(0.4, 0.1, 0.035);
 
-/** Burnt clay: roof tiles, paving and pots. Whole numbers of the cells lie on the joints. */
 export function drawClay(spot: Spot, skin: Skin): void {
   const { cell, wide, seed, use, n, pixel } = spot;
   const { albedo, dim, soaks, gloss, normal } = skin;
@@ -121,25 +103,21 @@ export function drawClay(spot: Spot, skin: Skin): void {
   const floorTone = mix(vec3(0.33, 0.135, 0.066), vec3(0.45, 0.21, 0.11), own);
   const mean = mix(vec3(0.46, 0.195, 0.092), vec3(0.39, 0.172, 0.088), isFloor);
   albedo.assign(mix(mean, mix(single, floorTone, isFloor), max(fine, many.oneMinus())).mul(paint));
-  // Sun and lichen bleach roofs in patches; steps polish the floors.
   const old = smoothstep(0.42, 0.8, stain.g.mul(0.7).add(speck.g.mul(0.35)));
   albedo.assign(mix(albedo, vec3(0.43, 0.33, 0.21).mul(paint), old.mul(mix(0.5, 0.2, isFloor))));
   albedo.mulAssign(speck.a.mul(0.2).add(speck.g.mul(0.34)).add(0.74));
 
-  // The lip of each tile lies over the next one and throws a line of shade on it.
   const lip = mix(0.93, smoothstep(0.99, 0.86, f.y).mul(0.62).add(0.38), smoothstep(0.5, 0.2, wide.y));
   const rowsX = covered(cell.x, float(0.022), float(0.978), wide.x);
   const rowsY = covered(cell.y, float(0.022), float(0.978), wide.y);
   const joint = rowsX.mul(rowsY).toVar();
   dim.mulAssign(mix(1, mix(lip, 1, isFloor), many));
   albedo.assign(mix(albedo, mix(vec3(0.3, 0.24, 0.17), albedo, joint), many.mul(isFloor)));
-  // No two tiles of a floor lie quite level.
   const tilt = vec3(own.sub(0.5), 0, other.sub(0.5)).mul(0.03).mul(isFloor).mul(fine).mul(many);
   normal.assign(normal.add(tilt).normalize());
   gloss.assign(isFloor.mul(0.1));
   soaks.assign(mix(0.42, 0.95, isFloor));
 
-  // Small painted squares stand on every second corner of the patio.
   If(use.greaterThan(1.5), () => {
     const corner = floor(cell.add(0.5)).toVar();
     const q = cell.sub(corner).toVar();
@@ -156,7 +134,6 @@ export function drawClay(spot: Spot, skin: Skin): void {
   });
 }
 
-/** The ends of round tiles: a rim of clay around the dark. Everything beside them is cut away. */
 export function drawMouths({ cell, wide, seed }: Spot, skin: Skin): void {
   const across = fract(cell.x).sub(0.5).mul(0.24);
   const r = length(vec2(across, cell.y.mul(0.106).add(0.004))).div(0.104).toVar();
@@ -167,7 +144,6 @@ export function drawMouths({ cell, wide, seed }: Spot, skin: Skin): void {
   skin.albedo.assign(mix(mix(vec3(0.02, 0.011, 0.007), vec3(0.09, 0.04, 0.022), smoothstep(0.2, 0.5, wide.x)), clay, rim));
 }
 
-/** Painted and glazed tiles, one pattern for each `use`. */
 export function drawTile(spot: Spot, skin: Skin): void {
   const { cell, wide, use } = spot;
   const { albedo, normal, gloss, right, up } = { ...skin, ...spot };
@@ -182,7 +158,6 @@ export function drawTile(spot: Spot, skin: Skin): void {
   const till = (k: number): Node<"bool"> => use.lessThan(k + 0.5) as unknown as Node<"bool">;
   const mean = vec3(0.3, 0.27, 0.27).toVar();
   If(till(0), () => {
-    // A star of eight points between green quarters.
     const square = max(a.x, a.y).sub(0.295);
     const turned = a.x.add(a.y).sub(0.42);
     const star = min(square, turned).toVar();
@@ -197,7 +172,6 @@ export function drawTile(spot: Spot, skin: Skin): void {
     mean.assign(vec3(0.36, 0.33, 0.29));
   })
     .ElseIf(till(1), () => {
-      // Rings that close over four tiles.
       const one = length(q.sub(vec2(-0.5, -0.5)));
       const two = length(q.sub(vec2(0.5, 0.5)));
       const r = min(one, two).toVar();
@@ -219,18 +193,15 @@ export function drawTile(spot: Spot, skin: Skin): void {
       albedo.assign(mix(vec3(0.03, 0.2, 0.2), vec3(0.06, 0.36, 0.33), own));
       mean.assign(vec3(0.045, 0.28, 0.265));
     });
-  // Every tile was painted by hand and fired a little lighter or darker.
   albedo.mulAssign(own.mul(0.28).add(0.86));
   const grout = smoothstep(float(0.5), float(0.482).sub(soft.mul(0.5)), max(a.x, a.y));
   albedo.assign(mix(vec3(0.46, 0.41, 0.33), albedo, grout));
   albedo.assign(mix(mean, albedo, far).mul(paint));
-  // The glaze stands in a flat cushion and no tile lies quite flat, so each one mirrors a different spot.
   const lean = vec2(own.sub(0.5), fract(own.mul(7.7)).sub(0.5)).mul(0.05).add(q.mul(abs(q)).mul(0.16)).mul(far);
   normal.assign(normal.add(right.mul(lean.x)).add(up.mul(lean.y)).normalize());
   gloss.assign(mix(0.45, 1, far));
 }
 
-/** Boards, beams and doors; the grain runs along the second number of the cells. */
 export function drawWood({ clouds, cell, seed, pixel }: Spot, skin: Skin): void {
   const { albedo, soaks } = skin;
   const grain = texture(clouds, vec2(cell.x.mul(3.1).add(seed.mul(5)), cell.y.mul(0.22).add(seed.mul(9)))).level(smoothstep(0.004, 0.06, pixel).mul(6));
@@ -239,7 +210,6 @@ export function drawWood({ clouds, cell, seed, pixel }: Spot, skin: Skin): void 
   soaks.assign(0.35);
 }
 
-/** A leaf of a shutter: slats in a frame. The cells count metres from its middle. */
 export function drawLouver(spot: Spot, skin: Skin): void {
   const { cell, wide, pixel, use, more } = spot;
   const { albedo, normal, dim } = skin;
@@ -256,7 +226,6 @@ export function drawLouver(spot: Spot, skin: Skin): void {
   albedo.mulAssign(1.02);
 }
 
-/** Bare earth and fine gravel. */
 export function drawEarth(spot: Spot, skin: Skin): void {
   const { place, pixel } = spot;
   const { albedo, normal, soaks } = skin;
@@ -275,10 +244,8 @@ export function drawEarth(spot: Spot, skin: Skin): void {
   soaks.assign(0.45);
 }
 
-/** The camera flies this far, metres, and a little more, behind the drone. */
 const LEAVES_OPEN = 0.5;
 
-/** Leaves are cut out of their sheets, and flowers too. Farther away fewer and larger ones stand for them. */
 export function drawLeaves(spot: Spot, skin: Skin): void {
   const { at, cell, wide, seed, use, more } = spot;
   const { albedo, dim, thin, soaks } = skin;
@@ -287,9 +254,7 @@ export function drawLeaves(spot: Spot, skin: Skin): void {
     const h = hash2(floor(cell.mul(16)));
     albedo.mulAssign(mix(0.86, h.mul(0.9).add(0.42), smoothstep(0.05, 0.02, width)));
   }).Else(() => {
-    // The sheet as a square from -1 to 1 whose rows of leaves run a way of their own, or a bush looks combed.
     const lean = vec2(cell.x.sub(0.5).mul(cell.y.mul(0.6).add(1.5)), cell.y.mul(2).sub(1)).toVar();
-    // A leaf is about as long as a finger, whatever the size of its sheet.
     const most = more.div(5.5).max(1.6).toVar();
     const size = width.mul(most).mul(5.6).max(1).log2().ceil().clamp(0, 3).exp2().toVar();
     const count = most.div(size).max(1.6).toVar();
@@ -302,14 +267,12 @@ export function drawLeaves(spot: Spot, skin: Skin): void {
     const l = fract(q).sub(0.5).add(vec2(h.sub(0.5), fract(h.mul(7)).sub(0.5)).mul(0.24)).toVar();
     const way = h.mul(6.3).toVar();
     const turn = vec2(l.x.mul(cos(way)).sub(l.y.mul(sin(way))), l.x.mul(sin(way)).add(l.y.mul(cos(way)))).toVar();
-    // Whole leaves are in or out, so the edge of the bush is made of leaves too.
     const middle = id.add(0.5).sub(shift).div(count).toVar();
     const root = vec2(middle.x.mul(c).add(middle.y.mul(s)), middle.y.mul(c).sub(middle.x.mul(s)));
     const round = (p: V2): F => float(1).sub(p.x.mul(1.06).abs().pow(3)).sub(p.y.add(0.08).mul(1.04).abs().pow(4));
     const blade = smoothstep(0.52, 0.42, vec2(turn.x.mul(1.5), turn.y.mul(0.95)).length()).mul(step(h.mul(0.6).add(0.12), round(root)));
     const small = smoothstep(0.1, 0.22, width).toVar();
     const cut = mix(blade, step(h.mul(0.5).add(0.25), round(lean)), small);
-    // The camera behind the drone passes through crowns: leaves right before it would cover the picture.
     Discard(cut.lessThan(0.5).or(at.sub(cameraPosition).length().lessThan(LEAVES_OPEN)));
     const vein = smoothstep(0.02, 0.06, abs(turn.x)).mul(0.25).add(0.75);
     albedo.mulAssign(mix(h.mul(0.95).add(0.45).mul(mix(vein, 1, smoothstep(0.004, 0.02, width))), 0.86, small));
@@ -319,7 +282,6 @@ export function drawLeaves(spot: Spot, skin: Skin): void {
   soaks.assign(0.1);
 }
 
-/** Water in a basin of green glaze. Its light and its mirror come from the material, so it only bends its surface and shows its floor. */
 export function drawWater({ levels, clouds, at, ray, pixel, use }: Spot, skin: Skin): void {
   const { clock, rain } = weatherOf(levels);
   const { albedo, normal, gloss, dim } = skin;
@@ -328,7 +290,6 @@ export function drawWater({ levels, clouds, at, ray, pixel, use }: Spot, skin: S
   const one = texture(clouds, at.xz.mul(0.42).add(drift)).level(still).toVar();
   const two = texture(clouds, at.xz.mul(0.61).sub(drift.yx.mul(1.3))).level(still).toVar();
   const slope = vec2(one.g.sub(two.r), two.g.sub(one.r)).mul(0.11).toVar();
-  // Rings run out from where the streams of the fountain fall.
   const from = at.xz.sub(vec2(AXIS.x, AXIS.z)).toVar();
   const far = length(from).max(0.05).toVar();
   const beat = sin(far.mul(31).sub(clock.mul(7))).mul(smoothstep(2.1, 0.9, far)).mul(near(0.18, pixel)).mul(0.07);
@@ -337,7 +298,6 @@ export function drawWater({ levels, clouds, at, ray, pixel, use }: Spot, skin: S
     slope.addAssign(rings(at.xz, clock, rain.mul(levels.night)).mul(0.35).mul(near(0.06, pixel)));
   });
   normal.assign(vec3(slope.x, 1, slope.y).normalize());
-  // The ray goes on through the water to the tiles of the floor.
   const seen = at.xz.add(ray.xz.div(ray.y.abs().max(0.3)).mul(0.22)).add(slope.mul(0.5));
   const tile = floor(seen.div(0.15));
   const joint = smoothstep(0.5, 0.45, max(abs(fract(seen.x.div(0.15)).sub(0.5)), abs(fract(seen.y.div(0.15)).sub(0.5))));
@@ -348,7 +308,6 @@ export function drawWater({ levels, clouds, at, ray, pixel, use }: Spot, skin: S
   dim.assign(0.9);
 }
 
-/** The way of a round wire at this place of its strip, `side` from -1 to 1. */
 export function wireNormal(axis: V3, ray: V3, side: F): V3 {
   const s = cross(axis, ray.negate()).normalize().toVar();
   const front = cross(s, axis).normalize().toVar();
@@ -356,7 +315,6 @@ export function wireNormal(axis: V3, ray: V3, side: F): V3 {
   return s.mul(c).add(front.mul(float(1).sub(c.mul(c)).sqrt())).normalize();
 }
 
-/** A shimmer over iron and bronze, so that a round of them is never one flat tone. */
 export function drawPlain({ cell, seed, n }: Spot, skin: Skin): void {
   skin.albedo.mulAssign(sin(cell.y.mul(9).add(seed.mul(20))).mul(0.04).add(0.98));
   skin.gloss.assign(smoothstep(0.05, 0.02, dot(skin.albedo, vec3(0.333))).mul(0.32).add(0.06));

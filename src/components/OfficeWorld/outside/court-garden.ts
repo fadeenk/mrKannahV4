@@ -1,7 +1,5 @@
 import { Color, Face, PART, unit, type CourtWriter, type P2, type P3, type Paint } from "./court-writer.ts";
 
-/** What grows in the Spanish court and on its walls, and the pots it grows in. */
-
 const hex = (c: string): Color => new Color(c);
 export const GREENS = ["#71913f", "#587a35", "#86a24a", "#4f7239"].map(hex);
 export const BLOOMS = ["#c2185f", "#cf3f80", "#a31655", "#b71f6c"].map(hex);
@@ -34,7 +32,6 @@ export class CourtGarden {
     return from[Math.floor(this.rnd() * from.length) % from.length];
   }
 
-  /** A long clay box of geraniums, `out` metres before a wall. */
   trough(face: Face, u0: number, u1: number, y: number, out: number, gap = 0.19): void {
     const { w, rnd } = this;
     w.soft(() => face.box(u0, u1, y, y + 0.2, out, out + 0.2, { ...TERRACOTTA, seed: rnd() }, out > 0.3 ? "" : "u"));
@@ -61,7 +58,6 @@ export class CourtGarden {
     w.tuft([x + r * 0.2, top + r * 0.4, z], r * 1.3, r * 2.2, this.pick(what === "bloom" ? BLOOMS : GREENS), rnd());
   }
 
-  /** A rosette of stiff leaves. */
   agave([x, y, z]: P3, r: number, count = 18): void {
     const { w, rnd } = this;
     const paint: Paint = { part: PART.plain, color: this.pick(SAGE), seed: rnd() };
@@ -80,7 +76,6 @@ export class CourtGarden {
     });
   }
 
-  /** A round crown of leaves. */
   private crown([x, y, z]: P3, r: number, high: number, lumps: number, color: Color, fruit = 0): void {
     const { w, rnd } = this;
     for (let i = 0; i < lumps; i++) {
@@ -91,14 +86,12 @@ export class CourtGarden {
     }
   }
 
-  /** A small tree: a stem and one round crown. `fruit` counts its oranges. */
   tree([x, y, z]: P3, tall: number, fruit = 0): void {
     const { w } = this;
     w.tube([[x, y, z], [x + 0.03, y + tall * 0.55, z + 0.02]], 0.02 + tall * 0.018, 5, BARK);
     this.crown([x, y + tall * 0.72, z], tall * 0.29, tall * 0.55, tall > 2 ? 16 : 10, this.pick(GREENS), fruit);
   }
 
-  /** The old olive tree: a bent stem that parts, and a crown of several clouds. */
   olive([x, y, z]: P3, tall: number): void {
     const { w, rnd } = this;
     const fork: P3 = [x + 0.25, y + tall * 0.36, z + 0.1];
@@ -122,7 +115,6 @@ export class CourtGarden {
     }
   }
 
-  /** A bougainvillea on a wall, along a line from its foot. */
   climber(face: Face, line: readonly P2[], wide: number, share = 0.56, step = 0.17): void {
     const { w, rnd } = this;
     w.soft(() => w.tube(line.map(([u, y]) => face.at(u, y, 0.04)), 0.025, 4, VINE));
@@ -141,7 +133,6 @@ export class CourtGarden {
     }
   }
 
-  /** Flowers and leaves that lie over an edge and hang down before it. */
   overhang(face: Face, u: number, y: number, wide: number, drop: number, count: number): void {
     const { w, rnd } = this;
     for (let i = 0; i < count; i++) {
@@ -151,7 +142,6 @@ export class CourtGarden {
     }
   }
 
-  /** A low hedge of box around a bed, with an open middle. */
   hedge(x: P2, z: P2, y: number, high = 0.42, thick = 0.34): void {
     const { w, rnd } = this;
     const sides: [P2, P2][] = [
@@ -171,7 +161,6 @@ export class CourtGarden {
     }
   }
 
-  /** Loose plants over a bed. */
   bed(x: P2, z: P2, y: number, count: number, kinds: readonly ("sage" | "lavender" | "bloom" | "green")[]): void {
     const { w, rnd } = this;
     for (let i = 0; i < count; i++) {
@@ -184,7 +173,6 @@ export class CourtGarden {
     }
   }
 
-  /** A round, ribbed cactus or a tall one. */
   cactus([x, y, z]: P3, r: number, tall: number): void {
     const { w } = this;
     const paint: Paint = { part: PART.plain, color: hex("#5e7a4a"), seed: this.rnd() };

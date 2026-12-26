@@ -5,22 +5,12 @@ import { ALL, graze, HouseWriter, NO_LAMP, PART, Side, type Lamp, type Look, typ
 import { FLOORS_DOWN, SLAB_Y, STREET_Y } from "./layout.ts";
 import { PLOT } from "./quarter-lots.ts";
 
-/**
- * Our own house around the piece that the balcony part models: a modern house of the desert. The balcony's floor is
- * the last one, under one slim roof. From there the house steps down to both sides in terraces, stands on a base of
- * stone with a front garden, and lower houses lead on to the low roofs of the quarter. The sizes around the balcony
- * are those of design/office/next/parts/balcony.py, so the two meet at the piers and the slabs.
- */
-
 export const WALL_Z = 0.19;
-/** The stone piers stand out this far. Between them everything lies back, because the drone flies before them. */
 const PIER = 0.12;
-/** The two piers beside the balcony: the balcony part brings them for its own floor. */
 const OURS = [
   [-0.1, 0.225],
   [3.075, 3.4],
 ] as const;
-/** The high part, and its floors over the base of stone. */
 const TOWER = { x0: -5, x1: 9, z0: -16 } as const;
 const BASE = GROUND + 1;
 const FIRST = BASE + 1;
@@ -32,17 +22,14 @@ const LOW_LEFT: Wing = { x0: -23, x1: -15.5, z0: -13, z1: -0.6, to: GROUND + 2 }
 const RIGHT: Wing = { x0: 9, x1: 19.4, z0: -14, z1: 0.9, to: Math.max(-4, Math.min(-3, GROUND + 3)) };
 const LOW_RIGHT: Wing = { x0: 19.4, x1: 27, z0: -13, z1: 2, to: GROUND + 1 };
 
-/** Plainer houses beside ours and behind it, with their floors. */
 const NEIGHBOURS = [
   [-32.9, -25.1, -13, -1.4, 3, SAND],
   [29.1, 36.9, -13, -1, 3, BONE],
   [-31, -15, -46, -33, 4, BONE],
   [13, 32, -46, -33, 3, CLAY],
 ] as const;
-/** The room on the roof of such a house. */
 const attic = (x0: number, x1: number, z0: number, z1: number) => ({ x0: x0 + 1.2, x1: x1 - 1.6, z0: z0 + 1, z1: z1 - 3.4 });
 
-/** What throws the house's shadow on the quarter, metres over the street. */
 export const MASSES: readonly { x0: number; x1: number; z0: number; z1: number; high: number }[] = [
   { ...TOWER, z1: WALL_Z, high: ROOF_Y + 0.2 - STREET_Y },
   ...[LEFT, LOW_LEFT, RIGHT, LOW_RIGHT].map((wing) => ({ ...wing, high: floorAt(wing.to + 1) + 0.9 - STREET_Y })),
@@ -62,7 +49,6 @@ export class HousePlan extends HouseKit {
     super(new HouseWriter());
   }
 
-  /** Plain walls and the shadow of a volume whose front is made elsewhere. */
   private body(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, look: Look, sides: { left?: boolean; right?: boolean }): void {
     this.w.box(x0, x1, y0, y1, z0, z1, look, { left: sides.left, right: sides.right, back: true }, false);
     this.w.shade(x0, x1, y0, y1, z0, z1 - 1.6);
@@ -74,7 +60,6 @@ export class HousePlan extends HouseKit {
     const wall = stucco(BONE);
     const front = new Side(w, 0, WALL_Z, 0, 1);
     const isNear = (j: number): boolean => j >= -2;
-    // The walls of our own room reach to x = -0.19.
     const left: Bay = { u0: -4.6, u1: -0.2, kind: "loggia" };
     const right: Bay = { u0: 4.75, u1: 8.6, kind: "loggia" };
 
@@ -84,7 +69,6 @@ export class HousePlan extends HouseKit {
       const holes: [number, number, number, number][] = [
         [left.u0, left.u1, y0, y1],
         [right.u0, right.u1, y0, y1],
-        // The balcony part brings the wall of our own floor.
         j === 0 ? [OURS[0][0], OURS[1][1], SLAB_Y, ROOF_Y] : [OURS[0][1], OURS[1][0], y0, y1],
         [OURS[1][1], right.u0, y0 - 0.02, y1],
       ];
@@ -99,7 +83,6 @@ export class HousePlan extends HouseKit {
         this.loggia(front, { u0: OURS[0][1], u1: OURS[1][0], kind: "loggia", deep: 0.62, edge: "none" }, j, wall, near);
         if (j > FIRST) this.balcony(j, near);
       }
-      // Slab edges stand out a little, with a bronze strip where the rain lets go.
       if (j > FIRST)
         for (const [a, b] of [
           [left.u0, left.u1],
@@ -113,11 +96,9 @@ export class HousePlan extends HouseKit {
       yield;
     }
 
-    // Piers of stone from the base to the roof, with a lamp in the ground before each.
     const from = floorAt(FIRST);
     const lit = (a: number, b: number): Look => stone(graze((a + b) / 2, from, 1000, 5.2));
     for (const [a, b, inward] of [
-      // A hair wider than the walls that they stand before.
       [x0 - 0.004, left.u0 + 0.004, 0.4],
       [right.u1 - 0.004, x1 + 0.004, 0.4],
       [...OURS[0], 0],
@@ -130,7 +111,6 @@ export class HousePlan extends HouseKit {
     this.climbing(front);
     yield;
 
-    // The two sides, where they rise over the terraces.
     const door: Bay = { u0: 6.4, u1: 11, kind: "door", deep: 0.3, hood: 0.9 };
     const leftBays = (j: number): Bay[] => (j === LEFT.to + 1 ? [{ u0: 2, u1: 3.4, kind: "slot" }, door] : [{ u0: 2, u1: 3.4, kind: "slot" }, { u0: 6.4, u1: 11, kind: "window", hood: 0.5 }]);
     const leftSide = new Side(w, x0, z0, -1, 0);
@@ -154,7 +134,6 @@ export class HousePlan extends HouseKit {
     this.roof();
   }
 
-  /** The balconies below ours, with the same slab and railing. */
   private balcony(j: number, near: boolean): void {
     const { w } = this;
     const y = floorAt(j);
@@ -176,7 +155,6 @@ export class HousePlan extends HouseKit {
     else this.pot(right ? 0.7 : 2.6, y, 0.6, 0.19, lamp, 0.9);
   }
 
-  /** The piece of wall between our balcony and the next loggia: joints, a lamp that shines up and down, a climber. */
   private climbing(front: Side): void {
     const { w } = this;
     const [a, b] = [OURS[1][1], 4.75];
@@ -185,7 +163,6 @@ export class HousePlan extends HouseKit {
       const y = floorAt(j);
       const middle = y - floorAt(0) + SCONCE[1];
       const glow: Lamp = [x, middle, SCONCE[2], SCONCE_WATTS];
-      // Two faces, so that the lamp's own body hides the light behind it.
       for (const [low, high] of [
         [y - 0.02, middle],
         [middle, ceilingAt(j)],
@@ -207,7 +184,6 @@ export class HousePlan extends HouseKit {
     front.box(a + 0.1, a + 0.8, low, low + 0.5, 0, 0.5, stone(), true);
   }
 
-  /** The slim roof over our floor, and what stands on it. Before the balcony it reaches as far as the balcony's own slab. */
   private roof(): void {
     const { w } = this;
     const { x0, x1, z0 } = TOWER;
@@ -222,14 +198,12 @@ export class HousePlan extends HouseKit {
     ])
       w.box(p, q, ROOF_Y + 0.005, ROOF_Y + 0.05, r, s, plain(BRONZE));
 
-    // Light for the stairs: a tower of stone behind, with a slit that glows.
     const stairs = { x0: 5.1, x1: 8.2, z0: -9, z1: -4.6 };
     const high = top + 2.75;
     w.box(stairs.x0, stairs.x1, top, high, stairs.z0, stairs.z1, stone(graze(6.65, top, 1.2, 1.6)), { ...ALL, under: false });
     w.box(stairs.x0 + 0.5, stairs.x0 + 0.72, top + 0.3, high - 0.3, stairs.z1, stairs.z1 + 0.02, { part: PART.lamp, color: WARM, use: 0.35 }, { front: true }, false);
     this.slimRoof(stairs.x0, stairs.x1, high, stairs.z0, stairs.z1, 0.35, 0.8, 0.1);
     this.pergola(-4.2, 2.6, -8.4, -4.2, top, 2.3, [-0.8, top + 2.2, -6.2, 20]);
-    // Troughs at the edge, a skylight, and gravel between them.
     const front = new Side(w, 0, WALL_Z, 0, 1);
     this.trough(front, -4.3, -0.6, top, -1.5, -1, 0.34, plain(BRONZE), 0, true, 0.1);
     this.trough(front, 4.9, 8.2, top, -1.5, -1, 0.34, plain(BRONZE), 0, true, 0.1);
@@ -237,7 +211,6 @@ export class HousePlan extends HouseKit {
     w.quad([0.78, top + 0.246, -1.38, 3.02, top + 0.246, -1.38, 3.02, top + 0.246, -2.82, 0.78, top + 0.246, -2.82], [0, 1, 0], { part: PART.lamp, color: WARM, use: 0.12 });
   }
 
-  /** The base: two floors of stone before the tower, with the way in between them and a terrace on top. */
   private base(): void {
     const { w } = this;
     const { x0, x1 } = TOWER;
@@ -254,7 +227,6 @@ export class HousePlan extends HouseKit {
     const floor = STREET_Y + 0.02;
     this.glazing(front, hole[0], hole[1], floor, hole[3], -2, floor, 4, false, 6, hall, { half: 3, tall: 5.1, deep: 7 });
     front.box(hole[0], hole[1], floor + 2.5, floor + 2.62, -2, -1.9, plain(BRONZE, hall), false);
-    // Stone on top of the base ends in a bronze strip; behind it lies the terrace of the first floor.
     front.box(x0, x1, top + 0.12, top + 0.16, -0.32, 0.03, plain(BRONZE), true, true);
     w.quad([x0, top + 0.01, z, x1, top + 0.01, z, x1, top + 0.01, WALL_Z - 1.6, x0, top + 0.01, WALL_Z - 1.6], [0, 1, 0], paving(PAVER, NO_LAMP, 0.35));
     w.shade(x0, x1, STREET_Y, top, WALL_Z - 1.6, WALL_Z);
@@ -262,7 +234,6 @@ export class HousePlan extends HouseKit {
     this.trough(front, 3.5, x1 - 0.05, top + 0.01, -0.85, -0.34, 0.44, stucco(BONE), 0, false, 0.3);
     this.railing(front, x0, x1, top + 0.01, -0.28, false);
 
-    // A roof as thin as a leaf over the way in.
     const [a, b, c] = [-0.5, 7, 4.5];
     const y = STREET_Y + 3.05;
     const lamp: Lamp = [3.3, y - 0.1, 3.4, 22];
@@ -272,11 +243,6 @@ export class HousePlan extends HouseKit {
     for (let x = a + 0.9; x < b - 0.4; x += 1.15) w.quad([x - 0.06, y - 0.004, 3.34, x + 0.06, y - 0.004, 3.34, x + 0.06, y - 0.004, 3.46, x - 0.06, y - 0.004, 3.46], [0, -1, 0], { part: PART.lamp, color: WARM, use: 1 });
   }
 
-  /**
-   * A lower part of the house with its own colour and, on its roof, a terrace. `open` names the sides that stand free;
-   * `before` the depth from which a side shows that leans against another part, and `over` the lamp over its roof,
-   * as high as it hangs over the floor.
-   */
   private wing({ x0, x1, z0, z1, to }: Wing, wall: Look, bays: (j: number) => readonly Bay[], open: { left?: boolean; right?: boolean }, before: { left?: number; right?: number } = {}, from = GROUND, over?: Lamp): number {
     const { w } = this;
     const top = floorAt(to + 1);
@@ -314,7 +280,6 @@ export class HousePlan extends HouseKit {
       { u0: c, u1: d, kind: "loggia", screen: screened(j + 1) },
     ];
 
-    // To the visitor's right: five floors in the colour of sand. Our terrace neighbours live on its roof.
     const sand = stucco(SAND);
     let y = this.wing(LEFT, sand, pair(-15.05, -10.45, -10.05, -5.45), { left: true }, { right: WALL_Z }, GROUND, [-12, 2.3, -3.2, 26]);
     const edge = new Side(w, 0, LEFT.z1, 0, 1);
@@ -338,14 +303,12 @@ export class HousePlan extends HouseKit {
     this.pot(-5.6, y, -8.4, 0.3, far, 1.3);
     yield;
 
-    // Three floors beyond it, white, with one wide loggia on the last.
     y = this.wing(LOW_LEFT, stucco(BONE), (j) => (j === LOW_LEFT.to ? [{ u0: -22.4, u1: -16.2, kind: "loggia", screen: [0.3, 0.55] }] : [{ u0: -22.2, u1: -19.6, kind: "window", hood: 0.42 }, { u0: -18.6, u1: -16.4, kind: j === GROUND ? "door" : "window", hood: 0.42 }]), { left: true });
     this.trough(new Side(w, 0, LOW_LEFT.z1, 0, 1), -22.6, -15.9, y, -0.77, -0.27, 0.4, stucco(BONE), 0, false, 0.4);
     this.slimRoof(-22.3, -17.2, y + 2.5, -8.5, -3.4, 0.2, 0.4, 0.12);
     for (const x of [-22.3, -17.3]) for (const z of [-8.5, -3.5]) w.box(x, x + 0.1, y, y + 2.5, z, z + 0.1, plain(BRONZE));
     yield;
 
-    // To the left: four floors the colour of clay, more wall than glass.
     y = this.wing(RIGHT, stucco(CLAY), (j) => {
       const swap = (j - GROUND) % 2 === 1;
       const loggia: Bay = { u0: 9.5, u1: 13.4, kind: "loggia", screen: swap ? [0.55, 0.96] : undefined };
@@ -364,7 +327,6 @@ export class HousePlan extends HouseKit {
     this.pot(9.9, y, -1.2, 0.28, mild);
     yield;
 
-    // Two floors of stone with the way to the cars.
     const block = stone(graze(20, STREET_Y + 0.05, 1.9, 2));
     y = this.wing(LOW_RIGHT, block, () => [{ u0: 20.1, u1: 26.3, kind: "loggia", edge: "rail", screen: [0.05, 0.36] }], { right: true }, { left: RIGHT.z1 }, GROUND + 1);
     const garage = new Side(w, 0, LOW_RIGHT.z1, 0, 1);
@@ -381,7 +343,6 @@ export class HousePlan extends HouseKit {
     for (let x = 20.4; x < 26; x += 1.75) w.quad([x, y + 0.35, -5, x + 1.6, y + 0.35, -5, x + 1.6, y + 1, -6.8, x, y + 1, -6.8], [0, 0.94, 0.34], plain(new Color(0.018, 0.019, 0.024)));
   }
 
-  /** A house beside or behind ours, plainer. */
   private neighbour(x0: number, x1: number, z0: number, z1: number, floors: number, color: Color): void {
     const { w } = this;
     const wall = stucco(color);
@@ -410,7 +371,6 @@ export class HousePlan extends HouseKit {
         }
   }
 
-  /** The garden before the house: walls of stone, a gate, a way of large slabs, water, and plants with lamps at their feet. */
   private *garden(): Generator<void> {
     const { w, plants } = this;
     const y = STREET_Y;
@@ -422,7 +382,6 @@ export class HousePlan extends HouseKit {
     patch(19.4, 27, 1.9, z1, paving(PAVER), 0.06);
     patch(0.5, 6.1, z0, z1, paving(PAVER, way, 0.4), 0.064);
 
-    // Walls along the pavement, open where people and cars go through.
     const block = stone(graze(-23.4, y + 0.02, 2.1, 0.9));
     for (const [a, b, high] of [
       [PLOT.x0 + 0.4, -17.4, 0.95],
@@ -437,7 +396,6 @@ export class HousePlan extends HouseKit {
     }
     for (const x of [-0.6, 6.7]) w.box(x, x + 0.5, y, y + 2.1, z1 - 0.5, z1, stone(graze(x + 0.25, y + 0.05, 1000, 1.4)), { ...ALL, under: false });
 
-    // Still water beside the way in.
     patch(7.4, 12.6, 2.9, 4.5, { part: PART.water, color: new Color(0.03, 0.06, 0.06) }, 0.32);
     for (const [a, b, c, d] of [
       [7.2, 12.8, 4.5, 4.7],
@@ -501,11 +459,9 @@ export class HousePlan extends HouseKit {
       if (x > 18.6 && x < 27.6) continue;
       plants.bush(x, y + 0.04, z, 0.28 + this.rnd() * 0.16, 0.45 + this.rnd() * 0.3, NO_LAMP, this.rnd() < 0.25 ? 0.8 : 0, false);
     }
-    // Lamps as high as a knee along the way in.
     for (const x of [0.2, 6.35]) for (const z of [4.6, 3]) w.box(x - 0.04, x + 0.04, y, y + 0.5, z - 0.04, z + 0.04, plain(BRONZE, way));
   }
 
-  /** The yard between the houses, which shows past the lower roofs: a pool with its deck, and trees on gravel. */
   private *yard(): Generator<void> {
     const { w, plants } = this;
     const y = STREET_Y;
@@ -565,7 +521,6 @@ export class HousePlan extends HouseKit {
     }
   }
 
-  /** What the balcony part draws, for its shadow on the house. */
   private balconyShade(): void {
     const { w } = this;
     const { x0, x1, edge, y0, y1 } = ROOF_SLAB;
@@ -580,7 +535,6 @@ export class HousePlan extends HouseKit {
     w.shade(TABLE.x - r, TABLE.x + r, TABLE.y - 0.02, TABLE.y, TABLE.z - r, TABLE.z + r);
   }
 
-  /** Builds the house in small steps, and pauses after each. */
   *steps(): Generator<void> {
     yield* this.tower();
     this.base();
@@ -603,12 +557,10 @@ export class HousePlan extends HouseKit {
     return this.w.geometry();
   }
 
-  /** What stops the drone, without a look. */
   hardFaces(): BufferGeometry {
     return this.w.hardFaces();
   }
 
-  /** The whole house at once. */
   build(): { geometry: BufferGeometry; solids: readonly Solid[]; triangles: number } {
     for (const _ of this.steps());
     return { geometry: this.w.geometry(), solids: this.w.solids, triangles: this.w.triangles };

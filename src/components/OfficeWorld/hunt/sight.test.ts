@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BoxGeometry, Vector3 } from "three";
@@ -9,7 +8,6 @@ import { HIDING_PLACES, ORB_COUNT, ORB_RADIUS, SHELF_STARS } from "./places.ts";
 const orb = new Vector3(0, 1, 0);
 const open = (_: Vector3, __: Vector3, far: number): number => far;
 
-/** A board 2 cm thick between the drone and the ball. */
 const board = new Collider(new BoxGeometry(0.02, 1, 1).translate(0.1, 1, 0));
 const behindBoard = board.cast.bind(board);
 

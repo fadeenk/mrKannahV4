@@ -32,11 +32,6 @@ const BANDS = [
   { slant: MOON_SLANT, view: NEAR_VIEW },
 ] as const;
 
-/**
- * Who in our house shades whom, drawn once from its boxes. The picture has four bands, one below the other: the
- * front of the house along the sun's light and along the moon's, each as a whole and from close by. A pixel holds
- * 1 / (metres from the first thing in the light's way to `FRONT`), or 0: a half float is finest where that is near.
- */
 export class HouseShadows {
   private readonly target = new RenderTarget(SHADE.wide, SHADE.high * BANDS.length, {
     format: RedFormat,
@@ -54,12 +49,10 @@ export class HouseShadows {
     this.target.texture.name = "HouseShade";
   }
 
-  /** Lit everywhere until it is drawn. */
   get picture(): Texture {
     return this.target.texture;
   }
 
-  /** Draws the picture, or returns false while its shader still compiles: ask again in the next frame. */
   draw(renderer: WebGPURenderer, solids: readonly Solid[]): boolean {
     this.mesh ??= boxes(solids);
     const before = renderer.info.render.drawCalls;
@@ -81,7 +74,6 @@ export class HouseShadows {
   }
 }
 
-/** For each band and box a quad around the shadow of the box. */
 function boxes(solids: readonly Solid[]): Mesh<InstancedBufferGeometry, NodeMaterial> {
   const count = solids.length * BANDS.length;
   const [low, high] = [new Float32Array(count * 3), new Float32Array(count * 3)];
@@ -104,7 +96,6 @@ function boxes(solids: readonly Solid[]): Mesh<InstancedBufferGeometry, NodeMate
     geometry.setAttribute(name, new InstancedBufferAttribute(array, size));
 
   const [a, b, l, v] = [attribute<"vec3">("boxLow", "vec3"), attribute<"vec3">("boxHigh", "vec3"), attribute<"vec3">("lightWay", "vec3"), attribute<"vec4">("bandView", "vec4")];
-  // The box moved along the light to z = 0, one pixel wider all around, and cut at the border of its band.
   const pixel = v.zw.div(vec2(SHADE.wide, SHADE.high));
   const [back, front] = [l.xy.mul(a.z), l.xy.mul(b.z)];
   const from = max(a.xy.sub(max(back, front)).sub(pixel), v.xy);
@@ -117,7 +108,6 @@ function boxes(solids: readonly Solid[]): Mesh<InstancedBufferGeometry, NodeMate
 
   const at = varying(flat) as unknown as V2;
   const [lo, hi, way] = [varying(a), varying(b), varying(l)] as unknown as [V3, V3, V3];
-  // Along the light, the box lies between two planes in x, two in y and two in z.
   const [one, two] = [lo.xy.sub(at).div(way.xy), hi.xy.sub(at).div(way.xy)];
   const [enter, leave] = [min(one, two), max(one, two)];
   const first = min(min(leave.x, leave.y), hi.z).toVar();

@@ -5,10 +5,8 @@ import { playgroundItem } from "./content";
 import Film from "./film";
 import styles from "./panels.module.css";
 
-/** YouTube's own title of the video (src/components/OfficeScene/diegetic/playground-panels.tsx). */
 const VIDEO_TITLE = "Wireless Arduino LED Piano";
 
-/** The Arduino and Raspberry Pi projects. */
 export default function PiPanel({ calm }: PanelProps): JSX.Element {
   const item = playgroundItem("arduino");
   const video = item.externalLink ? new URL(item.externalLink.href).searchParams.get("v") : null;

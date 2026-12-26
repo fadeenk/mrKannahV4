@@ -6,23 +6,13 @@ import type { Drawing, Ink, RoofForm } from "./quarter-writer.ts";
 import { OPEN_AIR } from "./sites.ts";
 import { furnish } from "./street-furniture.ts";
 
-/**
- * The quarter as plain convex shapes, for whatever flies through it. The houses draw themselves with a pen that keeps
- * boxes, roofs and posts and forgets every face, so the shapes always stand where the picture shows them.
- */
-
 export type Span = readonly [low: number, high: number];
-/** World metres. `thin` is a pole, an arm or a pipe. */
 export type Shape =
   | { form: "box"; x: Span; y: Span; z: Span; thin: boolean }
-  /** An upright round post. */
   | { form: "post"; x: number; z: number; r: number; y: Span; thin: boolean }
-  /** A roof over a rectangle, from its eaves `y[0]` to its ridge `y[1]`. Each end of the ridge stands `hip` metres inside, 0 under a gable. */
   | ({ form: "roof" } & RoofForm)
-  /** Leaves around a middle: they give way, and only a camera keeps out of them. */
   | { form: "crown"; x: number; y: number; z: number; r: number; thin: boolean };
 
-/** What ends lower over the street than the first number is left out. Over the second one even a thin arm counts. */
 const LOWEST = 1.4;
 const ALOFT = 4;
 const THIN = 0.32;
@@ -52,7 +42,6 @@ class ShapePen implements Drawing {
 
 const NOTHING: Model = { corners: 0, position: new Float32Array(0), normal: new Int8Array(0), tone: new Uint8Array(0), mark: new Uint8Array(0), leaf: new Uint8Array(0), index: new Uint32Array(0) };
 
-/** Plants nothing, and draws the same numbers as someone who does. */
 class NoPlants extends PlantWriter {
   constructor(rnd: () => number) {
     super(rnd, { corners: 0, triangles: 0 });
@@ -63,7 +52,6 @@ class NoPlants extends PlantWriter {
   }
 }
 
-/** Metres around the open air whose shapes still count: the camera flies a little behind the drone. */
 const ROOM = 8;
 const AROUND = {
   x0: Math.min(...OPEN_AIR.map(({ min }) => min[0])) - ROOM,
@@ -74,11 +62,9 @@ const AROUND = {
 
 const inReach = (x0: number, x1: number, z0: number, z1: number): boolean => x1 > AROUND.x0 && x0 < AROUND.x1 && z1 > AROUND.z0 && z0 < AROUND.z1;
 
-/** The lots that a drone in the open air can reach. */
 export const lotsInReach = (plot = PLOT): Lot[] =>
   quarterLots(plot).filter(({ x, wide, z, deep, into }) => inReach(x - wide / 2, x + wide / 2, Math.min(z, z + into * deep), Math.max(z, z + into * deep)));
 
-/** Pieces of a trunk, one over the other, because it leans. */
 const PIECES = 4;
 function palmShapes({ x, z, high, kind, lean }: Palm): Shape[] {
   const [foot, top] = kind === "fan" ? [0.3, 0.15] : kind === "stout" ? [0.52, 0.35] : [0.42, 0.3];
@@ -99,7 +85,6 @@ function shapesOf(pen: ShapePen, plan: QuarterPlan): Shape[] {
 
 const NOBODY = { raise: (): void => {} };
 
-/** Everything solid on these lots, with what grows there. The work grows with the number of lots, so a caller may ask in pieces. */
 export function solidsOf(lots: readonly Lot[] = lotsInReach()): Shape[] {
   const pen = new ShapePen();
   const plan = new QuarterPlan(NOBODY, pen, (rnd) => new NoPlants(rnd));
@@ -107,7 +92,6 @@ export function solidsOf(lots: readonly Lot[] = lotsInReach()): Shape[] {
   return shapesOf(pen, plan);
 }
 
-/** Street lamps, poles with traffic lights, and the palms along the road, as far as the drone gets. */
 export function roadSolids(): Shape[] {
   const pen = new ShapePen();
   const plan = new QuarterPlan(NOBODY, pen, (rnd) => new NoPlants(rnd));

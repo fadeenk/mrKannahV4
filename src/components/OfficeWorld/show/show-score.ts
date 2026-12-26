@@ -1,38 +1,23 @@
 import { climbs, speedFor, type JetGroup } from "./jets.ts";
 
-/**
- * What the fountains do, as plain data: the show, the short piece they play by themselves, the calm version, and the
- * rest between them. Times are beats. The music follows the same bars (show-tune.ts).
- */
-
 export const BEAT = 0.625;
 export const BAR = 4;
 
-/** Beats, from and to. */
 type Span = readonly [number, number];
 
 export type Move = {
   who: readonly JetGroup[];
-  /** The pumps run between these beats. */
   at: Span;
-  /** Metres at the start and at the end. */
   high: Span;
-  /** The jets begin one after another, over so many beats. */
   runs?: { from: "middle" | "ends" | "left" | "right" | "round"; beats: number };
-  /** Waves of height along the group: how deep, 0 to 1, how many, and beats for one to pass. Below 0 they turn back. */
   wave?: { deep: number; turns: number; beats: number };
-  /** The nozzles swing: metres aside for each metre a second, in the same waves. */
   sway?: { lean: number; turns: number; beats: number };
-  /** All lean outward, at the start and at the end. */
   lean?: Span;
-  /** Single shots: one each `every` beats, `long` beats long. They run along the group with `runs`. */
   shots?: { every: number; long: number };
 };
 
-/** Colours of the lamps under the water. */
 export const LAMPS = { white: "#fff1dc", amber: "#ffb469", rose: "#ff8fa3", violet: "#b395ff", blue: "#7fb4ff", sea: "#7fe8d8" } as const;
 export type LampColor = keyof typeof LAMPS;
-/** Beat, strength, colour. Between two cues the light goes over from one to the other. */
 export type Cue = readonly [beat: number, level: number, color: LampColor];
 
 export type Piece = {
@@ -41,7 +26,6 @@ export type Piece = {
   lamps: Record<JetGroup, readonly Cue[]>;
 };
 
-/** The low ring between the shows. It goes on for ever, so its waves fit into its length. */
 export const REST: Piece = {
   beats: 32,
   moves: [{ who: ["outer"], at: [-400, 400], high: [2.6, 2.6], lean: [0.2, 0.2], wave: { deep: 0.35, turns: 2, beats: 16 } }],
@@ -57,7 +41,6 @@ export const REST: Piece = {
 };
 const rests = (to: number): Move => ({ who: ["outer"], at: [-400, to], high: [2.6, 2.6], lean: [0.2, 0.2], wave: { deep: 0.35, turns: 2, beats: 16 } });
 
-/** The tall jets start so long before the finale that their tops arrive on its first beat, in the dark. */
 const FINALE = 52;
 export const TALLEST = 68;
 const LIFTS = climbs(speedFor(TALLEST)) / BEAT;
@@ -67,39 +50,31 @@ export const SHOW: Piece = {
   beats: 64,
   moves: [
     rests(1),
-    // Overture: small jets run out from the middle of the line.
     { who: ["line"], at: [1, 8], high: [2, 4.5], runs: { from: "middle", beats: 5 }, wave: { deep: 0.4, turns: 3, beats: 4 } },
     { who: ["inner"], at: [4, 8], high: [1.5, 4], runs: { from: "round", beats: 2 }, lean: [0.1, 0.1] },
-    // Theme: the line rises, the inner ring answers.
     { who: ["line"], at: [8, 16], high: [6, 12], wave: { deep: 0.45, turns: 1.5, beats: 8 } },
     { who: ["inner"], at: [8, 16], high: [5, 13], lean: [0.05, 0.12], wave: { deep: 0.2, turns: 3, beats: 8 } },
     { who: ["outer"], at: [12, 16], high: [3, 5], runs: { from: "round", beats: 3 }, lean: [0.02, 0.05] },
-    // The line sways and the outer ring opens like a flower.
     { who: ["line"], at: [16, 24], high: [13, 15], sway: { lean: 0.32, turns: 1, beats: 4 } },
     { who: ["outer"], at: [16, 24], high: [6, 15], lean: [0.03, 0.42] },
     { who: ["inner"], at: [16, 24], high: [13, 17], lean: [0.12, 0.02] },
-    // Second voice: the two rings turn against each other, and the side rings join.
     { who: ["outer"], at: [24, 32], high: [13, 15], lean: [0.3, 0.2], wave: { deep: 0.55, turns: 3, beats: 4 } },
     { who: ["inner"], at: [24, 32], high: [18, 22], lean: [0.04, 0.1], wave: { deep: 0.5, turns: 2, beats: -4 } },
     { who: ["line"], at: [24, 32], high: [8, 9], sway: { lean: 0.36, turns: 2.5, beats: 4 } },
     { who: ["left", "right"], at: [26, 32], high: [6, 17], lean: [0.05, 0.24], runs: { from: "round", beats: 1 } },
-    // Shots run along the line, the side rings call and answer.
     { who: ["line"], at: [32, 40], high: [17, 19], shots: { every: 4, long: 1.1 }, runs: { from: "left", beats: 3 } },
     { who: ["left"], at: [32, 39], high: [25, 27], lean: [0.12, 0.12], shots: { every: 4, long: 1.8 } },
     { who: ["right"], at: [34, 40.6], high: [25, 27], lean: [0.12, 0.12], shots: { every: 4, long: 1.8 } },
     { who: ["outer"], at: [32, 40], high: [7, 9], lean: [0.35, 0.35], wave: { deep: 0.3, turns: 4, beats: 4 } },
     { who: ["inner"], at: [32, 39.5], high: [16, 10], lean: [0.1, 0.02] },
     { who: ["crown"], at: [34, 39.5], high: [22, 34], lean: [0.02, 0.14], runs: { from: "round", beats: 2 } },
-    // Hush: one small ring alone.
     { who: ["inner"], at: [40, 45], high: [7, 11], lean: [0.2, 0.05], wave: { deep: 0.25, turns: 2, beats: 4 } },
-    // Build: stairs from both ends, ring after ring, and the tall ones leave in the dark.
     { who: ["line"], at: [43.5, 52], high: [5, 17], runs: { from: "ends", beats: 5 } },
     { who: ["inner"], at: [45, 52], high: [11, 22], lean: [0.05, 0.05] },
     { who: ["outer"], at: [45, 52], high: [4, 16], runs: { from: "round", beats: 2 }, lean: [0.02, 0.3] },
     { who: ["left", "right"], at: [46, 52], high: [8, 25], runs: { from: "round", beats: 1.5 }, lean: [0.05, 0.16] },
     { who: ["crown"], at: [47, 52], high: [20, 38], lean: [0.05, 0.14] },
     { who: ["centre"], at: [FINALE - LIFTS, 59.5], high: [TALLEST, TALLEST], lean: [0.02, 0.055] },
-    // Finale: everything.
     { who: ["line"], at: [52, 59], high: [19, 21], sway: { lean: 0.3, turns: 2, beats: 4 }, wave: { deep: 0.3, turns: 3, beats: 4 } },
     { who: ["outer"], at: [52, 59.5], high: [17, 15], lean: [0.36, 0.42], wave: { deep: 0.25, turns: 6, beats: 4 } },
     { who: ["inner"], at: [52, 60], high: [24, 26], lean: [0.06, 0.12], wave: { deep: 0.2, turns: 2, beats: -4 } },
@@ -117,7 +92,6 @@ export const SHOW: Piece = {
   },
 };
 
-/** The short piece that the fountains play by themselves: high enough for the rail, over the roofs. */
 export const IDLE: Piece = {
   beats: 40,
   moves: [
@@ -145,7 +119,6 @@ export const IDLE: Piece = {
   },
 };
 
-/** For a visitor who asked for less motion: one slow rise and one slow fall, and colours that change as slowly. */
 export const CALM: Piece = {
   beats: 32,
   moves: [

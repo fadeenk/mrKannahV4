@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BULBS, RAIL, SLAB } from "../outside/balcony-layout.ts";
@@ -11,7 +10,6 @@ import { secondsOf } from "./programme.ts";
 import { TALLEST } from "./show-score.ts";
 import { distanceFor, GOING, showEye, stillEye, type Eye } from "./show-eye.ts";
 
-/** Half the picture as tangents, as follow-camera.ts sets it: 60 degrees up and down, and at least 22 to each side. */
 const shape = (width: number, height: number): { across: number; up: number } => {
   const up = Math.max(Math.tan(Math.PI / 6), (Math.tan((22 * Math.PI) / 180) * height) / width);
   return { across: (up * width) / height, up };
@@ -20,7 +18,6 @@ const DESK = shape(1920, 1080);
 const PHONE = shape(390, 844);
 const WINDOWS = { desk: DESK, phone: PHONE, tablet: shape(820, 1180), square: shape(1024, 768), lying: shape(844, 390) };
 
-/** Eyes behind a drone that can press the button, from every side, and one that looks back at the house. */
 const STARTS: Eye[] = [
   { x: 2.55, y: 1.3, z: 0.95, yaw: Math.PI, pitch: -0.1 },
   { x: 2.1, y: 0.8, z: 0.8, yaw: -2.6, pitch: 0.3 },
@@ -33,7 +30,6 @@ const FRAME = 1 / 60;
 const LONG = secondsOf("show");
 const inHall = (from: Eye): boolean => from.z < 0;
 
-/** Where a point is in the picture, -1 to 1 across and up. */
 function seen(eye: Eye, { across, up }: { across: number; up: number }, p: { x: number; y: number; z: number }): { x: number; y: number } {
   const [dx, dy, dz] = [p.x - eye.x, p.y - eye.y, p.z - eye.z];
   const [sy, cy, sp, cp] = [Math.sin(eye.yaw), Math.cos(eye.yaw), Math.sin(eye.pitch), Math.cos(eye.pitch)];
@@ -63,7 +59,6 @@ test("nothing jumps, and it never flies faster than 120 m/s", () => {
       for (let t = FRAME; t < LONG; t += FRAME) {
         const now = showEye(from, t, across);
         const speed = Math.hypot(now.x - was.x, now.y - was.y, now.z - was.z) / FRAME;
-        // The time constant of a push at the start is felt as a jerk over 60 m/s².
         assert.ok(speed - fast < 60 * FRAME + 0.3, `${(speed - fast).toFixed(2)} m/s more at ${t.toFixed(2)} s`);
         assert.ok(speed < 120, `${speed.toFixed(0)} m/s at ${t.toFixed(2)} s`);
         assert.ok(Math.abs(now.yaw - was.yaw) / FRAME < 1.7, `turns ${((now.yaw - was.yaw) / FRAME).toFixed(2)} rad/s`);
@@ -102,7 +97,6 @@ test("a phone held upright shows the whole lake, and every window all of its wat
       const eye = showEye(STARTS[0], t, window.across);
       for (const jet of jetsFor(240)) {
         const foot = seen(eye, window, { x: x + jet.x, y: WATER_Y, z: z + jet.z });
-        // The nearest jets of a wide window may stand at its lower edge.
         assert.ok(Math.abs(foot.x) < 1, `${name}: a jet of ${jet.group} at ${foot.x.toFixed(2)} after ${t} s`);
         assert.ok(Math.abs(foot.y) < 1, `${name}: a jet of ${jet.group} at ${foot.y.toFixed(2)} up after ${t} s`);
       }

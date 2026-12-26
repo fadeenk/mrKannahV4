@@ -1,4 +1,3 @@
-// Run with: npm run test:office
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { SKINS } from "../../scene/skins/list.ts";
@@ -25,7 +24,6 @@ function browser(kept: Record<string, string> = {}): Store & { kept: Record<stri
 }
 
 let visits = 0;
-/** The page as a visitor opens it: the drone's coat starts again with what the browser kept. */
 async function visit(localStorage: Store): Promise<State> {
   page.window = { localStorage };
   return (await import(`./landing-state.ts?visit=${visits++}`)) as State;

@@ -25,43 +25,29 @@ type F = Node<"float">;
 type V2 = Node<"vec2">;
 type V3 = Node<"vec3">;
 
-/**
- * The part of the quarter that gets exact shadows, metres, and the height of what throws them. `before` is how far
- * toward the light things outside the area still throw their shadow into it.
- */
 export type LitArea = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number; readonly top: number; readonly before?: number };
 const AREA: LitArea = { x0: -112, x1: 112, z0: -30, z1: 206, top: 26 };
-/** Metres over which the exact shadows fade out at the border of the area. */
 const RIM = 10;
 
-/** 1 inside the area with exact shadows, 0 outside. */
 export const inArea = (at: V2): F =>
   smoothstep(AREA.x0, AREA.x0 + RIM, at.x)
     .mul(smoothstep(AREA.x1, AREA.x1 - RIM, at.x))
     .mul(smoothstep(AREA.z0, AREA.z0 + RIM, at.y))
     .mul(smoothstep(AREA.z1, AREA.z1 - RIM, at.y));
 
-/**
- * The quarter as the sun or the moon sees it. Neither moves and the houses stand still, so it is drawn only when
- * houses are added. A smaller `area` gives finer shadows.
- */
 export class LightView {
   private readonly target: RenderTarget;
   private readonly depth: DepthTexture;
   private readonly camera: OrthographicCamera;
   private readonly scene = new Scene();
-  /** Kept for the next drawing: after the start a new material shows only once it is compiled, too late for this. */
   private readonly material: MeshBasicNodeMaterial;
   private readonly borrows: boolean;
   private readonly meshes: Mesh[] = [];
   private readonly matrix = uniform(new Matrix4());
-  /** Metres that the whole depth of the picture stands for. */
   private readonly range: number;
   private readonly size: number;
-  /** Metres that a pixel covers. */
   private readonly pixel: number;
 
-  /** `like` has drawn before, so that this view can draw at any time. */
   constructor(name: string, to: Vector3, size: number, area: LitArea = AREA, like?: LightView) {
     this.size = size;
     this.material = like?.material ?? new MeshBasicNodeMaterial({ side: DoubleSide });
@@ -119,7 +105,6 @@ export class LightView {
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     renderer.setRenderTarget(before);
-    // Clip space runs from 0 to 1 there, and from -1 to 1 elsewhere.
     const isHalf = camera.coordinateSystem === WebGPUCoordinateSystem || reversedDepthBuffer;
     this.matrix.value
       .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, isHalf ? 1 : 0.5, isHalf ? 0 : 0.5, 0, 0, 0, 1)
@@ -127,10 +112,6 @@ export class LightView {
       .multiply(camera.matrixWorldInverse);
   }
 
-  /**
-   * Share of the light that reaches a place, soft over two pixels. `loose` keeps a rough surface out of its own shadow.
-   * Call it outside every branch of the shader.
-   */
   reaches(at: V3, n: V3, loose = 1): F {
     const off = this.pixel * 1.1 * loose;
     const p = this.matrix.mul(vec4(at.add(n.mul(off)), 1)).xyz.toVar();

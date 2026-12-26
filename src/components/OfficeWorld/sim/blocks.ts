@@ -1,17 +1,10 @@
 import { MathUtils, Vector3 } from "three";
 import type { ContactHandler, Solid } from "./collider.ts";
 
-/**
- * Houses, roofs and poles as plain convex shapes. They need no mesh and no tree of triangles, so a whole quarter of
- * them is ready in a moment, and whatever gets into one is pushed out through its nearest side.
- */
-
 export type Block = {
-  /** Sides as `nx, ny, nz, d`: the inside is where `n · p < d`. */
   planes: readonly number[];
   min: readonly [number, number, number];
   max: readonly [number, number, number];
-  /** Too thin to slow a flight down from afar, such as a pole. */
   thin: boolean;
 };
 
@@ -22,7 +15,6 @@ export function boxBlock(x: Span, y: Span, z: Span, thin = false): Block {
   return { planes, min: [x[0], y[0], z[0]], max: [x[1], y[1], z[1]], thin };
 }
 
-/** A pole with eight sides. `lean` is where its top stands beside its foot. */
 export function postBlock(x: number, z: number, r: number, y: Span, lean: Span = [0, 0]): Block {
   const planes = [0, 1, 0, y[1], 0, -1, 0, -y[0]];
   const [sx, sz] = [lean[0] / (y[1] - y[0]), lean[1] / (y[1] - y[0])];
@@ -40,7 +32,6 @@ export function postBlock(x: number, z: number, r: number, y: Span, lean: Span =
   };
 }
 
-/** An upright plate: a convex outline of points (x, y), either way round, between two places on Z. */
 export function plateBlock(outline: readonly Span[], z: Span): Block {
   const planes = [0, 0, 1, z[1], 0, 0, -1, -z[0]];
   const [cx, cy] = [0, 1].map((k) => outline.reduce((sum, spot) => sum + spot[k], 0) / outline.length);
@@ -55,16 +46,11 @@ export function plateBlock(outline: readonly Span[], z: Span): Block {
   return { planes, min: [Math.min(...xs), Math.min(...ys), z[0]], max: [Math.max(...xs), Math.max(...ys), z[1]], thin: false };
 }
 
-/**
- * A roof over a rectangle, from its eaves `y[0]` to its ridge `y[1]`. `hip` is how far each end of the ridge stands
- * inside the rectangle: 0 makes a gable. `along` is the axis of the ridge.
- */
 export function roofBlock(x: Span, y: Span, z: Span, along: "x" | "z", hip: Span = [0, 0]): Block {
   const [ridge, side] = along === "x" ? [x, z] : [z, x];
   const high = y[1] - y[0];
   const half = (side[1] - side[0]) / 2;
   const planes: number[] = [0, -1, 0, -y[0]];
-  /** A slope that rises `high` over `run` metres from `edge`, and looks along `way`. */
   const slope = (axis: "ridge" | "side", way: 1 | -1, edge: number, run: number): void => {
     const long = Math.hypot(high, run);
     const [out, up] = [(way * high) / long, run / long];
@@ -78,18 +64,15 @@ export function roofBlock(x: Span, y: Span, z: Span, along: "x" | "z", hip: Span
   return { planes, min: [x[0], y[0], z[0]], max: [x[1], y[1], z[1]], thin: false };
 }
 
-/** Metres of one square of the ground plan. */
 const CELL = 8;
 const LEAST = 1e-9;
 
 const push = new Vector3();
 
-/** Many blocks as one solid, sorted by where they stand on the ground. */
 export class Blocks implements Solid {
   readonly restitution: number;
   private readonly blocks: Block[] = [];
   private readonly cells = new Map<number, number[]>();
-  /** The last query that looked at each block: one that stands on two squares counts once. */
   private readonly asked: number[] = [];
   private query = 0;
 
@@ -120,7 +103,6 @@ export class Blocks implements Solid {
       for (let k = Math.floor(z0 / CELL); k <= Math.floor(z1 / CELL); k++) each(cellOf(i, k));
   }
 
-  /** Calls `each` once for every block that may touch a rectangle on the ground. */
   private near(x0: number, x1: number, z0: number, z1: number, each: (block: Block) => void): void {
     const query = ++this.query;
     this.over(x0, x1, z0, z1, (cell) => {
@@ -139,12 +121,10 @@ export class Blocks implements Solid {
       if (center.y - half > max[1] || center.y + half < min[1]) return;
       let least = -Infinity;
       let side = 0;
-      /** Metres to rise until the body is over the block. */
       let rise = Infinity;
       let buried = !thin;
       for (let p = 0; p < planes.length; p += 4) {
         const [nx, ny, nz] = [planes[p], planes[p + 1], planes[p + 2]];
-        // How far the flat body reaches toward this side.
         const reach = radius * Math.sqrt(nx * nx + squash * squash * ny * ny + nz * nz);
         const past = nx * center.x + ny * center.y + nz * center.z - planes[p + 3] - reach;
         if (past >= 0) return;
@@ -155,7 +135,6 @@ export class Blocks implements Solid {
         side = p;
       }
       if (least > -LEAST) return;
-      // No flight gets this deep. Whoever is put into a house leaves it through the roof: beside it may stand the next.
       if (buried) center.addScaledVector(push.set(0, 1, 0), rise);
       else center.addScaledVector(push.set(planes[side], planes[side + 1], planes[side + 2]), -least);
       touched = true;
@@ -168,7 +147,6 @@ export class Blocks implements Solid {
     let open = far;
     const { x: dx, y: dy, z: dz } = direction;
     const query = ++this.query;
-    // Square by square along the ray, so that a long look over the quarter asks only what stands below it.
     let [i, k] = [Math.floor(origin.x / CELL), Math.floor(origin.z / CELL)];
     const [si, sk] = [Math.sign(dx), Math.sign(dz)];
     const until = (at: number, d: number, n: number): number => (d === 0 ? Infinity : ((n + (d > 0 ? 1 : 0)) * CELL - at) / d);
@@ -216,7 +194,6 @@ export class Blocks implements Solid {
     return least;
   }
 
-  /** Metres that a point lies inside the deepest block around it, 0 in the open. */
   depth(point: Vector3): number {
     let deepest = 0;
     this.near(point.x, point.x, point.z, point.z, ({ planes }) => {
@@ -229,5 +206,4 @@ export class Blocks implements Solid {
   }
 }
 
-/** The key of a square of the plan. */
 const cellOf = (i: number, k: number): number => (i + 512) * 1024 + (k + 512);

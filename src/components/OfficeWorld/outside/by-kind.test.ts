@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { BufferAttribute, BufferGeometry } from "three";
 import { groupByKind } from "./by-kind.ts";
 
-/** Triangles that share no corner, one of each kind in the list. */
 function trianglesOf(kinds: readonly number[]): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute("info", new BufferAttribute(Uint8Array.from(kinds.flatMap((k) => [k, 9, 9, 9, k, 9, 9, 9, k, 9, 9, 9])), 4, true));

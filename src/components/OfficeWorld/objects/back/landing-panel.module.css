@@ -7,7 +7,6 @@
 
 .tiles {
   display: grid;
-  /* Two in a row where the longest line under a locked skin fits twice. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
   gap: 0.4rem;
 }
@@ -52,14 +51,12 @@
   outline-offset: 2px;
 }
 
-/* The whole label is the target; the radio button itself lies under it for the keys and for a screen reader. */
 .paint input {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   margin: 0;
-  /* Clear of the Close button above, and with its ring clear of the bar below. */
   scroll-margin: 3.5rem 0 0.5rem;
   opacity: 0;
   cursor: pointer;
@@ -77,18 +74,15 @@
   display: none;
 }
 
-/* It stays in view over the skins of its group, however low the window is: at the top edge of the panel, beside Close. */
 .answer:has(strong) {
   position: sticky;
   top: -1.35rem;
   z-index: 1;
-  /* The ring around a skin with the focus shows between it and the skin. */
   margin-bottom: 0.3rem;
   padding: 0.6rem 2.6rem 0.25rem 0;
   background: #10151b;
 }
 
-/* Below three lines of it. */
 .paints:has(strong) input {
   scroll-margin-top: 5.2rem;
 }
@@ -162,7 +156,6 @@
     inset 0 -0.3rem 0.5rem rgba(0, 0, 0, 0.18);
 }
 
-/* The tick says it without the colour. */
 .chip::after {
   content: "";
   width: 0.42rem;
@@ -188,14 +181,12 @@
   background: #0b1814;
 }
 
-/* The picture, a veil over it and the tick lie on each other. */
 .chip[data-sign] > svg,
 .chip[data-sign]::before,
 .chip[data-sign]::after {
   grid-area: 1 / 1;
 }
 
-/* A flat colour: to fade the picture itself would cost a new shader in the browser, and a stop. */
 .chip[data-sign]::before {
   content: "";
   z-index: 1;

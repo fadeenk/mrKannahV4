@@ -11,44 +11,29 @@ import { BOOST_SECONDS } from "./landing-plan.ts";
 import { PadRing } from "./landing-ring";
 import { boostLeft, padAnswer, padDark, padNews, wornCoat } from "./landing-state";
 
-/** Seconds in which the ring fills, and in which the drone takes its light at the start. */
 const FILLS = 1.5;
 const EMPTIES = 0.75;
-/** Less than this share of the ring gives no boost. */
 const ENOUGH = 0.1;
-/** The ring is lit and goes dark this fast, 1/s. */
 const LIGHTS = 9;
-/** A drone that hangs still for this long has arrived, seconds. */
 const SETTLED = 0.35;
-/** The panel of the pad opens first, and then the skins get ready, seconds. */
 const PANEL_FIRST = 0.7;
-/** How hard the belly meets the plate, for the sound, m/s. */
 const TOUCH = 0.34;
-/** The ring's light on the belly is half as strong at this height, metres. */
 const HALF_LIGHT = 0.07;
-/** With less motion the start is a cut in the dark: when it comes, and when the view is light again, seconds. */
 const DARK_AFTER = 0.17;
 const LIGHT_AFTER = 0.31;
 
-/** The landing pad: it takes the drone in, paints it, charges it and lets it go again. */
 class LandingPad implements Feature {
   private readonly flight: PadFlight;
   private readonly eye: PadEye;
   private readonly ring: PadRing;
   private readonly boost = new PadBoost();
-  /** The last coat that the drone really wore: a skin that does not load gives way to it. */
   private sure: Coat = coatOf(wornCoat.read()) ?? PLAIN;
-  /** The visitor asked for a landing, and the drone is not in front of the bay yet. */
   private wanted = false;
-  /** The autopilot has the drone for a flight. Null until the first word of one: this can load while it flies. */
   private flying: boolean | null = null;
-  /** Seconds that the drone hangs still. */
   private still = 0;
-  /** Seconds since the pad took the drone. */
   private held = 0;
   private wasDown = false;
   private landed = false;
-  /** Seconds since the start with less motion began, or null. */
   private cutting: number | null = null;
   private calm = false;
   private gone = false;
@@ -89,14 +74,11 @@ class LandingPad implements Feature {
     const why = refusal(next);
     padAnswer.write(why === null ? null : { coat: next.id, words: why, at: performance.now() });
     if (why !== null || next.id === wornCoat.read()) return;
-    // Not before the drone wears it: a skin that breaks the page must not wait there at every visit.
     void this.dress(next).then((worn) => worn && rememberCoat(next.id));
   }
 
-  /** Gives whether the drone wears it in the end. */
   private async dress(next: Coat): Promise<boolean> {
     wornCoat.write(next.id);
-    // The next visit writes there too, and this one may still wait for a file.
     const over = (): boolean => this.gone || wornCoat.read() !== next.id;
     try {
       await this.world.wardrobe.wear(next.by ? next.id : null, () => recolor(next.color, this.calm));
@@ -117,7 +99,6 @@ class LandingPad implements Feature {
     this.eye.go(this.calm);
     if (this.calm) {
       this.flight.stand();
-      // The drone stands there in this picture already.
       this.watch(0);
     } else this.flight.land();
   }
@@ -129,7 +110,6 @@ class LandingPad implements Feature {
 
   private leave(): void {
     this.wanted = false;
-    // With less motion the drone does not fly out: it is there while the view is dark.
     if (this.calm && this.flight.phase === "standing") {
       this.cutting ??= 0;
       return;
@@ -138,9 +118,7 @@ class LandingPad implements Feature {
     this.eye.leave();
   }
 
-  /** The start of a visitor who asked for less motion. */
   private cutOut(dt: number): void {
-    // The autopilot darkens the view itself and then takes the drone to its place.
     if (this.cutting === null || this.flying) return;
     const before = this.cutting;
     this.cutting += dt;
@@ -165,10 +143,8 @@ class LandingPad implements Feature {
     if (this.wanted && there && flight.phase === "away" && this.cutting === null) this.land();
     this.cutOut(dt);
     this.charge(dt);
-    // Whoever lands comes to pick a coat: the skins get ready on the way.
     this.held = flight.phase === "away" ? 0 : this.held + dt;
     if (this.held > PANEL_FIRST) void world.wardrobe.fill();
-    // Another object may hold the camera.
     if (eye.on) world.drone.watch = this.watch;
     else if (world.drone.watch === this.watch) world.drone.watch = null;
     this.tell();
@@ -228,7 +204,6 @@ class LandingPad implements Feature {
 
 const pads = new WeakMap<WorldContext, Promise<LandingPad>>();
 
-/** The landing pad of a world, made on the first call. */
 export function padOf(world: WorldContext): Promise<LandingPad> {
   const known = pads.get(world);
   if (known) return known;
