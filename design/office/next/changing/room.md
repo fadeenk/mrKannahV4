@@ -534,9 +534,10 @@ Decide first how to make it:
   Z -0.95.
 - By day the sun lies on a part of the room, and that light is baked. A thing made in code gets neither this sun nor a baked shadow, so
   it looks wrong in the sunny patch: put it beside the patch.
-- Think of the neighbours. Things with less than 0.15 m of air between them are a group, and there the one wins that passes within 5
-  degrees of the middle of the view (`use/choose.ts`). A thing on its own wins over a group only while the middle of the
-  view touches it, from nearer than 0.81 m (1.8 times its `reach`). So a small thing just outside a group, with the group behind it,
+- Think of the neighbours. Things with less than 0.15 m of air between them are a group (`use/choose.ts`). While one of them lies
+  within 5 degrees of the middle of the view, a thing on its own wins only when the middle of the view touches it, from nearer than
+  1.8 times its `reach` (0.81 m by default). When the view points at neither, the nearer and more central thing wins. So a small
+  thing just outside a group, with the group behind it,
   easily loses the focus to the group. Put it into the group (closer than 0.15 m), or where no group lies behind it. No unit test
   sees this: fly to it with the keys and look whose name shows.
 - X and Z step through a group. `PASSED_BY` in `use/neighbours.ts` keeps a thing out of these steps.

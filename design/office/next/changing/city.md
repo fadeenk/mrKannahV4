@@ -126,7 +126,7 @@ way of its table. A bare file name stands in the folder that the same line named
   - `ball-program.ts`, `MEANS`: the mean light of each picture. It lights the rail, the wet road and the roofs, so it must agree with the picture.
 - **Rebuild**: none for the pictures. With the test server on, run `node design/office/next/ball-mean.mjs`, and put the table that it prints into `MEANS`. An older Node 22 needs `--experimental-strip-types`.
 - **See**: 8 by night. Clear weather plays `NIGHTS`, rain plays `RAINS`, and the moonrise comes once after each rain.
-- **Check**: `keys.test.ts` (no picture in `NIGHTS` or `RAINS` follows itself, also from the last to the first; `DAYS` has no test; mean light changes slowly; the ball stands still for a visitor who wants less motion). Browser: `pixels.mjs`.
+- **Check**: `keys.test.ts` (no picture in `NIGHTS` or `RAINS` follows itself, also from the last to the first; it does not look at `DAYS`; mean light changes slowly; the ball stands still for a visitor who wants less motion). Browser: `pixels.mjs`.
 - **Watch out**:
   - A new picture needs a place in `NIGHTS`. `ball-mean.mjs` finds only `rings` in `RAINS`, and gives a wrong measure for any other picture that is not in `NIGHTS`.
   - Keep the three lists equally long. The ball changes between them in the middle of the list. So a picture of `NIGHTS` may have the same place in `RAINS`, but not the place before or after it: it would have two ages during the change. `DAYS` does not keep this rule.

@@ -481,7 +481,7 @@ For single presses, call the same `handlers` as `onKey` there. Name the buttons 
   - `BALL_RADIUS` in `src/data/office-world.ts`
   - `BALL["r"]` in `v2/layout.py`
   - `size=0.22` of `"ball"` in `v2/props.py` (the diameter)
-  - `R` in `src/components/OfficeWorld/sim/test-corner.ts`
+  - `R` in `src/components/OfficeWorld/sim/test-corner.ts` and in `sim/shot.test.ts` beside it
   - `ON_FLOOR` (0.14, a little more than the radius) and the height 0.11 in `BEFORE_WINDOW`, in `src/components/OfficeWorld/sim/shot.ts`
 - First place: `BALL` in `v2/layout.py`, and `HOME` in `sim/test-corner.ts`. The page reads the place from the node `DYN_ball` in `world.glb`.
   Three tests have a copy, `(1.48, 0.11, -1.38)`: `use/autopilot.test.ts`, `use/way-home.test.ts` and `sim/shot.test.ts`.
@@ -625,7 +625,8 @@ The number is seven in many places, so this is a larger change. `ORB_COUNT` in `
 - `HIDING_PLACES` in `hunt/places.ts`
 - `ALL` and `NAMES` in `ui/hunt-counter.tsx`
 - `pattern` in `hunt/orbs.ts`: it draws the stars in one ring, with one star in the middle from five on
-- the row of found balls on the window sill: `SILL` in `hunt/places.ts`, and `makeOrb` in `hunt/index.ts`, where `seat - 2.5` is the middle of six balls
+- the row of found balls on the window sill: `SILL` in `hunt/places.ts`
+- the flight of the balls to the call: `seat - 2.5` in `makeOrb` in `hunt/index.ts` is the middle of six balls
 - `SCALE` in `sound/chimes.ts`: one note for each find
 - `HEARTS` in `dragon/shape.ts`: one warm light in the dragon's body for each ball
 - `HOW` in `scene/skins/unlock.ts`, and `scene/skins/unlock.test.ts`
@@ -705,7 +706,7 @@ All sounds are made in code. There is no sound file to replace.
 | Dragon, party crowd, fountains, tiny door | `choir.ts`, `crowd.ts`, `fountains.ts`, `tiny-visit.ts` |
 
 - One sound: `peak` in its `tone(...)` or `puff(...)`. Pitch is `hz`. `decay` and `slide` are time constants in seconds, not lengths: after seven times its `decay` a sound is 60 dB down.
-- All sounds from one place: `near`, `fall` and `room` of its `Place`. Most stand in the constructor of `soundscape.ts`, the others in `deck.ts`, `room-tone.ts` and `weather.ts`.
+- All sounds from one place: `near`, `fall` and `room` of its `Place`. Six stand in the constructor of `soundscape.ts`, the other six in `deck.ts`, `room-tone.ts` and `weather.ts`.
 - Everything: `mixer.ts`.
 
 **Rebuild**: none. **See**: do the thing in the world, near and far, also from the balcony.
@@ -789,7 +790,7 @@ tier: it waits for the full picture to come back, and the other tiers start belo
 - `steps.test.ts` wants each step to draw the same picture as the one before, or to cost at least 5 % less. The last step must cost less than 60 % of the first.
 - `?tier=phone` gives the graphics of a phone, but not the touch buttons. Those need a real or simulated touch screen.
 - With `samples: 1` (tier `weak`) `alphaToCoverage` does nothing: tufts of leaves are whole squares there, and the motel's blocks have no holes. What must have holes there too needs `Discard`, as in `outside/court-surfaces.ts`.
-- `gpuName` asks WebGL for the name of the graphics chip, also when WebGPU draws, because WebGPU does not tell a small chip from a big one. Firefox gives the name at once and writes a warning about the extension. Chrome and Safari give it only through the extension. An iPhone reports few cores for privacy, so `tierOf` does not count them on an Apple chip.
+- `gpuName` asks WebGL for the name of the graphics chip, also when WebGPU draws, because WebGPU does not tell a small chip from a big one. Firefox gives the name at once, and warns when a page asks for the extension, so `gpuName` does not ask there. Chrome and Safari give it only through the extension. An iPhone reports few cores for privacy, so `tierOf` does not count them on an Apple chip.
 - Measure with nothing else on the graphics card.
 
 ### Change when the picture gets simpler, or when the page gives up

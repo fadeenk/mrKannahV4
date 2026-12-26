@@ -298,7 +298,7 @@ know, the script checks nothing and ends with 0. Any server.
 | `empty` | 6, 8 and 7 right after Enter: the word is there at once and stays until the part shows, no label comes before its object, and a part that fails says so | no effect |
 
 - `--shots` works in the four parts that take `--touch`. `layout` writes the line of the fifth goal in each window, the
-  line about the dragon's skin once, and the others only when they fail.
+  line about the dragon's skin in two windows, and the others only when they fail.
 - `meets nothing, because it is not there` means that the line was missing, not that it was free.
 - `layout` measures all windows while the line of the fifth goal shows, which is 9 s. On a busy computer, or with more windows, the last ones
   fail with that sentence.
