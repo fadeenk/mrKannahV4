@@ -16,6 +16,7 @@ What holds for every rebuild of the room:
 ## Books on the shelf
 
 `src/data/bookshelf.ts` and `textures/back/books.png` are generated. Change what they are made from.
+In that file `rest` is the turn of a book. A book without a turn stands upright with its front cover to the room.
 
 ### Give a book a better picture
 
@@ -73,8 +74,7 @@ Where they come from:
   section 4) that clicks this button.
 - **Check**: `use/company.test.ts`, `objects/bodies.test.ts`, `use/framing.test.ts`, then `books.mjs` (up to 5 min for each backend).
 - **Watch out**
-  - The mesh, the object, its panel, its hint and the shelf list follow `bookshelf.ts`. They need no edit. The head of that file names
-    `part.py`, which gives only the preview.
+  - The mesh, the object, its panel, its hint and the shelf list follow `bookshelf.ts`. They need no edit.
   - No test sees a book that stands inside a lamp or a bookend. Look at the shelf (`shoot.mjs --views books`).
   - Commit `bookshelf.ts` and `static/models/world/back.glb` together. `bodies.test.ts` fails when they differ.
   - The page repeats two numbers of the build. `TALL` (1.55) and 0.37 in `objects/back/library.ts` stand in `in_the_hand()` too.
@@ -110,7 +110,7 @@ Then do the full rebuild.
 | --- | --- |
 | `use/company.test.ts` | the count 13 (twelve books and the robot) in two tests, `books[11]` as the last book, the list of all ids in reading order, and single books by id: the thinnest spine, neighbours, books at the ends of a row |
 | `books.mjs` | the list comes from the page data, but the script names `myth-of-the-goddess`, `world-mythology`, `elegant-puzzle`, `your-money-or-your-life`, `ready-player-one`, `atomic-habits`, `how-to-win-friends` and `parasyte-1` (the one before the last). One line asks for a piece of two ids: `/elegant|money/` |
-| `README.md` | "each of the twelve books" in the list of checks |
+| `changing/scripts.md` | "each of the twelve books" in the entry of `books.mjs` |
 | `src/data/office-credits.ts`, `v2/ASSETS.md` | one entry for each book |
 
 When a named book leaves, choose one with the same role. The roles are "thinnest spine", "two neighbours", "cover to the room".
@@ -159,6 +159,8 @@ The boxes are in `world.glb`. The scripts in `v2/` build them.
 - **Rebuild**: full rebuild (about 30 min). It stops with an error when the tiles touch a box, the die or the shelf (`layout_errors()`).
 - **See**: key 5.
 - **Check**: `room-tiles.test.ts`, `bodies.test.ts`, `framing.test.ts`, `company.test.ts`.
+- **Watch out**: a used box tips by about 5 degrees (`TIP`, `TIP_BACK` in `objects/play/games.ts`). At 7 degrees Betrayal touches Tsuro, and
+  no test sees it. Boxes that stand nearer to each other can tip less.
 
 ### Add a board game to the shelf under the window
 
@@ -316,7 +318,9 @@ It starts at once, but not for a visitor who asked for less motion. It starts wi
     black bars in those places. A still without bars loses that part of its picture: let `video()` choose which 548 rows show.
   - The build does not notice a new still. Only the command above makes the new print.
   - `FILMS` in `sound/index.ts` holds the id `arkus_video`, so that the room goes quiet for the film. A new id must go in.
-  - Keep `<Film>` as the last thing in the panel.
+  - Keep `<Film>` as the last thing in the panel, because its player holds a dozen stops for the Tab key. `Film`
+    (`objects/play/film.tsx`) keeps the choice of sound that it began with: with `soundWanted()` at each render, key M would give the
+    player a new address, and the film would start again.
   - Title, channel, date and length come from the film's own page. Invent nothing. For MeetingHero.ai the title and the date of the
     site win over YouTube's (`PRODUCT.md`, "Copy and Proof Rules").
 
@@ -380,9 +384,12 @@ Python side: `parts/back_stage.py`.
 | `TABLE` | the radio stands on it; `TABLE_X` in `party/trophy-place.ts`; `NOOKS` in `sim/nooks.ts`; hidden ball 3 in `hunt/places.ts` |
 | `SEAT` | `NOOKS` in `sim/nooks.ts` |
 | `X0` (edge of the riser) | `STAGE_X` in `sim/goal.ts` |
+| `Stage_Key` in `lamps()`: `power` (62 W), `colour` | `ON_THINGS` x `IDLE` in `objects/back/stage-light.ts` (1.9 x 0.4), about 82 W for each 1.0 of the product, and `WARM`, the same colour. The light maps hold the lamp at `IDLE`, and the page adds only what is above it: with other numbers the wall jumps when the visitor turns the lamp up |
 
 `stage-light.ts` finds what it lights by material names (`LampStage`, `LampOpal`, `LampStrip`, `LampTally`, `Art_OnAirScreen`,
 `Art_OnAir`, `Art_RadioDial`) and inside a fixed box around the corner. A renamed material or a thing outside the box stays dark.
+It tells the letters of the ON AIR sign from the glass by their blue: in `sign()` of `parts/back_textures.py` keep the blue of the glass
+under 60 and the blue of the letters over 170, of 255.
 
 ### What moves together: the bookshelf
 
@@ -415,9 +422,14 @@ that is not enough: `SPOT` in `parts/bonsai.py` reads the place before `world.py
 | `BONSAI`, `BONSAI_BASE` | `bonsai` in `objects/play/index.ts`; `PLINTH`, `PLINTH_RADIUS` in `objects/play/bonsai.ts`; `MIDDLE` in `scene/leaves.ts` |
 | `DESK`, `CREDENZA` | `TABLE_TOPS` in `src/data/office-world.ts` (the light, and the slope that keeps the ball out of a gap) |
 | `WINDOW` | `WINDOW`, `WINDOW_GAP` in `src/data/office-world.ts` |
+| `SASH_UP` in `world.py`: how far the lower sash is up | `max` of `WINDOW_GAP` and the second box of `AIRSPACE` in `src/data/office-world.ts`. No test compares them: under a lower sash the drone flies through the wood |
+| `DEPTH` in `world.py`: the length of the closed room | `ROOM` in `src/data/office-world.ts`; 4.49 in `sim/nooks.ts` and `hunt/places.test.ts`; `WALL_X` (4.489) in `parts/back_stage.py` |
+| the size of a binder, a card, a pinned card or the badge in `v2/build_office.py` | the sizes of the pages that the code draws on them, in `objects/desk/`: `SIZE` and `PAGE` in `binder.ts`, `COVER_MM` and `PAGE_MM` in `binder-art.ts`, `ENGAGEMENT_MM`, `TAB_MM` and `PIN_MM` in `card-art.ts`, `TAB` in `card.ts`, `BADGE_MM` in `badge-art.ts`, the `size` of the cards in `index.ts`. `SLIDE` in `binder.ts` stays longer than a binder is deep, or it touches its neighbour when it turns |
 
 `parts/room_backs.py` models the back of the display and the cables with fixed numbers. Correct them when the display or a
-thing with a cable moves.
+thing with a cable moves. Change the cables only there: it takes away the four that `add_cables` in `world.py` makes. The numbers in
+`_monitor_lamp` are fitted, so that the wall behind the display gets the light of v2's lamp in spite of the new shell. Fit them again
+when the shell changes.
 
 ### Watch out
 
@@ -465,6 +477,10 @@ title, author, verb and list of a book.
 - What must stay in view at the bottom goes into `PanelFoot`.
 - **See**: use the object. Look also in a narrow window, where the panel lies over the view.
 - **Check**: `npm run typecheck`, `shoot.mjs --use <id> --ui`.
+- **Watch out**: the size of the panel stands in several places, because the drone takes its place before the panel is there to measure.
+  Change them together: `27rem`, `48vw`, `760px` and `56svh` in `ui/object-panel.module.css`, `--panel` in `styles.module.css`, `SHEET`,
+  `WIDTH_REM` and `SHEET_SHARE` in `ui/object-panel.tsx`, the media query in `ui/places-bar.module.css`, and `coveredIn` in
+  `use/framing.test.ts`.
 
 ### The lines on the page
 
@@ -486,6 +502,8 @@ title, author, verb and list of a book.
   - `words.mjs` looks for some texts word by word, such as "The daylight did not load" and "On Air corner did not load".
     Search for the old words in `design/office/next/*.mjs` before you change them.
   - `key-hints.tsx` says "1–8". The range must follow the number of `PLACES`.
+  - `words.mjs` depends on two times in `index.tsx`: `layout` measures all its windows while one line shows (`NEWS_MS`, 9 s), and `said`
+    waits 9.4 s for the key hints to go (`HINT_MS`, 9 s).
 
 ---
 
@@ -529,6 +547,8 @@ Decide first how to make it:
 | `reach` | only when a nearer thing takes the focus; the default is 0.45 m | sometimes |
 | `Panel` | text beside the view, with `React.lazy` | optional |
 | `react` | what E does in the world, with a dynamic `import` | optional, but one of `Panel` and `react` must do something |
+| `steps` | `true` when E has a next step while the panel is open, as on the badge. `held` of the reaction then gives the box where the thing is held up, for the prompt and for a click | seldom |
+| `allAround` | `true` when the thing is the whole view, as the city is. The prompt then stands in the middle, and the drone hovers at `view` without backing off | seldom |
 | Collision | `world.solids.add(...)`; then add one to the number of late solids (`- 3`) in the case `buildings` of `break.mjs` | made in code |
 | Sound | nothing: focus and use have a sound; a sound of its own needs a signal in `sim/signals.ts` and a line in `sound/index.ts` | optional |
 | Credits | `src/data/office-credits.ts` and `v2/ASSETS.md` | art or a model of somebody else |
@@ -596,6 +616,8 @@ Steps for a thing in the room:
   - A material with nodes of its own needs `outputNode = levels.hint.shown`, or the hint does not show.
   - For a shadow in the drone's lamp the thing needs a plain mesh on `SHADOW_LAYER`. `caster()` in `party/trophy.ts` is
     the example.
+  - Light that is only added (`AdditiveBlending`) does not show by day before a bright wall. Give it a share that covers what is behind
+    it: `cover` of `lampMesh` in `objects/play/lamps.ts`, or the blending of the aura in `objects/play/dragon-ball.ts`.
   - Unit tests load a file with `loadFile` (`objects/load-registry.ts`), where React is a stand-in without `useState` and `useEffect`.
     A file that needs them, such as one with `stepSpring`, gets them added to `REACT` there.
   - A feature that is no object at all goes into `FEATURES` in `scene/features.ts` instead.
@@ -623,7 +645,9 @@ Steps for the part `back`:
 2. Call it in `furnish()` (`back_shelf.py`) or in `build()` (`back_stage.py`).
 3. If it moves, give it its own `k.area` and a line in `MOVERS`. If not, it shares meshes with everything of the same material.
    Then use `body.shared` with `body.box`.
-4. If it shines, add its material to `EMITTERS`.
+4. If it shines, add its material to `EMITTERS`. The strength of that material is only how the thing itself looks: the bake switches it
+   off. The light that it throws is a lamp of its own, in `lamps()` of `back_shelf.py` or `back_stage.py`, or in `light()` of
+   `balcony.py`. Change both.
 5. For a mover, choose its light in `world.py`: a name that starts with a prefix in `RESTING` gets a light map. `UNBAKED` keeps a
    thing out of the bake, when it hangs, turns or shines. `NO_SHADOW` is for a mover that bares what lies behind it.
 6. Look at it with the preview. Then write the entry, the panel and the reaction.
@@ -633,6 +657,15 @@ Steps for the part `back`:
   - Everything in a model file is solid by itself, also a mover at its resting place. Exceptions: names that match `NO_COLLISION` in
     `scene/room-model.ts`, the ball and the hands of the clock. `use/test-room.ts` has a copy of `NO_COLLISION`.
   - A mover that leaves its place leaves its solid shape behind.
+  - A mover with a light map keeps the baked light of its resting place until code calls `surfaces.loosen(node, amount)`: 0 at rest, 1 away
+    from it. A thing that comes back turned, such as the die, stays at 1.
+  - Blender goes through the whole scene again for each object that it bakes or exports. `merge` in `parts/back_kit.py` and `join_atlases`
+    in `world.py` join them first: a thousand small objects beside them cost minutes.
+  - The start of a picture's name decides its format in the model file (`compress` in `v2/export_glb.py`): `art_` gets the fine, larger one,
+    `tile_` and `tex_` the small one, and any other name stays a PNG. A material `Art_...` gives `art_`. Black print on white paper stays
+    sharp in the small one, so `world.py` renames the two patents to `tex_`.
+  - The export cuts each side of a picture down to a power of two: 1000 px become 512. Make a print in such a size, also when that squeezes
+    it, as `CARD_PRINT_PX` in `parts/back_textures.py` does: the frame has the right shape and pulls it straight.
   - A thing for the desk or the low shelf belongs in `v2/props.py` or `v2/build_office.py`, and `/office` gets it too. It needs an
     entry in `HL_KEYS` or `MOVERS` as in "Add a board game". A thing only for this world goes into `world.py`.
 
@@ -684,6 +717,8 @@ cp <folder>/bonsai.glb static/models/world/bonsai.glb
   - `run.sh export` grows the tree again from the script and overwrites `bonsai.glb`.
   - `scene/leaves.ts` moves the needles by the material name `BonsaiNeedles`. Keep that name.
   - The box of `bonsai` in `objects/play/index.ts` follows `SIZE` and `WIDEST`.
+  - `pine()` has a frame of its own: metres, the feet of the pot at z = 0, the front toward -Y. `place()` then scales the whole tree to
+    `SIZE`, so a higher top makes the pot, the trunk and the needles smaller. `WIDEST` counts after the scaling.
   - Credits: `WORLD_CC0_CREDITS` and `MOSS_CREDIT`. `/office` keeps another tree, which its credit marks with `onlyInOffice`.
 
 ### Swap a Sketchfab model (keyboard, mouse, headphones, DJ deck, Dragon Ball, ...)
@@ -741,6 +776,8 @@ cp <folder>/bonsai.glb static/models/world/bonsai.glb
   - `/card` and `/office` use the same data and pictures.
   - `badge_front()` in `v2/make_textures.py` has the same texts as fixed strings, for the print in `world.glb`. It shows until the page
     has drawn its own card. Change it too, then `make_textures.py` and `run.sh export`.
+  - The link to the vCard has no `download` attribute, here and on `/card`. With it Safari on iOS saves a file and does not open "Add to
+    Contacts".
 
 ### The clients' binders
 
@@ -761,6 +798,10 @@ cp <folder>/bonsai.glb static/models/world/bonsai.glb
   `src/components/Testimonials`. `quote(...)` in `objects/desk/index.ts` must use the same name.
 - The page redraws a card when the visitor uses it. The print at rest comes from `engagement_card()` and `pin_card()` in
   `v2/make_textures.py`. Change both, then `make_textures.py` and `run.sh export`.
+- Light paper near the drone's lamp, or beside the window by day, burns out to white with its text. So what the drone holds up takes less
+  light: `printShade` in `objects/desk/held.ts`, `SHADE` in `objects/play/frames.ts`. Give a new print the same.
+- `stack` in `objects/desk/print.ts` places each line with two numbers that were measured on Inter and Besley: the letters rise 0.97 em in a
+  line of 1.21 em. Another font needs its own.
 
 ### The podcasts list of the radio
 

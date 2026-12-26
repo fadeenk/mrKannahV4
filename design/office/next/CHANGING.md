@@ -37,6 +37,7 @@ publish (5).
 | The fountain show | city.md, "The fountain show" |
 | How far and how fast the drone flies outdoors | city.md, "Flight outdoors" |
 | `/office-next` takes the place of `/office` | section 6 below |
+| Nothing yet: you look for a script, its options or the meaning of its output | [scripts.md](changing/scripts.md) |
 
 Section 8 lists what Fadee chose. Ask before a change goes against that list.
 
@@ -194,8 +195,9 @@ copy the saved room back and restore that file. `run.sh drone` ignores `OFFICE_W
 1. `npm run typecheck` and `npm run test:office` (15 s). One test alone:
    `node --test --experimental-strip-types --no-warnings <file>`.
 2. The checks that the recipe names. A bare `.mjs` name means `node design/office/next/<name>`, with the server of section 2
-   running. `README.md`, "Check it", says what each one looks at, and the head of each file lists its options.
-3. Give a check `--backend webgpu`, then `--backend webgl2`: many visitors have only the second.
+   running. [scripts.md](changing/scripts.md) says what each one looks at, its options and how to read its output.
+3. Give a check `--backend webgpu`, then `--backend webgl2`: many visitors have only the second. `close.mjs` and `ball-mean.mjs` do
+   not take it.
 4. Before you publish: `npm run build && npm run check:build` (2 min).
 
 The recipes name the checks of the changed thing itself. These look at what a change can break beside it:
@@ -209,8 +211,8 @@ The recipes name the checks of the changed thing itself. These look at what a ch
 | A part that loads later, or one that can fail | `break.mjs` |
 
 - `moon.mjs` and `busy.mjs` look for port 3140. Give them `--base http://localhost:3120`.
-- `break.mjs`, `hint.mjs`, `badge.mjs`, `badge-steps.mjs`, `door.mjs --input late`, `coat.mjs` and `skins.mjs` need `dev.mjs`. The
-  others also run on the production build, with `--base`.
+- `break.mjs`, `hint.mjs`, `coat.mjs --part lost,leave` and `door.mjs --input late` need `dev.mjs`. The others also run on the
+  production build, with `--base`.
 - `shoot.mjs --fps` measures the frame rate. Nothing else may use the graphics card then.
 - The page may load about 10 MB before Enter and 60 MB in all. `weigh.mjs` prints both sums from the production build and fails for
   nothing: compare them by hand. The last local sums were 10.06 MB and 51.04 MB.

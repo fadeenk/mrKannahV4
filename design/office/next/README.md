@@ -19,10 +19,17 @@ it, and the inputs that git ignores. This file says how the parts fit and why.
 
 ## Rebuild the files
 
-`run.sh` lists its steps and what each one needs. `prepare` lays out the light maps anew, so bake, encode, probes and
-export must follow it. `drone` can run alone. `export` can too, while `work/prepared.blend` and `work/bake_meta.json` belong
+`run.sh <step ...>` runs the steps that you name. [scripts.md](changing/scripts.md) says what each one reads and writes, and
+lists the options of every other script. `prepare` lays out the light maps anew, so bake, encode, probes and
+export must follow it. `probes` and `export` read limits of the light that `encode` writes, so both follow a new `encode`.
+`drone` can run alone. `export` can too, while `work/prepared.blend` and `work/bake_meta.json` belong
 to the light maps in `static/models/world/lm/`. `prepare` stops when two parts of the room share a place in
 a light map, because each would show the light of the other (`charts.py`).
+
+- Blender unwraps a chart with the side ratio of the picture that is active in its material, and stretched charts land on
+  each other. So `even_scale` in `charts.py` gives each material an empty picture while the charts are laid out.
+- `back_books.py`, `back_textures.py` and `room_tiles.py` in `parts/` load in two Pythons: Blender's has no Pillow, the PC's has
+  no `bpy`. So they import `PIL`, `bpy` and `mathutils` inside the functions.
 
 `OFFICE_WORLD_OUT=<absolute folder>` sends the finished files somewhere else, so that the page keeps its files while you
 try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows the page with them. A trial still writes
@@ -35,13 +42,18 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
 - `scene/stage.ts` owns the canvas and the frame loop, `scene/world.ts` loads the world and steps it.
 - A feature is a function that gets a `WorldContext` and returns a `Feature` (`scene/feature.ts`). `scene/features.ts`
   lists them. One that fails leaves the rest of the world running.
+- `steer` of a feature runs before the drone moves, up to three times in a frame, and returns true when the feature flies the
+  drone itself. `click` returns true when the feature took the click. After a true the features behind it are not asked. `dt`
+  is at most 0.05 s, so on a slow device the sum of `dt` runs behind the clock.
 - Features, objects and the page talk through `Signals` (`sim/signals.ts`), never to each other. What changes every
   frame, such as the rain and the dragon's light, is a value that another feature may read, never write.
 - Features start right after Enter, before the bonsai is in the room: wait for `world.whole` to find it. A place or an
-  object that the visitor asks for before its listener has loaded waits in `Signals`.
+  object that the visitor asks for before its listener has loaded waits in `Signals`. The first listener that comes with `on`
+  takes that wish. One that only wants to know of `askPlace` or `askUse` listens with `overhear`.
 - The thing in focus gets a quiet green light on its own meshes (`render/hint.ts`). Each object names them in `body`; a
   part of a mesh that holds other things as well also needs a box. A material made by hand takes the light with
-  `outputNode = levels.hint.shown`.
+  `outputNode = levels.hint.shown`. `STEP`, `TO_GREEN` and `TO_BLUE` there are fitted to the tone curve in `render/agx.ts`, so that
+  dark, red and white things change alike, by about 9 of 255. After a change of that curve fit them again, with `hint.mjs`.
 - Every sound is made in code (`sound/`); there are no sound files. The cheer of the party (`sound/crowd.ts`) is drawn
   once, off the main thread, after the visitor's first goal, and played as one piece.
 - `render/tiers.ts` picks the graphics for the device and its steps (`render/steps.ts`), from the full picture down. A
@@ -76,9 +88,15 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
   `sim/rail-push.ts` gives it the push over the balcony's rail. The push only strengthens what the visitor asks for, and
   a drone that the autopilot flies gets none. Tune both by flight, with `rail.mjs`.
 - A part is solid (`world.part`) up to some seconds before it shows (`world.shown`). Name, light or point at a thing
-  only once it shows.
+  only once it shows. Change its materials directly after `await world.part(name)`, before any other `await`: the part compiles
+  right after that, and a material that changes later goes out for a moment.
 - `back.glb` and `balcony.glb` stream in after Enter. Each comes from a module in `parts/`. `part.py` builds one alone
-  in a few seconds, without a bake, and `?preview=back` shows it on the test server.
+  in a few seconds, without a bake, and `?preview=back` shows it on the test server. Such a module has `EMITTERS` (material to
+  `EmitterKind` of `render/surfaces.ts`), `MOVERS` (node to the names of its objects), `build(B, coll)` and `light(add, day, night)`;
+  `TEX_PX` and `TILE_PX` are optional. `build` empties its collection first: the preview opens a room that already holds the part,
+  and a second `Lamp` would get the name `Lamp.001`, which nobody finds.
+- The walls, the floor and the ceiling are two shells that meet edge to edge. `close_joint` in `world.py` pushes one of them 1 mm into
+  the other, because single pixels of the sky show through the joint. It runs in `export`, after the bake: an overlap bakes black.
 - The balcony has a sun of its own (`Sun_Outdoors`). The room's sun is far brighter, so that a closed room is light by
   day, and light linking keeps it off the balcony.
 - The goal's bars come from `GOAL` in `world.py`, its net, its collision and the count from `GOAL` in `sim/goal.ts`.
@@ -95,61 +113,134 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
   `sites.test.ts` keeps larger buildings under the feet of the landmarks.
 - The first picture draws only the lots that the window shows. The rest grows in pieces after it (`pieces.ts`), and
   what draws shadows waits for `city.whole`.
+- `FacadeWriter`, `KeyWriter` and `LampMap.add` run once, before the first picture, for up to a million points. Keep plain loops and
+  numbers there: a new `Vector3` or a small array for each point makes everybody wait longer for Enter.
+- While the camera and the drone are both in the room, everything outside takes the bounds of the window opening
+  (`outside/through-window.ts`), so it is drawn only when the window is in the picture. The drone counts too, because its lamp draws
+  shadows from where it is.
 - A larger building comes with five things: its shapes for `city.stand()`, its `MASSES` for the height map in `city.ts`,
   a collider for `solids`, crowns of its trees in `air-solids.ts`, and the same collider in `use/test-quarter.ts`, so
   that the tests of the way home and of being stuck know it. `closeSite` keeps the drone off its site until the
   collider is there, or the building could get up around the drone.
 - Depth is reversed (near is 1, far is 0) where the browser can do it. Compare and move depths only through
-  `render/depth.ts`, which knows both orders.
+  `render/depth.ts`, which knows both orders. A WebGL2 browser without `EXT_clip_control` cannot do it: there one step of depth is
+  about a metre at the far end of the city, and faces flicker that are calm on your computer. `roughDepth()` is 1 there, so that a
+  shader can keep more distance.
 - The balcony itself is baked (`parts/balcony.py`); the house around it is drawn (`outside/house*.ts`). Their walls meet
   in one plane, so a change of the plaster in one needs the other.
 
 ## What the page expects from the files
 
+- The `.glb` files hold the points of a mesh as fractions, and the `scale` of the mesh turns them into metres. So `positionLocal` in a
+  shader is not in metres: `scene/leaves.ts` converts it, and the shell of the drone goes from -1 at its nose to 1 at its tail.
 - `world.glb`: what the first picture needs. Mesh names and zones as in `../v2/RUNTIME_CONTRACT.md`. The scene extras
   `dayMax`, `nightMax` and `glowMax` hold the light that a full texel stands for.
 - `bonsai.glb`: a third of the room's triangles, so it follows the first picture. `parts/bonsai.py` grows it. It turns,
   so it has no light map, and the shade between its needles is in the vertex colours.
 - `lm/<atlas>_<day|night|glow>.ktx2`: day and night hold the square root of the light, glow the cube root. Glow keeps
-  the LED bar in red, the monitor's backlight in green and the monitor's own light in blue.
+  the LED bar in red, the monitor's backlight in green and the monitor's own light in blue. Each mode has a maximum of its own,
+  because the night on the scale of the day shows steps in 8 bits. `encode_world` in `world.py` cuts the day at 9: the patch of sun is
+  white on the screen from there on, and a higher maximum takes steps from the rest of the room.
 - `lm/*_lo.ktx2`: night and glow at quarter size. The visit starts on them, and the full maps replace them. The day
   loads last, at full size.
-- `probes.bin`: light in the open air, for the drone, the ball and metals. Nine float32 (origin, step, counts), then
-  RGB bytes for day, night and glow, six directions per point.
+- `probes.bin`: light in the open air, for the drone, the ball and metals. Nine float32 in the page's axes (first point, step,
+  counts), then RGB bytes for day, night and glow, encoded like the light maps. Each of the three holds six whole grids, one for each
+  direction (+X, -X, +Y, -Y, +Z, -Z). In a grid X runs first, then Y, then Z.
 - `drone.glb`: nose along -Z, four `ROTOR_*` nodes with `spin`, and `LAMP` where the headlight sits.
 
 ## Rules that the code cannot show
 
+### Shaders and materials
+
 - Materials are node materials. `WebGPURenderer` rejects `ShaderMaterial` and `onBeforeCompile`, and every effect
   must run on both backends from one source.
-- A material made after the start never stops the flight: what wears it shows a moment later, once it is compiled
-  (`compileAside` in `render/renderer.ts`, over a private part of three: test it after an update of three). To give a
-  thing that already shows another material, wait for `world.compile` first, or the thing goes out for that moment.
-- The camera's matrices belong to a flat picture, and outdoors the visitor sees it bent (`render/lens.ts`). A place in
-  the window goes through `camera.toFlat` before `unproject` or a ray, and a projected point through `camera.toWindow`
-  before it is a place in the window. Indoors both change nothing, so a mistake shows only on the balcony. The size of
-  the view is `camera.lens`, not `camera.fov`.
-- Cars outside the view are not drawn (`outside/car-sight.ts`). The camera that counts is the one of the frame, also in
-  the show and at the tiny door.
+- Take each slope (`dFdx`, `dFdy`, `fwidth`), each depth comparison and each `texture()` without `.level()` or `.grad()` before the
+  first `If` whose condition differs from pixel to pixel. Inside such a branch the pixels along its border come out wrong, on some
+  graphics cards only. No error says so: three r187 switches the browser's check off, except in Firefox.
+- A number that is equal at all corners of a face still arrives a little different at each pixel. Round it in the shader before it
+  picks something through `hash2()`, `floor()` or a comparison, as `outside/house-material.ts` does with `SEEDS`. Otherwise some
+  cards show speckles.
+- What gets smaller than a pixel flickers as soon as the drone moves, and a still picture does not show it. Draw a line, a lamp or a
+  star at least a pixel wide and take its light down by the same share (`pixelAt` in `render/pixel-size.ts`). Fade a fine pattern into
+  its mean (`covered` in `outside/rooms.ts`).
 - The time to compile a shader grows much faster than its length, and before Enter everybody waits for the slowest one.
   Give each kind of surface a draw of its own (`outside/by-kind.ts`), take a dear sum such as the sky once for all
   branches, and let what the opening view does not show get up after the first picture (`outside/raise.ts`).
   `start.mjs` finds a shader that is too long.
+- Two materials share one shader only when they are alike in all but their numbers and colours. A number that is 0 in one of them and not
+  in the other counts as a difference: so `layer` and `turn` in `render/detail.ts` count from 1, and `bump` and `tone` there are small
+  but never 0. A node that is made for each material counts too: materials with the same extra light share one node object, as `lantern`
+  in `objects/back/stage-light.ts` and `lightPages` in `objects/back/library.ts`.
+- three draws a material that is `transparent` and `DoubleSide` twice, first the backs and then the fronts, each with a shader of its own.
+  Set `forceSinglePass = true` when its light only adds up or its depth keeps the order, as `outside/beam.ts` does.
 - Two texture slots of a shader that hold the same texture while it is built become one slot for good. A slot that
-  waits for its picture needs a stand-in of its own.
+  waits for its picture needs a stand-in of its own, with the filters of the real picture (`blankLightmap` in `render/surfaces.ts`).
+  With the filters that a `DataTexture` has by itself three writes a WebGPU shader that reads single texels, and the picture that
+  arrives later shows as squares.
 - One pixel that is infinite or not a number turns the whole picture black, because the bloom spreads it. At the rim
   of a far triangle the card reads positions far outside of it: limit what goes into `exp()`, and keep the base of
-  `pow()` at zero or more. A square is `pow2()`: for `pow(x, 2)` with a negative `x` some graphics drivers give no
+  `pow()` at zero or more. `normalize()` and `transformDirection()` divide by the length: give a vector that can be zero a least length
+  first. A square is `pow2()`: for `pow(x, 2)` with a negative `x` some graphics drivers give no
   number, and a check on this computer does not show it. The cameras that capture the room's reflections are mirrored,
   so the scale of their projection is negative (`render/pixel-size.ts`): one broken pixel there makes the room black
   and shows in no view. `pixels.mjs` looks for such pixels in views and in the capture; run it after a change of a
   shader. On WebGPU about one random view in 1,000 still has such a pixel: `sceneAt` in `render/pipeline.ts` makes it
   black before the bloom, so keep that.
-- No light flashes more than three times in a second. `party/party-light.test.ts` counts the flashes, together with the
-  one of the goal: measure a new light there too.
-- The mirrors of the room hold its last picture, so nothing is captured while the party is on (`scene/world.ts`).
+- Read the picture behind a thing with `viewportTexture` and a `FramebufferTexture` of your own, as `outside/glass.ts` does. three keeps one
+  `viewportSharedTexture` for the whole page, and the renderer of the next visit gets it in the wrong format.
+- The window pane (`renderOrder` 6) paints the picture behind it again, bent by the drops (`outside/glass.ts`). A clear thing outdoors
+  draws before it, as the dragon (1 to 4) and the rain (5) do, or the drops do not bend it. A clear glow in the room that can stand
+  before the window draws after it, as `hunt/glows.ts` (8) does, or the pane paints over it. It shows only at night, with drops on the
+  glass.
+- The film grain in `render/pipeline.ts` keeps a strength of 0.006 in the dark. That just hides the steps of eight bits in the night
+  sky: less shows bands, and more makes the stars tremble.
+
+### What comes when
+
+- A material made after the start never stops the flight: what wears it shows a moment later, once it is compiled
+  (`compileAside` in `render/renderer.ts`, over a private part of three: test it after an update of three). To give a
+  thing that already shows another material, wait for `world.compile` first, or the thing goes out for that moment.
+- A picture that is drawn only once, off the screen, cannot wait for that: it stays empty, and nothing reports it. Draw an empty thing with
+  its material first (`nothingDrawn` in `outside/court-geometry.ts`), give it a material that has already drawn (`like` in
+  `outside/light-view.ts`), or draw again until a draw counts (`draw` in `outside/house-shadows.ts`).
+- The air and the dust read the shadow map of the headlight, which exists only after the lamp has drawn once. So `begin` in
+  `scene/world.ts` draws the scene before it compiles the dust. In the other order the beam shines through solid things for the whole
+  visit, without an error.
+- `make` in `objects/back/stage-light.ts` waits for `libraryOf(world)` and does not use the result. Keep it: the books then get their
+  changed materials in the moment when the part `back` arrives. For the same reason the lamp's beam is drawn once without power.
 - A thing that comes later and casts the lamp's shadow needs a plain mesh on `SHADOW_LAYER` for it. A material with
   nodes of its own gets a shadow shader of its own, and that is built in the middle of the flight.
+- The coat of the last visit is on the drone before the first picture compiles (`scene/first-coat.ts`), because the
+  drone must not change while the visitor looks. So a skin's shader is one that everybody who wears it waits for:
+  `start.mjs --coat <id>` shows what a skin costs.
+- The page itself imports `objects/back/landing-plan.ts`, before Enter. Import no three.js there.
+- Import from `src/components/OfficeScene/` only modules without `@react-three/*`: those bring a second renderer.
+
+### The camera
+
+- The camera's matrices belong to a flat picture, and outdoors the visitor sees it bent (`render/lens.ts`, the Panini projection). A
+  place in the window goes through `camera.toFlat` before `unproject` or a ray, and a projected point through `camera.toWindow`
+  before it is a place in the window. Indoors both change nothing, so a mistake shows only on the balcony. The size of
+  the view is `camera.lens`, not `camera.fov`.
+- `flat` in `render/pipeline.ts` repeats `flatOf` of `render/lens.ts` for the graphics card, and no test compares them. Change both, or the
+  label and the click miss the things outdoors.
+- With `spare` the flat picture is as wide in the room as it must be outdoors, although its rim does not show there. So its
+  buffers keep one size, and the picture does not stop on the way through the window.
+- While a panel is open, `ViewShift` in `use/framing.ts` moves the picture aside: the middle of the view is `camera.middle`, not the middle
+  of the window. It writes `camera.view` itself, because `setViewOffset` of three also changes the aspect, which belongs to
+  `scene/stage.ts`.
+- To put the camera somewhere else, set `drone.watch` to a function that places it. It runs after the camera's place behind the drone
+  and before the features, because each feature reads the camera to find what the visitor points at: a feature that moves the camera in
+  its own `update` comes too late. Set it back to `null` only while it still holds your own function. While it is set, the lens is the one
+  of the room, also outdoors.
+- Cars outside the view are not drawn (`outside/car-sight.ts`). The camera that counts is the one of the frame, also in
+  the show and at the tiny door.
+- The mirrors of the room hold its last picture, so nothing is captured while the party is on (`scene/world.ts`).
+
+### The visitor and the page
+
+- No light flashes more than three times in a second. `party/party-light.test.ts` counts the flashes, together with the
+  one of the goal: measure a new light there too.
 - `?renderer=webgl` forces WebGL2. `?debug` puts the world on `window.officeWorld`. `?features=use,hunt` loads only
   those features. `?tier=desktop|laptop|phone|weak` and `?quality=airSteps:0,samples:1` try other graphics.
   `?poster=slow|unsupported|load|stopped` shows the page without the world.
@@ -160,57 +251,15 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
   (`office-coat`). A fifth one is Fadee's decision.
 - What stays in view at the bottom of an object's panel goes into `PanelFoot` (`ui/panel-kit.tsx`). A `sticky` element
   stops above the padding of the scrolling text, and the text shows below it.
-- The coat of the last visit is on the drone before the first picture compiles (`scene/first-coat.ts`), because the
-  drone must not change while the visitor looks. So a skin's shader is one that everybody who wears it waits for:
-  `start.mjs --coat <id>` shows what a skin costs.
-- Import from `src/components/OfficeScene/` only modules without `@react-three/*`: those bring a second renderer.
+- Use `deferred()` (`scene/deferred.ts`) in place of `Promise.withResolvers`, which some browsers of our visitors do not have.
 
 ## Check it
 
-```bash
-node design/office/next/dev.mjs                      # a small server for this page only, on port 3120
-npm run test:office                                  # physics, without a browser
-export PLAYWRIGHT_MODULE=<folder of an installed playwright>
-node design/office/next/play.mjs --backend webgpu    # keys and mouse; then webgl2
-node design/office/next/touch.mjs --backend webgpu   # fingers on a phone; --device laptop: a mouse and a touch screen
-node design/office/next/busy.mjs --backend webgpu     # a busy computer gets the full picture back
-node design/office/next/break.mjs --backend webgpu    # only on dev.mjs: a bad line, a lost graphics device, a thing that throws
-node design/office/next/moon.mjs --backend webgpu     # the moon keeps its size, alone and beside the city, from the middle to the edge
-node design/office/next/pixels.mjs --backend webgpu   # random views wherever the eye gets, and the room's mirror: no pixel is infinite or not a number
-node design/office/next/start.mjs                     # seconds until Enter, and the longest shaders that it waits for
-node design/office/next/weigh.mjs                     # MB before Enter and in all, from the production build (npm run serve)
-node design/office/next/ball-mean.mjs                  # mean light of each picture on the great ball, for ball-program.ts
-node design/office/next/window.mjs --backend webgpu   # through the window: nothing that shows is left out
-node design/office/next/close.mjs                      # frame, plaster, stone and wood from near: as smooth on WebGPU as on WebGL2
-node design/office/next/balcony.mjs                   # each thing on the balcony: the drone and the camera hover outside, and the Strip is free
-node design/office/next/words.mjs layout               # the page's lines: nothing covers them, at any size; then --touch
-node design/office/next/words.mjs stops                # the lines and the label at each stop, over a list of any length; then --touch
-node design/office/next/words.mjs corner               # the buttons at the top at their fullest cover nothing; then --touch
-node design/office/next/words.mjs welcome              # before Enter, in low windows: every word can be reached; then --touch
-node design/office/next/words.mjs said                 # what a screen reader hears, and the key hints beside a line
-node design/office/next/words.mjs empty --backend webgl2  # a place that is still empty: its word, no label too early, a part that fails
-node design/office/next/books.mjs --backend webgpu    # each of the twelve books: aimed at, opened, closed
-node design/office/next/hint.mjs --light day          # the green light on every object, in steps of 255, with sheets; then night, rain
-node design/office/next/badge.mjs                      # the pine leaves the whole contact badge free, at every angle
-node design/office/next/badge-steps.mjs                # front, QR code, front: by key, click, tap and button
-node design/office/next/show.mjs --backend webgpu     # the fountain show: asked for too early, its start, every way out, the focus, a phone, less motion
-node design/office/next/pad.mjs --backend webgpu      # the landing pad on the bookshelf
-node design/office/next/pad-bar.mjs                   # its Take off bar: at the bottom at any size, and no coat under it
-node design/office/next/skins.mjs --hand keys         # the skins that the dragon and five goals unlock
-node design/office/next/coat.mjs --backend webgpu     # the coat of the last visit, from the first picture on
-node design/office/next/door.mjs --backend webgpu     # the tiny door on the balcony
-node design/office/next/party.mjs --backend webgpu    # the party for the fifth goal and the trophy; --light day, and --part one at a time
-node design/office/next/rail.mjs --backend webgpu     # the push over the rail, and the speed outside: gaps, walls, edges, the way back in
-node design/office/next/shoot.mjs --views start,under --mode night,day
-node design/office/next/shoot.mjs --fps --backend webgpu
-```
+`npm run test:office` runs the unit tests, without a browser. `dev.mjs` serves this page alone on port 3120, and the `.mjs` files beside it
+fly the real world in a browser. [CHANGING.md](CHANGING.md), section 4, says which check a change needs, and
+[scripts.md](changing/scripts.md) what each one looks at, its options and how to read its output.
 
 A real mouse capture holds the computer's own mouse on Windows, so `open-world.mjs` plays it inside the page
 (`free-mouse.mjs`). The browser's own capture needs a look by hand.
 
 Measure the frame rate with nothing else on the GPU.
-
-"Target crashed" with code -1073741819 at the end of a run is a run that `timeout` stopped (exit code 124, which a pipe
-hides). Give the check more time.
-
-After a change of the room's look, make the poster's stills again: `stills.sh` (it says what it needs).

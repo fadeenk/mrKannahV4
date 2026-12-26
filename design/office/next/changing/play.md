@@ -36,14 +36,15 @@ The drone then wears the skin from the first picture on. To change it in the wor
 
 **Watch out**
 
-- Put no gradient into `sign`. The browser builds a shader for each one, and the picture stops when the panel opens.
+- Put no gradient into `sign`, and do not fade it with `opacity`. The browser builds a shader for each one, and the picture stops when the panel opens. `landing-panel.module.css` lays a flat colour over the chosen one.
 - Keep the magic comment `webpackFetchPriority: "high"` in `load`. The first picture may need the file and does not wait for it.
 - `unlock.test.ts` fixes the split: the goals give one skin, and the dragon gives the six others.
-- Take the time from `clock`, not from `levels.time`. `clock` stands still for a visitor who asked for less motion.
+- Take the time from `clock`, not from `levels.time`. For a visitor who asked for less motion `clock` stands still at 10 seconds (`START` in `scene/skins/wardrobe.ts`), so the skin must look good at that moment.
 - On WebGL2 the graphics driver still works on a new shader for some seconds after it says that it is done. So a new skin rests 3 to 8 s before the drone wears it (`scene/skins/wardrobe.ts`).
 - A skin is on the drone all the time. Keep its motion slow, and let nothing in it flash.
 - Square with `pow2()`. `render/pow.test.ts` fails on `pow(x, 2)`.
-- `Body` in `scene/skins/body.ts` gives places on the shell in millimetres, not in metres.
+- `Body` in `scene/skins/body.ts` counts in millimetres, not in metres. `eye` points from the eye to the shell, `viewer` the other way, from the drone's middle to the eye. `hollow` is 1 in the hollow walls of the ducts: make a mirror rough there, or it squeezes the whole room into one crumpled spot.
+- `paint` in `objects/back/landing.ts` stores a coat only after the drone wears it. Stored at the click, a skin that breaks the page would come back at each visit, before the first picture.
 
 ### Change how a skin looks
 
@@ -56,6 +57,7 @@ When the main colour changes, change `color` and `sign` in `scene/skins/list.ts`
 
 - A change in `body.ts` changes all skins. Look at each of them.
 - Look at the skin by day, by night and on the balcony. `chrome.ts` for example has other light outdoors.
+- A pattern around a duct must meet itself, or one side shows a seam. So `ALONG` in `scales.ts` stays even, `BULBS` in `neon.ts` a multiple of four, and `TURNS` in `soccer.ts` a whole number.
 
 ### Remove a skin
 
@@ -97,6 +99,7 @@ Take it out of the list in `design/office/next/skins.mjs`. `scene/skins/unlock.t
 - `NEWS.goals` says "the soccer skin", and the legend says "The goal scorer’s skin". Change both when the goals open a second one.
 - A third way needs a fifth stored fact in the browser. That is a decision of the owner (`README.md`).
 - `openSkins` tells the news only when the dragon rises or the party begins. Keep one signal that always comes, or the visitor hears nothing.
+- `index.tsx` listens to `lost` before it calls `openSkins`. Both can bring a line at the same moment, and only the last one shows. The news of a skin comes only once, so keep this order.
 
 ### Add or change a plain colour
 
@@ -132,6 +135,7 @@ Take it out of the list in `design/office/next/skins.mjs`. `scene/skins/unlock.t
 **Watch out**
 
 - It writes into `static/` also when `OFFICE_WORLD_OUT` is set.
+- `drone.py` works in metres. The nose points along +Y, up is +Z, and the origin is the middle of the plane of the four rotors. The export turns the nose to the page's -Z.
 - `scene/drone-view.ts` needs the node `LAMP` and exactly four nodes `ROTOR_*` with `spin`. `scene/skins/wardrobe.ts` needs the mesh `BODY_DroneShell`.
 - The skins know the shell by fixed millimetres. When `cx`, `cy` or `R` in `model()` changes, change `DUCT` in `scene/skins/body.ts`.
 - `soccer.ts` and `scales.ts` also hold the height and the middle of the shell's edge (`CREST`, `BACK`).
@@ -242,6 +246,8 @@ These numbers follow by hand:
 
 **Rebuild**: none. **See**: turn with the mouse, a drag, the arrows and a finger. **Check**: `play.mjs`, `touch.mjs`, `scene/stick.test.ts`.
 
+**Watch out**: `books.mjs` aims with copies of `MOUSE_TURN` (0.0021) and `DRAG_TURN` (0.0042). Change them there too.
+
 ### Change how fast the drone is outdoors
 
 **Edit**: `src/components/OfficeWorld/sim/airspace.ts`. `MOST_STRETCH` is the factor far from walls. `STARTS` and `FULL` say how much free air it needs.
@@ -266,6 +272,18 @@ The brakes before a pole and before the edge of the air are in the same file (`S
 - What one hears: `sound/push.ts`, and `PUSHED` in `sound/rotors.ts`.
 
 **Rebuild**: none. **See**: press 8, fly out over the rail. **Check**: `sim/rail-push.test.ts`, `scene/follow-camera.test.ts`, `rail.mjs`.
+
+### Change how far the camera stands behind the drone
+
+**Edit**: `BEHIND` (0.36 m) and `ABOVE` (0.15 m) in `src/components/OfficeWorld/scene/follow-camera.ts`. These follow by hand, and no test compares them:
+
+- `CAMERA_BEHIND` in `use/framing.ts` (the same value as `BEHIND`), and `eyeOf` in `use/company.test.ts`.
+- `CAMERA` in `sim/shot.ts`: where the camera stands behind a drone that looks 0.6 rad down. With an old value the drone waits before a kick where a table top covers the view.
+- `LEAVES_OPEN` in `outside/plants-material.ts` and in `outside/court-surfaces.ts`: leaves nearer than 0.5 m to the camera are not drawn, because it flies through the crowns behind the drone. That is its distance outdoors.
+
+**Rebuild**: none. **See**: fly in the room, along a wall, under the desk, and outdoors through a tree.
+
+**Check**: `scene/follow-camera.test.ts`, `use/framing.test.ts`, `sim/shot.test.ts`, `balcony.mjs`, `play.mjs`.
 
 ### Move the start position
 
@@ -314,6 +332,7 @@ The brakes before a pole and before the edge of the air are in the same file (`S
 **Watch out**
 
 - `sim/airspace.ts` takes the third box of `AIRSPACE` as the air of the balcony. Keep the order.
+- While `drone.guide` is set, no wall stops the drone (`updateDrone` in `sim/drone.ts`). Whoever sets a guide keeps it clear of everything solid.
 - A new solid thing can close the way of the autopilot to a place, or hold the ball for good. Test both.
 
 ---
@@ -352,6 +371,8 @@ Then change every place that names the key:
 - The panel of the landing pad has a list of its own: `ALWAYS` and `FROM_RADIO` in `objects/back/landing-panel.tsx`.
 - Do not use Ctrl, Alt or the Meta key. `HeldKeys` ignores a key that comes with one of them, and lets go of all others.
 - Keys go by place on the keyboard (`code`), and the hints show the letter of an American keyboard.
+- A focused button keeps Space (`onControl` in `scene/held-keys.ts`), and Space climbs. So a button that the visitor can click in flight gives up the focus after a click with the mouse, as `letGo` in `ui/places-bar.tsx` and `onClick` in `ui/sound-button.tsx` do.
+- While the browser holds the mouse, Escape frees it and gives no key event. `show/index.ts` therefore also listens to `pointerlockchange`, and asks `document.hasFocus()`, because another window frees the mouse too. The stand-in of the checks keeps the mouse, so a check that presses Escape does not show a mistake here. `show.mjs` tries it as "a freed mouse".
 
 ### Add or change a touch button
 
@@ -371,6 +392,8 @@ Then change every place that names the key:
 
 - `letGo` in `ui/touch-controls.tsx` lets go of all buttons when a call or another app comes. Reset a new field there too.
 - Boost alone flies ahead, so that one thumb is enough. `read()` does that.
+- React listens to `touchstart` passively, so `preventDefault` in `onTouchStart` does nothing. `ui/touch-controls.tsx` adds a listener of its own with `passive: false`.
+- Two listeners in `scene/pilot-input.ts` look needless and are not. `touchstart` with `preventDefault` stops the menu of a long press, the magnifier and the double-tap zoom, which Safari keeps in spite of `touch-action`. `contextmenu` lets go of the mouse, because a menu keeps the release of the button to itself. No check here runs Safari.
 
 ### Add a gamepad
 
@@ -396,6 +419,7 @@ For single presses, call the same `handlers` as `onKey` there. Name the buttons 
 - The view must be in free air for the drone and for the camera behind it.
 - `clearOfHouse` in `use/framing.ts` moves the stop on the balcony in a wide window.
 - The stop on the balcony stands twice more: `BALCONY` in `rail.mjs`, and `onBalcony` in `sim/rail-push.test.ts`.
+- The stop at the books stands twice more: `ARRIVAL` in `books.mjs`, and the view `books` in `shoot.mjs`.
 - The poster has a list of its own, also called `PLACES`, in `ui/poster.tsx`. It leads to pages of the site.
 
 ### Add a place, or change the order of the numbers
@@ -495,6 +519,7 @@ ball.position.set(2.68, 0.11, -0.85); ball.velocity.set(0, 0, 2.4); ball.resting
 - The gaps to the low shelf and to the step of the On Air corner must be narrower than the ball (0.22 m). It would lie there for good.
 - `STAGE_X` in `sim/goal.ts` repeats `X0` in `parts/back_stage.py`. `sim/test-corner.ts` and `trophy-place.test.ts` hold `3.28` too.
 - The two backs differ on purpose: `y_back` 0.026 for the bar, `backZ` -0.036 for the net in front of it.
+- `aimX` in `play.mjs` is not the middle of the goal. From the rug the near post hides a part of the mouth, so the shot goes a little beside it: 2.637 for a goal at 2.68. `aimFrom` in `sim/goal.ts` gives the number.
 
 ### Change after how many goals the party comes
 
@@ -533,6 +558,8 @@ These follow by hand:
 - No light may flash more than three times in any second. Faster light can harm people. `party-light.test.ts` counts, and it wants ten flashes in all too.
 - That test adds the flash of the goal, and repeats two numbers of `scene/world.ts`: `FLASH_SECONDS` 1.5 and the power 1.6. Change them together.
 - `BREATH` keeps the flash of the goal away from the party. Do not make it shorter without the test.
+- The cheer is written for a party of 9.5 s: `SECONDS` (13) and the times in `swell` and `shoutsAt` in `sound/crowd.ts`. Change them with `PARTY_SECONDS`. `party.mjs` knows the crowd as the only sound that plays once and lasts over 12 s.
+- The fall of a piece of confetti is written twice: `heightAt` in `confetti-plan.ts`, and in the shader in `confetti.ts`. The test sees only the first one.
 - The mirrors of the room stop during the party (`scene/world.ts`), or they would keep its colours.
 - The party comes once in a visit. Load the page again to see it again.
 
@@ -550,6 +577,7 @@ a copy of place and size, also called `TROPHY`.
 **Watch out**
 
 - `HULL` must stay a little wider than the shape, and `LID` must hide all of it from the ball.
+- Keep `AROUND` in `trophy-shape.ts` a multiple of ten. Only then does a line of the mesh lie on each crease of the cup.
 - `TABLE_X` repeats `TABLE` in `design/office/next/parts/back_stage.py`, and `EYE` repeats `CLEARANCE` in `scene/follow-camera.ts`.
 
 ---
@@ -577,6 +605,11 @@ In `design/office/next/play.mjs`, change the height of the ball in `wanted`. The
 - One section holds one ball at most, also when a part is missing. The Showcase section has none.
 - No unit test looks whether the ball lies well or can be seen. Look at it.
 - The glow around ball 4 is baked into the shelf (`v2/lighting.py`). `/office` uses the same `layout.py`.
+- Ball 7 rolls out in two halves: first the robot pushes it, then the hunt has it. No test compares the halves, and the ball jumps between them when they differ. Change together:
+  - the slant of its way: `ASIDE` (-0.15) in `hunt/door.ts`, `SLANT` in `objects/balcony/tiny-door-plan.ts`, 0.15 in `AXIS` and `SLANT` of `tiny-gift.ts`, and -0.15 in `update` of `tiny-robot.ts`;
+  - the place where the hunt takes it: `INSIDE` (0.16) in `hunt/door.ts` is `RELEASE + BEFORE` of `tiny-door-plan.ts`;
+  - its glow: `GLOW` (0.5) in `tiny-gift.ts` is `ROLL_GLOW` in `hunt/index.ts`.
+- The stars of a ball stand upright in a frame that is written twice: `frame` in `hunt/tumble.ts`, and `right` and `up` in the shader in `hunt/orbs.ts`.
 
 ### Change how many balls there are
 
@@ -589,6 +622,7 @@ The number is seven in many places, so this is a larger change. `ORB_COUNT` in `
 - `pattern` in `hunt/orbs.ts`: it draws the stars in one ring, with one star in the middle from five on
 - the row of found balls on the window sill: `SILL` in `hunt/places.ts`
 - `SCALE` in `sound/chimes.ts`: one note for each find
+- `HEARTS` in `dragon/shape.ts`: one warm light in the dragon's body for each ball
 - `HOW` in `scene/skins/unlock.ts`, and `scene/skins/unlock.test.ts`
 
 Then `wanted` in `play.mjs`, the words in `skins.mjs`, and the loops to 7 in `words.mjs` and `pad-bar.mjs`.
@@ -628,7 +662,11 @@ Then `wanted` in `play.mjs`, the words in `skins.mjs`, and the loops to 7 in `wo
 
 **Check**: `dragon/flight.test.ts` (it passes the house once, at 11 to 24 m, and never jumps).
 
-**Watch out**: Nothing compares the way with the buildings. `flight.ts` names a script `flight-check.mjs`, but the Repo does not have it. Look at the whole flight after a change of the way or of the city.
+**Watch out**
+
+- Nothing compares the way with the buildings. Look at the whole flight after a change of the way or of the city.
+- The song is written for 105 s (`CHORD` x `CHORD_COUNT` in `sound/choir.ts`), and the whole flight takes about 84 s. In a flight longer than the song the choir stays on its last chord: raise `CHORD_COUNT`.
+- `trail.ts` leaves out the last 230 m of the way. The dragon flies the same circle again there, and the light would lie on itself. Change the number together with `CIRCLES`.
 
 ### Change the dragon's light and look
 
@@ -661,7 +699,7 @@ All sounds are made in code. There is no sound file to replace.
 | DJ deck | `deck.ts`, `groove.ts`, `groove-score.ts` |
 | Dragon, party crowd, fountains, tiny door | `choir.ts`, `crowd.ts`, `fountains.ts`, `tiny-visit.ts` |
 
-- One sound: `peak` in its `tone(...)` or `puff(...)`. Pitch is `hz`, length is `decay`.
+- One sound: `peak` in its `tone(...)` or `puff(...)`. Pitch is `hz`. `decay` and `slide` are time constants in seconds, not lengths: after seven times its `decay` a sound is 60 dB down.
 - All sounds from one place: `near`, `fall` and `room` of its `Place` in the constructor of `soundscape.ts`.
 - Everything: `mixer.ts`.
 
@@ -672,8 +710,12 @@ All sounds are made in code. There is no sound file to replace.
 **Watch out**
 
 - The chimes, the deck, the dragon and the fountain show all play in F. Another key clashes when two sound at once.
-- The lamps on the deck follow `BPM` in `sound/groove-score.ts`. The music of the fountains is `show/show-tune.ts`, on the beats of `show/show-score.ts`.
+- The lamps on the deck follow `BPM` in `sound/groove-score.ts`. The three bars in its panel do not: `beat 600ms` in `objects/play/deck-panel.module.css` is one beat at 100 a minute, written by hand.
+- `beat` in `deck.ts` takes off `outputLatency`, because wireless headphones play about a quarter of a second late. Safari does not have that value, so keep `|| 0`.
+- The music of the fountains is `show/show-tune.ts`, on the beats of `show/show-score.ts`.
 - A compressor and a ceiling follow all sounds. A louder sound makes the others quieter at that moment.
+- The browser's compressor raises its own output, by about 4 dB with the settings in `mixer.ts`. The gain of 0.75 after it takes that back: set it again after a change of `threshold`, `knee` or `ratio`.
+- `RATE` is lower than usual to save memory: 32,000 in `groove.ts` and `crowd.ts`, 24,000 in `night-life.ts`. Nothing above half of it can sound, so raise it for a brighter sound.
 
 ### Add a sound
 
@@ -692,6 +734,8 @@ All sounds are made in code. There is no sound file to replace.
 - For the loudness, compare `peak` with a sound that you know: the use of a thing (`accept` in `chimes.ts`) has about 0.1, a kick at the ball (`kickBall` in `hits.ts`) 0.5. Then a person listens.
 - Always go through `play(...)`. It drops the sound when the page is mute or hidden. Without it, all of them sound together later.
 - A sound that repeats fast needs a kind in `APART` in `soundscape.ts`, as the bounce has.
+- The listener of the audio stays at the origin, and each `Place` in `sound/mixer.ts` moves in the space of the camera. Firefox has no parameters on its listener, so do not move the listener.
+- `wide` of a `Place` keeps left and right apart. Use it only for what is always ahead, such as the drone: from one side both channels reach one ear and sound louder.
 
 ### Change the sound switch, or when sound may start
 
@@ -716,9 +760,15 @@ All sounds are made in code. There is no sound file to replace.
 
 **Edit**: `PLANS` in `src/components/OfficeWorld/render/tiers.ts`. There are four tiers: `desktop`, `laptop`, `phone`, `weak`.
 
-- `quality` is fixed for the whole visit. The type `WorldQuality` says what each number does.
+- `quality` is fixed for the whole visit:
+  - `dust`: specks in the beams. `cars`: share of the cars, 0 to 1. `jets`: jets of the fountains.
+  - `airSteps`: samples along each view ray for the lit air. 0 leaves the air out. `airScale`: size of the air's picture against the screen.
+  - `shadowSize`: edge of the headlight's shadow map. 0 leaves its shadows out. `reflectionSize`: edge of the picture that the mirrors show.
+  - `samples`: samples per pixel of the scene, 1 or 4. WebGPU knows no other number.
+  - `fine`: 1 smooths the edges and enlarges a smaller picture on the page. 0 makes the canvas itself smaller, and the browser enlarges it.
 - `cars` is also the share of the people, and `dust` also sets the number of confetti pieces.
 - `canvas` and `most` are millions of pixels. `steps` go from the best picture to the cheapest.
+- `share` in a step is the part of the canvas's width and height that it draws. `rescue` marks a step that looks soft: only a device under 27 frames a second gets it. `patience` is the longest time, in seconds, that a device waits before it tries a better picture again.
 - `WEBGL_DESKTOP` lowers some numbers of the desktop tier on WebGL2.
 - Which device gets which tier: `tierOf`, with the patterns `SOFTWARE`, `WEAK_PHONE`, `INTEGRATED`, `OWN_CARD`.
 
@@ -733,6 +783,8 @@ tier: it waits for the full picture to come back, and the other tiers start belo
 
 - `steps.test.ts` wants each step to draw the same picture as the one before, or to cost at least 5 % less. The last step must cost less than 60 % of the first.
 - `?tier=phone` gives the graphics of a phone, but not the touch buttons. Those need a real or simulated touch screen.
+- With `samples: 1` (tier `weak`) `alphaToCoverage` does nothing: tufts of leaves are whole squares there, and the motel's blocks have no holes. What must have holes there too needs `Discard`, as in `outside/court-surfaces.ts`.
+- `gpuName` asks WebGL for the name of the graphics chip, also when WebGPU draws, because WebGPU does not tell a small chip from a big one. An iPhone reports few cores for privacy, so `tierOf` does not count them on an Apple chip.
 - Measure with nothing else on the graphics card.
 
 ### Change when the picture gets simpler, or when the page gives up
@@ -752,6 +804,7 @@ tier: it waits for the full picture to come back, and the other tiers start belo
 
 - The factors 1, 0.93 and 0.82 in `costOf` (`steps.ts`) are the cost of each `ease`. The governor decides with them, and `governor.test.ts` repeats them.
 - The governor rests during the fountain show and the party (`scene/stage.ts`).
+- In `run` of `scene/stage.ts` the governor comes before `world.frame`, because a new size empties the canvas. The other order shows an empty picture for one frame at each step.
 - The first 20 seconds never bring the poster, because the world still loads then.
 
 ### Make the pictures of the poster again
@@ -802,7 +855,11 @@ ffmpeg may be missing on the `PATH`: give the full path of the program.
 
 **Rebuild**: none. **Check**: `words.mjs layout`, `words.mjs said`, `break.mjs` (it waits for some of these sentences).
 
-**Watch out**: A message stands twice in the page: once to see, once for a screen reader. Use `tell(...)`, which does both.
+**Watch out**
+
+- A message stands twice in the page: once to see, once for a screen reader. Use `tell(...)`, which does both.
+- An element with `role="status"` must stand in the page, empty, before its first words come. One that appears together with its words is not read.
+- The Day button has `aria-disabled` and not `disabled` when the day did not load. It must still take the focus and a press, to say why.
 
 ### Change the poster (no 3D, too slow, not loaded, stopped)
 

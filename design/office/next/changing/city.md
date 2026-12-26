@@ -13,7 +13,11 @@ way of its table. A bare file name stands in the folder that the same line named
   shaders that are too long.
 - Some sums are written twice, once for the page and once for the shader: `signalAt`, `pathAt`, `highAt`, `alongLane`, `toPool`,
   `placeOf`, `bentOf`, `dropAt` (`flight` in `show/flight.ts`), `shoreAt` (`withinShore` in the same file), `pastAsphalt` (`asphaltAt` in
-  `outside/road-light.ts`). Change both.
+  `outside/road-light.ts`), `lightOf` (its part for a lamp on a wall stands again in `LampMap.add`, in the same `outside/lamp-map.ts`: the test
+  reads the first, the page draws the second), `toIsland` in `outside/road-island.ts` (also in `pastAsphalt`, in `asphaltAt` and in the ground's shader in `outside/streets.ts`).
+  Change both.
+- Everything outside that moves takes its time from `weatherOf(levels).clock`, never from `levels.time`. That clock stands still for a visitor
+  who asked for less motion.
 - Speed outdoors, the soft edge of the air and the push over the rail: [play.md](play.md), "Flight".
 
 ## The row of landmarks
@@ -53,6 +57,7 @@ way of its table. A bare file name stands in the folder that the same line named
   - The water mirrors only `lake-hotel`, `eiffel` and `wheel`. The height of that hotel is a plain number there (`rowInWater` in `fountains.ts`).
   - The ends of `FLYOVERS` and `LAKE_DRIVE` in `stream-plan.ts` follow the landmarks. The palms keep the key landmarks free by themselves.
   - `FREE_SKY` in `row-feet.ts` keeps the sky behind the iron tower empty. Move it together with `eiffel`.
+  - `farTowers` in the same file keeps the far towers low behind the ball and the wheel, between -2 and -27.5 degrees. Move these two angles with `sphere` and `wheel`.
 
 ### Change the look, the windows or the neon of a hotel
 
@@ -68,6 +73,8 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Watch out**:
   - A thing on a wall of the row stands at least `PROUD` (3.2 m, `row-writer.ts`) before that wall. Closer things flicker.
   - Neon has invented shapes only: no letters, no logo, no known mark.
+  - `lattice-tower.ts` writes the faces of the iron tower from the far ones to the near ones, because the lattice is clear and writes no depth. Put a new part at its place in that order, for the rail and for the camera of the show. No test sees it.
+  - `plainColor()` in `row-writer.ts` gives one shared `Color` for each hex name. Take `colorOf()` before you call something that changes it, such as `multiplyScalar`, or every wall of that colour changes.
   - No light may flash more than three times a second.
 
 ### Add a landmark
@@ -82,6 +89,7 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Rebuild**: none.
 - **See**, **Check**: as for "Move a landmark".
 - **Watch out**: the row draws its random numbers from one sequence. A hotel that comes before the others in `build()` changes the look of all that follow.
+- In `towers-plan.ts` and `row-feet.ts` heights are drawn metres over the street, and `m()` makes them from full-size ones. What goes to `this.shapes` is a height in the world, so add `STREET_Y`. The points of a front run from the visitor's left to the right (falling x), or its walls look away.
 
 ---
 
@@ -93,10 +101,14 @@ way of its table. A bare file name stands in the folder that the same line named
   - `outside/sign-letters.ts`: `FRONT_RED`, `FRONT_BLUE`, `BACK_RED`, `BACK_BLUE` hold the words. `MAKER` holds the mark of the sign's maker.
   - The word on the seven discs stands in two files: `sign-plan.ts` and `letters()` in `welcome-sign.ts`. Change both, and `DISCS` when the number of letters changes.
   - Letters are strokes, not a font. `BLOCK` and `SCRIPT` hold only the letters that the sign uses now. Draw a missing letter there first.
+  - A letter is a list of strokes, `x,y` points in a box one unit high. `|` parts two strokes, and `~` before a stroke makes it a smooth bow, up to a `/`. An end of a straight stroke above 1 or under 0 is cut level with the edge of the letter.
+  - `fromDisc` in `welcome-sign.ts` repeats the places and the number of `DISCS` as plain numbers, for the shadows and the light of the discs on the panel. No test compares them.
 - **Rebuild**: none.
 - **See**: 8, then fly down the road. The sign stands on the island before the crossing.
 - **Check**: `keys.test.ts` (words inside the frame, size and place of the maker's mark, legs on the island, solids around the whole sign). Browser: `pixels.mjs`.
-- **Watch out**: the owner decided to keep the sign as it is, with its words and the maker's mark. Ask before you change either.
+- **Watch out**:
+  - The owner decided to keep the sign as it is, with its words and the maker's mark. Ask before you change either.
+  - `write` in `welcome-sign.ts` counts in pixels of the sheet, and not in metres with `pen.scale()`: a canvas rounds the end of a line by the size that the line has before the transform.
 
 ### Move the welcome sign, or change its size
 
@@ -108,7 +120,7 @@ way of its table. A bare file name stands in the folder that the same line named
 ### Change the pictures on the big ball
 
 - **Edit**:
-  - `outside/ball-pictures.ts`, `DRAW`: one function for each picture.
+  - `outside/ball-pictures.ts`, `DRAW`: one function for each picture. `p` is the place on the ball as a unit vector: x to the right, y up, z to the viewer. The part that shows over the roofs has its middle 25 degrees above the equator.
   - `outside/ball-program.ts`: `PICTURES` (names), `NIGHTS`, `RAINS`, `DAYS` (order), `PERIOD` (26 s for one picture), `CROSSING` (3 s).
   - `ball-program.ts`, `MEANS`: the mean light of each picture. It lights the rail, the wet road and the roofs, so it must agree with the picture.
 - **Rebuild**: none for the pictures. With the test server on, run `node design/office/next/ball-mean.mjs`, and put the table that it prints into `MEANS`. An older Node 22 needs `--experimental-strip-types`.
@@ -118,6 +130,8 @@ way of its table. A bare file name stands in the folder that the same line named
   - A new picture needs a place in `NIGHTS`. `ball-mean.mjs` finds only `rings` in `RAINS`, and gives a wrong measure for any other picture that is not in `NIGHTS`.
   - Keep the three lists equally long. The ball changes between them in the middle of the list. Give no picture the same or the next place in two lists.
   - Keep the mean light between about 0.1 and 0.5. A brighter picture turns the whole balcony its colour.
+  - `age` is in seconds, but for `moonrise` it runs from 0 to 1. With less motion the ball shows each picture at second 19 (`STILL_AGE`), so a new picture must be full by then.
+  - `ball-mean.mjs` measures a picture from second 2.7 on, when the change from the last one is nearly over. With a longer `CROSSING` change this number in `moment` there, or `MEANS` holds a mix of two pictures.
   - Use own pictures only: no face, no eye, no sports ball, no advert, and no grey ball with one curved line.
 
 ### Change the wheel
@@ -134,7 +148,10 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Rebuild**: none.
 - **See**: 8 by night, and the show from the rail's button.
 - **Check**: `keys.test.ts` (water stays free), `show/show-score.test.ts`, `show/show-eye.test.ts` (whole lake in the picture). Browser: `show.mjs`.
-- **Watch out**: a wider lake must stay inside `LAKE_WEDGE` in `layout.ts`. The houses leave that wedge free.
+- **Watch out**:
+  - A wider lake must stay inside `LAKE_WEDGE` in `layout.ts`. The houses leave that wedge free.
+  - Keep the water 1 m over the street (`WATER_Y`): so far away the picture cannot tell two closer heights apart, and they flicker. The same height stands as `WATER` in `stream.ts`, in metres over the street, for the images of the car lamps in the lake.
+  - The lamps on the bank (`shore` in `fountains.ts`) are two pixels wide from the rail. Smaller ones flicker.
 
 ---
 
@@ -151,6 +168,10 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Check**: `quarter.test.ts`, `quarter-air.test.ts` (no hole and no back of a face from the air). Browser: `rail.mjs`, `pixels.mjs`.
 - **Watch out**:
   - Two flat faces that lie closer than 6 cm need `lift`, or they flicker. The test finds them.
+  - A thin thing that one can see from behind, such as a sign on a pole, gets `lift` on one single face, never on a box. The far side of a lifted box shines through what stands before it (`plateAt` in `street-furniture.ts`).
+  - One more `rnd()` in `yards.ts` changes all that the yard draws after it, in every garden. Take the new number from `luck()`, which stands apart.
+  - Keep the mean of `roomBehind` (`rooms.ts`) at about 1. Far windows show 1 in its place (`quarter-openings.ts`), so with another mean they change their light as one flies nearer.
+  - The bounding spheres in `quarter-writer.ts` and `plants.ts` are fixed numbers, because three needs 20 ms to find one. three also sorts the draws by their middles: with the houses at z 0 and the plants at z 14 walls hide leaves before these cost a pixel.
   - All houses together stay under 280,000 triangles. The nearest lots are drawn with every detail.
 
 ### Change a colour of the houses
@@ -176,6 +197,7 @@ way of its table. A bare file name stands in the folder that the same line named
   `node --input-type=module -e 'import { quarterLots } from "./src/components/OfficeWorld/outside/quarter-lots.ts"; console.table(quarterLots())'`
 - **Check**: `quarter.test.ts` (it fails when a neighbour has the same kind or colour).
 - **Watch out**: every lot draws its numbers from its own place, so the other houses keep their look. An earlier change in the loop would also change the lots beside and behind it.
+- Each lot draws exactly five random numbers (`DICE`). A sixth moves the numbers of all lots, and every house changes.
 
 ### Change the motel
 
@@ -184,14 +206,23 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Rebuild**: none.
 - **See**: 8, then fly to the visitor's left of the road, by day and by night.
 - **Check**: `motel.test.ts` (triangles, height under `SITES.motel.high`, no dead end for the drone, the way out), `sites.test.ts`. Browser: `rail.mjs`, `pixels.mjs`, `start.mjs`.
-- **Watch out**: the edge of the pool stands twice: `toPool` in `motel-layout.ts` and the same rule in the shader in `motel-ground.ts`.
+- **Watch out**:
+  - The edge of the pool stands twice: `toPool` in `motel-layout.ts` and the same rule in the shader in `motel-ground.ts`.
+  - The pool and the wet ground mirror a second, simpler drawing of the motel: `courtMirror` and `front` in `motel-light.ts`, with their own colours of the doors and the neon. `NEON_LINES` there is the light that the neon throws on the ground. Change them with the walls, the doors and the neon.
+  - The ground of the quarter goes on under the motel. Keep `GARDEN_Y` (`motel-layout.ts`) a kerb (16 cm) above `STREET_Y`, or the two flicker.
+  - The last entry of `SHINES` in `motel-layout.ts` stays the lamp in the pool, because `lampGlints` in `motel-light.ts` leaves out the last one. Add a new lamp before it.
+  - The picture of the small signs is full: `LABELS` in `motel-letters.ts` has 40 words for 8 x 5 fields. For another word raise `down` in `LABEL_FIELDS`, and draw its missing letters in `STROKES`. A letter that is not there stays blank without an error.
+  - `lit()` in `motel-writer.ts` stores the one lamp of a face in 16-bit numbers (`UNIT`): at most 64 m from the middle of the world, and 256 W. A larger number wraps round without an error. The motel already reaches 61 m.
 
 ### Change the court
 
 - **Edit**, all in `outside/`: `court-plan.ts` (`MASSES`, `INDOORS`, `AXIS`), `court-parts.ts`, `court-garden.ts`, `court-trees.ts`, `court-lamps.ts` (shapes and lamps), `court-material.ts` and `court-surfaces.ts` (look).
-- **Rebuild**: none. `court-worker.ts` makes the shapes beside the page, so nothing in the plan may read the page.
+- **Rebuild**: none. `court-worker.ts` makes the shapes beside the page, so nothing in the plan may read the page. Import nothing of `three` there either, or the worker downloads it a second time: `court-writer.ts` has a `Color` of its own for this.
 - **See**: 8, then fly to the visitor's right of the road, behind the first houses.
 - **Check**: `court-plan.test.ts` (on its site, triangles, at most nine lamps for one place), `court-flight.test.ts`, `sites.test.ts`. Browser: `rail.mjs`, `pixels.mjs`, `start.mjs`.
+- **Watch out**:
+  - The whole court is one clear mesh, because its railings and its falling water let light through, so its order must hold. `drawn` in `court-writer.ts` puts these `threads` behind all other triangles, and `renderOrder = -1` in `court.ts` draws the court before all other clear things. No test sees it.
+  - `ground` in `court-plan.ts` lays a second floor 5 cm under the paving. Without it the light below shines through hair cracks between the pieces.
 
 ### Change the house around the balcony
 
@@ -202,6 +233,7 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Watch out**:
   - The house wears the plaster and stone pictures of the balcony. It finds them by the names of the materials, `BalconyPlaster...` and `BalconyStone...`.
   - A new wall next to the balcony can stand in the way of the camera at a hover place. `balcony.mjs` measures it.
+  - The factors in `houseLight` (`house-light.ts`: `0.8` on the sun, `0.65` and `0.35` on the air, `warm` in the rain) match the drawn wall to the baked balcony beside it. After a bake with other lamps or another plaster compare the two walls where they meet, by day, by night and in the rain, and set them again.
 
 ### Add another larger building
 
@@ -229,6 +261,7 @@ way of its table. A bare file name stands in the folder that the same line named
   - `outside/traffic.ts`: `HEADWAY` (seconds between two cars that enter a lane), `AT_START` (share of places that hold a car at the start), `speed` and `pull` for each entry in `KINDS`, `OFTEN` (how many turn).
   - `src/components/OfficeWorld/render/tiers.ts`: `cars` is the share for each kind of device. It holds for cars and for people.
   - Lamps of the crossings: `LIGHT` in `outside/traffic-roads.ts`.
+  - In `OFTEN`, `into` turns from the street before our house into the boulevard, `join` from the streets between, and `arrive` from the street at the foot of the row. `out` and `home` leave the boulevard on the way out of the city and back. Keep `into` and `arrive` high: at each end of the boulevard these turns are the only way in.
 - **Rebuild**: none.
 - **See**: 8. `officeWorld.context.scene.getObjectByName("Outside").userData.traffic` shows the cars.
 - **Check**: `traffic.test.ts`. It runs the streets for a long time: no car touches another, none passes a red light, none waits 60 s, and 15 to 110 cars drive.
@@ -249,7 +282,9 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Edit**: `outside/traffic-roads.ts`: `GRID` (width and distance of the roads), `MEDIAN`, `STOP`, `LANES`, `LAST_STREET`.
 - **Rebuild**: none.
 - **Check**: `traffic.test.ts` (18 light posts, 5 crossings, 24 hidden ends of lanes, people on the pavement), `sites.test.ts`, `quarter.test.ts`, `layout.test.ts`, `keys.test.ts`.
-- **Watch out**: the lots, both sites, the welcome sign and the paths of the people all stand on this grid. Change `SITES` in `sites.ts` together with it.
+- **Watch out**:
+  - The lots, both sites, the welcome sign and the paths of the people all stand on this grid. Change `SITES` in `sites.ts` together with it.
+  - `land()` in `quarter-plan.ts` cuts the ground into 12 x 12 pieces. On one large face the depth is not exact, and flat things on the ground flicker.
 
 ### Change street lamps and traffic lights
 
@@ -258,7 +293,11 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Rebuild**: none.
 - **See**: 8 by night, dry and in rain.
 - **Check**: `quarter.test.ts` (each lamp of the list is drawn, and its light lies under its head), `traffic.test.ts` (poles of the traffic lights). Browser: `pixels.mjs`.
-- **Watch out**: the phase of a traffic light is computed twice: `signalAt` in `traffic-roads.ts` for the cars, and the same sum in the shader in `traffic-lights.ts`.
+- **Watch out**:
+  - The phase of a traffic light is computed twice: `signalAt` in `traffic-roads.ts` for the cars, and the same sum in the shader in `traffic-lights.ts`.
+  - `ASIDE` in `street-lamps.ts` moves the lamps of the first street by 3.3 m, so that from the rail no lamp stands before the pool of the motel. Look at the pool after a change of `gap` or `shift` in `LAMP`.
+  - A flat picture on the road, such as a shadow or a pool of light, takes its position from `beforeRoad` (`road-light.ts`). Lifted by some centimetres instead it gets lost in the road far away, and covers the foot of what stands there near by.
+  - `RIPPLED` in the same file is the angle at which a mirrored lamp ends. Raise it with `RIPPLE`, or the image gets a hard end.
 
 ### Add or change people
 
@@ -270,13 +309,16 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Watch out**:
   - A phone draws only the first part of the list (`cars` in `tiers.ts`). Put the best ones first.
   - `pathAt` is written twice, in `people-plan.ts` and in the shader in `people.ts`.
+  - `ARM` in `people.ts` repeats `FRAME.upper` in `people-models.ts` (0.165). Change both, or the elbows come apart.
 
 ### Change the stream of cars at the foot of the row
 
 - **Edit**: `outside/stream-plan.ts`: `STREAM_LANES` (speed), `streamCars` (gaps), `BODIES`, `FLYOVERS`, `RISE`.
 - **Rebuild**: none.
 - **Check**: `stream.test.ts` (400 to 800 cars, no two in one place, no flyover before a key landmark).
-- **Watch out**: `highAt` and `alongLane` are written twice, here and in the shader in `stream.ts`.
+- **Watch out**:
+  - `highAt` and `alongLane` are written twice, here and in the shader in `stream.ts`.
+  - `stream.ts` writes no depth: what comes later covers what came before. Keep `ROADS`, `STREAM_LANES` and the order in `streamGeometry` from the farthest to the nearest. No test checks the order.
 
 ---
 
@@ -308,7 +350,8 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Check**: `pixels.mjs`, `window.mjs`, `close.mjs`, `hint.mjs --light rain`.
 - **Watch out**:
   - `PAVER` in `wet.ts` repeats the size and the joints of the floor slabs in `design/office/next/parts/balcony.py`.
-  - Roofs and gardens have their own wet look in `block-material.ts`, `quarter-material.ts`, `motel-ground.ts`, `court-material.ts` and `house-material.ts`.
+  - Roofs and gardens have their own wet look in `quarter-material.ts`, `motel-ground.ts`, `court-material.ts` and `house-material.ts`.
+  - `wet` never falls below 0.3 (`DRY_FLOOR` in `weather.ts`), also on a clear night. What must be dry then starts above that: `filmOf` at 0.4, the drips at 0.45.
 
 ### Rain by day
 
@@ -316,8 +359,7 @@ way of its table. A bare file name stands in the folder that the same line named
 - Readers in `outside/`:
   - the rain and what is wet at the house: `rain.ts`, `glass.ts`, `wet.ts`, `house-material.ts`
   - the sky: `sky.ts` (the day has its own clouds, `FAIR`)
-  - streets and buildings: `quarter-material.ts`, `block-material.ts`, `motel-material.ts`, `motel-ground.ts`, `court-material.ts`,
-    `court-surfaces.ts`
+  - streets and buildings: `quarter-material.ts`, `motel-material.ts`, `motel-ground.ts`, `court-material.ts`, `court-surfaces.ts`
   - the umbrellas: `people.ts`
   - the lake and the pictures on the great ball: `fountains.ts`, `ball-program.ts`
   - the lightning: `weather.ts`
@@ -356,17 +398,29 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Rebuild**: none.
 - **See**: 8 and N, clear sky and rain.
 - **Check**: `sky.test.ts`. Browser: `pixels.mjs`, `window.mjs`, `start.mjs`.
-- **Watch out**: the light in the room is baked and does not follow. A strong change of the day needs the full rebuild (about 30 min).
+- **Watch out**:
+  - The light in the room is baked and does not follow. A strong change of the day needs the full rebuild (about 30 min).
+  - Keep `skyLight` short and without a picture. About a dozen materials outdoors ask it for each pixel, some of them twice.
 
 ### Change the clouds
 
-- **Edit**: `outside/sky.ts`: `FAIR` (day), `MOONLIT` (clear night), `RAINY`. The type `CloudKind` in `outside/sky-clouds.ts` says what each number does. `outside/sky-heaps.ts` places the whole clouds of the day.
+- **Edit**: `outside/sky.ts`: `FAIR` (day), `MOONLIT` (clear night), `RAINY`. `outside/sky-heaps.ts` places the whole clouds of the day. The numbers of a `CloudKind`:
+  - `cover`: 0 an open sky, 1 a closed one. `patchy`: how much more cloud some parts of the sky have than others.
+  - `base` and `top`: the heights of the layer. `span`: the length after which the noise repeats, so the size of a cloud.
+  - `dense`: high for a heap in the sun, low for a veil. `ragged`: how much of the rims is eaten away.
+  - `heaped`: 1 for heaps with a flat foot, 0 for an even sheet.
+  - `clean`: 1 for a few whole clouds with empty sky between them, 0 for clouds that thin out into crumbs.
+  - `whole`: 1 for the heaps that `sky-heaps.ts` places, 0 for clouds out of noise.
 - **Rebuild**: none.
 - **Check**: `sky.test.ts` (at least eight whole clouds, none touch, 85 to 96 of 100 parts of the day sky are open). Browser: `start.mjs`.
 - **Watch out**:
   - The owner asked for few and whole clouds by day.
   - The page draws the clouds slowly, tile by tile (`sky-dome.ts`), so a change shows after some seconds.
   - This shader takes as long to prepare as all others together. Do not add steps without `start.mjs`.
+  - All lengths in `sky-clouds.ts` and `sky-heaps.ts` are kilometres, and `WIND` is kilometres per second. `EARTH` (900 km) is much smaller than the real one on purpose: it brings the far clouds nearer, so that they stand over the end of the city.
+  - `SIZE` in `sky-clouds.ts` must be a multiple of `TILES`, so that each tile has whole pixels.
+  - `compileQuad` in `sky-dome.ts` waits for a `setTimeout` first. Keep it: the clouds can ask for their shaders while a picture is drawn, and three cannot compile then. Keep also the early `clouds.prepare()` in `buildSky`.
+  - Take the place in a `fullQuad` from `quadUV()` and not from `uv()`: it has 0 at the top, as a picture that the card drew has on both backends.
 
 ### Change the stars
 
@@ -437,6 +491,8 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 - **See**, **Check**: as above, and `pixels.mjs`.
 - **Watch out**:
   - The file holds the square root of the light, and the page squares it. A picture from another tool looks too bright or too flat.
+  - The disc must fill the picture from edge to edge: the page cuts it out at 98.5 % of the half side (`DISC` in `outside/sky-moon.ts`), and a margin becomes a dark ring.
+  - `SUN` in the script points from the moon to the sun: x to the right, y up, z to the viewer. A smaller z gives a thinner moon.
   - `src/data/office-credits.ts` names the source of the picture. Another source needs another entry.
 
 ---
@@ -482,6 +538,7 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 - **Rebuild**: none for the glow and the candle. Shape, place or power of the bulbs need the full rebuild (about 30 min).
 - **See**: 8 by night, use the lantern.
 - **Check**: `objects/bodies.test.ts`. Browser: `pixels.mjs`, `close.mjs`.
+- **Watch out**: `outside/balcony-light.ts` lights the house with five lamps for the string, each with the power of five bulbs (`SWAGS`, `STRING_WATTS * 5`). Another number of bulbs in `balcony.py` changes both. No test compares them.
 
 ### Change what the visitor can use on the balcony
 
@@ -500,6 +557,8 @@ The owner chose one very large moon that keeps its size. Four things must stay:
   4. In `hunt/`: `DOOR` and `EDGE` in `door.ts`, and `above` of the ball with `DOOR_STARS` in `places.ts`.
 - Two numbers of `DOOR` mean different things. `sill` is the height over the deck in Python (0.008), and the height in the world in
   TypeScript (-0.012). `leaf` is half the width in Python (0.0425), and the whole width in TypeScript (0.085).
+- `edge`, `back` and `face` in Python count from the inner face of the window wall toward the city, so they are the page's Z. The leaf turns about `back`, which is `hingeZ` on the page.
+- `door.mjs` repeats the place: `NEAR` and `FAR` (hover), `FRAME`, `WALL` and `LEAF` (what the mouse points at). `LATE_MS` there stays longer than `PATIENCE` in `hunt/index.ts` (7 s).
 - The scene (how long the door stays open, where the robot walks) is in `tiny-door-plan.ts`; the camera is in `tiny-door-eye.ts`.
 - **Rebuild**: full rebuild (about 30 min) for the frame and the wall. None for the leaf's movement and the scene.
 - **See**: 8, use the tiny door.
@@ -512,6 +571,11 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 - **Rebuild**: none. Code draws the room and the robot.
 - **See**: 8, use the tiny door; the camera goes in.
 - **Check**: `tiny-door-plan.test.ts`, `tiny-door-light.test.ts`. Browser: `door.mjs`.
+- **Watch out**:
+  - `tiny-room.ts`, `tiny-robot.ts` and `tiny-shapes.ts` count in millimetres, and so does `CUT` in `show-button.ts`. In the room X starts at the middle of the sill, and Z at the face of the window toward the deck. The robot stands between its wheels on the floor and looks to +Z.
+  - `toRobot` in `tiny-door-light.ts` repeats the outline of the robot, in metres, for its shadow on the deck.
+  - Keep the lower right corner of the sheet in `tiny-room-art.ts` white. Each thing without a picture takes its colour from there (`WHITE` in `tiny-shapes.ts`).
+  - The light in `tiny-door-light.ts` has the unit of the light maps: a point lamp of P watts gives a white surface P / (2 π d)² at d metres.
 
 ### Change the hover places outside
 
@@ -532,6 +596,10 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 - **Rebuild**: none.
 - **See**: 8, press the button on the rail, and watch the whole show. No script takes pictures of it.
 - **Check**: `show-score.test.ts` (highest water for each group, slow pumps, the silent beat, at most three flashes a second), `show-eye.test.ts` (top of the water in the picture).
+- **Watch out**, in `src/components/OfficeWorld/show/`:
+  - `most` in `BODY` (`streams.ts`) is the height that a group of nozzles may reach, and `MOST` in `show-score.test.ts` repeats it. Higher water needs both: the loose water lives only as long as `most` says.
+  - `FALL` in `jets.ts` is 6 and not 9.81 on purpose: slower water looks large, and it still answers the music. Four numbers follow it by hand: `12 * 7.5` in `spray.ts` is `2 * FALL * SINKS`, and `HIGH_WATER_FALLS`, `LAST_WATER_FALLS` (`programme.ts`) and `OLD_WATER` (`roll.ts`) are the seconds for which old water is still in the air.
+  - `update` in `water.ts` keeps `stopBefore` within 100 s of the clock. A piece that never stopped has `NEVER` (1e9) there, and a number so far away costs the shader its precision.
 
 ### Change the music
 
@@ -579,7 +647,7 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 
 - **Edit**: `outside/sites.ts`, `OPEN_AIR`. The first box is the air over the city: 80 m to the right, 64 m to the left, 86 m out, 8 m up, and 4.6 m over the street. The others are the two sites.
 - The solids, the detail of the houses and the soft edge follow by themselves. These do not:
-  - `EDGES`, `GAP` and `WALL` in `design/office/next/rail.mjs`;
+  - `EDGES`, `GAP` and `WALL` in `design/office/next/rail.mjs`. Each flight in `EDGES` starts so far before its edge that the drone gets to its top speed: 22 m to the sides and outward, 12 m up and down. `GAP` needs a straight gap of more than 20 m between two houses, and `WALL` a free way of 33 m to a large wall;
   - the numbers in `src/components/OfficeWorld/sim/airspace.test.ts`;
   - `OPEN` in `src/components/OfficeWorld/use/autopilot.ts`, when the way home then takes too long.
 - **Rebuild**: none. The room, the window and the air over the balcony are `AIRSPACE` in `src/data/office-world.ts`.
@@ -589,6 +657,8 @@ The owner chose one very large moon that keeps its size. Four things must stay:
   - Keep the lower limit over the street. Cars and people have no solids for the drone.
   - The row is drawn only for eyes in the present air. From much nearer or from the side one sees flat backs.
   - More air means more houses in full detail, and so more triangles for every visitor.
+  - Faces of houses that no eye in `EYES` (`outside/quarter-lots.ts`) can see do not exist. `EYES` follows the drone's air, so a camera outside of it looks through the houses.
+  - Far out these stand in this order, and no test compares them: the last houses 528 m (`REACH` in `outside/quarter-lots.ts`), the ground 545 (`GROUND` in `outside/quarter-plan.ts`), the painted valley 588 (`CARPET` there), the stars 590 (`FAR` in `outside/sky-stars.ts`), the sky 600 (`outside/sky.ts`), the far end of the camera 720.
 
 ### Change the way home
 
@@ -596,4 +666,6 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 - **Rebuild**: none.
 - **See**: fly far out and press any number key.
 - **Check**: `use/way-home.test.ts` (time, no hard bump, camera never in a wall), `use/never-stuck.test.ts`. Browser: `rail.mjs`.
-- **Watch out**: when you lower the balcony's slab or raise the rail, move `GATE` too. It lies between them.
+- **Watch out**:
+  - When you lower the balcony's slab or raise the rail, move `GATE` too. It lies between them.
+  - `SQUASH` in `air-route.ts` (0.6) is thicker than the drone (`DRONE_SQUASH`, 0.42) on purpose. The search looks at points 8 cm apart (`CELL`), and with the drone's own shape a thin shelf hides between two of them.
