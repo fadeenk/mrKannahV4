@@ -3,9 +3,12 @@
 A visitor flies a small drone through a closed version of the `/office` room. `/office` stays as it is: the two pages
 share data, credits and a few helpers, and no page state.
 
+To change something, start with [CHANGING.md](CHANGING.md): one recipe for each kind of change, how to run, check and publish
+it, and the inputs that git ignores. This file says how the parts fit and why.
+
 | Part | Where |
 | --- | --- |
-| Page, `noindex` until launch | `src/pages/office-next/` |
+| Page: linked in the menu, kept out of search results (`noindex`) | `src/pages/office-next/` |
 | World: physics (`sim/`), drawing (`render/`), loading and the frame (`scene/`) | `src/components/OfficeWorld/` |
 | Features, each with its own life and download | `src/components/OfficeWorld/{outside,use,sound,hunt,dragon,show,party}/` |
 | What the visitor can use, by part of the world | `src/components/OfficeWorld/objects/` |
@@ -17,11 +20,13 @@ share data, credits and a few helpers, and no page state.
 ## Rebuild the files
 
 `run.sh` lists its steps and what each one needs. `prepare` lays out the light maps anew, so bake, encode, probes and
-export must follow it. `drone` and `export` can run alone. `prepare` stops when two parts of the room share a place in
+export must follow it. `drone` can run alone. `export` can too, while `work/prepared.blend` and `work/bake_meta.json` belong
+to the light maps in `static/models/world/lm/`. `prepare` stops when two parts of the room share a place in
 a light map, because each would show the light of the other (`charts.py`).
 
-`OFFICE_WORLD_OUT=<absolute folder>` sends the finished files somewhere else. Use it with few samples to try a change
-of the scripts, so that the page keeps its files. `dev.mjs --port 3121 --world <folder>` then shows the page with them.
+`OFFICE_WORLD_OUT=<absolute folder>` sends the finished files somewhere else, so that the page keeps its files while you
+try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows the page with them. A trial still writes
+`work/` and `src/data/bookshelf.ts`, and `drone` ignores the variable.
 
 `src/data/bookshelf.ts` is written by `parts/back_books.py` from `books/*.json`: change those files, not the data file.
 
@@ -138,7 +143,8 @@ of the scripts, so that the page keeps its files. `dev.mjs --port 3121 --world <
   number, and a check on this computer does not show it. The cameras that capture the room's reflections are mirrored,
   so the scale of their projection is negative (`render/pixel-size.ts`): one broken pixel there makes the room black
   and shows in no view. `pixels.mjs` looks for such pixels in views and in the capture; run it after a change of a
-  shader.
+  shader. On WebGPU about one random view in 1,000 still has such a pixel: `sceneAt` in `render/pipeline.ts` makes it
+  black before the bloom, so keep that.
 - No light flashes more than three times in a second. `party/party-light.test.ts` counts the flashes, together with the
   one of the goal: measure a new light there too.
 - The mirrors of the room hold its last picture, so nothing is captured while the party is on (`scene/world.ts`).
@@ -168,7 +174,7 @@ export PLAYWRIGHT_MODULE=<folder of an installed playwright>
 node design/office/next/play.mjs --backend webgpu    # keys and mouse; then webgl2
 node design/office/next/touch.mjs --backend webgpu   # fingers on a phone; --device laptop: a mouse and a touch screen
 node design/office/next/busy.mjs --backend webgpu     # a busy computer gets the full picture back
-node design/office/next/break.mjs --backend webgpu    # a bad line, a lost graphics device, a thing that throws
+node design/office/next/break.mjs --backend webgpu    # only on dev.mjs: a bad line, a lost graphics device, a thing that throws
 node design/office/next/moon.mjs --backend webgpu     # the moon keeps its size, alone and beside the city, from the middle to the edge
 node design/office/next/pixels.mjs --backend webgpu   # random views wherever the eye gets, and the room's mirror: no pixel is infinite or not a number
 node design/office/next/start.mjs                     # seconds until Enter, and the longest shaders that it waits for
