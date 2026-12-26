@@ -39,7 +39,7 @@ def clear(B, coll):
 def build(B, coll):
     clear(B, coll)
     if books.stale():
-        subprocess.run(["python", str(HERE / "back_textures.py")], check=True)
+        subprocess.run(["python", str(HERE / "back_textures.py"), "books"], check=True)
     k = kit.Kit(B, coll, kit.materials(B))
     placed = shelf.build(k)
     k.area = "Stage"

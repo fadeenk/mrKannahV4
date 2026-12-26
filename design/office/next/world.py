@@ -720,7 +720,7 @@ def encode_world():
     for suffix in ("_lo", ""):
         made = [j[1].stat().st_size for j in jobs if j[1].stem.endswith("_lo") == bool(suffix)]
         print(f"wrote {len(made)} lightmaps{suffix}: {sum(made)} bytes")
-    C.save_meta({f"{k}Max": v for k, v in limits.items()})
+    C.save_meta({"lmMax": limits["day"], **{f"{k}Max": v for k, v in limits.items()}})
 
 
 def close_joint():
