@@ -44,9 +44,8 @@ Where they come from:
   title in the order of the real spine. A photo of a private person is only for looking.
 - Take the facts from two sources that agree on title and author, and the size from the publisher's or a shop's page of that ISBN.
 - Look at the original cover beside your front, and at the source of the spine beside your spine, letter by letter.
-- Keep the sources and the script that draws the spine: put them into `assets/books/<id>/` and `assets/books/make/` of the checkout that
-  keeps the inputs (`../CHANGING.md`, section 7). Git ignores them.
-- The scripts that drew the present twelve are saved in `assets/books/make/` (`../CHANGING.md`, section 7).
+- Keep the sources and the script that draws the spine: put them into `assets/books/<id>/` and `assets/books/make/` on the branch
+  `office-inputs` (`../CHANGING.md`, section 7). The scripts that drew the present twelve are there too.
 
 ### Replace a book on the shelf
 

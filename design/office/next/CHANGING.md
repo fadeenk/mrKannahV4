@@ -66,7 +66,7 @@ Run every command from the root of the Repo, in bash (on Windows: git-bash).
    export PLAYWRIGHT_MODULE=<folder>/node_modules/playwright
    ```
 
-4. For a rebuild, name Blender 5.3 and copy the inputs that git ignores (section 7, two commands). A change that needs no rebuild
+4. For a rebuild, name Blender 5.3 and get the inputs that `main` does not hold (section 7, two commands). A change that needs no rebuild
    needs neither.
 
    ```bash
@@ -168,8 +168,8 @@ One full rebuild covers all the recipes of a change. It ends with the export, so
    of the poster again". They look at the desk, the wall behind it, the window and the low shelf. The bookshelf and the On Air
    corner are not in them. This holds for a change without a rebuild too. A thing of a few pixels there does not count.
 5. Commit all of `static/models/world/` together with `src/data/bookshelf.ts` and the pictures in `textures/`.
-6. When the change is accepted, save the new room. Copy the two files also into `assets/room/` of the checkout that keeps the
-   inputs, because a worktree goes away with its ignored files:
+6. When the change is accepted, save the new room, then put `assets/room/` on the branch `office-inputs` (section 7, "Save new inputs"),
+   because a worktree goes away with its ignored files:
 
    ```bash
    "$BLENDER" -b design/office/next/work/prepared.blend --python-expr "import bpy; bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile(compress=True)"
@@ -257,7 +257,8 @@ await browser.close();
 
 1. Look at the files that you add: no full path of a PC and no personal data in a picture's metadata. The Repo is public. Names of
    files keep their upper and lower case: the server that builds the site tells them apart, Windows does not.
-2. Merge into `main` and push. The workflow "Deploy to GitHub Pages" checks, builds and publishes in about 7 minutes. It does not
+2. Merge into `main` and push it by name: `git push origin main:main`. Never use `--all` or `--mirror`: they would publish the branch
+   `office-inputs` (section 7). The workflow "Deploy to GitHub Pages" checks, builds and publishes in about 7 minutes. It does not
    run `npm run test:office`: run it before you push.
 3. Open the live page in a private window: Enter works, the change shows, and the console has no error.
 
@@ -265,8 +266,8 @@ Browsers keep the files of the world for 10 minutes, and their names stay the sa
 rebuild can see new shapes with old light. A reload after the 10 minutes shows the right one.
 
 **Take back**: `git revert <commit>` and push. A commit that holds the code, the files in `static/models/world/` and
-`src/data/bookshelf.ts` together comes back in one step. Put the old room back into `assets/room/` too, or do a full rebuild at the
-next change.
+`src/data/bookshelf.ts` together comes back in one step. Bring back the old `assets/room/` too: the branch `office-inputs` has it in its
+history.
 
 ## 6. Make this page replace `/office`
 
@@ -302,25 +303,37 @@ Afterwards:
 
 **Back again**: `git revert` of that commit.
 
-## 7. Inputs that git ignores
+## 7. Inputs that `main` does not hold
 
-A rebuild needs downloads and saved files that are too large for git, or that nobody may pass on. A fresh clone has none of them. One
-checkout on Fadee's PC keeps them all. It is the one with the folder `assets/strip/`, and this finds it from any worktree of the Repo:
+A rebuild needs downloads and saved files that are too large for `main`, or that nobody may pass on. They stand on the branch
+`office-inputs`, at the same paths. This branch exists only in the Repo on Fadee's PC, and a fresh clone does not have it.
+
+**Never push `office-inputs`.** The Repo is public, and the branch holds pictures of others. A plain `git push` from it fails on purpose
+(`branch.office-inputs.pushRemote`), but a push that names it still works. So push `main` alone, by its name.
+
+This gets what a full rebuild and an export need, about 170 MB, and puts the saved room in its place. Run it from the root of any worktree:
 
 ```bash
-git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r w; do [ -d "$w/design/office/next/assets/strip" ] && echo "$w"; done
-```
-
-This copies what a full rebuild and an export need, about 170 MB, and puts the saved room in its place:
-
-```bash
-KEEP=<the folder that the first command printed>
-for d in design/office/v2/assets design/office/next/assets/{room,bonsai-pine_bark,bonsai-Moss002}; do mkdir -p "$d" && cp -r "$KEEP/$d/." "$d/"; done
+git archive office-inputs design/office/v2/assets design/office/next/assets/{room,bonsai-pine_bark,bonsai-Moss002} | tar -x
 mkdir -p design/office/next/work && cp design/office/next/assets/room/* design/office/next/work/
 ```
 
-Copy another folder of the tables in the same way when its recipe needs it. Copy, never link: when a worktree is removed, a link can
-take the originals with it.
+Get another folder of the tables in the same way when its recipe needs it. The whole branch has 950 MB. Take the files out with
+`git archive`, not with `git checkout office-inputs -- <folder>`: that would also put them into the next commit of `main`.
+
+The branch also holds what a rebuild of the older `/office` starts from: `built.blend`, `prepared.blend`, `bake_meta.json` and the baked
+light in `design/office/v2/bake/work/`.
+
+### Save new inputs
+
+```bash
+git worktree add <a new folder outside of the Repo> office-inputs
+mkdir -p <that folder>/design/office/next/assets/room && cp design/office/next/assets/room/* <that folder>/design/office/next/assets/room/
+git -C <that folder> add design && git -C <that folder> commit -m "chore(office): <what is new>"
+git worktree remove <that folder>
+```
+
+Leave out saved web pages, keys and tokens. Pages of a shop hold the session and the internet address of the visitor.
 
 ### For every `build` and `export`
 
@@ -358,7 +371,7 @@ No script reads these. They are for looking and must never ship.
 | `assets/balcony/`, `balcony-thumbs/` | 7 MB | bricks that were not chosen: Poly Haven, CC0 | https://polyhaven.com/a/brick_wall_001, `factory_brick` |
 | `assets/youtube-QhwqGWq72rc/` | 2 MB | the still of the On Air film, rights with the channel | the same picture is in git as `textures/onair/video-still.jpg` |
 
-The folders `work/`, `review/browser/` and `review/looks/` are ignored too, and hold only what the scripts make again. Delete them
+Git ignores the folders `work/`, `review/browser/` and `review/looks/`. They hold only what the scripts make again. Delete them
 when you need the space, after "After a full rebuild", step 6.
 
 ## 8. What Fadee chose

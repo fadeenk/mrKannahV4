@@ -4,7 +4,7 @@ A visitor flies a small drone through a closed version of the `/office` room. `/
 share data, credits and a few helpers, and no page state.
 
 To change something, start with [CHANGING.md](CHANGING.md): one recipe for each kind of change, how to run, check and publish
-it, and the inputs that git ignores. This file says how the parts fit and why.
+it, and the inputs that `main` does not hold. This file says how the parts fit and why.
 
 | Part | Where |
 | --- | --- |
