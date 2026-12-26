@@ -25,8 +25,8 @@ type Form = {
   wheel: number;
   doors: readonly [front: number, middle: number, rear: number];
   glassEnd: number;
-  head: readonly [number, number, number];
-  tail: readonly [number, number, number];
+  head: readonly [low: number, high: number, from: number];
+  tail: readonly [low: number, high: number, from: number];
   grille: readonly [low: number, high: number, half: number];
   bed?: { from: number; floor: number };
   frame?: number;

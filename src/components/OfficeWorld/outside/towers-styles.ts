@@ -6,7 +6,7 @@ export type Style = {
   mode?: keyof typeof MODE;
   bay: number;
   floor: number;
-  pane?: readonly [number, number, number, number];
+  pane?: readonly [left: number, right: number, bottom: number, top: number];
   arch?: number;
   glass?: string;
   gloss?: number;

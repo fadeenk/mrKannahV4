@@ -9,11 +9,11 @@ import { OPEN_AIR } from "./sites.ts";
 
 export type AirPiece = { blocks: Block[]; crowns: Crown[] };
 
-const ROOM = 0.6;
+const MARGIN = 0.6;
 const LOTS = 2;
 
 const inReach = ({ min, max }: Pick<Block, "min" | "max">): boolean =>
-  OPEN_AIR.some((air) => [0, 1, 2].every((axis) => min[axis] < air.max[axis] + ROOM && max[axis] > air.min[axis] - ROOM));
+  OPEN_AIR.some((air) => [0, 1, 2].every((axis) => min[axis] < air.max[axis] + MARGIN && max[axis] > air.min[axis] - MARGIN));
 
 function pieceOf(shapes: readonly Shape[]): AirPiece {
   const [blocks, crowns]: [Block[], Crown[]] = [[], []];

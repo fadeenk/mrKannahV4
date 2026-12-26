@@ -306,8 +306,8 @@ export type ShelfBook = {
   manga?: true;
   at: Vec3;
   half: Vec3;
-  size: Vec3;
-  rest: readonly [number, number, number, number];
+  size: readonly [height: number, width: number, thickness: number];
+  rest: readonly [x: number, y: number, z: number, w: number];
   binding: "left" | "right";
 };
 

@@ -38,7 +38,7 @@ function* corners(g: BufferGeometry): Generator<{ az: number; high: number; x: n
   }
 }
 
-test("each hotel is as high as its source says, and stands where the layout has it", () => {
+test("each hotel is as high as REACH says, and stands where the layout has it", () => {
   assert.deepEqual([...plan.parts.keys()], Object.keys(REACH));
   for (const [id, { from, to }] of plan.parts) {
     const own = built.standing.slice(from, to);

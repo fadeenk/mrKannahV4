@@ -27,7 +27,7 @@ export { outdoorLight } from "./balcony-light";
 export { rainGlass } from "./glass";
 export { skyLight } from "./sky";
 
-const EYE = 3;
+const EYE_RATE = 3;
 
 const OPENING = new Box3(new Vector3(WINDOW.x0, WINDOW.y0, WINDOW.z - 0.1), new Vector3(WINDOW.x1, WINDOW.y1, WINDOW.z));
 
@@ -120,7 +120,7 @@ const make: MakeFeature = ({ renderer, scene, levels, camera, drone, solids, par
       view.update(indoors && drone.position.z < WINDOW.z);
       const since = traffic.advance(now.clock.value);
       if (!indoors || lastSight().intersectsBox(OPENING)) cars.update(since, frame.dt, camera.position, lastSight());
-      now.indoors.value = MathUtils.damp(now.indoors.value, indoors ? 1 : 0, EYE, frame.dt);
+      now.indoors.value = MathUtils.damp(now.indoors.value, indoors ? 1 : 0, EYE_RATE, frame.dt);
     },
     dispose: () => {
       gone = true;

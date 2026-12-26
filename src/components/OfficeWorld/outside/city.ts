@@ -31,7 +31,7 @@ export type City = {
 };
 
 const FINER = 2;
-const SHARE = 8;
+const GROW_MS = 8;
 
 function groundOfOthers(): HeightMap {
   const heights = new HeightMap();
@@ -102,7 +102,7 @@ export function buildCity(levels: Levels, renderer: WebGPURenderer, { clouds, ro
     throws,
     grow: () => {
       try {
-        if (work && goOn(work, SHARE)) work = null;
+        if (work && goOn(work, GROW_MS)) work = null;
       } catch (error) {
         console.warn("[office-next] the quarter stays small.", error);
         work = null;

@@ -8,7 +8,7 @@ import useSignal from "./use-signal";
 import styles from "./object-panel.module.css";
 
 const SHEET = "(max-width: 760px) and (orientation: portrait)";
-const WIDTH = 28.5;
+const WIDTH_REM = 28.5;
 const SHEET_SHARE = 0.56;
 
 const FLY_AWAY = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyC", "ShiftLeft", "ShiftRight"]);
@@ -19,7 +19,7 @@ function coveredBy(panel: HTMLElement | null): Overlay["covered"] {
   const box = panel?.getBoundingClientRect();
   if (window.matchMedia(SHEET).matches) return { right: 0, bottom: box ? 1 - box.top / down : SHEET_SHARE };
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  return { right: Math.min(0.55, box ? 1 - box.left / across : (WIDTH * rem) / across), bottom: 0 };
+  return { right: Math.min(0.55, box ? 1 - box.left / across : (WIDTH_REM * rem) / across), bottom: 0 };
 }
 
 export default function ObjectPanel({ link: { signals }, night, calm }: UiProps): JSX.Element | null {

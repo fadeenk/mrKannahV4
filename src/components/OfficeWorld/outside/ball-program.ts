@@ -12,7 +12,7 @@ export const RAINS: readonly Picture[] = ["rings", "water", "rings", "globe", "r
 const DAYS: readonly Picture[] = ["dunes", "planet", "water", "dunes", "planet", "water"];
 
 const MOON_SET = 0.74;
-const STILL = 19;
+const STILL_AGE = 19;
 
 export type Showing = Record<Picture, { share: number; age: number }>;
 
@@ -30,7 +30,7 @@ export function showing(clock: number, { rain, wet, night, calm = false }: BallS
   const put = (picture: Picture, share: number, seconds: number): void => {
     if (share <= 0) return;
     out[picture].share += share;
-    out[picture].age = calm ? STILL : seconds;
+    out[picture].age = calm ? STILL_AGE : seconds;
   };
   const play = (list: readonly Picture[], share: number): void => {
     const at = (k: number): Picture => list[MathUtils.euclideanModulo(k, list.length)];

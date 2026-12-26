@@ -24,7 +24,7 @@ const BLOCKS: Record<BlockId, { at: readonly [i0: number, i1: number, j: number]
   rightThree: { at: [-1, 0, 2], speed: 1.25, seen: [1, 0.4] },
 };
 
-const PLACES: readonly (readonly [BlockId, number])[] = [
+const PLACES: readonly (readonly [block: BlockId, ahead: number])[] = [
   ["right", -8], ["left", 12], ["left", -13], ["right", 17], ["leftTwo", 0], ["home", -13],
   ["right", -40], ["rightTwo", 4], ["left", 36], ["left", -50], ["right", 62], ["home", 27],
   ["left", 84], ["right", 110], ["right", -95], ["leftTwo", 170], ["left", -105], ["left", 140],

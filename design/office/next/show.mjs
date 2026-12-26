@@ -11,7 +11,7 @@ const { values: opt } = parseArgs({
 });
 const PARTS = opt.part ? [opt.part] : ["early", "start", "ways", "focus", "shapes", "phone"];
 const RAIL = [[2.5, 1.3, 1.16], Math.PI, -0.35];
-const LONGEST = 50;
+const LONGEST_FRAME_MS = 50;
 
 let failed = 0;
 const check = (name, ok, detail = "") => {
@@ -181,10 +181,10 @@ async function start({ page, read, until, toRail, started, over }) {
   check("the eye flies and the drone stays", dist(going.eye, before.eye) > 5 && dist(going.drone, before.drone) < 0.03, `eye ${n(going.eye, 0)}`);
   await page.waitForTimeout(6500);
   const frames = await page.evaluate(() => (cancelAnimationFrame(window.watchFrames), window.frames.slice(1)));
-  const slow = frames.filter(([ms, at]) => at > from - 200 && ms > LONGEST);
+  const slow = frames.filter(([ms, at]) => at > from - 200 && ms > LONGEST_FRAME_MS);
   const [longest, when] = frames.reduce((a, b) => (b[0] > a[0] ? b : a));
   const others = slow.map(([ms, at]) => `${ms} ms at ${((at - from) / 1000).toFixed(2)} s`).join(", ");
-  check(`no frame over ${LONGEST} ms after the press`, slow.length === 0, others || `longest ${longest} ms of ${frames.length}, at ${((when - from) / 1000).toFixed(2)} s`);
+  check(`no frame over ${LONGEST_FRAME_MS} ms after the press`, slow.length === 0, others || `longest ${longest} ms of ${frames.length}, at ${((when - from) / 1000).toFixed(2)} s`);
   const there = await read();
   const lake = await page.evaluate(() => {
     const names = ["Lake", "Shore", "FountainStreams", "FountainSpray"];

@@ -1,4 +1,4 @@
-import { Box3, Ray, Triangle, Vector3, type BufferGeometry } from "three";
+import { Box3, DoubleSide, Ray, Triangle, Vector3, type BufferGeometry } from "three";
 import { MeshBVH } from "three-mesh-bvh";
 
 export type ContactHandler = (normal: Vector3) => void;
@@ -60,7 +60,7 @@ export class Collider {
   cast(origin: Vector3, direction: Vector3, far: number): number {
     ray.origin.copy(origin);
     ray.direction.copy(direction);
-    const hit = this.bvh.raycastFirst(ray, 2, 0, far);
+    const hit = this.bvh.raycastFirst(ray, DoubleSide, 0, far);
     return hit ? hit.distance : far;
   }
 

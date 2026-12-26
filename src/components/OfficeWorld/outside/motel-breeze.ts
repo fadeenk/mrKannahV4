@@ -12,7 +12,7 @@ const WALL = 0.6;
 const WALL_TONE = vec3(0.2, 0.36, 0.35);
 const RING = 0.046;
 const RIM = 0.042;
-const SOLID = 0.42;
+const SOLID_SHARE = 0.42;
 
 const body = (p: V2): F => {
   const f = abs(fract(p).sub(0.5));
@@ -26,7 +26,7 @@ const farHoles = (wide: F): F => smoothstep(0.05, 0.16, wide);
 
 export const frontShare = (p: V2, wide: F): F => {
   const edge = max(wide.mul(0.55), 0.004);
-  return mix(smoothstep(edge, edge.negate(), body(p)), SOLID, farBlocks(wide));
+  return mix(smoothstep(edge, edge.negate(), body(p)), SOLID_SHARE, farBlocks(wide));
 };
 
 export type BreezeLight = {

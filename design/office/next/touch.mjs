@@ -108,10 +108,11 @@ if (laptop) {
   await wait(200);
   check("the mouse sends them away", (await controls.count()) === 0);
   const lit = () => page.evaluate(() => window.officeWorld.state.lamp);
+  const repeatWhileHeld = (key) => page.keyboard.down(key);
   const seen = [await lit()];
   for (let i = 0; i < 2; i++) {
     await page.keyboard.down("f");
-    await page.keyboard.down("f");
+    await repeatWhileHeld("f");
     await page.keyboard.up("f");
     await wait(100);
     seen.push(await lit());

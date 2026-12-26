@@ -11,7 +11,7 @@ const { values: opt } = parseArgs({
     shots: { type: "string" },
   },
 });
-const ROOM = 0.004;
+const LEAST_AIR = 0.004;
 const VIEWS = { Contact: "4", Apps: "2" };
 
 const [width, height] = opt.size.split("x").map(Number);
@@ -97,7 +97,7 @@ for (const [view, key] of Object.entries(VIEWS)) {
       least = Math.min(least, air);
     }
   const air = least === Infinity ? "the tree is lower than every line" : `${(least * 1000).toFixed(0)} mm of air`;
-  check(`${view} shows the whole badge at every angle of the pine`, least > ROOM, `${hidden} of ${all} points hidden, ${air}`);
+  check(`${view} shows the whole badge at every angle of the pine`, least > LEAST_AIR, `${hidden} of ${all} points hidden, ${air}`);
   if (opt.shots) {
     mkdirSync(opt.shots, { recursive: true });
     await page.screenshot({ path: path.join(opt.shots, `badge_${opt.backend}_${opt.size}_${view}.png`) });

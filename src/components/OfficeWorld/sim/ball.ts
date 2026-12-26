@@ -113,13 +113,13 @@ function step(ball: Ball, h: number, colliders: readonly Solid[]): void {
   }
 }
 
-export function updateBall(ball: Ball, delta: number, colliders: readonly Solid[], fine = STEP): void {
+export function updateBall(ball: Ball, delta: number, colliders: readonly Solid[], stepSeconds = STEP): void {
   ball.impact = 0;
   if (ball.resting) return;
   ball.accumulated += Math.min(Math.max(delta, 0), MAX_FRAME);
-  while (ball.accumulated >= fine && !ball.resting) {
-    step(ball, fine, colliders);
-    ball.accumulated -= fine;
+  while (ball.accumulated >= stepSeconds && !ball.resting) {
+    step(ball, stepSeconds, colliders);
+    ball.accumulated -= stepSeconds;
   }
   ball.rotation.normalize();
 }

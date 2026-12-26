@@ -7,8 +7,8 @@ const base = arg("--base", "http://localhost:3120");
 const shots = arg("--shots", null);
 if (shots) mkdirSync(shots, { recursive: true });
 
-const HARD_STEP = 12;
-const MOST_APART = 0.12;
+const HARD_STEP_OF_255 = 12;
+const MOST_PERCENT_APART = 0.12;
 
 const VIEWS = {
   "window frame": [[1.35, 1.3, 0.42], [1.13, 1.3, 0.08]],
@@ -78,7 +78,7 @@ async function look(backend) {
             }
           return (100 * many) / (height * (width - 1));
         },
-        [`data:image/png;base64,${picture.toString("base64")}`, HARD_STEP],
+        [`data:image/png;base64,${picture.toString("base64")}`, HARD_STEP_OF_255],
       );
     }
   }
@@ -90,7 +90,7 @@ const [gpu, gl] = await Promise.all([look("webgpu"), look("webgl2")]);
 let failed = 0;
 for (const row of Object.keys(gpu.steps)) {
   const [a, b] = [gpu.steps[row], gl.steps[row]];
-  const bad = Math.abs(a - b) > MOST_APART;
+  const bad = Math.abs(a - b) > MOST_PERCENT_APART;
   if (bad) failed++;
   console.log(`${bad ? "FAIL" : "ok  "} ${row}: hard steps ${a.toFixed(2)}% on WebGPU, ${b.toFixed(2)}% on WebGL2`);
 }

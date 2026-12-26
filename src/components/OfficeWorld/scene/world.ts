@@ -90,7 +90,7 @@ export type WorldOptions = {
 const NIGHT_DIM = 0.72;
 const DAY_EXPOSURE = 0.8;
 const ROOM_FROM_OUTDOORS = 0.22;
-const EYE = 3;
+const EYE_RATE = 3;
 const FLASH_SECONDS = 1.5;
 const RETURN_AFTER = 1.7;
 const LOST_BALL = -2;
@@ -594,7 +594,7 @@ export class World {
     this.context.wardrobe.update(dt, calm);
     headlight.update(droneView, drone, ball, solids, n, dt);
     const seen = camera.position.z > WINDOW.z ? MathUtils.lerp(ROOM_FROM_OUTDOORS, 1, n) : 1;
-    levels.roomSeen.value = MathUtils.damp(levels.roomSeen.value, seen, EYE, dt);
+    levels.roomSeen.value = MathUtils.damp(levels.roomSeen.value, seen, EYE_RATE, dt);
 
     this.arrivals.update(drone);
     const { wanted } = this.arrivals;

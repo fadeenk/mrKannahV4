@@ -5,7 +5,7 @@ import { PIECES, type PieceName } from "./programme.ts";
 import { BEAT, type Piece } from "./show-score.ts";
 
 export const COLUMN = 1 / 12;
-const BEFORE = 11;
+const OLD_WATER = 11;
 
 export class Roll {
   readonly texture: DataTexture;
@@ -18,9 +18,9 @@ export class Roll {
   constructor(private readonly jets: readonly Jet[]) {
     const starts: Partial<Record<PieceName, number>> = {};
     for (const [name, piece] of Object.entries(PIECES) as [PieceName, Piece][]) {
-      const columns = Math.ceil((BEFORE + piece.beats * BEAT) / COLUMN) + 4;
-      starts[name] = this.steps.length * COLUMN + BEFORE;
-      for (let i = 0; i < columns; i++) this.steps.push({ piece, beat: (i * COLUMN - BEFORE) / BEAT });
+      const columns = Math.ceil((OLD_WATER + piece.beats * BEAT) / COLUMN) + 4;
+      starts[name] = this.steps.length * COLUMN + OLD_WATER;
+      for (let i = 0; i < columns; i++) this.steps.push({ piece, beat: (i * COLUMN - OLD_WATER) / BEAT });
     }
     this.starts = starts as Record<PieceName, number>;
     this.width = this.steps.length;

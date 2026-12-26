@@ -75,7 +75,7 @@ type V4 = Node<"vec4">;
 const NEAR = 92;
 const MOST = 760;
 const VEIL = 34;
-const SIZES = 32;
+const MOST_PAINTS = 32;
 const OWN = 12;
 const REACH = { front: 24, back: 17, side: 6.4 } as const;
 const LAMP_SIZE = 0.1;
@@ -91,7 +91,7 @@ function pictureOf(detail: boolean): Cars {
   const all = new Float32Array(LINE * (last + 1) * 4);
   LOOK_NAMES.forEach((_, k) => {
     all.set(data.subarray(k * width * 4, (k + 1) * width * 4), k * lines * LINE * 4);
-    all.set(sizeOf(k), (last * LINE + SIZES + k) * 4);
+    all.set(sizeOf(k), (last * LINE + MOST_PAINTS + k) * 4);
   });
   Object.values(PAINTS).forEach((color, k) => all.set(color, (last * LINE + k) * 4));
   const picture = new DataTexture(all, LINE, last + 1, RGBAFormat, FloatType);
@@ -352,7 +352,7 @@ export class TrafficView {
       const row = int(look).mul(models.lines).toVar();
       const head = textureLoad(models.picture, ivec2(PARTS.head, row)).xyz.toVar();
       const tail = textureLoad(models.picture, ivec2(PARTS.tail, row)).xyz.toVar();
-      const sizes = textureLoad(models.picture, ivec2(int(look).add(SIZES), last)).toVar();
+      const sizes = textureLoad(models.picture, ivec2(int(look).add(MOST_PAINTS), last)).toVar();
       const running = min(run, 1).mul(night).toVar();
       const reach = mix(vec2(4.2, 4.6), vec2(REACH.back, REACH.front), running);
       const x = corner.x.mul(mix(4.4, REACH.side, running));

@@ -38,7 +38,7 @@ const FRAME = [2.664, 0.114, 0.215];
 const WALL = [2.5, 0.12, 0.206];
 const LEAF = [2.66, 0.05, 0.21];
 
-const LATE = 8500;
+const LATE_MS = 8500;
 
 const phone = opt.input === "touch";
 let held = 0;
@@ -56,7 +56,7 @@ const { browser, page, problems } = await openWorld({
     if (opt.input !== "late") return;
     await page.route(/tiny-door_ts/, async (route) => {
       held++;
-      await new Promise((resolve) => setTimeout(resolve, LATE));
+      await new Promise((resolve) => setTimeout(resolve, LATE_MS));
       await route.continue().catch(() => undefined);
     });
   },
