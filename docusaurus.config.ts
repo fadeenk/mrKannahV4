@@ -64,10 +64,6 @@ const config: Config = {
           trackingID: "G-QRPFQQWH20",
           anonymizeIP: true,
         },
-        // The sitemap lists only the pages a visitor reaches from the homepage
-        // and navbar. The routes below stay reachable by direct link and are
-        // kept out of search on purpose: each carries a noindex tag, and
-        // static/robots.txt leaves them crawlable so search engines can read it.
         sitemap: {
           ignorePatterns: [
             "/blog",
@@ -142,6 +138,12 @@ const config: Config = {
           to: "/office",
           label: "🏢",
           "aria-label": "3D Studio Office",
+          position: "left",
+        },
+        {
+          to: "/office-next",
+          label: "🚁",
+          "aria-label": "Fly the 3D studio",
           position: "left",
         },
       ],

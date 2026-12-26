@@ -62,8 +62,6 @@ if (existsSync(join(buildDir, "blog", "superpowers"))) {
   problems.push(`${join(buildDir, "blog", "superpowers")}: planning docs were published`);
 }
 
-// /office is in search. Its credits page and /office-next, which is not launched
-// yet, are not: they stay out of the sitemap and carry a noindex tag.
 const sitemapPaths = existsSync(sitemap)
   ? [...readFileSync(sitemap, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) =>
       new URL(loc).pathname.replace(/(.)\/$/, "$1"),

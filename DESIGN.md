@@ -371,7 +371,7 @@ Restrained and confident. White fill with 2px green stroke and green text at res
 - **Error / Disabled:** Error surfaces as Docusaurus danger alert above the form with direct email fallback; submit disables until name/email/message are non-empty.
 
 ### Navigation
-Docusaurus navbar with Home title, logo (`logo.svg` / `logoDark.svg`), left Case Studies, Showcase (a plain link, no dropdown) and About, then the 💼 card shortcut; Blog is hidden from the bar. Dark footer with copyright only. Mobile collapses at 996px per Docusaurus default. `/card` is chromeless: no navbar and no footer.
+Docusaurus navbar with Home title, logo (`logo.svg` / `logoDark.svg`), left Case Studies, Showcase (a plain link, no dropdown) and About, then three shortcuts: 💼 to `/card`, 🏢 to `/office` and 🚁 to `/office-next`; Blog is hidden from the bar. Dark footer with copyright only. Mobile collapses at 996px per Docusaurus default. `/card`, `/office` and `/office-next` are chromeless: no navbar and no footer.
 
 ### Signature Components
 - **Consulting hero:** Release-line tick field behind split hero, portrait tile that tilts on hover and reveals a color layer.

@@ -26,7 +26,6 @@ function Loading(): JSX.Element {
   );
 }
 
-/** The flyable office, beside the live /office until Fadee launches it. */
 export default function OfficeNextPage(): JSX.Element {
   const models = useBaseUrl(WORLD_MODEL_DIR);
   const drone = useBaseUrl(DRONE_MODEL_URL);
