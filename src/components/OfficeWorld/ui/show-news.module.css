@@ -1,0 +1,74 @@
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The same darkness as between two places (places-bar.module.css), over a view that moved farther. */
+.dark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #0b0e14;
+  opacity: 0;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+
+.dark[data-on="true"] {
+  opacity: 1;
+  transition-duration: 200ms;
+}
+
+.end {
+  appearance: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 0.4rem);
+  z-index: 3;
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  color: var(--ink);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.42rem 1.1rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  animation: endIn 500ms 900ms ease both;
+}
+
+.end:hover {
+  border-color: rgba(233, 251, 246, 0.36);
+  color: #ffffff;
+}
+
+.end:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+/* The drone flies away first, and then the words come. */
+@keyframes endIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end {
+    animation: none;
+  }
+}

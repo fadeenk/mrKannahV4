@@ -1,0 +1,38 @@
+{
+  "id": "ready-player-one",
+  "title": "Ready Player One",
+  "subtitle": "A Novel",
+  "author": "Ernest Cline",
+  "publisher": "Ballantine Books (Penguin Random House)",
+  "edition": "US trade paperback, first issued June 5, 2012, with the cover the publisher shows now",
+  "year": 2012,
+  "isbn13": "9780307887443",
+  "pages": 384,
+  "format": "paperback",
+  "size_mm": { "height": 203.2, "width": 132.1, "thickness": 19.8 },
+  "size_source": "https://www.penguinrandomhouse.com/books/209887/ready-player-one-by-ernest-cline/ (8.000 x 5.200 x 0.780 in)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://www.penguinrandomhouse.com/books/209887/ready-player-one-by-ernest-cline/",
+    "https://www.target.com/p/ready-player-one-paperback-by-ernest-cline/-/A-14025328"
+  ],
+  "cover": {
+    "page": "https://www.penguinrandomhouse.com/books/209887/ready-player-one-by-ernest-cline/",
+    "image": "https://images.penguinrandomhouse.com/cover/d/9780307887443",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://pangobooks.com/books/03a95519-4494-494f-9bbc-58c015b7f748-nJJCBJVzF3fskuLxQQTEhXRTw7H2",
+      "https://pangobooks.com/books/6de704e3-d4b7-497f-b5e5-bedc7015f94f-yXYVcHpbO6QFznrTdFnqCbHYdAb2",
+      "https://randomhousebooks.com/wp-content/uploads/2025/12/cropped-RHPG-Logo-BK-favicon.png"
+    ],
+    "notes": "Words, order, direction, positions and the maze lines are measured on sellers' photos, which were only looked at. The first reference is a copy with the film seal and the Ballantine mark; the second is an older Broadway printing with the same layout. READY PLAYER ONE is traced from the cover's letters, ERNEST CLINE is the cover's own badge lettering, and the climbing figure is cut from the cover. The pale sky and the faint lines behind the figure are redrawn. The house in the Ballantine mark is the publisher's drawing (third reference); the words BALLANTINE BOOKS are set in Century Gothic Bold, because they are too small to read in the photos. The newest printings may carry Ballantine's present four-petal mark instead. page_colour is an estimate. cloth_colour is the orange of the spine and of the band on the back cover."
+  },
+  "rights_holder": "Penguin Random House LLC (Ballantine Books)",
+  "page_colour": "#e5d9bf",
+  "cloth_colour": "#f78932"
+}

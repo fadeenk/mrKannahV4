@@ -1,0 +1,38 @@
+{
+  "id": "myth-of-the-goddess",
+  "title": "The Myth of the Goddess",
+  "subtitle": "Evolution of an Image",
+  "author": "Anne Baring and Jules Cashford",
+  "publisher": "Penguin Books (Penguin Arkana)",
+  "edition": "US paperback, 1993 (first published 1991)",
+  "year": 1993,
+  "isbn13": "9780140192926",
+  "pages": 800,
+  "format": "paperback",
+  "size_mm": { "height": 233.7, "width": 154.9, "thickness": 33.5 },
+  "size_source": "https://www.penguinrandomhouse.com/books/324413/the-myth-of-the-goddess-by-jules-cashford/ (9.2 x 6.1 x 1.32 in)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://www.penguinrandomhouse.com/books/324413/the-myth-of-the-goddess-by-jules-cashford/",
+    "https://archive.org/details/mythofgoddessevo0000bari (Library of Congress record 91066020)",
+    "https://www.barnesandnoble.com/w/the-myth-of-the-goddess-jules-cashford/1121218368?ean=9780140192926"
+  ],
+  "cover": {
+    "page": "https://www.penguinrandomhouse.com/books/324413/the-myth-of-the-goddess-by-jules-cashford/",
+    "image": "https://images.penguinrandomhouse.com/cover/d/9780140192926",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://pictures.abebooks.com/inventory/30982880330_2.jpg",
+      "https://pictures.abebooks.com/inventory/22775991473.jpg"
+    ],
+    "notes": "The references show the 1991 hardcover jacket; no picture of the paperback spine was found. The layout (picture, title panel, figure, dark ground) follows that jacket. The panel text is the publisher's own cover lettering. The two pictures are stand-ins cropped from this front cover and tinted: the jacket shows another head and another figure. The Penguin Arkana logo comes from the front cover, and its place at the foot is inferred. page_colour is an estimate."
+  },
+  "rights_holder": "Penguin Random House LLC (Penguin Books)",
+  "page_colour": "#e6dac0",
+  "cloth_colour": "#261f1c"
+}

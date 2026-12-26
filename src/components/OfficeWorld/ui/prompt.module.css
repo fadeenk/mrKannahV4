@@ -1,0 +1,145 @@
+/* The world moves these elements every frame, so they hold no transition of their place. */
+.spot,
+.mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.spot {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  opacity: 0;
+  transition: opacity 170ms ease;
+}
+
+.spot[data-shown="true"] {
+  opacity: 1;
+}
+
+/* As wide as the screen, whatever the name: the arrows stay under the thumb from one thing to the next. */
+.spot[data-arrows="true"] {
+  justify-content: space-between;
+  width: min(calc(100% - 24px), 26rem);
+}
+
+/* There it stands between the stick and the buttons. */
+@media (max-height: 480px) {
+  .spot[data-arrows="true"] {
+    width: min(calc(100% - 19rem), 26rem);
+  }
+}
+
+.spot[data-shown="true"] > button {
+  pointer-events: auto;
+}
+
+.prompt {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 1rem 0.4rem 0.6rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: rgba(14, 18, 23, 0.82);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  transform: translateY(5px);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.prompt[data-shown="true"] {
+  transform: none;
+  cursor: pointer;
+}
+
+.prompt:hover {
+  border-color: rgba(233, 251, 246, 0.36);
+}
+
+.prompt kbd {
+  min-width: 1.75rem;
+  padding: 0.4rem 0.45rem;
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--mint);
+  color: #0b1814;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.verb {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.prompt[data-touch="true"] {
+  padding-left: 0.4rem;
+  touch-action: manipulation;
+}
+
+.prompt[data-touch="true"] .verb {
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background: var(--mint);
+  color: #0b1814;
+}
+
+/* What the keys do beside it, quieter than what E does. */
+.steps {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.8rem 0.35rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(14, 18, 23, 0.72);
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.steps kbd:last-of-type {
+  margin-right: 0.2rem;
+}
+
+/* What points while the page holds the mouse. Empty in the middle, so that it hides nothing. */
+.mark {
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  box-sizing: border-box;
+  border: 1.5px solid rgba(255, 255, 255, 0.86);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(8, 14, 13, 0.4),
+    inset 0 0 0 1px rgba(8, 14, 13, 0.4);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.mark[data-on="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt {
+    transform: none;
+    transition: none;
+  }
+}

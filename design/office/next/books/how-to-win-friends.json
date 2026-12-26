@@ -1,0 +1,38 @@
+{
+  "id": "how-to-win-friends",
+  "title": "How to Win Friends & Influence People",
+  "subtitle": "The Only Book You Need to Lead You to Success",
+  "author": "Dale Carnegie",
+  "publisher": "Gallery Books (Simon & Schuster)",
+  "edition": "US trade paperback, first issued October 1, 1998, in the updated printing the publisher shows now",
+  "year": 1998,
+  "isbn13": "9780671027032",
+  "pages": 320,
+  "format": "paperback",
+  "size_mm": { "height": 209.6, "width": 134.9, "thickness": 20.3 },
+  "size_source": "https://www.amazon.com/dp/0671027034 (8.25 x 5.31 in); thickness from https://www.christianbook.com/how-win-friends-and-influence-people/9780671027032/pd/027032 (0.8 in)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://www.simonandschuster.com/books/How-to-Win-Friends-and-Influence-People/Dale-Carnegie/9780671027032",
+    "https://www.christianbook.com/how-win-friends-and-influence-people/9780671027032/pd/027032",
+    "https://www.amazon.com/dp/0671027034"
+  ],
+  "cover": {
+    "page": "https://www.simonandschuster.com/books/How-to-Win-Friends-and-Influence-People/Dale-Carnegie/9780671027032",
+    "image": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9780671027032/how-to-win-friends-and-influence-people-9780671027032_hr.jpg",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://pangobooks.com/books/1247805f-73e8-4b07-b1f6-4f478df464a1-YGIyu88LF9gnMXWiyluNaRA2yR13",
+      "https://m.media-amazon.com/images/I/71YX+zlBH0L._SL1500_.jpg"
+    ],
+    "notes": "Words, order, direction and positions are measured on one seller's photo of this ISBN, which was only looked at. That copy is an earlier printing ('Special Anniversary Edition'); no photo of the updated printing's spine was found, so its spine is assumed to be the same. The lettering is Times New Roman, which matches the cover's. The red is the cover's. The Gallery Books mark is cut from the publisher's own back cover (second reference). Amazon lists the thickness as 1 in; Christianbook and Books-A-Million list 0.8 in and The Nile lists 20 mm. page_colour is an estimate."
+  },
+  "rights_holder": "Simon & Schuster, LLC (Gallery Books)",
+  "page_colour": "#e9dfc8",
+  "cloth_colour": "#d0191e"
+}

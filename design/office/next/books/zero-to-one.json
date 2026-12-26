@@ -1,0 +1,38 @@
+{
+  "id": "zero-to-one",
+  "title": "Zero to One",
+  "subtitle": "Notes on Startups, or How to Build the Future",
+  "author": "Peter Thiel with Blake Masters",
+  "publisher": "Crown Currency (Penguin Random House)",
+  "edition": "US hardcover, first published September 16, 2014",
+  "year": 2014,
+  "isbn13": "9780804139298",
+  "pages": 224,
+  "format": "hardcover",
+  "size_mm": { "height": 216.4, "width": 144.0, "thickness": 21.8 },
+  "size_source": "https://www.penguinrandomhouse.com/books/234730/zero-to-one-by-peter-thiel-with-blake-masters/ (8.52 x 5.67 x 0.86 in)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://www.penguinrandomhouse.com/books/234730/zero-to-one-by-peter-thiel-with-blake-masters/",
+    "https://www.barnesandnoble.com/w/zero-to-one-peter-thiel/1115559270",
+    "https://www.publishersweekly.com/9780804139298"
+  ],
+  "cover": {
+    "page": "https://www.penguinrandomhouse.com/books/234730/zero-to-one-by-peter-thiel-with-blake-masters/",
+    "image": "https://images.penguinrandomhouse.com/cover/d/9780804139298",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://www.abebooks.com/first-edition/Zero-Notes-Startups-Build-Future-Thiel/32495293838/bd",
+      "https://pictures.abebooks.com/inventory/32495293838_3.jpg"
+    ],
+    "notes": "Order, direction and positions are measured on a seller's photo of this hardcover, which was only looked at. ZERO, ONE and Peter Thiel are the publisher's own cover lettering. The italic 'to' (Goudy Old Style Italic), the word CURRENCY (Calibri Bold) and the woven Currency mark are redrawn. Early printings carry a Crown Business mark instead. The photographed copies print an italic 'to' and no bestseller line on the front; the front texture follows the publisher's current image, which has 'TO' and that line. page_colour is an estimate: the photo shows cream paper in shadow."
+  },
+  "rights_holder": "Penguin Random House LLC (Crown Currency)",
+  "page_colour": "#e6dabd",
+  "cloth_colour": "#5e92ba"
+}

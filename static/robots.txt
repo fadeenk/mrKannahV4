@@ -1,5 +1,5 @@
 # /blog, /goals, /years, /podcasts, /653-timberfalls-for-rent, /vsaas,
-# /office/credits and the /office-next forwarding pages are left out of the
+# /office/credits, /office-next and /office-next/credits are left out of the
 # sitemap and carry a noindex tag. They are deliberately not disallowed here: a
 # crawler has to fetch a page to see its noindex. Once search engines have
 # dropped them, add Disallow lines for them, except /vsaas: it is shared on

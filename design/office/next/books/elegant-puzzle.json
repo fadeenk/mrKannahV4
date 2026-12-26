@@ -1,0 +1,37 @@
+{
+  "id": "elegant-puzzle",
+  "title": "An Elegant Puzzle",
+  "subtitle": "Systems of Engineering Management",
+  "author": "Will Larson",
+  "publisher": "Stripe Press",
+  "edition": "US hardcover, first published May 20, 2019",
+  "year": 2019,
+  "isbn13": "9781732265189",
+  "pages": 288,
+  "format": "hardcover",
+  "size_mm": { "height": 236.2, "width": 157.5, "thickness": 27.9 },
+  "size_source": "https://www.thriftbooks.com/w/an-elegant-puzzle-systems-of-engineering-management_will-larson/21517133/item/ (9.3 x 6.2 x 1.1 in)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://stripe.press/book/an-elegant-puzzle",
+    "https://www.thriftbooks.com/w/an-elegant-puzzle-systems-of-engineering-management_will-larson/21517133/item/"
+  ],
+  "cover": {
+    "page": "https://bookshop.org/book/9781732265189",
+    "image": "https://images-us.bookshop.org/ingram/9781732265189.jpg",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "photo",
+    "page": "https://stripe.press/book/an-elegant-puzzle",
+    "image": "https://stripe.press/images/covers/AEP/foil.png",
+    "references": [
+      "https://stripe.press/images/covers/AEP/diffuse.png",
+      "https://stripe.press/images/home/photos/aep/EP_01.jpg"
+    ],
+    "notes": "The publisher's own artwork for its 3D view of this book, cut to the spine. That file is a mask, so the ink and ground colours are put in: ink #131313 on ground #ededed, the colours of docs/Books/elegantPuzzle/elegantPuzzle.jpg. The front is the retailer's image with the same two colours, because that image has a pure white ground and the publisher's product photo shows light grey. The front is narrowed 1.3 percent to the listed size. The publisher's 3D model gives a spine about 12 percent wider than the listed 1.1 in; the listed size is used. page_colour is an estimate."
+  },
+  "rights_holder": "Stripe Press (Stripe, Inc.)",
+  "page_colour": "#f5f3ee",
+  "cloth_colour": "#ededed"
+}

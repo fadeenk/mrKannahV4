@@ -1,0 +1,37 @@
+{
+  "id": "world-mythology",
+  "title": "World Mythology",
+  "subtitle": "An Anthology of the Great Myths and Epics",
+  "author": "Donna Rosenberg",
+  "publisher": "NTC Publishing Group (now McGraw-Hill)",
+  "edition": "Third Edition, US paperback",
+  "year": 1999,
+  "isbn13": "9780844259666",
+  "pages": 722,
+  "format": "paperback",
+  "size_mm": { "height": 228.6, "width": 154.9, "thickness": 40.6 },
+  "size_source": "https://www.thriftbooks.com/w/world-mythology-an-anthology-of-great-myths-and-epics_donna-rosenberg/250646/item/#edition=2445712 (9.0 x 6.1 x 1.6 in)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://archive.org/details/worldmythologyan0000rose_n1e3 (Library of Congress record 98045342)",
+    "https://www.ecampus.com/world-mythology-anthology-great-myths/bk/9780844259666",
+    "https://www.thriftbooks.com/w/world-mythology-an-anthology-of-great-myths-and-epics_donna-rosenberg/250646/item/#edition=2445712"
+  ],
+  "cover": {
+    "page": "https://www.amazon.com/dp/0844259667",
+    "image": "https://m.media-amazon.com/images/P/0844259667.01._SCRM_SL2000_.jpg",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://pictures.abebooks.com/inventory/30745693424.jpg"
+    ],
+    "notes": "The reference shows the SECOND edition; no picture of the third edition's spine was found. The order (edition line, title, Rosenberg, NTC mark) follows the second edition. The lettering is the third edition's own cover lettering. The ground is the front cover's terracotta border, the cream lettering colour is an assumption, and the NTC mark is redrawn from the reference. page_colour is an estimate, and cloth_colour assumes that the back cover is the border's terracotta."
+  },
+  "rights_holder": "McGraw-Hill (NTC Publishing Group)",
+  "page_colour": "#ebe3d0",
+  "cloth_colour": "#c56852"
+}

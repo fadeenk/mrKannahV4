@@ -1,0 +1,160 @@
+.panel {
+  position: absolute;
+  top: 50%;
+  right: max(clamp(0.75rem, 1.9vw, 1.5rem), env(safe-area-inset-right));
+  z-index: 4;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(27rem, 48vw);
+  max-height: calc(100svh - 9.5rem);
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: rgba(16, 21, 27, 0.96);
+  color: var(--ink);
+  transform: translateY(-50%);
+  animation: enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translate(1.25rem, -50%);
+  }
+}
+
+/* The text scrolls under the Close button, which stays. */
+.text {
+  flex: 1;
+  isolation: isolate;
+  min-height: 0;
+  padding: 1.35rem 1.5rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(233, 251, 246, 0.28) transparent;
+}
+
+.text:focus {
+  outline: none;
+}
+
+/* Under the text and not over it, so that the text ends above. Its ground goes down to the edge of the screen. */
+.bar {
+  flex: none;
+  display: flex;
+  padding: 0.7rem 1.5rem;
+  border-top: 1px solid var(--edge);
+  background: #10151b;
+}
+
+.bar:empty {
+  display: none;
+}
+
+.bar > * {
+  flex: 1;
+}
+
+.waiting {
+  margin: 0;
+  padding: 0.6rem 0 1rem;
+  color: var(--quiet);
+}
+
+.close {
+  appearance: none;
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(16, 21, 27, 0.9);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.close svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.close:hover {
+  background: #2a323a;
+  color: #ffffff;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -3px;
+}
+
+/* A phone on its side: all the height there is, beside the view. */
+@media (max-height: 480px) {
+  .panel {
+    top: var(--top);
+    bottom: var(--bottom);
+    max-height: none;
+    transform: none;
+    animation-name: slide;
+  }
+
+  @keyframes slide {
+    from {
+      opacity: 0;
+      transform: translateX(1.25rem);
+    }
+  }
+}
+
+/* An upright phone: a sheet under the object. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 56svh;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+    transform: none;
+    animation-name: rise;
+  }
+
+  .text {
+    padding: 1.2rem 1.15rem calc(1.2rem + env(safe-area-inset-bottom));
+  }
+
+  .text:has(+ .bar:not(:empty)) {
+    padding-bottom: 1.2rem;
+  }
+
+  .bar {
+    padding: 0.7rem 1.15rem calc(0.7rem + env(safe-area-inset-bottom));
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

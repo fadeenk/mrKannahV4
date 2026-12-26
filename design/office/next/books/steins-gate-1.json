@@ -1,0 +1,39 @@
+{
+  "id": "steins-gate-1",
+  "title": "Steins;Gate Volume 1",
+  "subtitle": "",
+  "author": "Yomi Sarachi; 5pb. X Nitroplus",
+  "publisher": "UDON Entertainment",
+  "edition": "English paperback, first published November 10, 2015",
+  "year": 2015,
+  "isbn13": "9781927925508",
+  "pages": 178,
+  "format": "paperback",
+  "size_mm": { "height": 209.6, "width": 146.1, "thickness": 19.1 },
+  "size_source": "https://www.amazon.ca/Steins-Gate-1-5pb/dp/1927925509 (5.75 x 0.75 x 8.25 in); height and width also on the publisher's page, https://web.archive.org/web/20170720024950/http://www.udonentertainment.com/blog/product/steinsgate-vol-1",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://web.archive.org/web/20170720024950/http://www.udonentertainment.com/blog/product/steinsgate-vol-1",
+    "https://www.animenewsnetwork.com/encyclopedia/releases.php?id=30063",
+    "https://openlibrary.org/books/OL28287937M"
+  ],
+  "cover": {
+    "page": "https://www.amazon.ca/Steins-Gate-1-5pb/dp/1927925509",
+    "image": "https://images-na.ssl-images-amazon.com/images/P/1927925509.01._SCRM_SL1500_.jpg",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://images-na.ssl-images-amazon.com/images/P/1927925509.01._SCRM_SL1500_.jpg",
+      "https://www.youtube.com/watch?v=uWEWq0hBdiE",
+      "https://i.ytimg.com/vi/uWEWq0hBdiE/maxres1.jpg"
+    ],
+    "notes": "The book reads from right to left: the spine joins the right edge of the front cover. No picture of the whole Udon spine was found. The right edge of the cover image shows its first pixels: a white ground, and the left side of the portrait capsule at 0.546 to 0.656 of the height. This matches the Japanese volume 1, which has the same art, so the layout follows that spine: logo reading from top to foot, red diamond with the number, portrait capsule, names. The names as Udon prints them on the front, and the Udon mark at the foot, are an assumption. Logo, diamond, portrait, names and mark are the cover's own art. Cover lettering hides the top of the hair, so the capsule repeats the hair strands from just below it. page_colour is an estimate."
+  },
+  "rights_holder": "Yomi Sarachi; 5pb. Inc. / Nitroplus; UDON Entertainment (English edition)",
+  "page_colour": "#ece7da",
+  "cloth_colour": "#292927"
+}

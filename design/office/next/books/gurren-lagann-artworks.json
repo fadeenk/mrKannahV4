@@ -1,0 +1,37 @@
+{
+  "id": "gurren-lagann-artworks",
+  "title": "Gurren Lagann Art Works",
+  "subtitle": "",
+  "author": "GAINAX",
+  "publisher": "UDON Entertainment",
+  "edition": "English paperback, first published May 6, 2014",
+  "year": 2014,
+  "isbn13": "9781927925072",
+  "pages": 136,
+  "format": "paperback",
+  "size_mm": { "height": 304.8, "width": 215.9, "thickness": 19.1 },
+  "size_source": "Height and width: https://web.archive.org/web/20170830011606/http://www.udonentertainment.com/blog/product/gurren-lagann-art-works (8.5 x 12 in). Thickness: https://www.amazon.com/Gurren-Lagann-Art-Works-GAINAX/dp/192792507X (0.75 in). Waterstones and Amazon.de list 5 mm, which pictures of the book rule out",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://web.archive.org/web/20170830011606/http://www.udonentertainment.com/blog/product/gurren-lagann-art-works",
+    "https://www.animenewsnetwork.com/encyclopedia/releases.php?id=26677",
+    "https://openlibrary.org/books/OL28785566M"
+  ],
+  "cover": {
+    "page": "https://www.amazon.com/Gurren-Lagann-Art-Works-GAINAX/dp/192792507X",
+    "image": "https://images-na.ssl-images-amazon.com/images/P/192792507X.01._SCRM_SL1500_.jpg",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://www.youtube.com/watch?v=Qr1lLOoAtoo"
+    ],
+    "notes": "The book reads from right to left: the spine joins the right edge of the front cover. The spine text reads from top to foot. Order, direction and positions are measured on the first second of a video of a real copy, which was only looked at. The lettering is the same line on the publisher's back cover (https://images-na.ssl-images-amazon.com/images/P/192792507X.01.BACK._SCRM_SL1500_.jpg). The real spine ends in a drawing of Yoko from the head to the hips. No publisher's image of that drawing was found, so her head and scarf from the back cover stand in the same place. No publisher's mark is visible on the spine in the video. The thickness is not certain: 0.75 in fits the size of the spine lettering, while the angles in the video give 14 to 17 mm. The back cover is printed all over, so cloth_colour is the black of the spine. page_colour is an estimate."
+  },
+  "rights_holder": "GAINAX; UDON Entertainment (English edition)",
+  "page_colour": "#f1efe9",
+  "cloth_colour": "#0e0c0d"
+}

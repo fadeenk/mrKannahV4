@@ -1,0 +1,34 @@
+{
+  "id": "your-money-or-your-life",
+  "title": "Your Money or Your Life",
+  "subtitle": "9 Steps to Transforming Your Relationship with Money and Achieving Financial Independence",
+  "author": "Vicki Robin and Joe Dominguez",
+  "publisher": "Penguin Books (Penguin Random House)",
+  "edition": "US paperback, fully revised and updated for 2018, foreword by Mr. Money Mustache",
+  "year": 2018,
+  "isbn13": "9780143115762",
+  "pages": 368,
+  "format": "paperback",
+  "size_mm": { "height": 195.3, "width": 128.5, "thickness": 18.0 },
+  "size_source": "https://www.penguinrandomhouse.com/books/303637/your-money-or-your-life-by-vicki-robin-and-joe-dominguez-foreword-by-mr-money-mustache/9780143115762/ (7.69 x 5.06 x 0.71 in)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://www.penguinrandomhouse.com/books/303637/your-money-or-your-life-by-vicki-robin-and-joe-dominguez-foreword-by-mr-money-mustache/9780143115762/",
+    "https://www.barnesandnoble.com/w/your-money-or-your-life-vicki-robin/1131884438?ean=9780143115762"
+  ],
+  "cover": {
+    "page": "https://www.amazon.com/dp/0143115766",
+    "image": "https://m.media-amazon.com/images/P/0143115766.01._SCRM_SL2000_.jpg",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [],
+    "notes": "No picture of the real spine was found. The order, sizes and colours are an arrangement of the front cover's own lettering, with the Penguin colophon from the publisher's cover file at the foot. Replace it when a photo of a real spine is available. page_colour is an estimate, and cloth_colour assumes that the back cover is the same yellow. The publisher still dates this ISBN December 10, 2008; the year here is the one on the cover."
+  },
+  "rights_holder": "Penguin Random House LLC (Penguin Books)",
+  "page_colour": "#ece3cd",
+  "cloth_colour": "#fecb02"
+}

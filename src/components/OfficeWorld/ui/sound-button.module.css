@@ -1,0 +1,23 @@
+.icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0 -0.1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.horn {
+  fill: currentcolor;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

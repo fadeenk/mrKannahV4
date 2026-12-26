@@ -1,6 +1,6 @@
 import type { JSX } from "react";
-import ForwardTo from "@site/src/components/ForwardTo";
+import OfficeCredits from "@site/src/components/OfficeCredits";
 
-export default function OfficeNextCreditsForward(): JSX.Element {
-  return <ForwardTo to="/office/credits" />;
+export default function OfficeNextCreditsPage(): JSX.Element {
+  return <OfficeCredits backTo="/office-next" />;
 }

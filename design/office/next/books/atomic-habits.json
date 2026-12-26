@@ -1,0 +1,37 @@
+{
+  "id": "atomic-habits",
+  "title": "Atomic Habits",
+  "subtitle": "An Easy & Proven Way to Build Good Habits & Break Bad Ones",
+  "author": "James Clear",
+  "publisher": "Avery (Penguin Random House)",
+  "edition": "US hardcover, first published October 16, 2018, with the jacket the publisher shows now",
+  "year": 2018,
+  "isbn13": "9780735211292",
+  "pages": 320,
+  "format": "hardcover",
+  "size_mm": { "height": 237.0, "width": 159.3, "thickness": 29.2 },
+  "size_source": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/ (9.330 x 6.270 x 1.150 in)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/",
+    "https://jamesclear.com/atomic-habits"
+  ],
+  "cover": {
+    "page": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/",
+    "image": "https://images.penguinrandomhouse.com/cover/d/9780735211292",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "photo",
+    "page": "https://www.penguin.com/avery-overview/",
+    "image": "https://www.penguin.com/wp-content/uploads/2021/06/Averystack_website_banner_25.jpg",
+    "references": [
+      "https://jamesclear.com/wp-content/uploads/2022/11/atomic-habits_squire_hi-res_09-scaled.jpg",
+      "https://pangobooks.com/books/443067a3-4fe6-4a78-b024-0a2e7485d27a-cYA17f6P30ce3zBc7rtfwIw7HOA3"
+    ],
+    "notes": "The publisher's own flat spine artwork, cut from the imprint's banner of its books and turned upright. The banner's drawn black outline is removed, and the ground is lightened to the paper colour of the publisher's front image, because one sheet makes both. Words, order and direction match the author's studio photo of the printed book. The front image is stretched 1.7 percent in width to the listed size, and its 2 px border line is cut off. page_colour is an estimate."
+  },
+  "rights_holder": "Penguin Random House LLC (Avery)",
+  "page_colour": "#f0eadc",
+  "cloth_colour": "#f6f6ec"
+}

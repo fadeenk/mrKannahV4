@@ -1,0 +1,118 @@
+/* Thin and see-through: the drone flies in the middle, and the room stays visible under both thumbs. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.layer:empty {
+  display: none;
+}
+
+/* The view itself takes the touches, so the thumb may land anywhere on the left. */
+.stick {
+  --dx: 0px;
+  --dy: 0px;
+
+  position: absolute;
+  left: calc(var(--side) + 4.1rem);
+  top: calc(100% - var(--dock) - 5rem);
+  width: 7.25rem;
+  height: 7.25rem;
+  margin: -3.625rem 0 0 -3.625rem;
+  border: 1px solid rgba(233, 251, 246, 0.24);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(14, 18, 23, 0.34) 52%, rgba(14, 18, 23, 0.2) 100%);
+  opacity: 0.8;
+  transition: opacity 180ms ease;
+}
+
+.stick[data-on] {
+  border-color: rgba(233, 251, 246, 0.42);
+  opacity: 1;
+}
+
+.knob {
+  position: absolute;
+  inset: calc(50% - 1.45rem);
+  border: 1px solid rgba(233, 251, 246, 0.4);
+  border-radius: 50%;
+  background: rgba(233, 251, 246, 0.12);
+  transform: translate(var(--dx), var(--dy));
+}
+
+.stick[data-on] .knob {
+  border-color: var(--mint);
+  background: rgba(37, 194, 160, 0.24);
+}
+
+.right {
+  position: absolute;
+  right: calc(var(--side) + 0.15rem);
+  bottom: calc(var(--dock) + 0.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pad {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.button {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(233, 251, 246, 0.26);
+  border-radius: 50%;
+  background: rgba(14, 18, 23, 0.34);
+  color: var(--ink);
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.button[data-held="true"] {
+  border-color: var(--mint);
+  background: rgba(37, 194, 160, 0.3);
+}
+
+.button[data-lamp="false"] {
+  color: var(--quiet);
+}
+
+/* On its side a phone is too low for four buttons in a column. */
+@media (max-height: 480px) {
+  .right {
+    flex-direction: row;
+  }
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stick {
+    transition: none;
+  }
+}

@@ -46,7 +46,41 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 | [Wall Clock](https://polyhaven.com/a/wall_clock) | model, 2k | PierreB3D | 3,658 (polycount) | wall clock, with a new printed face and hands |
 | [Kloofendal 43d Clear (Pure Sky)](https://polyhaven.com/a/kloofendal_43d_clear_puresky) | HDRI, 2k | Greg Zaal | - | day world light |
 | [Moonless Golf](https://polyhaven.com/a/moonless_golf) | HDRI, 1k | Greg Zaal | - | night world light |
+| [Brick Wall 001](https://polyhaven.com/a/brick_wall_001) | texture, 1k | Rob Tuytel, Dimitrios Savva | - | not used since the balcony of `/office-next` became a modern desert building. |
+| [Pine Bark](https://polyhaven.com/a/pine_bark) | texture, 1k | Dimitrios Savva | - | the trunk of the bonsai, only in `/office-next`. Its files go to `design/office/next/assets/bonsai-pine_bark/`. |
+| [Moss 002](https://ambientcg.com/view?id=Moss002) by ambientCG (CC0), not from Poly Haven | texture, 1k | ambientCG | - | the soil of the bonsai, only in `/office-next`. Its files go to `design/office/next/assets/bonsai-Moss002/`. |
 | [Football](https://polyhaven.com/a/football) | model, 2k | Amal Kumar | 4,296 (polycount) | not used. The Sketchfab soccer ball is closer to the concept. |
+
+## Natural Earth (public domain)
+
+| Asset | Type | Authors | Used for |
+| --- | --- | --- | --- |
+| [Land, 1:110m](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson), from [Natural Earth](https://www.naturalearthdata.com/) | map data | Tom Patterson, Nathaniel Vaughn Kelso and others | the globe on the bookshelf, only in `/office-next`. The file goes to `design/office/next/assets/natural-earth-110m/`. |
+
+## NASA (NASA media guidelines)
+
+- [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), maps of the moon: its colour (`lroc_color_16bit_srgb_4k.tif`) and its heights (`ldem_16.tif`). Date: 2026-12-24.
+- Authors: NASA's Scientific Visualization Studio, Ernie Wright (USRA) and Noah Petro (NASA/GSFC).
+- Terms: [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). NASA says that its media, texture maps included, are generally not subject to copyright in the United States, and that web pages may use them to educate or inform. The page must name NASA as the source. It must not say or suggest that NASA endorses the site.
+- Used for: the moon over the city, only in `/office-next`. The files go to `design/office/next/assets/nasa-svs-4720/` (gitignored; the colour map is `lroc_color_4k.tif` there). `design/office/next/sky_pictures.py` lights the moon from its own angle and writes `static/models/world/sky/moon.webp` (768 x 768 px, 78,984 bytes).
+- The credits page of `/office-next` names NASA as the source, in a list of its own.
+
+## U.S. Geological Survey (public domain, credit asked)
+
+- Terrain data (3DEP, SRTM, GMTED2010), for the outlines of the mountains behind the Strip, only in `/office-next`. `src/components/OfficeWorld/outside/mountains.ts` holds the outlines as numbers. No map file ships.
+- The credits page of `/office-next` carries the line that the source asks for: "3DEP, SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey."
+
+## Code that follows someone else's, only in `/office-next`
+
+- FidelityFX Super Resolution 1, EASU. Copyright (c) 2021 Advanced Micro Devices, Inc., [MIT licence](https://github.com/GPUOpen-Effects/FidelityFX-FSR/blob/master/license.txt). `src/components/OfficeWorld/render/enlarge.ts` is a new version of it for WebGPU and WebGL2.
+- FXAA 3.11. Copyright (c) 2014-2015, NVIDIA CORPORATION, BSD 3-Clause licence. `src/components/OfficeWorld/render/edges.ts` follows its method. NVIDIA's repository is gone; a copy is [in the Internet Archive](https://archive.org/details/nvidiagame-works-graphics-samples-master), and the npm package `@cesium/engine` ships the file with its licence text.
+- The credits page of `/office-next` names both.
+
+## The Las Vegas Strip outside `/office-next`
+
+- Code in `src/components/OfficeWorld/outside/` draws every building. No model, photo or map file of another party ships, and no hotel is named.
+- The Welcome sign shows the words and the shape of the real sign (Betty Willis, 1959; she left the design free to use) and the five letters of its maker. The letters are drawn in code; the maker's logo is not used.
+- The credits page says that the city is an invented arrangement, and that the page is not connected with any place shown.
 
 ## Third-party art (not CC, kept by Fadee's decision)
 
@@ -56,6 +90,13 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - Image: https://www.hasbro.com/common/productimages/en_US/8450F69A05BE4BB28146EBCE86E4C868/b469c6daed09e4d0de30cdf55538d1eed689be9e.jpg (1000 x 1000 px, 3D box shot).
 - `make_textures.py` downloads it to `assets/betrayal/box_front_2nd.jpg` (gitignored), warps the front face (`BETRAYAL_FACE` quad) to `textures/betrayal_lid.png`, and crops the title onto a dark band for `textures/betrayal_side.png`.
 - The `/office/credits` page names it as third-party trademark art.
+
+- Betrayal at House on the Hill (2nd Edition) room tiles art: Master Bedroom, Larder and the tile back. It is a trademark and copyright of Avalon Hill (Hasbro). It has no Creative Commons licence. Fadee owns the 2nd edition and decided to show the real tiles. Only `/office-next` uses it.
+- Publisher: Avalon Hill, a Hasbro brand. Date: 2026-12-24.
+- Source: https://media.wizards.com/2015/rules/betrayal_rules.pdf (the publisher's rulebook print file, 24 pages). Page 8 has the Master Bedroom (496 px) and the Larder (495 px). Page 6 has the back (496 px).
+- `design/office/next/parts/room_tiles.py` downloads it to `design/office/next/assets/betrayal-tiles/` (gitignored) and writes `design/office/next/textures/tiles/room_tiles.png`.
+- Size: a real tile is 7.6 cm. It is modelled at 8.6 cm, because the box on the shelf is 1.14 times its real size.
+- The credits page names it as third-party trademark art.
 
 - Tsuro: The Game of the Path box art. It is a trademark and copyright of Calliope Games. It has no Creative Commons licence. Fadee decided to keep it.
 - Publisher: Calliope Games. Date: 2026-12-17.
@@ -73,6 +114,39 @@ CC0 needs no credit. A credit to Poly Haven is still polite.
 - `make_textures.py` downloads them to `assets/exit/` (gitignored), warps the front face upright and packs the lid and a logo/title side band into `textures/ExitCabinBox.png`, `textures/ExitPharaohBox.png` and `textures/ExitAdventBox.png`.
 - The `/office/credits` page names all three as third-party trademark art.
 - Box size: the publisher lists the small EXIT boxes at 18 x 13 x 4 cm, and their portrait cover is modelled at 18 x 13 x 4.2 cm. The Advent Calendar is a 45 x 33 x 5 cm calendar in reality (17 3/4 x 13 x 2 in); it is scaled to 24 x 17.6 x 3.6 cm on the shelf to sit beside the other games and lead the bottom-shelf row.
+
+### Books on the shelf of `/office-next`
+
+Real covers and spines, in the same way as the board games: Fadee owns or read these books and decided to show them as they are. The covers and spines are copyrights and trademarks of the holders named here. They have no Creative Commons licence. `design/office/next/books/<id>.json` holds every source, the size of the book and what is not confirmed; the textures are `design/office/next/textures/books/<id>_front.png` and `<id>_spine.png`. "Rebuilt" means that no publisher or retailer shows the real spine, so it is made from the cover's own colours, lettering and logo. `/office-next/credits` lists all of them (`TRADEMARK_ART` in `src/data/office-credits.ts`).
+
+| Book | Edition | Rights holder | Cover | Spine |
+|---|---|---|---|---|
+| Atomic Habits | US hardcover, first published October 16, 2018, with the jacket the publisher shows now, ISBN 9780735211292 | Penguin Random House LLC (Avery) | [page](https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/), [image](https://images.penguinrandomhouse.com/cover/d/9780735211292), 2026-12-24 | [photo](https://www.penguin.com/wp-content/uploads/2021/06/Averystack_website_banner_25.jpg) |
+| An Elegant Puzzle | US hardcover, first published May 20, 2019, ISBN 9781732265189 | Stripe Press (Stripe, Inc.) | [page](https://bookshop.org/book/9781732265189), [image](https://images-us.bookshop.org/ingram/9781732265189.jpg), 2026-12-24 | [photo](https://stripe.press/images/covers/AEP/foil.png) |
+| How to Win Friends & Influence People | US trade paperback, first issued October 1, 1998, in the updated printing the publisher shows now, ISBN 9780671027032 | Simon & Schuster, LLC (Gallery Books) | [page](https://www.simonandschuster.com/books/How-to-Win-Friends-and-Influence-People/Dale-Carnegie/9780671027032), [image](https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9780671027032/how-to-win-friends-and-influence-people-9780671027032_hr.jpg), 2026-12-24 | rebuilt |
+| Ready Player One | US trade paperback, first issued June 5, 2012, with the cover the publisher shows now, ISBN 9780307887443 | Penguin Random House LLC (Ballantine Books) | [page](https://www.penguinrandomhouse.com/books/209887/ready-player-one-by-ernest-cline/), [image](https://images.penguinrandomhouse.com/cover/d/9780307887443), 2026-12-24 | rebuilt |
+| The Myth of the Goddess | US paperback, 1993 (first published 1991), ISBN 9780140192926 | Penguin Random House LLC (Penguin Books) | [page](https://www.penguinrandomhouse.com/books/324413/the-myth-of-the-goddess-by-jules-cashford/), [image](https://images.penguinrandomhouse.com/cover/d/9780140192926), 2026-12-24 | rebuilt |
+| World Mythology | Third Edition, US paperback, ISBN 9780844259666 | McGraw-Hill (NTC Publishing Group) | [page](https://www.amazon.com/dp/0844259667), [image](https://m.media-amazon.com/images/P/0844259667.01._SCRM_SL2000_.jpg), 2026-12-24 | rebuilt |
+| Your Money or Your Life | US paperback, fully revised and updated for 2018, foreword by Mr. Money Mustache, ISBN 9780143115762 | Penguin Random House LLC (Penguin Books) | [page](https://www.amazon.com/dp/0143115766), [image](https://m.media-amazon.com/images/P/0143115766.01._SCRM_SL2000_.jpg), 2026-12-24 | rebuilt |
+| Zero to One | US hardcover, first published September 16, 2014, ISBN 9780804139298 | Penguin Random House LLC (Crown Currency) | [page](https://www.penguinrandomhouse.com/books/234730/zero-to-one-by-peter-thiel-with-blake-masters/), [image](https://images.penguinrandomhouse.com/cover/d/9780804139298), 2026-12-24 | rebuilt |
+| Steins;Gate Volume 1 | English paperback, first published November 10, 2015, ISBN 9781927925508 | Yomi Sarachi; 5pb. Inc. / Nitroplus; UDON Entertainment (English edition) | [page](https://www.amazon.ca/Steins-Gate-1-5pb/dp/1927925509), [image](https://images-na.ssl-images-amazon.com/images/P/1927925509.01._SCRM_SL1500_.jpg), 2026-12-24 | rebuilt |
+| Gurren Lagann Art Works | English paperback, first published May 6, 2014, ISBN 9781927925072 | GAINAX; UDON Entertainment (English edition) | [page](https://www.amazon.com/Gurren-Lagann-Art-Works-GAINAX/dp/192792507X), [image](https://images-na.ssl-images-amazon.com/images/P/192792507X.01._SCRM_SL1500_.jpg), 2026-12-24 | rebuilt |
+| Log Horizon, Vol. 1 (manga) | US paperback, first published March 31, 2015, ISBN 9780316383066 | Kazuhiro Hara, Mamare Touno / Yen Press | [page](https://yenpress.com/titles/9780316383066-log-horizon-vol-1-manga), [image](https://www.hachettebookgroup.com/wp-content/uploads/2017/06/9780316383066.jpg), 2026-12-24 | rebuilt |
+| Parasyte 1 | US paperback, first published July 26, 2011, ISBN 9781612620732 | Hitoshi Iwaaki / Kodansha | [page](https://www.penguinrandomhouse.com/books/643085/parasyte-1-by-hitoshi-iwaaki/9781612620732/), [image](https://images.penguinrandomhouse.com/cover/d/9781612620732), 2026-12-24 | rebuilt |
+
+### Video still in the On Air corner of `/office-next`
+
+- Still of the video "Advance with Arkus: Fadee Kannah | How does your phone know the time?". Rights holder: the channel ArkusNexus (https://www.youtube.com/@Arkusnexus). Its page names no Creative Commons licence. Date: 2026-12-24.
+- Source page: https://www.youtube.com/watch?v=QhwqGWq72rc
+- Image: https://i.ytimg.com/vi/QhwqGWq72rc/maxresdefault.jpg (1280 x 720 px, the largest that exists), kept as `design/office/next/textures/onair/video-still.jpg`.
+- `parts/back_textures.py` writes the title, the channel, a play mark and the length into the black bars of the still, and packs it into `textures/back/prints.png`.
+- The credits page names it as third-party art.
+
+### Card of the Startup Week talk in the On Air corner of `/office-next`
+
+- `docs/Talks/San Diego Start Up Week 2019/cover.png` (1800 x 945 px): the event's own card for Fadee Kannah's talk, with his portrait, made by the event's app (Whova). It is already on the talk's page of this site.
+- `python design/office/next/parts/back_textures.py card` makes two pictures of the whole card: `static/img/showcase/talk-startup-week-2019.webp` for the panel, and `design/office/next/textures/onair/startup-week-print.png`, with the white of paper, for the frame. The frame has the shape of the card (`CARD` in `parts/back_stage.py`).
+- The name and the rocket logo of San Diego Startup Week on it belong to the organizer, Startup San Diego (https://sandiegostartupweek.org/). No Creative Commons licence is named. Date: 2026-12-25. The credits page names them as third-party art.
 
 ## Existing site portraits (already in the Repo)
 
@@ -93,6 +167,7 @@ The photos are shown as circular avatars next to each person's name and role on 
 ## Video links
 
 - Arduino/Pi projects video: "Wireless Arduino LED Piano" by Fadee Kannah, https://www.youtube.com/watch?v=8vLEkw8au64 (existing `PLAYGROUND_ITEMS` `arduino.externalLink.href` in `src/data/office.ts`, also linked from `/about`). The Raspberry Pi panel embeds `https://www.youtube-nocookie.com/embed/8vLEkw8au64?autoplay=1&rel=0`; YouTube oEmbed (`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=8vLEkw8au64&format=json`) confirmed the video is embeddable.
+- On Air video: "Advance with Arkus: Fadee Kannah | How does your phone know the time?" by ArkusNexus, https://www.youtube.com/watch?v=QhwqGWq72rc. The panel embeds `https://www.youtube-nocookie.com/embed/QhwqGWq72rc?autoplay=1&rel=0`; YouTube oEmbed confirmed the video is embeddable.
 
 ## Made in this repo
 
@@ -101,6 +176,8 @@ These are modelled or drawn by the scripts here, not premade:
 - Room, window, desk, credenza, frames, pinboard, calendar, LED bar, binders, oak-and-brass globe bookend, card stand, lanyard strap and badge: `build_office.py`.
 - Printed art (frames, badge, calendar, clock face, globe map, binders, screens): `make_textures.py`. The frames, badge and screens use the site's own images. The board-game box atlases use the third-party art above.
 - Studio Display style monitor, headphone arc stand, acrylic Pi easel, Dragon Ball stars and stand, the badge clip (steel crimp and low-profile J-hook), and the board-game box meshes: `props.py`.
+
+- The travertine of the balcony of `/office-next`: `design/office/next/parts/balcony_stone.py` draws its colour, normals and roughness.
 
 ## Props with no good premade match
 

@@ -1,0 +1,160 @@
+.still {
+  position: absolute;
+  inset: 0;
+}
+
+.still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Scrolls by itself when the text is larger than the window. */
+.over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+  overflow-y: auto;
+  padding: clamp(1.25rem, 5vw, 4.5rem) max(clamp(1.25rem, 5vw, 4.5rem), var(--side)) max(clamp(1.25rem, 4vw, 3.5rem), var(--bottom));
+  /* The text ends at 31.5rem in every window, and the day still is white behind it. */
+  background: linear-gradient(
+    90deg,
+    rgba(8, 11, 15, 0.95) 0,
+    rgba(8, 11, 15, 0.87) 22rem,
+    rgba(8, 11, 15, 0.74) 31.5rem,
+    rgba(8, 11, 15, 0.1) 44rem,
+    rgba(8, 11, 15, 0) 52rem
+  );
+}
+
+/* Holds the text at the bottom without cutting its top off when it does not fit. */
+.over::before {
+  content: "";
+  margin-top: auto;
+}
+
+/* It takes the focus only so that a reader says it: Tab goes on to its buttons. */
+.card:focus {
+  outline: none;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.other {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0.7rem 1.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  color: #e9fbf6;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.other:hover {
+  border-color: var(--mint);
+  color: #e9fbf6;
+  text-decoration: none;
+}
+
+.other:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+.over nav {
+  width: 100%;
+  max-width: 27rem;
+}
+
+.places {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--edge);
+  list-style: none;
+}
+
+.places li {
+  margin: 0;
+  border-top: 1px solid var(--edge);
+}
+
+.places a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 46px;
+  padding: 0.4rem 0;
+  color: #cdd4db;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.places strong {
+  flex: 0 0 7rem;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.places a:hover,
+.places a:hover strong {
+  color: #4fddbf;
+}
+
+.places a:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+/* Upright, the picture is above the text and fades out behind it. */
+@media (orientation: portrait) {
+  .still img {
+    height: auto;
+    max-height: 100%;
+    mask-image: linear-gradient(#000 72%, transparent);
+  }
+
+  .over {
+    background: linear-gradient(
+      0deg,
+      rgba(8, 11, 15, 0.96) 0%,
+      rgba(8, 11, 15, 0.88) 48%,
+      rgba(8, 11, 15, 0) 82%
+    );
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .over {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 2.5rem;
+    background: rgba(8, 11, 15, 0.78);
+  }
+
+  .over::before {
+    display: none;
+  }
+
+  .over > * {
+    flex: 1 1 0;
+    margin-top: auto;
+  }
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .other {
+    width: 100%;
+  }
+}

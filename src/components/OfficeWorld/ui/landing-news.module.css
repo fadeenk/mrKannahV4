@@ -1,0 +1,25 @@
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The same darkness as between two places (places-bar.module.css). */
+.dark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #0b0e14;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+}
+
+.dark[data-on="true"] {
+  opacity: 1;
+  transition-duration: 120ms;
+}

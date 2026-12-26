@@ -1,0 +1,36 @@
+{
+  "id": "log-horizon-1",
+  "title": "Log Horizon, Vol. 1 (manga)",
+  "subtitle": "",
+  "author": "Kazuhiro Hara; Original Story: Mamare Touno; Supervision: Shoji Masuda",
+  "publisher": "Yen Press",
+  "edition": "US paperback, first published March 31, 2015",
+  "year": 2015,
+  "isbn13": "9780316383066",
+  "pages": 192,
+  "format": "paperback",
+  "size_mm": { "height": 190.5, "width": 127.0, "thickness": 18.0 },
+  "size_source": "Height and width: https://yenpress.com/titles/9780316383066-log-horizon-vol-1-manga (trim size 5 x 7.5 in). Thickness: https://www.abbeys.com.au/book/log-horizon-vol-1-manga.do and https://www.foyles.co.uk/book/9780316383066 (190 x 126 x 18 mm)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://yenpress.com/titles/9780316383066-log-horizon-vol-1-manga",
+    "https://www.barnesandnoble.com/w/log-horizon-vol-1-mamare-touno/1120331611?ean=9780316383066"
+  ],
+  "cover": {
+    "page": "https://yenpress.com/titles/9780316383066-log-horizon-vol-1-manga",
+    "image": "https://www.hachettebookgroup.com/wp-content/uploads/2017/06/9780316383066.jpg",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://www.youtube.com/watch?v=V-EgCP8iAKc"
+    ],
+    "notes": "The book reads from right to left: the spine joins the right edge of the front cover. The spine text reads from top to foot. Order, direction and positions are measured on video stills of a real copy (45 to 47 s), which were only looked at. The logo, the globe, the number, the three credit lines and the green are the publisher's own cover art. The Yen Press mark is the publisher's file from https://yenpress.com/. The credit lines are blurred in the stills: their number, lengths and order match the block on the front cover. page_colour is an estimate."
+  },
+  "rights_holder": "Kazuhiro Hara, Mamare Touno / Yen Press",
+  "page_colour": "#e9e4d6",
+  "cloth_colour": "#f5f5f6"
+}

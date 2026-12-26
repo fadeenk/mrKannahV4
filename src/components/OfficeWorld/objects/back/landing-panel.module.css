@@ -1,0 +1,243 @@
+.paints {
+  min-width: 0;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  border: 0;
+}
+
+.tiles {
+  display: grid;
+  /* Two in a row where the longest line under a locked skin fits twice. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.4rem;
+}
+
+.paints legend {
+  margin: 0 0 0.6rem;
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.paint {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 48px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.paint:hover {
+  background: rgba(233, 251, 246, 0.07);
+}
+
+.paint:has(input:checked) {
+  border-color: var(--mint);
+  background: rgba(37, 194, 160, 0.16);
+  color: #ffffff;
+}
+
+.paint:has(input:focus-visible) {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+/* The whole label is the target; the radio button itself lies under it for the keys and for a screen reader. */
+.paint input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  /* Clear of the Close button above, and with its ring clear of the bar below. */
+  scroll-margin: 3.5rem 0 0.5rem;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.answer {
+  margin: -0.6rem 0 0;
+  padding: 0.6rem 0 0.55rem;
+  color: var(--quiet);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.answer:empty {
+  display: none;
+}
+
+/* It stays in view over the skins of its group, however low the window is: at the top edge of the panel, beside Close. */
+.answer:has(strong) {
+  position: sticky;
+  top: -1.35rem;
+  z-index: 1;
+  /* The ring around a skin with the focus shows between it and the skin. */
+  margin-bottom: 0.3rem;
+  padding: 0.6rem 2.6rem 0.25rem 0;
+  background: #10151b;
+}
+
+/* Below three lines of it. */
+.paints:has(strong) input {
+  scroll-margin-top: 5.2rem;
+}
+
+.answer strong {
+  display: block;
+  color: #ffffff;
+  font-weight: 600;
+  animation: answer 420ms ease-out;
+}
+
+@keyframes answer {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+.paint[data-locked="true"] {
+  border-style: dashed;
+  color: var(--quiet);
+}
+
+.paint[data-locked="true"] input {
+  cursor: not-allowed;
+}
+
+.paint small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.76rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.shape {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0 -0.25rem;
+  fill: #05070a;
+  stroke: rgba(233, 251, 246, 0.2);
+  stroke-width: 0.8;
+}
+
+.shape .lock {
+  stroke: var(--ink);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 -0.3rem 0.5rem rgba(0, 0, 0, 0.18);
+}
+
+/* The tick says it without the colour. */
+.chip::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.78rem;
+  margin-top: -0.18rem;
+  border: solid #0b1814;
+  border-width: 0 0.16rem 0.16rem 0;
+  opacity: 0;
+  transform: rotate(42deg);
+}
+
+.paint input:checked + .chip::after {
+  opacity: 1;
+}
+
+.paint input:checked[value="graphite"] + .chip::after,
+.paint input:checked[value="red"] + .chip::after,
+.chip[data-sign]::after {
+  border-color: #ffffff;
+}
+
+.chip[data-sign] {
+  background: #0b1814;
+}
+
+/* The picture, a veil over it and the tick lie on each other. */
+.chip[data-sign] > svg,
+.chip[data-sign]::before,
+.chip[data-sign]::after {
+  grid-area: 1 / 1;
+}
+
+/* A flat colour: to fade the picture itself would cost a new shader in the browser, and a stop. */
+.chip[data-sign]::before {
+  content: "";
+  z-index: 1;
+  display: none;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(11, 24, 20, 0.62);
+}
+
+.paint input:checked + .chip[data-sign]::before {
+  display: block;
+}
+
+.chip[data-sign]::after {
+  z-index: 2;
+}
+
+.chip svg {
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 420px) {
+  .paint[data-locked="true"] {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer strong {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .chip {
+    forced-color-adjust: none;
+  }
+
+  .paint:has(input:checked) {
+    border-color: Highlight;
+  }
+}

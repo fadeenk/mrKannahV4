@@ -5,6 +5,7 @@
   "compilerOptions": {
     "ignoreDeprecations": "6.0",
     "baseUrl": null,
+    "allowImportingTsExtensions": true,
     "paths": {
       "@site/*": ["./*"]
     }

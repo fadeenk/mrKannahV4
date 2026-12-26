@@ -1,0 +1,33 @@
+/* Chromeless: hide the Docusaurus navbar on this page. */
+:global(html):has(.root) :global(.navbar) {
+  display: none;
+}
+
+.root {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  background: #0b0e14;
+}
+
+/* The scene has no visible page title; this one is for screen readers. */
+.heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  color: #c9ced6;
+  font-size: 0.9rem;
+  font-weight: 600;
+}

@@ -1,0 +1,38 @@
+{
+  "id": "parasyte-1",
+  "title": "Parasyte 1",
+  "subtitle": "",
+  "author": "Hitoshi Iwaaki",
+  "publisher": "Kodansha Comics (Kodansha USA)",
+  "edition": "US paperback, first published July 26, 2011",
+  "year": 2011,
+  "isbn13": "9781612620732",
+  "pages": 288,
+  "format": "paperback",
+  "size_mm": { "height": 190.5, "width": 127.0, "thickness": 23.0 },
+  "size_source": "Height and width: https://www.penguinrandomhouse.com/books/643085/parasyte-1-by-hitoshi-iwaaki/9781612620732/ (5 x 7-1/2 in). Thickness: https://www.abbeys.com.au/book/parasyte-1.do (190 x 121 x 23 mm)",
+  "thickness_kind": "listed",
+  "facts_sources": [
+    "https://www.penguinrandomhouse.com/books/643085/parasyte-1-by-hitoshi-iwaaki/9781612620732/",
+    "https://www.barnesandnoble.com/w/parasyte-volume-1-hitoshi-iwaaki/1122952002?ean=9781612620732"
+  ],
+  "cover": {
+    "page": "https://www.penguinrandomhouse.com/books/643085/parasyte-1-by-hitoshi-iwaaki/9781612620732/",
+    "image": "https://images.penguinrandomhouse.com/cover/d/9781612620732",
+    "date": "2026-12-24"
+  },
+  "spine": {
+    "kind": "rebuilt",
+    "page": "",
+    "image": "",
+    "references": [
+      "https://www.youtube.com/watch?v=bJx3nZ0D-Ds",
+      "https://i.ytimg.com/vi/bJx3nZ0D-Ds/maxresdefault.jpg",
+      "https://animecollective.com/parasyte-full-color-collection-review/"
+    ],
+    "notes": "The book reads from right to left: the spine joins the right edge of the front cover. The spine text reads from top to foot. Order, direction and positions are measured on pictures of real copies, which were only looked at. The hand, the red wall, the title, the number and the author's name are the publisher's own cover art. The Kodansha Comics mark is the publisher's file (https://web.archive.org/web/20170103083416im_/http://kodanshacomics.com/wp-content/themes/kam/images/global/logo--kodansha_comics--shield.svg). Three small signs in the red half-round at the top are too blurred to read in the picture: they are set as the Japanese title, in Yu Gothic Bold. Printed copies set the author's name on two lines at the lower left of the front, with a shorter number 1; the front texture follows the publisher's current image. Current printings also carry a Netflix badge. page_colour is an estimate."
+  },
+  "rights_holder": "Hitoshi Iwaaki / Kodansha",
+  "page_colour": "#d9d2c4",
+  "cloth_colour": "#1c1c1b"
+}
