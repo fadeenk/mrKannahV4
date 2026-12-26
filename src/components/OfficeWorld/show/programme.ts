@@ -9,8 +9,8 @@ export const secondsOf = (name: PieceName): number => PIECES[name].beats * BEAT;
 export type Playing = { name: PieceName; start: number; stop: number };
 const NEVER = 1e9;
 
-const LAST_WATER_FALLS = 14;
-const HIGH_WATER_FALLS = 7;
+const LAST_WATER_SECONDS = 14;
+const HIGH_WATER_SECONDS = 7;
 
 const DIMS = 1.4;
 
@@ -28,7 +28,7 @@ export class Programme {
 
   play(name: PieceName, into = 0): void {
     this.dims = this.playing;
-    const falls = this.playing.name === "rest" && this.now - this.before.stop < HIGH_WATER_FALLS;
+    const falls = this.playing.name === "rest" && this.now - this.before.stop < HIGH_WATER_SECONDS;
     if (!falls) this.before = { ...this.playing, stop: Math.min(this.playing.stop, this.now) };
     this.playing = { name, start: this.now - into, stop: NEVER };
   }
@@ -53,7 +53,7 @@ export class Programme {
   }
 
   get falls(): boolean {
-    return this.playing.name === "rest" && this.now - this.before.stop < LAST_WATER_FALLS;
+    return this.playing.name === "rest" && this.now - this.before.stop < LAST_WATER_SECONDS;
   }
 
   get seconds(): number {

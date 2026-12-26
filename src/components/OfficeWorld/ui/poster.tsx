@@ -67,7 +67,7 @@ export default function Poster({ reason, night, arrives = false }: PosterProps):
     <div className={shared.root} data-poster={reason} data-mode={mode}>
       <picture className={styles.still}>
         <source media="(orientation: portrait)" srcSet={tall} />
-        <img src={wide} alt="Fadee Kannah’s studio, seen from a small drone in the air." fetchPriority="high" />
+        <img src={wide} alt="Fadee Kannah’s office studio, seen from a small drone in the air." fetchPriority="high" />
       </picture>
       <div className={styles.over}>
         <p className={shared.spoken} role="status">
