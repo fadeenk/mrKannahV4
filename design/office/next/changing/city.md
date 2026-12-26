@@ -40,7 +40,8 @@ way of its table. A bare file name stands in the folder that the same line named
 | `gold-hotel`, `green-slab`, `campanile-hotel`, `red-glass`, `blue-glass`, `pyramid`, `eiffel` | `high` in `LANDMARKS` |
 | `castle` | `high` for the caps only; the walls have a number in `castle()` in `towers-plan.ts` |
 | `curved-pair` | `high` for the far tower; the near one has a number in `curvedPair()` |
-| `roman-hotel` | `high` for the middle temple; the others have numbers in `romanHotel()` |
+| `roman-hotel` | `high` for the middle temple; the others have numbers in `romanHotel()`. It moves aside when `wide` of `lake-hotel` grows |
+| `fountains` | `high` for its light on the wet road and the drops (`strip-band.ts`). The water has a height of its own: `TALLEST` in `show/show-score.ts` |
 | `little-manhattan`, `twin-glass`, `lake-hotel`, `bronze-pair` | numbers in their own methods in `towers-plan.ts` |
 | `tall-tower` | `LEVELS` in `tall-plan.ts`; its hotel has numbers in `tallHotel()` in `towers-plan.ts` |
 | `wheel` | `AXLE`, `RIM`, `CABIN_AT`, `CABIN` in `wheel-plan.ts` |
@@ -49,7 +50,7 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Rebuild**: none. Code draws the whole row in the browser.
 - **See**: 8, by night and by day. Look also from the far side of the open air with `officeWorld.place`.
 - **Check**:
-  - `layout.test.ts`: the judged heights, and all inside 590 m. The six key landmarks, the ball and the moon stand clear of each other.
+  - `layout.test.ts`: the judged heights, and all inside 590 m. Neighbours among the six key landmarks cover at most a quarter of each other. The ball stands free of the wheel, and the moon free of the tall tower.
   - `towers.test.ts`, `keys.test.ts`, `stream.test.ts` (no flyover before a key landmark), `sites.test.ts` (the larger buildings stay under the feet of the row).
   - Browser: `rail.mjs`, `pixels.mjs`.
 - **Watch out**:
@@ -125,11 +126,11 @@ way of its table. A bare file name stands in the folder that the same line named
   - `ball-program.ts`, `MEANS`: the mean light of each picture. It lights the rail, the wet road and the roofs, so it must agree with the picture.
 - **Rebuild**: none for the pictures. With the test server on, run `node design/office/next/ball-mean.mjs`, and put the table that it prints into `MEANS`. An older Node 22 needs `--experimental-strip-types`.
 - **See**: 8 by night. Clear weather plays `NIGHTS`, rain plays `RAINS`, and the moonrise comes once after each rain.
-- **Check**: `keys.test.ts` (no picture follows itself, also from the last to the first; mean light changes slowly; the ball stands still for a visitor who wants less motion). Browser: `pixels.mjs`.
+- **Check**: `keys.test.ts` (no picture in `NIGHTS` or `RAINS` follows itself, also from the last to the first; `DAYS` has no test; mean light changes slowly; the ball stands still for a visitor who wants less motion). Browser: `pixels.mjs`.
 - **Watch out**:
   - A new picture needs a place in `NIGHTS`. `ball-mean.mjs` finds only `rings` in `RAINS`, and gives a wrong measure for any other picture that is not in `NIGHTS`.
-  - Keep the three lists equally long. The ball changes between them in the middle of the list. Give no picture the same or the next place in two lists.
-  - Keep the mean light between about 0.1 and 0.5. A brighter picture turns the whole balcony its colour.
+  - Keep the three lists equally long. The ball changes between them in the middle of the list. So a picture of `NIGHTS` may have the same place in `RAINS`, but not the place before or after it: it would have two ages during the change. `DAYS` does not keep this rule.
+  - Keep the mean light low: no value in `MEANS` is over 0.33. A brighter picture turns the whole balcony its colour.
   - `age` is in seconds, but for `moonrise` it runs from 0 to 1. With less motion the ball shows each picture at second 19 (`STILL_AGE`), so a new picture must be full by then.
   - `ball-mean.mjs` measures a picture from second 2.7 on, when the change from the last one is nearly over. With a longer `CROSSING` change this number in `moment` there, or `MEANS` holds a mix of two pictures.
   - Use own pictures only: no face, no eye, no sports ball, no advert, and no grey ball with one curved line.
@@ -163,6 +164,7 @@ way of its table. A bare file name stands in the folder that the same line named
   - `homes.ts`: `ranch`, `gabled` and `tall`, with their floor plans in `PLANS`.
   - `relatives.ts`: `desert`, `fifties` and `patio`, with their own colours.
   - `yards.ts` (paths, walls, pools, bins) and `plants.ts` (what grows there).
+  - For a new kind also `Kind`, `KINDS` and a column in `SHARES`, in `quarter-lots.ts`.
 - **Rebuild**: none. The solids for the drone come from the same shapes.
 - **See**: 8, then fly over the houses, by day and by night.
 - **Check**: `quarter.test.ts`, `quarter-air.test.ts` (no hole and no back of a face from the air). Browser: `rail.mjs`, `pixels.mjs`.
@@ -179,7 +181,7 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Edit**: `outside/home-builder.ts`: `STUCCO` (walls), `TILES` (roofs), `TRIM`, `DOORS`, `GARAGES`.
 - When you add or remove a wall or roof colour, change `WALL_COLORS` or `ROOF_COLORS` in `outside/quarter-lots.ts` to the new count.
 - **Rebuild**: none.
-- **Check**: `quarter.test.ts` (no two neighbours share a kind, a wall colour or a roof colour).
+- **Check**: `quarter.test.ts` (no two side neighbours share a kind, a wall colour or a roof colour).
 - **Watch out**: a new count deals the colours of all houses again.
 
 ### Change how often a kind of house appears
@@ -194,8 +196,8 @@ way of its table. A bare file name stands in the folder that the same line named
 - **Edit**: `outside/quarter-lots.ts`, `quarterLots()`. There is no list for single lots. Find the lot by its `rank`, and set `kind`, `wall` or `roof` after the last `sort`.
 - **Rebuild**: none.
 - **See**: this prints every lot with its place, its kind and its `rank` (nearest first; the lots under our own house are left out):
-  `node --input-type=module -e 'import { quarterLots } from "./src/components/OfficeWorld/outside/quarter-lots.ts"; console.table(quarterLots())'`
-- **Check**: `quarter.test.ts` (it fails when a neighbour has the same kind or colour).
+  `node --experimental-strip-types --input-type=module -e 'import { quarterLots } from "./src/components/OfficeWorld/outside/quarter-lots.ts"; console.table(quarterLots())'`
+- **Check**: `quarter.test.ts` (it fails when a side neighbour has the same kind or colour; it does not compare the lot behind).
 - **Watch out**: every lot draws its numbers from its own place, so the other houses keep their look. An earlier change in the loop would also change the lots beside and behind it.
 - Each lot draws exactly five random numbers (`DICE`). A sixth moves the numbers of all lots, and every house changes.
 
@@ -271,10 +273,10 @@ way of its table. A bare file name stands in the folder that the same line named
 
 - **Edit**:
   1. `outside/traffic.ts`: its name in `Model` and its size, speed and `share` in `KINDS`. The bus stays last, and the lorry before it: `STIFF` counts from the end.
-  2. `outside/traffic-models.ts`: its shape in `FORMS` and `LOOKS`, its paints in `PAINTED`, and which looks drive as this model in `DRIVEN`.
+  2. `outside/traffic-models.ts`: its shape in `LOOKS`, its paints in `PAINTED`, and which looks drive as this model in `DRIVEN`.
   3. `outside/traffic-view.ts`, `AT_HOME`: when it also parks before the houses.
 - **Rebuild**: none.
-- **Check**: `traffic.test.ts` (the body has the size of `KINDS` within 3 cm, each look occurs, enough bright paints, the widest car fits the lanes).
+- **Check**: `traffic.test.ts` (the body has the size of `KINDS`: the length within 6 cm, the width from 16 cm less to 2 cm more, the height from 85 cm less to 5 cm more; each look occurs, enough bright paints, the widest car fits the lanes).
 - **Watch out**: no badge and no shape that people know as one maker's car.
 
 ### Change the streets
@@ -380,6 +382,7 @@ way of its table. A bare file name stands in the folder that the same line named
 
 - There is no single wind. Change each of these for a stronger wind:
   - clouds: `WIND` in `outside/sky-clouds.ts`;
+  - the thin high clouds and the closed layer: the two lines with `mul(weather.clock)` in `outside/sky.ts`, and the veil before the moon: the one in `outside/sky-moon.ts`;
   - their shadows on the city: `cloudShade` in `outside/city-light.ts`;
   - leaves: `SWING` and `gust` in `outside/plants-material.ts`;
   - rain: `SLANT` in `outside/rain.ts`;
@@ -412,7 +415,7 @@ way of its table. A bare file name stands in the folder that the same line named
   - `clean`: 1 for a few whole clouds with empty sky between them, 0 for clouds that thin out into crumbs.
   - `whole`: 1 for the heaps that `sky-heaps.ts` places, 0 for clouds out of noise.
 - **Rebuild**: none.
-- **Check**: `sky.test.ts` (at least eight whole clouds, none touch, 85 to 96 of 100 parts of the day sky are open). Browser: `start.mjs`.
+- **Check**: `sky.test.ts` (at least eight whole clouds, the middle of none lies in another one, 85 to 96 of 100 parts of the day sky are open). Browser: `start.mjs`.
 - **Watch out**:
   - The owner asked for few and whole clouds by day.
   - The page draws the clouds slowly, tile by tile (`sky-dome.ts`), so a change shows after some seconds.
@@ -523,7 +526,8 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 | --- | --- | --- |
 | bulbs, lantern, table, rail, slab, floor | `BULBS`, `LANTERN`, `TABLE`, `RAIL`, `EDGE`, `FLOOR`, `SLAB_ABOVE` in `balcony.py` | `balcony-layout.ts` |
 | power of the lamps | `light()` in `balcony.py` | `STRING_WATTS`, `ROOF_WATTS`, `SWAGS` in `balcony-light.ts` |
-| laths of the screen | `screen()` in `balcony.py` | `LATHS` in `balcony-dress.ts` |
+| laths of the screen | `screen()` in `balcony.py` | `LATHS.screen` in `balcony-dress.ts` |
+| laths of the ceiling | `structure()` in `balcony.py` | `LATHS.roof` in `balcony-dress.ts` |
 | slabs of the floor | `structure()` in `balcony.py` | `PAVER` in `wet.ts` |
 | size of plaster and stone pictures | `materials()` in `balcony.py` | `PLASTER_TILE`, `STONE_TILE` in `house-skin.ts` |
 | the two piers | `structure()` in `balcony.py` | `OURS` in `house-plan.ts` |
@@ -598,7 +602,7 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 - **Check**: `show-score.test.ts` (highest water for each group, slow pumps, the silent beat, at most three flashes a second), `show-eye.test.ts` (top of the water in the picture).
 - **Watch out**, in `src/components/OfficeWorld/show/`:
   - `most` in `BODY` (`streams.ts`) is the height that a group of nozzles may reach, and `MOST` in `show-score.test.ts` repeats it. Higher water needs both: the loose water lives only as long as `most` says.
-  - `FALL` in `jets.ts` is 6 and not 9.81 on purpose: slower water looks large, and it still answers the music. Four numbers follow it by hand: `12 * 7.5` in `spray.ts` is `2 * FALL * SINKS`, and `HIGH_WATER_FALLS`, `LAST_WATER_FALLS` (`programme.ts`) and `OLD_WATER` (`roll.ts`) are the seconds for which old water is still in the air.
+  - `FALL` in `jets.ts` is 6 and not 9.81 on purpose: slower water looks large, and it still answers the music. Five numbers follow it by hand: `12 * 7.5` in `spray.ts` is `2 * FALL * SINKS`, `speedFor(TALLEST) / 6` in `show-score.test.ts` divides by it, and `HIGH_WATER_SECONDS`, `LAST_WATER_SECONDS` (`programme.ts`) and `OLD_WATER` (`roll.ts`) are the seconds for which old water is still in the air.
   - `update` in `water.ts` keeps `stopBefore` within 100 s of the clock. A piece that never stopped has `NEVER` (1e9) there, and a number so far away costs the shader its precision.
 
 ### Change the music

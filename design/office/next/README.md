@@ -72,9 +72,11 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
 - A visitor who leaves ends all of that: `disposeRenderer` stops the shaders in the middle, over private parts of
   three (test it after an update of three with `break.mjs --only leaveCompiling,leaveFlying`). A compile that is
   stopped never settles: code after an `await` of one does not run, and a feature that waits for one is never disposed.
-  So listen to `window` or `document` only after the last `await`.
+  So listen to `window` or `document` only after the last `await`. On WebGL2 `disposeRenderer` also gives the graphics context
+  back, because a browser keeps only a few, those of old pages included.
 - Every file of the world comes through `scene/downloads.ts`, which tries three times. The code of a feature does too
-  (`tryAgain`). The page says when a feature did not come (signal `lost`).
+  (`tryAgain`). The page says when a feature did not come (signal `lost`). `Decoder` in `scene/decoder.ts` parses nothing
+  before its own files are here (`ready`): the loader would start workers that nobody can stop.
 - The fifth goal of a visit (`PARTY_AT` in `sim/goal.ts`) brings the party, seconds long, and a trophy that stays
   (`party/`). `party/party-time.ts` holds it back while the dragon is called or flies, while the fountain show runs and
   while lightning is in the sky; lightning in turn waits for its end (`noLightning`). Its light has no lamp of
@@ -100,8 +102,10 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
 - The balcony has a sun of its own (`Sun_Outdoors`). The room's sun is far brighter, so that a closed room is light by
   day, and light linking keeps it off the balcony.
 - The goal's bars come from `GOAL` in `world.py`, its net, its collision and the count from `GOAL` in `sim/goal.ts`.
-  Change both together. `sim/nooks.ts` closes two pockets for the ball: its numbers follow `SEAT` and `TABLE` in
-  `parts/back_stage.py`, and `STAGE_X` in `sim/goal.ts` follows `X0` there.
+  Change both together. `STAGE_X` in `sim/goal.ts` follows `X0` in `parts/back_stage.py`.
+- `sim/nooks.ts` closes two pockets for the ball, and no test compares its numbers with the furniture. The first entry follows
+  `SEAT` and `TABLE` in `parts/back_stage.py`. The second follows the plant (`fig_tree` in `parts/back_shelf.py`) and the corner of
+  the room behind it.
 
 ## The city outside
 
@@ -203,6 +207,7 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
 - A picture that is drawn only once, off the screen, cannot wait for that: it stays empty, and nothing reports it. Draw an empty thing with
   its material first (`nothingDrawn` in `outside/court-geometry.ts`), give it a material that has already drawn (`like` in
   `outside/light-view.ts`), or draw again until a draw counts (`draw` in `outside/house-shadows.ts`).
+- An unlit lamp stays in the scene, with an intensity of 0. Removing a light compiles every material again.
 - The air and the dust read the shadow map of the headlight, which exists only after the lamp has drawn once. So `begin` in
   `scene/world.ts` draws the scene before it compiles the dust. In the other order the beam shines through solid things for the whole
   visit, without an error.

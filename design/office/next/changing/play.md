@@ -63,6 +63,8 @@ When the main colour changes, change `color` and `sign` in `scene/skins/list.ts`
 
 **Edit**: take it out of `SKINS` in `src/components/OfficeWorld/scene/skins/list.ts`, and delete its file.
 Take it out of the list in `design/office/next/skins.mjs`. `scene/skins/unlock.test.ts` counts the skins of each side.
+Then search for its id in `src/components/OfficeWorld/` and in `design/office/next/*.mjs`: tests and checks name some skins directly, most of all
+`soccer` and `galaxy`.
 
 **Rebuild**: none.
 
@@ -137,9 +139,9 @@ Take it out of the list in `design/office/next/skins.mjs`. `scene/skins/unlock.t
 - It writes into `static/` also when `OFFICE_WORLD_OUT` is set.
 - `drone.py` works in metres. The nose points along +Y, up is +Z, and the origin is the middle of the plane of the four rotors. The export turns the nose to the page's -Z.
 - `scene/drone-view.ts` needs the node `LAMP` and exactly four nodes `ROTOR_*` with `spin`. `scene/skins/wardrobe.ts` needs the mesh `BODY_DroneShell`.
-- The skins know the shell by fixed millimetres. When `cx`, `cy` or `R` in `model()` changes, change `DUCT` in `scene/skins/body.ts`.
+- The skins know the shell by fixed millimetres, `DUCT` in `scene/skins/body.ts`: `x`, `z` and `hole` follow `cx`, `cy` and `R` in `model()`, and `rim` follows the 0.0345 in `hull()`.
 - `soccer.ts` and `scales.ts` also hold the height and the middle of the shell's edge (`CREST`, `BACK`).
-- `ROTOR_RADIUS` in `scene/drone-view.ts` follows the length of the blades, `R - 0.0022`.
+- `ROTOR_RADIUS` in `scene/drone-view.ts` follows the length of the blades, `R - 0.0022`, and stays 0.2 mm under it.
 - The body that hits walls is not the model. It is `DRONE_RADIUS` and `DRONE_SQUASH` in `sim/drone.ts`.
 - When the file size changes, change `START_BYTES` in `src/data/office-world.ts`. The test allows 1 % for all files together.
 
@@ -156,7 +158,7 @@ For the colour of the shell, see "Add or change a plain colour".
 
 **Edit**, in `src/components/OfficeWorld/`:
 
-- How bright: `CANDELA` in `scene/headlight.ts`. `NEAR` is the distance at which the lamp begins to dim itself.
+- How bright: `CANDELA` in `scene/headlight.ts`. The lamp dims itself before a near surface: at the distance `NEAR` it has half its power.
 - Colour: `LAMP_COLOR` in `render/levels.ts`.
 - Width of the light on walls: `LAMP_OUTER` and `LAMP_INNER` in `render/levels.ts`.
 - Width of the beam in the air: `BEAM_OUTER` and `BEAM_INNER` in the same file. Its length is `lampReach` in `render/air.ts`.
@@ -200,7 +202,7 @@ The gust over the rail is `sound/push.ts`.
 
 **Rebuild**: none. **See**: listen in the room, under the desk and outdoors, with and without Shift.
 
-**Check**: `sound/sound.test.ts` tests only how closed a place is. No check hears the drone.
+**Check**: none for the sound itself. `sound/sound.test.ts` tests how closed a place is.
 
 **Watch out**
 
@@ -277,7 +279,7 @@ The brakes before a pole and before the edge of the air are in the same file (`S
 
 **Edit**: `BEHIND` (0.36 m) and `ABOVE` (0.15 m) in `src/components/OfficeWorld/scene/follow-camera.ts`. These follow by hand, and no test compares them:
 
-- `CAMERA_BEHIND` in `use/framing.ts` (the same value as `BEHIND`), and `eyeOf` in `use/company.test.ts`.
+- `CAMERA_BEHIND` in `use/framing.ts` (the same value as `BEHIND`), `eyeOf` in `use/company.test.ts`, and the 0.36 in `objects/back/landing-eye.test.ts`.
 - `CAMERA` in `sim/shot.ts`: where the camera stands behind a drone that looks 0.6 rad down. With an old value the drone waits before a kick where a table top covers the view.
 - `LEAVES_OPEN` in `outside/plants-material.ts` and in `outside/court-surfaces.ts`: leaves nearer than 0.5 m to the camera are not drawn, because it flies through the crowns behind the drone. That is its distance outdoors.
 
@@ -287,7 +289,7 @@ The brakes before a pole and before the edge of the air are in the same file (`S
 
 ### Move the start position
 
-**Edit**: `SPAWN` in `src/data/office-world.ts`. The look angle at the start, `-0.12`, is in `spawnDrone` in `src/components/OfficeWorld/scene/world.ts`. The view `start` in `shoot.mjs` has its own copy.
+**Edit**: `SPAWN` in `src/data/office-world.ts`. The look angle at the start, `-0.12`, is in `spawnDrone` in `src/components/OfficeWorld/scene/world.ts`. The view `start` in `shoot.mjs` has its own copy, and `sim/rail-push.test.ts` has another one.
 
 **Rebuild**: none.
 
@@ -419,7 +421,8 @@ For single presses, call the same `handlers` as `onKey` there. Name the buttons 
 - The view must be in free air for the drone and for the camera behind it.
 - `clearOfHouse` in `use/framing.ts` moves the stop on the balcony in a wide window.
 - The stop on the balcony stands twice more: `BALCONY` in `rail.mjs`, and `onBalcony` in `sim/rail-push.test.ts`.
-- The stop at the books stands twice more: `ARRIVAL` in `books.mjs`, and the view `books` in `shoot.mjs`.
+- The stop at the books stands three times more: `ARRIVAL` in `books.mjs`, the view `books` in `shoot.mjs`, and `PLACES` in `use/company.test.ts`.
+- The stop On Air stands once more: the view `onair` in `shoot.mjs`.
 - The poster has a list of its own, also called `PLACES`, in `ui/poster.tsx`. It leads to pages of the site.
 
 ### Add a place, or change the order of the numbers
@@ -474,11 +477,12 @@ For single presses, call the same `handlers` as `onKey` there. Name the buttons 
 
 **Edit**
 
-- Size, all four together:
+- Size, all together:
   - `BALL_RADIUS` in `src/data/office-world.ts`
   - `BALL["r"]` in `v2/layout.py`
   - `size=0.22` of `"ball"` in `v2/props.py` (the diameter)
   - `R` in `src/components/OfficeWorld/sim/test-corner.ts`
+  - `ON_FLOOR` (0.14, a little more than the radius) and the height 0.11 in `BEFORE_WINDOW`, in `src/components/OfficeWorld/sim/shot.ts`
 - First place: `BALL` in `v2/layout.py`, and `HOME` in `sim/test-corner.ts`. The page reads the place from the node `DYN_ball` in `world.glb`.
   Three tests have a copy, `(1.48, 0.11, -1.38)`: `use/autopilot.test.ts`, `use/way-home.test.ts` and `sim/shot.test.ts`.
 
@@ -519,7 +523,7 @@ ball.position.set(2.68, 0.11, -0.85); ball.velocity.set(0, 0, 2.4); ball.resting
 - The gaps to the low shelf and to the step of the On Air corner must be narrower than the ball (0.22 m). It would lie there for good.
 - `STAGE_X` in `sim/goal.ts` repeats `X0` in `parts/back_stage.py`. `sim/test-corner.ts` and `trophy-place.test.ts` hold `3.28` too.
 - The two backs differ on purpose: `y_back` 0.026 for the bar, `backZ` -0.036 for the net in front of it.
-- `aimX` in `play.mjs` is not the middle of the goal. From the rug the near post hides a part of the mouth, so the shot goes a little beside it: 2.637 for a goal at 2.68. `aimFrom` in `sim/goal.ts` gives the number.
+- `aimX` in `play.mjs` is not the middle of the goal. From the rug the near post hides a part of the mouth, so the shot goes a little beside it: 2.637 for a goal at 2.68. `aimFrom` in `sim/goal.ts` gives this number within 2 mm.
 
 ### Change after how many goals the party comes
 
@@ -532,7 +536,8 @@ These follow by hand:
 - `design/office/next/coat.mjs`: the loop in `openAll`.
 - `design/office/next/pad-bar.mjs`: the loop with `signals.emit("goal", goals)`.
 - `design/office/next/party.mjs`: "5 goals!", `goals === 5`, and `score(5)`.
-- The trophy has the shape of a five: `FIVE` in `party/trophy-shape.ts`.
+- The trophy has the shape of a five, `FIVE` in `party/trophy-shape.ts`, and its plate says `words("5 GOALS", …)` in the same file. `LETTERS` there
+  holds only the signs of these two words. Give a new digit its strokes there, or the trophy is not built.
 
 **Rebuild**: none.
 
@@ -558,7 +563,7 @@ These follow by hand:
 - No light may flash more than three times in any second. Faster light can harm people. `party-light.test.ts` counts, and it wants ten flashes in all too.
 - That test adds the flash of the goal, and repeats two numbers of `scene/world.ts`: `FLASH_SECONDS` 1.5 and the power 1.6. Change them together.
 - `BREATH` keeps the flash of the goal away from the party. Do not make it shorter without the test.
-- The cheer is written for a party of 9.5 s: `SECONDS` (13) and the times in `swell` and `shoutsAt` in `sound/crowd.ts`. Change them with `PARTY_SECONDS`. `party.mjs` knows the crowd as the only sound that plays once and lasts over 12 s.
+- The cheer is written for a party of 9.5 s: `SECONDS` (13) and the times in `swell`, `shoutsAt`, `applause` and the list of whistles in `sound/crowd.ts`. Change them with `PARTY_SECONDS`. `party.mjs` knows the crowd as the only sound that plays once and lasts over 12 s.
 - The fall of a piece of confetti is written twice: `heightAt` in `confetti-plan.ts`, and in the shader in `confetti.ts`. The test sees only the first one.
 - The mirrors of the room stop during the party (`scene/world.ts`), or they would keep its colours.
 - The party comes once in a visit. Load the page again to see it again.
@@ -578,7 +583,7 @@ a copy of place and size, also called `TROPHY`.
 
 - `HULL` must stay a little wider than the shape, and `LID` must hide all of it from the ball.
 - Keep `AROUND` in `trophy-shape.ts` a multiple of ten. Only then does a line of the mesh lie on each crease of the cup.
-- `TABLE_X` repeats `TABLE` in `design/office/next/parts/back_stage.py`, and `EYE` repeats `CLEARANCE` in `scene/follow-camera.ts`.
+- `TABLE_X` is 4 mm less than the first number of `TABLE` in `design/office/next/parts/back_stage.py`, and `EYE` repeats `CLEARANCE` in `scene/follow-camera.ts`.
 
 ---
 
@@ -602,7 +607,7 @@ In `design/office/next/play.mjs`, change the height of the ball in `wanted`. The
 
 **Watch out**
 
-- One section holds one ball at most, also when a part is missing. The Showcase section has none.
+- One section holds one ball at most, also when a part is missing. The Showcase section has none, except the spare place of ball 7.
 - No unit test looks whether the ball lies well or can be seen. Look at it.
 - The glow around ball 4 is baked into the shelf (`v2/lighting.py`). `/office` uses the same `layout.py`.
 - Ball 7 rolls out in two halves: first the robot pushes it, then the hunt has it. No test compares the halves, and the ball jumps between them when they differ. Change together:
@@ -620,7 +625,7 @@ The number is seven in many places, so this is a larger change. `ORB_COUNT` in `
 - `HIDING_PLACES` in `hunt/places.ts`
 - `ALL` and `NAMES` in `ui/hunt-counter.tsx`
 - `pattern` in `hunt/orbs.ts`: it draws the stars in one ring, with one star in the middle from five on
-- the row of found balls on the window sill: `SILL` in `hunt/places.ts`
+- the row of found balls on the window sill: `SILL` in `hunt/places.ts`, and `makeOrb` in `hunt/index.ts`, where `seat - 2.5` is the middle of six balls
 - `SCALE` in `sound/chimes.ts`: one note for each find
 - `HEARTS` in `dragon/shape.ts`: one warm light in the dragon's body for each ball
 - `HOW` in `scene/skins/unlock.ts`, and `scene/skins/unlock.test.ts`
@@ -700,12 +705,12 @@ All sounds are made in code. There is no sound file to replace.
 | Dragon, party crowd, fountains, tiny door | `choir.ts`, `crowd.ts`, `fountains.ts`, `tiny-visit.ts` |
 
 - One sound: `peak` in its `tone(...)` or `puff(...)`. Pitch is `hz`. `decay` and `slide` are time constants in seconds, not lengths: after seven times its `decay` a sound is 60 dB down.
-- All sounds from one place: `near`, `fall` and `room` of its `Place` in the constructor of `soundscape.ts`.
+- All sounds from one place: `near`, `fall` and `room` of its `Place`. Most stand in the constructor of `soundscape.ts`, the others in `deck.ts`, `room-tone.ts` and `weather.ts`.
 - Everything: `mixer.ts`.
 
 **Rebuild**: none. **See**: do the thing in the world, near and far, also from the balcony.
 
-**Check**: `sound/sound.test.ts`, `sound/tune.test.ts` and `sound/fountains.test.ts` hold the tempo and the notes. No check judges how it sounds: listen.
+**Check**: `sound/sound.test.ts` and `sound/tune.test.ts` hold the notes and the tempo of the deck, `sound/fountains.test.ts` the second start of a show, the echo and the dog. No check judges how it sounds: listen.
 
 **Watch out**
 
@@ -714,7 +719,7 @@ All sounds are made in code. There is no sound file to replace.
 - `beat` in `deck.ts` takes off `outputLatency`, because wireless headphones play about a quarter of a second late. Safari does not have that value, so keep `|| 0`.
 - The music of the fountains is `show/show-tune.ts`, on the beats of `show/show-score.ts`.
 - A compressor and a ceiling follow all sounds. A louder sound makes the others quieter at that moment.
-- The browser's compressor raises its own output, by about 4 dB with the settings in `mixer.ts`. The gain of 0.75 after it takes that back: set it again after a change of `threshold`, `knee` or `ratio`.
+- The browser's compressor raises its own output, by about 3 dB with the settings in `mixer.ts`. The gain of 0.75 after it takes that back: set it again after a change of `threshold`, `knee` or `ratio`.
 - `RATE` is lower than usual to save memory: 32,000 in `groove.ts` and `crowd.ts`, 24,000 in `night-life.ts`. Nothing above half of it can sound, so raise it for a brighter sound.
 
 ### Add a sound
@@ -784,7 +789,7 @@ tier: it waits for the full picture to come back, and the other tiers start belo
 - `steps.test.ts` wants each step to draw the same picture as the one before, or to cost at least 5 % less. The last step must cost less than 60 % of the first.
 - `?tier=phone` gives the graphics of a phone, but not the touch buttons. Those need a real or simulated touch screen.
 - With `samples: 1` (tier `weak`) `alphaToCoverage` does nothing: tufts of leaves are whole squares there, and the motel's blocks have no holes. What must have holes there too needs `Discard`, as in `outside/court-surfaces.ts`.
-- `gpuName` asks WebGL for the name of the graphics chip, also when WebGPU draws, because WebGPU does not tell a small chip from a big one. An iPhone reports few cores for privacy, so `tierOf` does not count them on an Apple chip.
+- `gpuName` asks WebGL for the name of the graphics chip, also when WebGPU draws, because WebGPU does not tell a small chip from a big one. Firefox gives the name at once and writes a warning about the extension. Chrome and Safari give it only through the extension. An iPhone reports few cores for privacy, so `tierOf` does not count them on an Apple chip.
 - Measure with nothing else on the graphics card.
 
 ### Change when the picture gets simpler, or when the page gives up
@@ -798,7 +803,7 @@ tier: it waits for the full picture to come back, and the other tiers start belo
 
 **See**: no parameter fixes a step. With `?debug`, `officeWorld.picture` says which part of the canvas is drawn and the `ease`.
 
-**Check**: `render/governor.test.ts` (it plays devices with fixed frame times), `busy.mjs --backend webgpu`, `busy.mjs --backend webgl2`.
+**Check**: `render/governor.test.ts` (it plays devices with fixed frame times), `busy.mjs --base http://localhost:3120 --backend webgpu`, then with `webgl2` (without `--base` it looks at port 3140).
 
 **Watch out**
 
@@ -887,7 +892,7 @@ ffmpeg may be missing on the `PATH`: give the full path of the program.
 
 - `WORLD_CC0_CREDITS`, `NASA_CREDITS` and the single credits such as `MOSS_CREDIT` show only for `/office-next`.
 - `used: false` keeps an entry of `CC_BY_CREDITS`, `CC0_CREDITS` or `WORLD_CC0_CREDITS` in the file and off the page. The other lists do
-  not read it. `onlyInOffice` keeps it off `/office-next`.
+  not read it. `onlyInOffice` keeps an entry of `CC_BY_CREDITS` off `/office-next`, and works in no other list.
 - The art of games, books and the pictures of the On Air corner is in `TRADEMARK_ART`.
 
 **Rebuild**: none. **See**: `npm start`, then `/office-next/credits` and `/office/credits`.

@@ -234,7 +234,9 @@ The frame there takes the exact shape of the picture. There is no spare mat.
 - **Startup Week card**: replace `docs/Talks/San Diego Start Up Week 2019/cover.png`. Then run
   `python design/office/next/parts/back_textures.py card`. It writes the picture of the panel
   (`static/img/showcase/talk-startup-week-2019.webp`) and the print of the frame (`textures/onair/startup-week-print.png`).
-  Same shape (1800 x 945): `run.sh export`. Another shape: change `CARD` in `back_stage.py`, then see "Move a frame".
+  Same shape (1800 x 945): `run.sh export`. Another shape: set `CARD_PX` in `back_textures.py` to the new ratio before you run
+  `card`, or the picture of the panel comes out squeezed, and no check sees it. Then change the ratio `CARD` in `back_stage.py`
+  and see "Move a frame". (`CARD` in `back_textures.py` is the path of the picture.)
 - **Check**: `objects/back/layout.test.ts` compares the frame of the talk with the shape of `cover.png`.
 - **Watch out**: `PRINT_WHITE` in `back_textures.py` makes the white of the print darker than white. Keep it, or the drone's lamp
   burns the card out.
@@ -340,7 +342,8 @@ It starts at once, but not for a visitor who asked for less motion. It starts wi
 - **Watch out**
   - `YouTube` in `screen-panel.tsx` has the name MeetingHero.ai written into its `title` and `aria-label`.
   - At rest the display shows two pictures of `/office`'s live page: `static/office/screen-day.webp` and `screen-night.webp`. They
-    count in `START_BYTES`. They are screenshots of `display-os.tsx` at 1280 x 720. No script in the Repo makes them.
+    count in `START_BYTES`. They are screenshots of `display-os.tsx` in a window of 1280 x 720 at 1.5 pixels per point, so
+    1920 x 1080 px. No script in the Repo makes them.
 
 ### Change the film of the Raspberry Pi
 
@@ -388,7 +391,8 @@ Python side: `parts/back_stage.py`.
 `stage-light.ts` finds what it lights by material names (`LampStage`, `LampOpal`, `LampStrip`, `LampTally`, `Art_OnAirScreen`,
 `Art_OnAir`, `Art_RadioDial`) and inside a fixed box around the corner. A renamed material or a thing outside the box stays dark.
 It tells the letters of the ON AIR sign from the glass by their blue: in `sign()` of `parts/back_textures.py` keep the blue of the glass
-under 60 and the blue of the letters over 170, of 255.
+under 60 and the blue of the letters over 170, of 255. After an edit there run `python design/office/next/parts/back_textures.py sign`:
+`build` draws only the sheet of the books again.
 
 ### What moves together: the bookshelf
 
@@ -400,6 +404,7 @@ Python side: `furnish()` in `parts/back_shelf.py`.
 | Landing pad | `PLATE_AT` in `objects/back/landing-plan.ts`; `BAY` in `objects/back/landing-ring.ts` |
 | Colours of the robot | `PAINT` in `objects/balcony/tiny-shapes.ts` |
 | Books | nothing: `bookshelf.ts` follows by itself |
+| Plant (`fig_tree`) | the second entry of `NOOKS` in `sim/nooks.ts`, which keeps the ball out of the gap behind it. No test sees a mistake there |
 
 A new material on the robot also needs its name in the `DYN_robot` line of `MOVERS` in `parts/back.py`.
 
@@ -493,10 +498,12 @@ title, author, verb and list of a book.
 | Loading and failure of a place | `ui/loading-news.tsx` |
 | Fountain show | `ui/show-news.tsx` |
 | A panel that did not load | `ui/object-panel.tsx` |
+| What a screen reader hears at the landing pad | `ui/landing-news.tsx` |
+| The word of a goal, the message about a new skin | [play.md](play.md), "Change the party" and "Change how a skin unlocks" |
 | The page without the world | `ui/poster.tsx` |
 
 - **See**: `?poster=slow`, `unsupported`, `load` or `stopped` shows the poster's texts.
-- **Check**: `words.mjs layout`, `stops`, `corner`, `welcome`, `said`, and `empty --backend webgl2`. Each finds covered or cut words.
+- **Check**: `words.mjs layout`, `stops`, `corner`, `welcome`, `said` and `empty`. [scripts.md](scripts.md) says what each of them looks at.
 - **Watch out**
   - `words.mjs` looks for some texts word by word, such as "The daylight did not load" and "On Air corner did not load".
     Search for the old words in `design/office/next/*.mjs` before you change them.
@@ -528,9 +535,10 @@ Decide first how to make it:
 - By day the sun lies on a part of the room, and that light is baked. A thing made in code gets neither this sun nor a baked shadow, so
   it looks wrong in the sunny patch: put it beside the patch.
 - Think of the neighbours. Things with less than 0.15 m of air between them are a group, and there the one wins that passes within 5
-  degrees of the middle of the view (`use/choose.ts`). A thing on its own wins only over other things on their own. So a thing just
-  outside a group, with the group behind it, loses the focus to the group. Put it into the group (closer than 0.15 m), or where no
-  group lies behind it. No unit test sees this: fly to it with the keys and look whose name shows.
+  degrees of the middle of the view (`use/choose.ts`). A thing on its own wins over a group only while the middle of the
+  view touches it, from nearer than 0.81 m (1.8 times its `reach`). So a small thing just outside a group, with the group behind it,
+  easily loses the focus to the group. Put it into the group (closer than 0.15 m), or where no group lies behind it. No unit test
+  sees this: fly to it with the keys and look whose name shows.
 - X and Z step through a group. `PASSED_BY` in `use/neighbours.ts` keeps a thing out of these steps.
 
 ### Every place that must know an object
@@ -547,7 +555,7 @@ Decide first how to make it:
 | `Panel` | text beside the view, with `React.lazy` | optional |
 | `react` | what E does in the world, with a dynamic `import` | optional, but one of `Panel` and `react` must do something |
 | `steps` | `true` when E has a next step while the panel is open, as on the badge. `held` of the reaction then gives the box where the thing is held up, for the prompt and for a click | seldom |
-| `allAround` | `true` when the thing is the whole view, as the city is. The prompt then stands in the middle, and the drone hovers at `view` without backing off | seldom |
+| `allAround` | `true` when the thing is the whole view, as the city is. The prompt then stands in the middle, and the drone hovers at `view` without backing off. On the balcony `clearOfHouse` can still move it toward the rail | seldom |
 | Collision | `world.solids.add(...)`; then add one to the number of late solids (`- 3`) in the case `buildings` of `break.mjs` | made in code |
 | Sound | nothing: focus and use have a sound; a sound of its own needs a signal in `sim/signals.ts` and a line in `sound/index.ts` | optional |
 | Credits | `src/data/office-credits.ts` and `v2/ASSETS.md` | art or a model of somebody else |

@@ -74,7 +74,7 @@ Run every command from the root of the Repo, in bash (on Windows: git-bash).
    ```
 
 Python means the command `python` with Pillow and numpy. `encode` and `export` need `toktx` and `ktx` of KTX-Software 4.4.2 on
-the `PATH`, or their folder in `KTX_BIN`. `export` also needs the network, because `npx` fetches gltf-transform.
+the `PATH`, or their folder in `KTX_BIN`. `drone` and `export` also need the network, because `npx` fetches gltf-transform.
 
 ## 2. See it
 
@@ -141,7 +141,9 @@ cp design/office/next/assets/room/{prepared.blend,bake_meta.json} design/office/
 ```
 
 Run `export` once before your edit. `git status` must then show no change in `static/models/world/world.glb`. A change there means
-that the saved room does not belong to these light maps: do the full rebuild. `back.glb` may differ in a few bytes each time.
+that the saved room does not belong to these light maps: do the full rebuild. `back.glb` differs
+nearly each time, and only in one picture, the sheet of the books (`art_ArtBooks`): its compression is not repeatable. Restore
+the file when you changed nothing in it.
 
 ### Do a full rebuild in two halves
 
@@ -395,8 +397,8 @@ Ask before you change one of these. The recipes say how to change them.
 - **Memory**: the browser keeps four facts (`README.md`). A fifth one is Fadee's decision, and so is any count of visitors.
 - **Books**: the standard US edition. The page gives no opinion and no quote about a book. It links to Fadee's own notes.
 - **QR code** on the contact badge: it stays as it is.
-- **Rights**: games, book covers, room tiles, the film's still and the event's logo have no free licence. Fadee decided to show them,
-  each with a credit. A new one needs its credit in `src/data/office-credits.ts` and in `v2/ASSETS.md`.
+- **Credits**: each work of somebody else has its credit on the page. A new one needs its entry in `src/data/office-credits.ts` and in
+  `v2/ASSETS.md`.
 - **Title**: "Fly the office studio", on the start screen and as the name of the link in the menu. The icon of that link is the drone.
 - **Name**: "office studio", never "studio office", in each text that one sees or hears. The link to `/office` is "3D Office Studio".
 - **`/office`** stays as it is until Fadee says so.

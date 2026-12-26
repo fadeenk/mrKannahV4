@@ -285,7 +285,8 @@ The party for the fifth goal and the trophy, with a real ball in the net. Each p
 
 `words.mjs <part ...> --touch --shots <folder>`
 
-The lines that the page writes over the view. Name at least one part: without one the script checks nothing and ends with 0. Any server.
+The lines that the page writes over the view. Name at least one part: without one, or with a name that it does not
+know, the script checks nothing and ends with 0. Any server.
 
 | Part | What it looks at | `--touch` |
 | --- | --- | --- |
@@ -296,7 +297,8 @@ The lines that the page writes over the view. Name at least one part: without on
 | `said` | what a screen reader hears, and the key hints beside a line | no: it stops |
 | `empty` | 6, 8 and 7 right after Enter: the word is there at once and stays until the part shows, no label comes before its object, and a part that fails says so | no effect |
 
-- `--shots` works in the four parts that take `--touch`. `layout` writes the lines that fail, and few others.
+- `--shots` works in the four parts that take `--touch`. `layout` writes the line of the fifth goal in each window, the
+  line about the dragon's skin once, and the others only when they fail.
 - `meets nothing, because it is not there` means that the line was missing, not that it was free.
 - `layout` measures all windows while the line of the fifth goal shows, which is 9 s. On a busy computer, or with more windows, the last ones
   fail with that sentence.
@@ -420,7 +422,7 @@ out. `OFFICE_WORLD_OUT=<absolute folder>` sends the finished files there, except
 | Step | Reads | Writes |
 | --- | --- | --- |
 | `drone` | nothing | `drone.glb` |
-| `build` | `assets/` and `textures/` of `v2/` and of this folder, `books/` | `work/built.blend`, `src/data/bookshelf.ts` |
+| `build` | `assets/` and `textures/` of `v2/` and of this folder, `books/` | `work/built.blend`, `src/data/bookshelf.ts`. When a source of it is newer also `textures/back/books.png`, which needs Python with Pillow. The other pictures of `back_textures.py` need their own command |
 | `prepare` | `work/built.blend` | `work/prepared.blend`, `work/bake_meta.json` |
 | `bake` | both | `work/exr/` |
 | `encode` | `work/exr/`, `work/bake_meta.json` | `lm/*.ktx2`, and the limits of the light into `work/bake_meta.json` |
