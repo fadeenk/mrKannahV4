@@ -25,7 +25,8 @@ publish (5).
 | The Dragon Balls and the dragon | play.md, "The dragon and its balls" |
 | A sound | play.md, "Sounds" |
 | The graphics for slow devices, the poster | play.md, "Slow devices" |
-| The title on the start screen, the link in the menu and its icon, the title and description of the page, credits | play.md, "The page around the world" |
+| When it is day or night, the Day/Night button | play.md, "Change when it is day and when it is night" |
+| The title on the start screen, the link in the menu and its icon, the title, description and share picture of the page, credits | play.md, "The page around the world" |
 | The package `three` | play.md, "Update the package `three`" |
 | A landmark, the welcome sign, the great ball, the wheel, the lake | [city.md](changing/city.md), "The row of landmarks" and "Sign, ball, wheel, fountains" |
 | A house, the motel, the court | city.md, "Houses" |
@@ -84,7 +85,7 @@ node design/office/next/dev.mjs --port 3120     # then open http://localhost:312
 
 - This small server shows only this page and rebuilds after each edit. Reload the page to see the edit.
 - Click Enter. Number keys fly to the places: 1 Clients, 2 Apps, 3 Showcase, 4 Contact, 5 Playground, 6 On Air, 7 Books, 8 Balcony.
-  E uses the thing in reach. X and Z step to the next and the previous thing. N switches day and night. F is the headlight. R goes
+  E uses the thing in reach. X and Z step to the next and the previous thing. N switches day and night; without it the light follows your clock. F is the headlight. R goes
   back to the start. H shows all keys.
 - `?debug` puts the world on `window.officeWorld` in the console. `README.md`, "Rules that the code cannot show", lists the other
   words for the address.
@@ -209,7 +210,8 @@ The recipes name the checks of the changed thing itself. These look at what a ch
 | An entry, a name or a place in the bar, a line on the page, a button | `words.mjs layout` and `words.mjs stops`, each also with `--touch`; for a new line `words.mjs said` |
 | Something solid, or something that moves, in the room | `play.mjs` and `touch.mjs` |
 | A material, a shader or a light | `pixels.mjs` |
-| What loads before Enter | `start.mjs` and `weigh.mjs` |
+| What loads before Enter | `start.mjs --light day,night`, and `weigh.mjs` with `--light day`, then with `--light night` |
+| When it is day or night, a button on the page | `clock.mjs`, also with `--size 412x915` |
 | A part that loads later, or one that can fail | `break.mjs` |
 
 - `moon.mjs` and `busy.mjs` look for port 3140. Give them `--base http://localhost:3120`.
@@ -273,31 +275,32 @@ history.
 
 ## 6. Make this page replace `/office`
 
-`/office-next` is linked in the menu and kept out of search results. When Fadee wants it at `/office`, do these steps in one commit.
-They were tried once in full: types, build, `check:build`, the forward, the world in a browser and the test server.
+Both offices stay, and both are in search results (Fadee, December 2026). These steps are for the day when Fadee asks again for one
+office at `/office`. Do them in one commit. They were tried in full while `/office-next` was still out of search results. Steps 2
+and 4 changed after that.
 
 1. Move the page: `src/pages/office-next/index.tsx` and its CSS module go to `src/pages/office/`. Delete `src/pages/office.tsx` and
    `src/pages/office.module.css`.
-2. In the moved page take out `<NoIndex />`, add `<PageMetadata image="/img/og/office.png" />` (from `@docusaurus/theme-common`) and
-   set `creditsHref="/office/credits"`. Ask Fadee for the title and the description: search engines show them.
+2. In the moved page set `creditsHref="/office/credits"` and the picture `/img/og/office.png`. Ask Fadee for the title and the
+   description: search engines show them.
 3. In `src/components/OfficeCredits/index.tsx` the credits of the flyable office become the only ones: `flies` is always true.
 4. Forward the old address. `git show 8ac38170:src/components/ForwardTo/index.tsx` is a component that did this before, and keeps the
    query. `src/pages/office-next/index.tsx` returns `<ForwardTo to="/office" />`, and `src/pages/office-next/credits.tsx` returns
-   `<ForwardTo to="/office/credits" />`. It carries a `noindex` tag, so the sitemap and `scripts/check-build.mjs` stay as they are.
+   `<ForwardTo to="/office/credits" />`. It carries a `noindex` tag, so take the old address out of search: add `"/office-next"` to
+   `ignorePatterns` in `docusaurus.config.ts`, and move it from `officesInSearch` to `officesOutOfSearch` in
+   `scripts/check-build.mjs`. The rule about a sentence there then reads `office/index.html`.
 5. The menu needs one link to `/office`, not two. Ask Fadee which icon it gets, 🏢 or the drone, and take the other item out of
    `docusaurus.config.ts`. When the drone goes, delete `static/img/drone.svg` and `.navbar__drone` in `src/css/custom.css` too.
    Follow in `DESIGN.md`, "Navigation".
-6. `design/office/next/dev/main.tsx` imports the page: change the path there. `dev.mjs` puts its own small modules in the place of
-   Docusaurus: give `design/office/next/dev/stubs/theme-common.ts` a `PageMetadata` that returns `null`, or the test server shows an
-   empty page.
+6. `design/office/next/dev/main.tsx` imports the page: change the path there.
 
 Check: `npm run typecheck`, `npm run build && npm run check:build`. Then open `/office-next?utm_source=x` on the production build. It must
 land on `/office?utm_source=x` and show Enter. Then start `dev.mjs` and run `play.mjs`.
 
 Afterwards:
 
-- The picture that others see when the link is shared, `static/img/og/office.png`, shows the old room. `scripts/og-cards.mjs` makes
-  it: `scene` is the picture and `headline` the words of the card `office`.
+- The share picture `static/img/og/office.png` shows the old room. In `scripts/og-cards.mjs` give the card `office` the `scene` of the
+  card `office-next`, and make it again.
 - The code of the old page can go in a second commit: `src/components/OfficeScene/`, `static/models/office/`, the list of its files
   in `scripts/check-build.mjs`, and the packages `@react-three/*` and `postprocessing`. Keep what the flyable office still
   imports: `baked-material`, `scene-boundary`, `diegetic/spring`, `diegetic/playground-die` and `diegetic/wall-time-calendar`. Also keep
@@ -386,11 +389,13 @@ Ask before you change one of these. The recipes say how to change them.
 - **Weather**: a visit starts in the rain. Then the sky clears and the moon comes out. By day few clouds, each of them whole.
 - **Welcome sign**: its own words and the mark of its maker. No landmark, sign or ball becomes a logo, an icon, a headline or goods.
 - **Great ball**: own pictures only. No face, no eye, no sports ball, no advert, no grey ball with one curved line.
-- **Iron tower**: steady lamps. No hourly twinkle and no turning beam.
+- **Iron tower**: it glitters at night, for 10 seconds in every 47, and stands in steady lamps between. No turning beam.
 - **Neon**: invented shapes without letters.
 - **Music**: the fountain show, the DJ deck and the dragon play own music, in F, and the water has its own dance.
 - **Sound**: on by default. The page remembers the switch.
 - **Skins**: once unlocked they stay unlocked in that browser. The dragon opens six, five goals open the soccer skin.
+- **Day and night**: the light follows the visitor's own clock and date, from the first picture on, and changes at dusk and at dawn. A press
+  of the button or of N counts for the rest of that visit. No location, and nothing stored.
 - **Party**: once in a visit, after the fifth goal. It never covers a control.
 - **Light**: nothing flashes more than three times in a second.
 - **Phones**: speed and heat stay as they are. The download stays at about 10 MB before Enter and 60 MB in all.
@@ -401,7 +406,7 @@ Ask before you change one of these. The recipes say how to change them.
   `v2/ASSETS.md`.
 - **Title**: "Fly the office studio", on the start screen and as the name of the link in the menu. The icon of that link is the drone.
 - **Name**: "office studio", never "studio office", in each text that one sees or hears. The link to `/office` is "3D Office Studio".
-- **`/office`** stays as it is until Fadee says so.
+- **Both offices** stay, `/office` as it is, and both are in search results. The two credits pages stay out of them.
 
 ## 9. When something looks wrong
 

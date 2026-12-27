@@ -62,32 +62,69 @@ if (existsSync(join(buildDir, "blog", "superpowers"))) {
   problems.push(`${join(buildDir, "blog", "superpowers")}: planning docs were published`);
 }
 
-const sitemapPaths = existsSync(sitemap)
-  ? [...readFileSync(sitemap, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) =>
-      new URL(loc).pathname.replace(/(.)\/$/, "$1"),
-    )
+const sitemapUrls = existsSync(sitemap)
+  ? [...readFileSync(sitemap, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc)
   : [];
-if (!sitemapPaths.includes("/office")) {
-  problems.push(`${sitemap}: does not list /office (check the sitemap ignorePatterns in docusaurus.config.ts)`);
+const pathOf = (url) => new URL(url).pathname.replace(/(.)\/$/, "$1");
+const isOffice = (path) => /^\/office(-next)?(\/|$)/.test(path);
+const officesInSearch = ["/office", "/office-next"];
+const officesOutOfSearch = ["/office/credits", "/office-next/credits"];
+for (const path of officesInSearch.filter((p) => !sitemapUrls.some((url) => pathOf(url) === p))) {
+  problems.push(`${sitemap}: does not list ${path} (check the sitemap ignorePatterns in docusaurus.config.ts)`);
 }
-for (const path of sitemapPaths.filter((p) => /^\/office(-next)?(\/|$)/.test(p) && p !== "/office")) {
+for (const path of sitemapUrls.map(pathOf).filter((p) => isOffice(p) && !officesInSearch.includes(p))) {
   problems.push(`${sitemap}: lists ${path} (check the sitemap ignorePatterns in docusaurus.config.ts)`);
 }
-for (const [page, wantNoIndex] of [
-  ["office", false],
-  ["office/credits", true],
-  ["office-next", true],
-  ["office-next/credits", true],
-]) {
-  const file = join(buildDir, page, "index.html");
+
+const attributeOf = (tag, name) => {
+  const [, quoted, bare] = tag?.match(new RegExp(`\\s${name}=(?:"([^"]*)"|([^\\s>]+))`)) ?? [];
+  return quoted ?? bare;
+};
+const tagWith = (html, element, attribute, value) =>
+  [...html.matchAll(new RegExp(`<${element}\\s[^>]*>`, "g"))]
+    .map(([tag]) => tag)
+    .find((tag) => attributeOf(tag, attribute) === value);
+const metaOf = (html, attribute, value) => attributeOf(tagWith(html, "meta", attribute, value), "content");
+const wordsOf = (html, element) =>
+  html.match(new RegExp(`<main[\\s>].*?<${element}(?:\\s[^>]*)?>([^<]+)`, "s"))?.[1].trim();
+
+const seenInSearch = new Map();
+for (const path of [...officesInSearch, ...officesOutOfSearch]) {
+  const file = join(buildDir, path, "index.html");
   if (!existsSync(file)) {
     problems.push(`${file}: missing`);
     continue;
   }
-  const hasNoIndex = /<meta[^>]*\bname="?robots"?[^>]*\bnoindex\b/.test(readFileSync(file, "utf8"));
-  if (hasNoIndex !== wantNoIndex) {
+  const html = readFileSync(file, "utf8");
+  const inSearch = officesInSearch.includes(path);
+  const hasNoIndex = /\bnoindex\b/.test(metaOf(html, "name", "robots") ?? "");
+  if (hasNoIndex === inSearch) {
     problems.push(`${file}: ${hasNoIndex ? "carries a noindex tag" : "has no noindex tag"}`);
   }
+  if (!inSearch) continue;
+
+  const canonical = attributeOf(tagWith(html, "link", "rel", "canonical"), "href");
+  if (!canonical || pathOf(canonical) !== path || !sitemapUrls.includes(canonical)) {
+    problems.push(`${file}: canonical address is ${canonical}, not the address of ${path} in the sitemap`);
+  }
+  const card = metaOf(html, "property", "og:image");
+  if (card === undefined || pathOf(card) !== `/img/og${path}.png` || !existsSync(join(buildDir, pathOf(card)))) {
+    problems.push(`${file}: share picture is ${card}, not a card of its own (scripts/og-cards.mjs)`);
+  }
+  const words = {
+    title: html.match(/<title[^>]*>([^<]+)/)?.[1],
+    description: metaOf(html, "name", "description"),
+    heading: wordsOf(html, "h1"),
+  };
+  for (const [kind, text] of Object.entries(words)) {
+    if (!text) problems.push(`${file}: has no ${kind}`);
+    else if (seenInSearch.has(text)) problems.push(`${file}: same ${kind} as ${seenInSearch.get(text)}`);
+    else seenInSearch.set(text, file);
+  }
+}
+const officeNext = join(buildDir, "office-next", "index.html");
+if (existsSync(officeNext) && !/[.!?]$/.test(wordsOf(readFileSync(officeNext, "utf8"), "p") ?? "")) {
+  problems.push(`${officeNext}: has no sentence for a crawler without WebGL`);
 }
 
 // The files the /office runtime contract names (design/office/v2/RUNTIME_CONTRACT.md) ship.

@@ -1,11 +1,12 @@
 import React, { lazy, Suspense, useCallback, useMemo, useState, type JSX } from "react";
 import BrowserOnly from "@docusaurus/BrowserOnly";
 import Head from "@docusaurus/Head";
+import { PageMetadata } from "@docusaurus/theme-common";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
-import NoIndex from "@site/src/components/NoIndex";
 import SceneBoundary from "@site/src/components/OfficeScene/scene-boundary";
 import Poster from "@site/src/components/OfficeWorld/ui/poster";
+import { modeAt } from "@site/src/data/daylight";
 import { BASIS_PATH } from "@site/src/data/office-scene";
 import {
   DISPLAY_SNAPSHOT,
@@ -16,12 +17,17 @@ import {
 } from "@site/src/data/office-world";
 import styles from "./office-next.module.css";
 
+const TITLE = "Fly a drone through Fadee Kannah’s office studio";
+const ABOUT =
+  "Fly a small drone through Fadee Kannah’s office studio and out over a made-up Las Vegas Strip, by day or by night. Score goals and start the fountain show.";
+
 const OfficeWorld = lazy(() => import("@site/src/components/OfficeWorld"));
 
 function Loading(): JSX.Element {
   return (
-    <div className={styles.loading} role="status">
-      Loading the studio…
+    <div className={styles.loading}>
+      <p>{ABOUT}</p>
+      <p role="status">Loading the studio…</p>
     </div>
   );
 }
@@ -38,29 +44,23 @@ export default function OfficeNextPage(): JSX.Element {
     () => ({ models, drone, probes, lightmaps, basis, screenDay, screenNight }),
     [models, drone, probes, lightmaps, basis, screenDay, screenNight],
   );
-  /** The code of the world did not come, so its own poster is missing too. */
-  const [missing, setMissing] = useState(false);
-  const onMissing = useCallback(() => setMissing(true), []);
+  const [codeMissing, setCodeMissing] = useState(false);
+  const onCodeMissing = useCallback(() => setCodeMissing(true), []);
   return (
-    <Layout
-      title="Fly Fadee Kannah’s office studio in 3D"
-      description="Fly a small drone through Fadee Kannah’s office studio."
-      noFooter
-    >
-      <NoIndex />
+    <Layout title={TITLE} description={ABOUT} noFooter>
+      <PageMetadata image="/img/og/office-next.png" />
       <Head>
-        {/* Lets the world fill the screen around a notch; its controls keep to the safe area. */}
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#0b0e14" />
       </Head>
       <main className={styles.root}>
-        <h1 className={styles.heading}>Fly Fadee Kannah’s office studio in 3D</h1>
+        <h1 className={styles.heading}>{TITLE}</h1>
         <BrowserOnly fallback={<Loading />}>
           {() =>
-            missing ? (
-              <Poster reason="load" night arrives />
+            codeMissing ? (
+              <Poster reason="load" night={modeAt(new Date()) === "night"} arrives />
             ) : (
-              <SceneBoundary onError={onMissing}>
+              <SceneBoundary onError={onCodeMissing}>
                 <Suspense fallback={<Loading />}>
                   <OfficeWorld urls={urls} creditsHref="/office-next/credits" />
                 </Suspense>

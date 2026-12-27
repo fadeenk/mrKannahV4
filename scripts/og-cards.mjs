@@ -1,39 +1,10 @@
-/**
- * Social preview cards: static/img/og/<slug>.png, 1200x630, one per page a
- * visitor can reach from the homepage. Link previews (LinkedIn, Slack, text
- * messages) show these instead of one shared square portrait.
- *
- * Provenance. Rendered here from the site's own parts; no stock image:
- *   - Background drench forest #277148 with white type (DESIGN.md: 5.9:1).
- *   - Headline: Besley variable (latin) from @fontsource-variable/besley.
- *     The line under it is the system sans.
- *   - Mark: static/img/logoDark.svg with its fill set to white.
- *   - Portrait (home, about, card, vsaas only): static/img/fadee-hero.webp, the
- *     grayscale 4:5 crop of static/img/fadee.jpg (provenance in
- *     src/components/ConsultingHero).
- *   - Scene (office only): the day overview of the baked /office scene, captured
- *     by design/office/v2/gate_screens.mjs. Render this card again after a re-bake.
- *   - The tick run along the bottom is the release line: ticks that settle
- *     into one line. It is seeded, so a re-run draws the same picture.
- * Headlines are each page's own wording (CARDS below).
- *
- * Run (needs Chrome):
- *   npm i --no-save playwright-core && node scripts/og-cards.mjs
- * Name slugs to render only those cards: node scripts/og-cards.mjs vsaas
- * Set PLAYWRIGHT_CORE to a module path or file URL to use an install that
- * lives elsewhere, and CHROME_PATH to a browser other than the default Chrome.
- */
 import { mkdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "static", "img", "og");
 
-/**
- * slug -> the card's headline and the line under it. `headlineMax` caps the
- * headline's height in px (default 270), for a long one that needs room.
- */
 const CARDS = [
   {
     slug: "home",
@@ -111,7 +82,13 @@ const CARDS = [
     slug: "office",
     headline: "Look around my office studio in 3D",
     sub: "Apps, client work, patents and a few games",
-    scene: true,
+    scene: { file: "design/office/v2/review/browser/CAM_Overview_day.png" },
+  },
+  {
+    slug: "office-next",
+    headline: "Fly my office studio in 3D",
+    sub: "Pilot a small drone, score goals and play the DJ deck",
+    scene: { file: "static/office/still-night-wide.webp", viewBox: "xywh(540px 250px 1130px 785px)" },
   },
 ];
 
@@ -167,7 +144,10 @@ const logo = readFileSync(join(root, "static/img/logoDark.svg"), "utf8")
   .replace(/#25c2a0/gi, "#ffffff")
   .replace(/width="280" height="224"/, 'viewBox="22 24 238 176"');
 const portrait = `data:image/webp;base64,${readFileSync(join(root, "static/img/fadee-hero.webp")).toString("base64")}`;
-const scene = `data:image/png;base64,${readFileSync(join(root, "design/office/v2/review/browser/CAM_Overview_day.png")).toString("base64")}`;
+const sceneOf = ({ file, viewBox = "none" }) => {
+  const picture = `data:image/${extname(file).slice(1)};base64,${readFileSync(join(root, file)).toString("base64")}`;
+  return `<img class="scene" alt="" style="object-view-box:${viewBox}" src="${picture}">`;
+};
 
 function html(card) {
   const textWidth = card.portrait ? 688 : card.scene ? 440 : W - PAD_X * 2;
@@ -192,7 +172,7 @@ h1{margin:0;font-family:"Besley",Georgia,serif;font-weight:700;letter-spacing:-0
   <div class="main"><h1 id="h">${esc(card.headline)}</h1><p class="sub">${esc(card.sub)}</p></div>
   <div class="foot">${releaseLine(W - PAD_X * 2, 56)}<span class="url">mrkannah.com</span></div>
   ${card.portrait ? `<img class="portrait" alt="" src="${portrait}">` : ""}
-  ${card.scene ? `<img class="scene" alt="" src="${scene}">` : ""}
+  ${card.scene ? sceneOf(card.scene) : ""}
 </div></body></html>`;
 }
 
