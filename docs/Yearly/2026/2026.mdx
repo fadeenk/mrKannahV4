@@ -229,11 +229,49 @@ Since we moved to the apartment, we have been buying water bottles. So I thought
 
 The installation process was interesting. I had to buy an ice maker connector and a T adapter to connect it to our fridge line. That was just to get the water flowing to the dispenser, then I had to go through the instructions to set it up. That included adding a pressure regulator, a valve and priming the filters and the dispenser. Once I was done, I was told to do it all over again for my sister's mother-in-law as well.
 
+### VideoArchiver
+
+My biggest build of the year! I built VideoArchiver, a Ring camera cloud backup app using Cloudflare Workers, Supabase, and a Nuxt dashboard. It got approved and launched on the Ring Appstore, and I kept shipping updates all the way through v2.4.3. Along the way I added Google Drive, OneDrive, S3, and Dropbox backup destinations, a 7-day Pro trial, insights emails, long-recording join, clip retention and event filters, demo mode, and updated the store listings through v17. I also put together launch and story promo videos for it.
+
+### My website redesign (mrkannah.com)
+
+I gave mrkannah.com a full consulting-led redesign this year. That included rewriting the homepage, redesigning the `/card` digital business card, building a `/vsaas` landing page for the Vertical Software Summit, and adding showcase pages for my projects. I also shrank the GitHub Pages deploy from ~2.9 GB down to ~666 MiB with build-time sharp image optimization. On the fun side, I built the interactive 3D Office Studio (`/office`) and a WebGPU (with WebGL2 fallback) flyable drone office (`/office-next`) with day/night clock sync, plus launch and story promo videos for both the website redesign and the flyable office.
+
+### iFolio net worth app (InvestmentFolio)
+
+I expanded InvestmentFolio into iFolio, a net worth app that stores your portfolio in an encrypted local `.iFolio` file on your device and tracks assets, debts, equity, and jewelry. It finally replaced my messy spreadsheets and manual coin tracking. I added Coinbase and Etherscan sync, Vestwell 401(k), Optum, and Schwab importers, income charts, and a single-sync UX upgrade to pull everything together in one go. I also made a showcase/promo video for it.
+
+### Tablet dashboard
+
+I turned a Galaxy Tab A9+ into a Braun-inspired dark-mode kiosk dashboard sitting on my desk. It shows T3 agent threads that need my attention, running subagents, multi-machine support, calendar events, unread email, tasks, service health, and quick controls for my lights.
+
+### Smart lamp and light bar control
+
+I got tired of using the Magic Lantern app, so I wrote a custom Python Bluetooth service on my PC to control my HCP202 floor lamp and Robobloq monitor light bar. It handles daily schedules, evening fade-up and midnight dim, screen sync with a monitor selector, music mode, a shutdown dead man's switch, and webcam-driven front brightness. I can control everything from its web UI or straight from the tablet dashboard panel.
+
+### Homelab and self-hosted services
+
+I spent a good amount of time cleaning up and hardening my self-hosted setup this year. I tightened up Tailscale and Traefik routing, fixed up MeshCentral, replaced Duplicati with Backrest/B2 backups along with daily Supabase `pg_dump` backups, upgraded Immich Postgres/VectorChord, debugged CrowdSec, upgraded Docker images, and deployed Paperless-ngx.
+
+### WhatsApp automation
+
+I set up a simple automation on my PC to handle personal WhatsApp messages and reminders using a scheduled script, with an email backup so nothing slips through the cracks.
+
+### Obsidian mini apps
+
+I built a couple of offline-first, single-file, mobile-friendly HTML/JS mini apps to go along with my vault: a Lab Results Tracker (with a focus mode) and a Weekly Hours / Pay Period Tracker (with auto-dial call buttons).
+
+### Las Vegas conventions & CES 2027 tracking
+
+I kept up ongoing tracking and searches for free early-bird Las Vegas convention badges along with CES 2027 side events so I don't miss the good ones coming up.
+
 ### AI
 
 #### Organizing and taking notes
 
 I used to manage and organize my choas via notes. I would write down everything I needed to do and organize it in a way that made sense to me. However, it was time consuming and I would often forget to update it or where I put things. So I decided to try something new. I started using AI to help me organize and take notes and even take them for me! I havent handed full control to it because I don't trust it enough yet, but it has helped!
+
+This year I took that even further and turned Obsidian into my main hub for projects, areas, repos, and tasks. I added automated daily rollups, reviews, retros, and audits so things actually stay up to date. I also built a custom Vault Launch plugin that opens tasks straight into prefilled T3 Code drafts, plus a cross-machine Agent kit that syncs instructions, skills, and lessons across my PC and Mac for Claude Code, opencode, and Antigravity.
 
 #### [Job search assistant](https://github.com/santifer/career-ops/)
 
