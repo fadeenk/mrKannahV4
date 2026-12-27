@@ -208,7 +208,7 @@ export default function PlacesBar(props: UiProps): JSX.Element {
       {entered ? (
         <nav
           ref={bar}
-          tabIndex={-1}
+          tabIndex={touch ? -1 : undefined}
           className={styles.bar}
           aria-label="Places in the studio"
           data-open={place !== null && objectsAt(place).length > 0}

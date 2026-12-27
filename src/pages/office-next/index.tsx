@@ -4,9 +4,9 @@ import Head from "@docusaurus/Head";
 import { PageMetadata } from "@docusaurus/theme-common";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
+import useClockLight from "@site/src/components/OfficeScene/clock-light";
 import SceneBoundary from "@site/src/components/OfficeScene/scene-boundary";
 import Poster from "@site/src/components/OfficeWorld/ui/poster";
-import { modeAt } from "@site/src/data/daylight";
 import { BASIS_PATH } from "@site/src/data/office-scene";
 import {
   DISPLAY_SNAPSHOT,
@@ -30,6 +30,11 @@ function Loading(): JSX.Element {
       <p role="status">Loading the studio…</p>
     </div>
   );
+}
+
+function CodeMissing(): JSX.Element {
+  const light = useClockLight();
+  return <Poster reason="load" night={light === "night"} arrives />;
 }
 
 export default function OfficeNextPage(): JSX.Element {
@@ -58,7 +63,7 @@ export default function OfficeNextPage(): JSX.Element {
         <BrowserOnly fallback={<Loading />}>
           {() =>
             codeMissing ? (
-              <Poster reason="load" night={modeAt(new Date()) === "night"} arrives />
+              <CodeMissing />
             ) : (
               <SceneBoundary onError={onCodeMissing}>
                 <Suspense fallback={<Loading />}>

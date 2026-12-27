@@ -305,7 +305,9 @@ async function buttons() {
     await page.waitForTimeout(3500);
     const listed = await bar.getAttribute("data-open");
     const place = await climbs();
-    check(`Space climbs after a ${how} on a place, and its list stays open`, place.ok && listed === "true", `${place.detail}, open ${listed}`);
+    check(`Space climbs after a ${how} on a place, and its list came`, place.ok && listed === "true", `${place.detail}, open ${listed}`);
+    const inFlight = await bar.getAttribute("data-open");
+    check(`the list ${phone ? "stays open" : "closes"} in flight`, inFlight === String(phone), `open ${inFlight}`);
     await start();
     if ((await bar.getAttribute("data-open")) !== "true") await press(bar.getByRole("button", { name: "Clients" }));
     await page.waitForTimeout(3500);

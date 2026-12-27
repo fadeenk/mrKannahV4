@@ -287,6 +287,26 @@ const CASES = {
     await page.waitForTimeout(1500);
     check("and N takes that wish back", (await modeOf(page)) === "night");
   },
+  lateShow: async (open) => {
+    const { page, letGo } = await enterEarly(open);
+    await page.waitForFunction(() => window.officeWorld.features.has("show"), null, { timeout: 30_000 });
+    const showIs = (on) => page.waitForFunction((on) => window.showOn === on, on, { timeout: 30_000 }).then(() => true, () => false);
+    const told = () => page.getByText("The daylight is here.").count();
+    await page.evaluate(() => {
+      window.officeWorld.state.signals.on("show", (on) => (window.showOn = on));
+    });
+    await page.keyboard.press("n");
+    await page.evaluate(() => window.officeWorld.state.signals.emit("askShow", true));
+    check("a show begins while the day is on its way", await showIs(true));
+    letGo(true);
+    await laterLightComes(page, 20_000);
+    await page.waitForTimeout(1500);
+    check("the show keeps the night, and nobody says that the day is here", (await modeOf(page)) === "night" && (await told()) === 0);
+    await page.keyboard.press("Escape");
+    check("the day comes after the show", (await showIs(false)) && (await turnsTo(page, "day")));
+    await page.waitForTimeout(500);
+    check("and a screen reader hears it", (await told()) > 0);
+  },
   lateNever: async (open) => {
     for (const [first, { named }] of Object.entries(LIGHTS)) {
       const { page, letGo } = await enterEarly(open, { first });

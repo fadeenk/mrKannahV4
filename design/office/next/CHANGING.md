@@ -303,8 +303,8 @@ Afterwards:
   card `office-next`, and make it again.
 - The code of the old page can go in a second commit: `src/components/OfficeScene/`, `static/models/office/`, the list of its files
   in `scripts/check-build.mjs`, and the packages `@react-three/*` and `postprocessing`. Keep what the flyable office still
-  imports: `baked-material`, `scene-boundary`, `diegetic/spring`, `diegetic/playground-die` and `diegetic/wall-time-calendar`. Also keep
-  `src/data/office-scene.ts`, `static/office/`, `static/basis/` and `design/office/v2/`. This second part is not tried.
+  imports: `baked-material`, `scene-boundary`, `clock-light`, `diegetic/spring`, `diegetic/playground-die` and
+  `diegetic/wall-time-calendar`. Also keep `src/data/office-scene.ts`, `static/office/`, `static/basis/` and `design/office/v2/`. This second part is not tried.
 
 **Back again**: `git revert` of that commit.
 

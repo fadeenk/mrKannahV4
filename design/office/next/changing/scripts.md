@@ -332,7 +332,7 @@ fail for an error in the console.
 | `leave`, `leaveCompiling`, `leaveFlying`, `leaveAgain` | the visitor leaves while the files load, while the shaders compile, soon after Enter, three times in a row. Nothing may go on after that, and the memory may not grow |
 | `retry`, `decoder`, `use` | a file, the decoder of the light maps, or the code of a feature drops two times. `use` also takes it away for good |
 | `offline`, `code`, `pictures`, `day` | the world's file, its code, the pictures of the monitor, or one light map of the balcony never comes |
-| `late`, `lateTwice`, `lateClick`, `lateTap`, `lateClock`, `lateNever` | the visitor asks for the other light before it is here, by night and by day |
+| `late`, `lateTwice`, `lateClick`, `lateTap`, `lateClock`, `lateShow`, `lateNever` | the visitor asks for the other light before it is here, by night and by day. In `lateShow` a show begins meanwhile |
 | `lost`, `frame`, `feature`, `buildings` | the graphics device is lost; a frame, a feature, a listener or an object throws; two buildings do not compile |
 | `refused` | the browser gives neither the mouse nor sound |
 | `focus` | where the keyboard's focus goes after a panel |

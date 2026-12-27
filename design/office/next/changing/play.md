@@ -866,7 +866,7 @@ ffmpeg may be missing on the `PATH`: give the full path of the program.
 
 **Rebuild**: none. **See**: set the clock or the time zone of the computer, or run `clock.mjs --shots <folder>`.
 
-**Check**: `src/data/daylight.test.ts`, `sim/day-night.test.ts`, `clock.mjs` in a wide window and with `--size 412x915`, `break.mjs --only late,lateTwice,lateNever,day`, `show.mjs --part early`.
+**Check**: `src/data/daylight.test.ts`, `sim/day-night.test.ts`, `clock.mjs` in a wide window and with `--size 412x915`, `clock.mjs --part office` for `/office`, `break.mjs --only late,lateTwice,lateShow,lateNever,day`, `show.mjs --part early`.
 
 **Watch out**
 
