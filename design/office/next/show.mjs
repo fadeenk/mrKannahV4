@@ -129,7 +129,7 @@ async function early() {
     const begun = await read();
     check("  at its beginning, and only once", begun.piece === "show" && begun.seconds < 1 && begun.starts === 1 && !begun.line.includes(COMES), `${begun.piece}, ${begun.seconds?.toFixed(2)} s, ${begun.starts} starts`);
     letDay();
-    check("daylight that arrives during the show", await until(() => document.querySelector("[data-day=here]"), null, 25_000));
+    check("daylight that arrives during the show", await until(() => document.querySelector("[data-later-light=here]"), null, 25_000));
     await page.waitForTimeout(1000);
     const during = await read();
     check("  leaves it its night", during.show && during.light === "night", `show ${during.show}, ${during.light}`);
@@ -157,7 +157,7 @@ async function early() {
 }
 
 async function start({ page, read, until, toRail, started, over }) {
-  check("the daylight is here", await until(() => document.querySelector("[data-day=here]"), null, 45_000));
+  check("the daylight is here", await until(() => document.querySelector("[data-later-light=here]"), null, 45_000));
   check("the button glows when the drone is near", await toRail());
   check("the page names it", /Start\s*Fountain show/.test(await page.locator("body").innerText()));
   const before = await read();
@@ -208,7 +208,7 @@ async function start({ page, read, until, toRail, started, over }) {
 }
 
 async function ways({ page, read, until, toRail, started, over }) {
-  const day = await until(() => document.querySelector("[data-day=here]"), null, 45_000);
+  const day = await until(() => document.querySelector("[data-later-light=here]"), null, 45_000);
   check("the daylight is here", day);
   const OUT = {
     "a flight key": () => page.keyboard.press("w", { delay: 120 }),

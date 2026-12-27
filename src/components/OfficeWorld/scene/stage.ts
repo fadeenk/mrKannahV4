@@ -1,5 +1,6 @@
 import { Scene } from "three";
 import type { WebGPURenderer } from "three/webgpu";
+import type { OfficeMode } from "@site/src/data/office-scene";
 import type { WorldPart } from "@site/src/data/office-world";
 import { Governor } from "../render/governor";
 import { LensCamera } from "../render/lens.ts";
@@ -18,7 +19,7 @@ export type StageEvents = {
   onBackend: (backend: Backend) => void;
   onProgress: (share: number) => void;
   onReady: () => void;
-  onDayReady: () => void;
+  onLaterLight: () => void;
   onLock: (locked: boolean) => void;
   onError: (error: unknown, reason: StopReason) => void;
   onTooSlow: () => void;
@@ -27,6 +28,7 @@ export type StageEvents = {
 
 export type StageOptions = {
   urls: WorldUrls;
+  first: OfficeMode;
   link: WorldLink;
   forceWebGL: boolean;
   debug: boolean;
@@ -48,7 +50,6 @@ export class Stage {
   private tier: Tier | null = null;
   private step: Step | null = null;
   private canvasNow = "";
-  private night = true;
   private readonly leaving = new AbortController();
 
   constructor(
@@ -100,6 +101,7 @@ export class Stage {
 
     const world = await World.load(renderer, new Scene(), this.camera, {
       urls: options.urls,
+      first: options.first,
       quality: tier.quality,
       signals: options.link.signals,
       audio: this.audio.promise,
@@ -110,11 +112,10 @@ export class Stage {
     });
     this.world = world;
     this.fit();
-    world.setNight(this.night, true);
     if (options.debug) (window as unknown as { officeWorld: World }).officeWorld = world;
     this.run(renderer, world, tier);
     events.onReady();
-    await world.streamRest(events.onDayReady).catch((error: unknown) => console.warn("[office-next]", error));
+    await world.streamRest(events.onLaterLight).catch((error: unknown) => console.warn("[office-next]", error));
   }
 
   private run(renderer: WebGPURenderer, world: World, tier: Tier): void {
@@ -187,7 +188,6 @@ export class Stage {
   }
 
   setNight(night: boolean): void {
-    this.night = night;
     this.world?.setNight(night);
   }
 

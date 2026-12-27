@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { openWorld, wholeWorld } from "./open-world.mjs";
+import { AT_NIGHT, AT_NOON, openWorld, wholeWorld } from "./open-world.mjs";
 
 const { values: opt } = parseArgs({
   options: {
@@ -15,9 +15,9 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "pass" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
 };
 const enter = (page) => page.getByRole("button", { name: "Enter" }).click();
-const dayOpens = (page, timeout) =>
+const laterLightComes = (page, timeout) =>
   page
-    .waitForSelector('[data-day="here"]', { timeout })
+    .waitForSelector('[data-later-light="here"]', { timeout })
     .then(() => true, () => false);
 const posterOf = (page, timeout = 8000) =>
   page.waitForSelector("[data-poster]", { timeout }).then(
@@ -30,13 +30,19 @@ const turnsTo = (page, mode) => page.waitForSelector(`[data-mode="${mode}"]`, { 
 const says = (page, text, timeout = 2000) =>
   page.locator("p[aria-hidden=true]").filter({ hasText: text }).waitFor({ timeout }).then(() => true, () => false);
 const lightButton = (page) => page.getByRole("button", { name: /^(Day|Night)/ });
-async function enterEarly(open, context = {}) {
+const LIGHTS = {
+  night: { clock: AT_NIGHT, later: "day", named: "the day", stays: /stays at night/ },
+  day: { clock: AT_NOON, later: "night", named: "the night", stays: /daylight stays/ },
+};
+async function enterEarly(open, { first = "night", context = {} } = {}) {
+  const { clock, later } = LIGHTS[first];
   let letGo;
   const decided = new Promise((resolve) => (letGo = resolve));
   const { page } = await open({
     context,
+    clock,
     before: (page) =>
-      page.route(/_day\.ktx2/, async (route) => {
+      page.route(new RegExp(`_${later}\\.ktx2`), async (route) => {
         await ((await decided) ? route.continue() : route.abort()).catch(() => undefined);
       }),
   });
@@ -230,27 +236,31 @@ const CASES = {
   day: async (open) => {
     const { page } = await open({ before: (page) => page.route(/balcony_day\.ktx2/, (route) => route.abort()) });
     await enter(page);
-    check("the day comes without the balcony's light map", await dayOpens(page, 25_000));
+    check("the day comes without the balcony's light map", await laterLightComes(page, 25_000));
   },
   late: async (open) => {
-    const { page, letGo } = await enterEarly(open);
-    await page.keyboard.press("n");
-    check("N before the day is here says that it is on its way", await says(page, /on its way/));
-    check("and leaves the night for now", (await modeOf(page)) === "night");
-    letGo(true);
-    check("the day comes by itself after one press of N", await turnsTo(page, "day"));
+    for (const [first, { later, named }] of Object.entries(LIGHTS)) {
+      const { page, letGo } = await enterEarly(open, { first });
+      await page.keyboard.press("n");
+      check(`N before ${named} is here says that it is on its way`, await says(page, /on its way/));
+      check(`and leaves the ${first} for now`, (await modeOf(page)) === first);
+      letGo(true);
+      check(`${named} comes by itself after one press of N`, await turnsTo(page, later));
+    }
   },
   lateTwice: async (open) => {
-    const { page, letGo } = await enterEarly(open);
-    await page.keyboard.press("n");
-    await page.keyboard.press("n");
-    check("a second press says that the light stays at night", await says(page, /stays at night/));
-    letGo(true);
-    await dayOpens(page, 20_000);
-    await page.waitForTimeout(1500);
-    check("and the night stays when the day is here", (await modeOf(page)) === "night");
-    await page.keyboard.press("n");
-    check("the next press turns to the day", await turnsTo(page, "day"));
+    for (const [first, { later, named, stays }] of Object.entries(LIGHTS)) {
+      const { page, letGo } = await enterEarly(open, { first });
+      await page.keyboard.press("n");
+      await page.keyboard.press("n");
+      check(`a second press says that the light of the ${first} stays`, await says(page, stays));
+      letGo(true);
+      await laterLightComes(page, 20_000);
+      await page.waitForTimeout(1500);
+      check(`and the ${first} stays when ${named} is here`, (await modeOf(page)) === first);
+      await page.keyboard.press("n");
+      check(`the next press brings ${named}`, await turnsTo(page, later));
+    }
   },
   lateClick: async (open) => {
     const { page, letGo } = await enterEarly(open);
@@ -259,7 +269,7 @@ const CASES = {
     check("the day comes after a click on its button", await turnsTo(page, "day"));
   },
   lateTap: async (open) => {
-    const { page, letGo } = await enterEarly(open, { hasTouch: true, isMobile: true });
+    const { page, letGo } = await enterEarly(open, { context: { hasTouch: true, isMobile: true } });
     await lightButton(page).tap({ timeout: 3000 }).catch(() => undefined);
     check("a tap on the button says that the day is on its way", await says(page, /on its way/));
     letGo(true);
@@ -273,17 +283,19 @@ const CASES = {
     await page.keyboard.press("n");
     await page.waitForTimeout(1200);
     letGo(true);
-    await dayOpens(page, 20_000);
+    await laterLightComes(page, 20_000);
     await page.waitForTimeout(1500);
     check("and N takes that wish back", (await modeOf(page)) === "night");
   },
   lateNever: async (open) => {
-    const { page, letGo } = await enterEarly(open);
-    await page.keyboard.press("n");
-    letGo(false);
-    await page.waitForSelector('[data-day="lost"]', { timeout: 25_000 }).catch(() => undefined);
-    check("a day that never comes says so", await says(page, /did not load/));
-    check("and the light stays at night", (await modeOf(page)) === "night");
+    for (const [first, { named }] of Object.entries(LIGHTS)) {
+      const { page, letGo } = await enterEarly(open, { first });
+      await page.keyboard.press("n");
+      letGo(false);
+      await page.waitForSelector('[data-later-light="lost"]', { timeout: 25_000 }).catch(() => undefined);
+      check(`${named} that never comes says so`, await says(page, /did not load/));
+      check(`and the ${first} stays`, (await modeOf(page)) === first);
+    }
   },
   lost: async (open) => {
     const { page } = await open({});

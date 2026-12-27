@@ -635,7 +635,7 @@ def encode_world():
     for a in atlases:
         for kind, limit in limits.items():
             power = C.GLOW_LM_POWER if kind == "glow" else 2.0
-            sizes = {"": light[a, kind]} | ({} if kind == "day" else {"_lo": E.half(E.half(light[a, kind]))})
+            sizes = {"": light[a, kind], "_lo": E.half(E.half(light[a, kind]))}
             for suffix, data in sizes.items():
                 png = C.PNG / f"{a}_{kind}{suffix}.png"
                 E.write_png(E.encode(data, limit, power), png)

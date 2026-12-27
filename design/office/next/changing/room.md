@@ -490,7 +490,7 @@ title, author, verb and list of a book.
 
 | Line | Where |
 | --- | --- |
-| Welcome, the line about the mouse, daylight and "did not load" lines | `src/components/OfficeWorld/index.tsx` (`NO_DAY`, `THINGS_LOST`, `DAY_COMES`, `NIGHT_STAYS` and the text in the JSX) |
+| Welcome, the line about the mouse, the lines about the day, the night and what did not load | `src/components/OfficeWorld/index.tsx` (`LATER_LIGHT`, `THINGS_LOST` and the text in the JSX) |
 | List of keys (H) and of finger moves | `KEYS` and `FINGERS` in `ui/key-hints.tsx` |
 | Label of a place, what a screen reader hears on arrival, the name while it loads | `label`, `about`, `comes.name` in `objects/places.ts` |
 | What a screen reader hears about the things of a place | `ui/places-bar.tsx` |

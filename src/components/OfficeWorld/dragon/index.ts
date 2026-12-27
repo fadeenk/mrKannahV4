@@ -3,7 +3,6 @@ import type { Frame, MakeFeature, WorldContext } from "../scene/feature";
 import { CALL } from "../hunt/call.ts";
 import { ORB_COUNT } from "../hunt/places.ts";
 import { STREET_Y } from "../outside/layout.ts";
-import { BorrowedNight } from "../sim/borrowed-night.ts";
 import { Creature } from "./creature";
 import { dragonLights } from "./dragon-light";
 import { BODY_LENGTH, Spine, SPINE_STEP, Way } from "./flight.ts";
@@ -38,7 +37,6 @@ class Dragon {
   private readonly stop: (() => void)[];
   private wait = Infinity;
   private dusk = -Infinity;
-  private readonly night: BorrowedNight;
   private flying = false;
   private seen = false;
   private at = 0;
@@ -51,7 +49,6 @@ class Dragon {
 
   constructor(private readonly world: WorldContext) {
     const { scene, signals, levels, audio } = world;
-    this.night = new BorrowedNight(signals, levels.night.value > 0.5);
     this.creature = new Creature(this.spine, levels, this.way);
     this.creature.root.visible = false;
     scene.add(this.creature.root);
@@ -71,6 +68,10 @@ class Dragon {
           if (!this.gone) this.rise(test);
         })
         .catch(() => undefined);
+  }
+
+  private holdNight(on: boolean): void {
+    this.world.signals.emit("holdNight", { by: "dragon", on });
   }
 
   private call(wait: number, dusk: number): void {
@@ -98,7 +99,7 @@ class Dragon {
     if (!this.waits) this.wait -= dt;
     if (this.wait <= this.dusk) {
       this.dusk = -Infinity;
-      this.night.take();
+      this.holdNight(true);
     }
     if (this.wait <= 0) this.rise();
     const { creature } = this;
@@ -141,13 +142,13 @@ class Dragon {
     this.seen = true;
     for (const light of dragonLights) light.w = 0;
     world.signals.emit("dragon", false);
-    this.night.giveBack();
+    this.holdNight(false);
   }
 
   dispose = (): void => {
     this.gone = true;
     for (const end of this.stop) end();
-    this.night.dispose();
+    this.holdNight(false);
     for (const light of dragonLights) light.w = 0;
     this.creature.dispose();
   };

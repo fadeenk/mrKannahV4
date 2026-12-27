@@ -8,18 +8,18 @@ export default function WorldCanvas(props: WorldCanvasProps): JSX.Element {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   latest.current = props;
-  const { urls, link, forceWebGL, debug, preview, only, stage, night } = props;
+  const { urls, first, link, forceWebGL, debug, preview, only, stage, night } = props;
 
   useEffect(() => {
     if (!host.current) return;
     const made = new Stage(
       host.current,
-      { urls, link, forceWebGL, debug, preview, only },
+      { urls, first, link, forceWebGL, debug, preview, only },
       {
         onBackend: (backend) => latest.current.onBackend(backend),
         onProgress: (share) => latest.current.onProgress(share),
         onReady: () => latest.current.onReady(),
-        onDayReady: () => latest.current.onDayReady(),
+        onLaterLight: () => latest.current.onLaterLight(),
         onLock: (locked) => latest.current.onLock(locked),
         onError: (error, reason) => latest.current.onError(error, reason),
         onTooSlow: () => latest.current.onTooSlow(),
@@ -31,7 +31,7 @@ export default function WorldCanvas(props: WorldCanvasProps): JSX.Element {
       stage.current = null;
       made.dispose();
     };
-  }, [urls, link, forceWebGL, debug, preview, only, stage]);
+  }, [urls, first, link, forceWebGL, debug, preview, only, stage]);
 
   useEffect(() => stage.current?.setNight(night), [night, stage]);
 

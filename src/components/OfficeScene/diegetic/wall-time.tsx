@@ -15,7 +15,8 @@ import {
 } from "three";
 import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
 import { BOOKING } from "@site/src/data/card-contact";
-import { modeFromHour, type OfficeMode } from "@site/src/data/office-scene";
+import { modeAt } from "@site/src/data/daylight";
+import type { OfficeMode } from "@site/src/data/office-scene";
 import { ActionRegistry } from "./actions";
 import { registerHintTarget } from "./hint-pulse";
 import { setCursor } from "./primitives";
@@ -287,16 +288,19 @@ export default function WallTime({
     return mesh ? registerHintTarget("DYN_calendar_page", mesh) : undefined;
   }, [calendarSource, fallbackCalendar]);
 
-  // Smooth second hand at real time; a short sweep to 10:00 / 22:00 while the mode differs from the real hour.
   const clock = useRef<{
     turns: HandTurns;
     lastMode: OfficeMode | null;
     lastNatural: OfficeMode | null;
+    minute: number;
+    natural: OfficeMode;
     anim: { started: number; from: HandTurns; fixedHours: number; toReal: boolean } | null;
   }>({
     turns: { hour: 0, minute: 0, second: 0 },
     lastMode: null,
     lastNatural: null,
+    minute: -1,
+    natural: "day",
     anim: null,
   });
 
@@ -307,11 +311,16 @@ export default function WallTime({
       now.getMinutes() / 60 +
       now.getSeconds() / 3600 +
       now.getMilliseconds() / 3_600_000;
-    const natural = modeFromHour(now.getHours());
+    const s = clock.current;
+    const minute = Math.floor(now.getTime() / 60_000);
+    if (minute !== s.minute) {
+      s.minute = minute;
+      s.natural = modeAt(now);
+    }
+    const { natural } = s;
     const toReal = mode === natural;
     const fixedHours = mode === "day" ? 10 : 22;
     const dest = turnsOf(toReal ? realHours : fixedHours);
-    const s = clock.current;
     const first = s.lastMode === null;
     const changed = first || s.lastMode !== mode || s.lastNatural !== natural;
     const stamp = performance.now();

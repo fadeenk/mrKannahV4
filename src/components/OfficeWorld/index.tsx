@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState, type JSX, type MouseEvent } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState, type JSX, type MouseEvent } from "react";
 import Link from "@docusaurus/Link";
 import SceneBoundary from "@site/src/components/OfficeScene/scene-boundary";
+import { modeAt } from "@site/src/data/daylight";
+import type { OfficeMode } from "@site/src/data/office-scene";
 import type { WorldPart } from "@site/src/data/office-world";
 import { PLACES } from "./objects/places.ts";
 import { useCell } from "./objects/play/cell";
@@ -10,6 +12,7 @@ import type { Stage, StopReason } from "./scene/stage";
 import { createStick } from "./scene/stick";
 import type { WorldUrls } from "./scene/world";
 import { showNews } from "./show/show-now";
+import { dayNight, isAwaited, otherMode, shownOf, startsWith } from "./sim/day-night.ts";
 import { Signals, type Awaited } from "./sim/signals.ts";
 import BoostPill from "./ui/boost-pill";
 import GoalWord from "./ui/goal-word";
@@ -25,6 +28,7 @@ import ShowNews, { NO_SHOW } from "./ui/show-news";
 import SoundButton from "./ui/sound-button";
 import TouchControls from "./ui/touch-controls";
 import type { UiProps, WorldLink } from "./ui/types";
+import useClockLight from "./ui/use-clock-light";
 import useSignal from "./ui/use-signal";
 import { overlayOf } from "./use/overlay.ts";
 import WorldCanvas from "./world-canvas";
@@ -38,10 +42,21 @@ type OfficeWorldProps = {
 const HINT_MS = 9000;
 const GOAL_MS = 1900;
 const NEWS_MS = 9000;
-const NO_DAY = "The daylight did not load, so the light stays at night. Reload the page to try again.";
 const THINGS_LOST = "Some things in the studio did not load, so they do not work. Reload the page to try again.";
-const DAY_COMES = "The daylight is on its way. Press again to stay at night.";
-const NIGHT_STAYS = "The light stays at night.";
+const LATER_LIGHT: Record<OfficeMode, { comes: string; here: string; lost: string; declined: string }> = {
+  day: {
+    comes: "The daylight is on its way. Press again to stay at night.",
+    here: "The daylight is here.",
+    lost: "The daylight did not load, so the light stays at night. Reload the page to try again.",
+    declined: "The light stays at night.",
+  },
+  night: {
+    comes: "The night is on its way. Press again to stay in the daylight.",
+    here: "The night is here.",
+    lost: "The light of the night did not load, so it stays day. Reload the page to try again.",
+    declined: "The daylight stays.",
+  },
+};
 
 function letGoOfButton({ detail }: MouseEvent): void {
   const held = document.activeElement;
@@ -88,14 +103,17 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
     };
   }, []);
   const [link] = useState<WorldLink>(() => ({ signals: new Signals(), stick: createStick() }));
-  const [night, setNight] = useState(true);
+  const [light, turnLight] = useReducer(dayNight, undefined, () => startsWith(modeAt(new Date())));
+  const clock = useClockLight();
+  const { first, later } = light;
+  const night = shownOf(light) === "night";
+  const awaited = isAwaited(light);
+  const laterLight = LATER_LIGHT[otherMode(first)];
   const [backend, setBackend] = useState<Backend | null>(null);
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
-  const [day, setDay] = useState<"coming" | "here" | "lost">("coming");
-  const [awaited, setAwaited] = useState(false);
   const [news, setNews] = useState<News | null>(null);
-  const aboutDay = useId();
+  const aboutLight = useId();
   const [entered, setEntered] = useState(false);
   const [locked, setLocked] = useState(false);
   const [hints, setHints] = useState<"wait" | "asked" | null>(null);
@@ -104,7 +122,6 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
   const goals = useSignal(link.signals, "goal", 0);
   const panel = useSignal(link.signals, "panel", null);
   const show = useSignal(link.signals, "show", false);
-  const dragon = useSignal(link.signals, "dragon", false);
   const empty = useSignal(link.signals, "awaits", null);
   const aboutShow = useCell(showNews);
   const noShow = NO_SHOW[aboutShow];
@@ -143,25 +160,14 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
     return () => window.clearTimeout(id);
   }, [news, entered]);
 
-  const turnLight = useCallback(
-    (toNight: boolean) => {
-      if (toNight || day === "here") setNight(toNight);
-      else tell(day === "lost" ? NO_DAY : DAY_COMES);
-      setAwaited(!toNight && day === "coming");
-    },
-    [day, tell],
-  );
-  const switchLight = useCallback(() => {
-    if (awaited) tell(NIGHT_STAYS);
-    turnLight(!night || awaited);
-  }, [awaited, night, tell, turnLight]);
+  useEffect(() => turnLight({ type: "clock", mode: clock }), [clock]);
 
-  useEffect(() => {
-    if (!awaited || day !== "here" || show || dragon) return;
-    setAwaited(false);
-    setNight(false);
-    tell("The daylight is here.", true);
-  }, [awaited, day, show, dragon, tell]);
+  const switchLight = useCallback(() => {
+    if (later === "lost") tell(laterLight.lost);
+    else if (awaited) tell(laterLight.declined);
+    else if (later === "coming") tell(laterLight.comes);
+    turnLight({ type: "press" });
+  }, [awaited, later, laterLight, tell]);
 
   useEffect(() => {
     if (!entered) return;
@@ -174,22 +180,24 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
     return () => window.removeEventListener("keydown", onKey);
   }, [entered, hinting, switchLight]);
 
-  useEffect(() => link.signals.on("askNight", turnLight), [link, turnLight]);
+  useEffect(() => link.signals.on("holdNight", (held) => turnLight({ type: "hold", ...held })), [link]);
   useEffect(() => link.signals.on("askOtherLight", switchLight), [link, switchLight]);
   useEffect(
     () =>
-      link.signals.on("dayLost", () => {
-        setDay("lost");
-        setAwaited(false);
-        tell(NO_DAY);
+      link.signals.on("lightLost", () => {
+        turnLight({ type: "later", is: "lost" });
+        tell(laterLight.lost);
       }),
-    [link, tell],
+    [link, laterLight, tell],
   );
   useEffect(() => link.signals.on("lost", () => tell(THINGS_LOST)), [link, tell]);
   useEffect(() => openSkins(link.signals, tell), [link, tell]);
 
   const onReady = useCallback(() => setReady(true), []);
-  const onDayReady = useCallback(() => setDay("here"), []);
+  const onLaterLight = useCallback(() => {
+    turnLight({ type: "later", is: "here" });
+    if (awaited) tell(laterLight.here, true);
+  }, [awaited, laterLight, tell]);
   const onTooSlow = useCallback(() => setStopped("slow"), []);
   const onError = useCallback((error: unknown, reason: StopReason) => {
     console.warn("[office-next] there is no 3D world.", error);
@@ -208,7 +216,7 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
     <div
       className={styles.root}
       data-mode={night ? "night" : "day"}
-      data-day={day}
+      data-later-light={later}
       data-ready={ready}
       data-backend={backend ?? undefined}
       data-panel={panel !== null}
@@ -220,6 +228,7 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
           <WorldCanvas
             {...query}
             urls={urls}
+            first={first}
             link={link}
             night={night}
             calm={calm}
@@ -227,7 +236,7 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
             onBackend={setBackend}
             onProgress={setProgress}
             onReady={onReady}
-            onDayReady={onDayReady}
+            onLaterLight={onLaterLight}
             onLock={setLocked}
             onError={onError}
             onTooSlow={onTooSlow}
@@ -273,16 +282,16 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
         <button
           type="button"
           className={styles.pill}
-          aria-disabled={day === "lost" ? true : undefined}
-          aria-describedby={awaited || day === "lost" ? aboutDay : undefined}
+          aria-disabled={later === "lost" ? true : undefined}
+          aria-describedby={awaited || later === "lost" ? aboutLight : undefined}
           onClick={switchLight}
         >
           {awaited ? <span className={styles.ring} aria-hidden="true" /> : null}
           {night ? "Day" : "Night"}
           <kbd>N</kbd>
         </button>
-        <span id={aboutDay} hidden>
-          {day === "lost" ? NO_DAY : DAY_COMES}
+        <span id={aboutLight} hidden>
+          {later === "lost" ? laterLight.lost : laterLight.comes}
         </span>
       </div>
       <p className={styles.spoken} role="status">

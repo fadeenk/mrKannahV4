@@ -1,4 +1,5 @@
 import type { PlaceId } from "../objects/types.ts";
+import type { NightHolder } from "./day-night.ts";
 import type { BallHit } from "./drone.ts";
 
 export type TinyMoment = "knock" | "comes" | "gift" | "hello" | "leaves";
@@ -11,7 +12,7 @@ export type Awaited = {
 export type SignalMap = {
   enter: undefined;
   night: boolean;
-  dayLost: undefined;
+  lightLost: undefined;
   lost: string;
   reset: undefined;
 
@@ -50,7 +51,7 @@ export type SignalMap = {
   askClose: undefined;
   askLamp: undefined;
   askSound: boolean;
-  askNight: boolean;
+  holdNight: { by: NightHolder; on: boolean };
   askOtherLight: undefined;
 };
 

@@ -9,12 +9,12 @@ function linear(color: Color): Vector3 {
   return new Vector3(color.r, color.g, color.b);
 }
 
-export function createLevels() {
+export function createLevels(night = 1) {
   const exposure = uniform(1);
   return {
-    night: uniform(1),
-    led: uniform(1),
-    monitor: uniform(1),
+    night: uniform(night),
+    led: uniform(night),
+    monitor: uniform(night),
     dim: uniform(1),
     exposure,
     roomSeen: uniform(1),

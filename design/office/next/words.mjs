@@ -89,12 +89,12 @@ async function corner() {
   });
   try {
     await enterWorld(page);
-    await page.waitForSelector('[data-day="here"]', { timeout: 40_000 });
+    await page.waitForSelector('[data-later-light="here"]', { timeout: 40_000 });
     await fill(page);
     await page.evaluate(() => window.officeWorld.context.signals.emit("askPlace", "clients"));
     await page.waitForSelector('[class*="spot"][data-shown="true"]', { timeout: 15_000 });
     for (const night of [true, false]) {
-      await page.evaluate((night) => window.officeWorld.context.signals.emit("askNight", night), night);
+      if (!night) await page.evaluate(() => window.officeWorld.context.signals.emit("askOtherLight"));
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await boost(page);
@@ -203,7 +203,7 @@ async function layoutAt(sizes) {
               signals.emit("found", { stars: 1, total: 7 });
               signals.emit("dragon", true);
             }
-            if (line === "no day") signals.emit("dayLost");
+            if (line === "no day") signals.emit("lightLost");
             if (line === "refused") signals.emit("askShow", true);
           }, line);
           await still(page);
@@ -272,7 +272,7 @@ async function stopsAt([width, height]) {
             const list = document.querySelector("nav ul ul");
             for (const thing of [...list.children]) list.append(thing.cloneNode(true));
           });
-        await emit("dayLost");
+        await emit("lightLost");
         await look(list, "one line", { words: TWO.slice(0, 1) });
         await emit("awaits", { place: "onair", lost: true });
         if (!opt.touch) await page.keyboard.press("KeyH");
@@ -385,9 +385,9 @@ async function said() {
     check("the second goal is said", (await heard("2 goals", () => emit("goal", 2))) === 1);
     for (const n of ["", ", also the second time"])
       check(`the way back to the start is said${n}`, (await heard("Back at the start.", () => page.keyboard.press("r"))) === 1);
-    await page.waitForSelector('[data-day="here"]', { timeout: 60_000 });
-    await emit("dayLost");
-    await page.waitForSelector('[data-day="lost"]');
+    await page.waitForSelector('[data-later-light="here"]', { timeout: 60_000 });
+    await emit("lightLost");
+    await page.waitForSelector('[data-later-light="lost"]');
     await page.waitForTimeout(100);
     for (const n of ["", ", also the second time"])
       check(`why the day stays away is said${n}`, (await heard("The daylight did not load", () => page.keyboard.press("n"))) === 1);

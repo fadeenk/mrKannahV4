@@ -1,5 +1,6 @@
 import { type Object3D } from "three";
-import { modeFromHour } from "@site/src/data/office-scene";
+import { modeAt } from "@site/src/data/daylight";
+import type { OfficeMode } from "@site/src/data/office-scene";
 import type { Frame, WorldContext } from "../../scene/feature";
 import { need, type Thing } from "./nodes";
 
@@ -33,6 +34,8 @@ export class WallClock implements Thing {
   private readonly zone = new Date().getTimezoneOffset() * -60_000;
   private sweep = 1;
   private agrees: boolean | null = null;
+  private minute = -1;
+  private outside: OfficeMode = "day";
 
   constructor(private readonly world: WorldContext) {
     this.hands = ["hour", "minute", "second"].map((name) => need(world.room, `DYN_clock_${name}`));
@@ -56,7 +59,12 @@ export class WallClock implements Thing {
   update({ dt, calm }: Frame): void {
     const { goal, shown, from, hands } = this;
     const hours = ((Date.now() + this.zone) / 3_600_000) % 24;
-    const agrees = (modeFromHour(Math.floor(hours)) === "night") === this.night;
+    const minute = Math.floor(Date.now() / 60_000);
+    if (minute !== this.minute) {
+      this.minute = minute;
+      this.outside = modeAt(new Date());
+    }
+    const agrees = (this.outside === "night") === this.night;
     if (this.agrees !== null && agrees !== this.agrees) this.startSweep();
     this.agrees = agrees;
     setTurns(goal, agrees ? hours : this.night ? NIGHT_HOUR : DAY_HOUR);

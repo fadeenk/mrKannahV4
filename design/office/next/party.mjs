@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { openWorld } from "./open-world.mjs";
+import { AT_NIGHT, AT_NOON, openWorld } from "./open-world.mjs";
 
 const { values: opt } = parseArgs({
   options: {
@@ -61,6 +61,7 @@ async function visit({ viewport = { width: 1280, height: 720 }, dpr = 1, context
     viewport,
     dpr,
     context,
+    clock: opt.light === "day" ? AT_NOON : AT_NIGHT,
     before: (page) => page.addInitScript(watch),
   });
   const { page, problems } = opened;
@@ -73,11 +74,6 @@ async function visit({ viewport = { width: 1280, height: 720 }, dpr = 1, context
     await page.getByRole("button", { name: "Enter" }).click();
     await comes(() => ["party", "sound", "show"].every((name) => window.officeWorld.features.get(name)), null, 50_000);
     await comes(() => window.officeWorld.features.get("party").laid && !window.officeWorld.turns.busy, null, 50_000);
-    if (opt.light === "day") {
-      await page.waitForSelector('[data-day="here"]', { timeout: 60_000 });
-      await page.evaluate(() => window.officeWorld.context.signals.emit("askNight", false));
-      await page.waitForTimeout(2500);
-    }
     await page.evaluate(() => {
       const { signals } = window.officeWorld.context;
       window.heard = [];

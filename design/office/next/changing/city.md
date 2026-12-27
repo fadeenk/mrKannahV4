@@ -68,6 +68,7 @@ way of its table. A bare file name stands in the folder that the same line named
   - `outside/towers-material.ts` reads the rows of that table by number (`ROWS`). Add a column in both files.
   - `outside/strip-band.ts`, `SHINE`: the light of this landmark on the wet road, the rail and the drops. Make it agree with the new look.
   - The six key landmarks have their own files: `pyramid-plan.ts`, `pyramid.ts`, `beam.ts`, `lattice-tower.ts`, `keys-material.ts`, `tall-plan.ts`, `tall-tower.ts`, `wheel.ts`, `sphere.ts`, `fountains.ts`.
+  - The glitter of the iron tower: `GLITTER` in `keys-material.ts`, in seconds. It rests for a visitor who asked for less motion.
 - **Rebuild**: none.
 - **See**: 8 by night. Rain shows the mirror on the road (see "Weather").
 - **Check**: `towers.test.ts` (each style is in use, share of lit windows, under 60,000 triangles), `strip-band.test.ts`, `keys.test.ts`. Browser: `pixels.mjs`, `start.mjs`.
@@ -633,7 +634,7 @@ The owner chose one very large moon that keeps its size. Four things must stay:
 - **Rebuild**: none.
 - **Check**: `show.test.ts`, `show-wish.test.ts`, `programme.test.ts`. Browser: `show.mjs --part early`, `--part ways`.
 - **Watch out**:
-  - The show runs at any time of day. By day it borrows the night, and gives the day back at the end (`sim/borrowed-night.ts`).
+  - The show runs at any time of day. By day it brings the night, and gives the light back at the end (`sim/day-night.ts`).
   - It does not start while the dragon is out, and the party waits for it.
   - A visitor who wants less motion gets the calm piece and a still camera.
 

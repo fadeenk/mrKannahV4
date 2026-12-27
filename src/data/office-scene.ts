@@ -227,7 +227,3 @@ export const CAMERA_POSES: Record<OfficeZoneId, CameraPose> = {
 
 /** Name of the GLB empty that holds a zone's pickable objects (see design/office/v2/export_glb.py). */
 export const ZONE_NODE_PREFIX = "ZONE_";
-
-export function modeFromHour(hour: number): OfficeMode {
-  return hour >= 6 && hour < 20 ? "day" : "night";
-}

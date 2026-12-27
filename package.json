@@ -14,7 +14,7 @@
     "write-translations": "docusaurus write-translations",
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
-    "test:office": "node --test --experimental-strip-types --no-warnings \"src/components/OfficeWorld/**/*.test.ts\"",
+    "test:office": "node --test --experimental-strip-types --no-warnings \"src/components/OfficeWorld/**/*.test.ts\" \"src/data/*.test.ts\"",
     "check:build": "node scripts/check-build.mjs"
   },
   "dependencies": {

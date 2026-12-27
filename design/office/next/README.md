@@ -8,7 +8,7 @@ it, and the inputs that `main` does not hold. This file says how the parts fit a
 
 | Part | Where |
 | --- | --- |
-| Page: linked in the menu, kept out of search results (`noindex`) | `src/pages/office-next/` |
+| Page: in the menu and in search results, beside `/office`. Its credits page has a `noindex` tag | `src/pages/office-next/` |
 | World: physics (`sim/`), drawing (`render/`), loading and the frame (`scene/`) | `src/components/OfficeWorld/` |
 | Features, each with its own life and download | `src/components/OfficeWorld/{outside,use,sound,hunt,dragon,show,party}/` |
 | What the visitor can use, by part of the world | `src/components/OfficeWorld/objects/` |
@@ -63,8 +63,14 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
   the device makes it wait longer. A device that stays too slow gets the poster (`ui/poster.tsx`).
 - `render/edges.ts` smooths edges after the tone curve. The four samples of a pixel cannot: they are averaged as light, so
   one of them on a lamp makes the pixel white.
-- The daylight arrives last. The page's root says `data-day="coming"`, `"here"` or `"lost"`; a visitor who asks for the
-  day before that gets it when it is here.
+- The visit starts in the light of the visitor's own clock. `modeAt` in `src/data/daylight.ts` says day or night for this page and
+  for `/office`: it takes the sunrise and the sunset at 36 degrees north for the date, and turns the seasons round for the time zones
+  far in the south. It asks for no location and sends nothing. `ui/use-clock-light.ts` reads the clock again every 15 seconds.
+- `sim/day-night.ts` decides which light shows. The dragon and the fountain show bring the night. Without them the last press of the
+  button or of N counts, for the rest of the visit, and without a press the clock counts. So a dusk that passes behind the dragon
+  shows when it has gone.
+- The other light arrives last. The page's root says `data-later-light="coming"`, `"here"` or `"lost"`; a visitor who asks for
+  that light before it is here gets it when it comes.
 - What comes after the first picture compiles one tree at a time (`scene/turns.ts`), what the visitor needs first. The
   part that holds the place they fly to goes before all else, also its files. `scene/arrivals.ts` knows which places
   are still empty and has the page say so (signal `awaits`). Two trees at once break each other in three r187. Only
@@ -145,8 +151,8 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
   the LED bar in red, the monitor's backlight in green and the monitor's own light in blue. Each mode has a maximum of its own,
   because the night on the scale of the day shows steps in 8 bits. `encode_world` in `world.py` cuts the day at 9: the patch of sun is
   white on the screen from there on, and a higher maximum takes steps from the rest of the room.
-- `lm/*_lo.ktx2`: night and glow at quarter size. The visit starts on them, and the full maps replace them. The day
-  loads last, at full size.
+- `lm/*_lo.ktx2`: each map at quarter size. The visit starts on the glow and on the light of the clock in this size, and the full
+  maps replace them. The other light loads last, at full size only.
 - `probes.bin`: light in the open air, for the drone, the ball and metals. Nine float32 in the page's axes (first point, step,
   counts), then RGB bytes for day, night and glow, encoded like the light maps. Each of the three holds six whole grids, one for each
   direction (+X, -X, +Y, -Y, +Z, -Z). In a grid X runs first, then Y, then Z.

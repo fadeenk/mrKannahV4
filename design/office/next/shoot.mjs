@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { openWorld, wholeWorld } from "./open-world.mjs";
+import { AT_NIGHT, AT_NOON, openWorld, wholeWorld } from "./open-world.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, "review", "browser");
@@ -63,6 +63,7 @@ for (const backend of opt.backend.split(",")) {
     dpr: Number(opt.dpr),
     uncapped: opt.fps,
     firstLight: opt.first,
+    clock: opt.mode.startsWith("day") ? AT_NOON : AT_NIGHT,
     query: opt.query,
   });
   console.log(`[${backend}] ready after ${readyMs} ms`);

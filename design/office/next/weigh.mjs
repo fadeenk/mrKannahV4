@@ -1,14 +1,15 @@
 import { parseArgs } from "node:util";
-import { openWorld } from "./open-world.mjs";
+import { AT_NIGHT, AT_NOON, openWorld } from "./open-world.mjs";
 
 const { values: opt } = parseArgs({
   options: {
     base: { type: "string", default: "http://localhost:3000" },
     backend: { type: "string", default: "webgpu" },
     coat: { type: "string", default: "white" },
+    light: { type: "string", default: "night" },
   },
 });
-const visit = { ...opt, viewport: { width: 1280, height: 720 } };
+const visit = { ...opt, clock: opt.light === "day" ? AT_NOON : AT_NIGHT, viewport: { width: 1280, height: 720 } };
 
 const first = await openWorld({ ...visit, firstLight: true });
 const list = (page) =>
@@ -31,7 +32,7 @@ report("before Enter", before);
 await first.browser.close();
 
 const whole = await openWorld(visit);
-await whole.page.waitForSelector('[data-day="here"]', { timeout: 40_000 });
+await whole.page.waitForSelector('[data-later-light="here"]', { timeout: 40_000 });
 for (let files = -1, now = 0; now !== files; now = (await list(whole.page)).length) {
   files = now;
   await whole.page.waitForTimeout(3000);

@@ -12,7 +12,7 @@ import {
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { WebGPURenderer } from "three/webgpu";
-import { NIGHT_MIX, type Vec3 } from "@site/src/data/office-scene";
+import { NIGHT_MIX, type OfficeMode, type Vec3 } from "@site/src/data/office-scene";
 import {
   BALL_RADIUS,
   SPAWN,
@@ -40,6 +40,7 @@ import { ShowWish } from "../show/show-wish.ts";
 import { confine, fromHome, nextStretch, outdoors as isOutdoors } from "../sim/airspace.ts";
 import { createBall, updateBall, wake, type Ball } from "../sim/ball.ts";
 import { Collider } from "../sim/collider.ts";
+import { otherMode } from "../sim/day-night.ts";
 import { createDrone, hitBall, inSteps, look, updateDrone, type Drone, type Pilot } from "../sim/drone.ts";
 import { crossedGoal, GOAL, leftGoal, netSheets, touchesNet, wayOut } from "../sim/goal.ts";
 import { nookSheets } from "../sim/nooks.ts";
@@ -78,6 +79,7 @@ export type WorldUrls = {
 
 export type WorldOptions = {
   urls: WorldUrls;
+  first: OfficeMode;
   quality: WorldQuality;
   signals: Signals;
   audio: Promise<AudioContext>;
@@ -99,6 +101,8 @@ const FAR = 10;
 const CLICK_RADIUS = 0.15;
 const SOFT_BUMP = 0.25;
 const SOFT_BOUNCE = 0.2;
+
+const nightOf = (mode: OfficeMode): number => (mode === "night" ? 1 : 0);
 
 const NEED = { later: 0, room: 1, outdoors: 2, now: 3 } as const;
 
@@ -142,7 +146,7 @@ export class World {
   private readonly showWish: ShowWish;
   private readonly starting = new Set(Object.keys(FEATURES));
   private readonly whole = deferred<void>();
-  private nightWanted = 1;
+  private nightWanted: number;
   private picture: { share: number; ease: Ease } = { share: 1, ease: 0 };
   private far = false;
   private goals = 0;
@@ -171,6 +175,7 @@ export class World {
       showing.promise.catch(() => undefined);
       this.shown.set(name, showing);
     }
+    this.nightWanted = nightOf(options.first);
     this.arrivals = new Arrivals(PLACES, context.signals);
     this.showWish = new ShowWish(context.signals);
     const compile: WorldContext["compile"] = (root, where) =>
@@ -219,7 +224,7 @@ export class World {
     options: WorldOptions,
     made: { dispose: () => void }[],
   ): Promise<World> {
-    const { urls, quality, signals, audio, leaving } = options;
+    const { urls, first, quality, signals, audio, leaving } = options;
     const keep = <T extends { dispose: () => void }>(thing: T): T => {
       made.push(thing);
       return thing;
@@ -256,7 +261,7 @@ export class World {
     ]);
     stay();
 
-    const levels = createLevels();
+    const levels = createLevels(nightOf(first));
     const outdoors: Outdoors = {
       light: (at, normal) => outdoorLight(levels, at, normal),
       sky: (direction) => skyLight(levels, direction),
@@ -322,7 +327,7 @@ export class World {
     world.has.view.open();
     await orLeave(
       Promise.all([
-        ...surfaces.atlasNames().flatMap((a) => [world.light(a, "night", true), world.light(a, "glow", true)]),
+        world.firstLight(surfaces.atlasNames()),
         world.prepare(scene),
       ]),
       leaving,
@@ -360,8 +365,14 @@ export class World {
     this.context.surfaces.setLightmap(atlas, kind, await this.has.decoder.parse(file));
   }
 
-  async streamRest(onDayReady: () => void): Promise<void> {
+  private firstLight(atlases: string[]): Promise<unknown> {
+    return Promise.all(atlases.flatMap((a) => [this.light(a, this.options.first, true), this.light(a, "glow", true)]));
+  }
+
+  async streamRest(onLaterLight: () => void): Promise<void> {
     const { surfaces } = this.context;
+    const { first } = this.options;
+    const later = otherMode(first);
     const all = (atlases: string[], kind: LightmapKind): Promise<unknown> =>
       Promise.all(atlases.map((a) => this.light(a, kind, false)));
     const report = (what: string) => (error: unknown) => {
@@ -384,15 +395,15 @@ export class World {
     }
     const streamed = [...this.streamed];
     const room = surfaces.atlasNames().filter((a) => !this.streamed.has(a));
-    await all(room, "night").catch(report("the finer night light"));
+    await all(room, first).catch(report("the finer light"));
     await all(room, "glow").catch(report("the finer lamps"));
-    const dayOfParts = (): Promise<unknown> => all(streamed, "day").catch(report("the daylight of a part"));
-    const noDay = (error: unknown): void => {
-      report("the daylight")(error);
-      if (!this.gone) this.context.signals.emit("dayLost");
+    const laterOfParts = (): Promise<unknown> => all(streamed, later).catch(report(`the light of the ${later} for a part`));
+    const lost = (error: unknown): void => {
+      report(`the light of the ${later}`)(error);
+      if (!this.gone) this.context.signals.emit("lightLost");
     };
-    await all(room, "day").then(dayOfParts).then(onDayReady, noDay);
-    await all(streamed, "night").catch(report("the finer night light"));
+    await all(room, later).then(laterOfParts).then(onLaterLight, lost);
+    await all(streamed, first).catch(report("the finer light"));
     await all(streamed, "glow").catch(report("the finer lamps"));
     await features;
   }
@@ -456,7 +467,7 @@ export class World {
     const collider = dressPart(root, surfaces, levels);
     const atlases = surfaces.atlasNames().filter((a) => !known.includes(a));
     for (const a of atlases) this.streamed.add(a);
-    await Promise.all(atlases.flatMap((a) => [this.light(a, "night", true), this.light(a, "glow", true)]));
+    await this.firstLight(atlases);
     return { root, collider };
   }
 
@@ -482,7 +493,7 @@ export class World {
   }
 
   setNight(night: boolean, now = false): void {
-    const wanted = night ? 1 : 0;
+    const wanted = nightOf(night ? "night" : "day");
     if (wanted !== this.nightWanted) this.context.signals.emit("night", night);
     this.nightWanted = wanted;
     if (now) this.context.levels.night.value = wanted;

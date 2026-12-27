@@ -53,13 +53,14 @@ its own, so several servers can run side by side.
 ### `open-world.mjs`
 
 A module, not a command. `openWorld({...})` opens the page with `?debug`, waits until Enter works, and returns `browser`, `page`,
-`problems` (errors and warnings of the console) and `readyMs`. `wholeWorld(page)` waits until the daylight and all parts show.
+`problems` (errors and warnings of the console) and `readyMs`. `wholeWorld(page)` waits until the second light and all parts show.
 
 | Option of `openWorld` | Meaning |
 | --- | --- |
 | `base`, `backend`, `viewport`, `dpr` | server, renderer, window, pixels per point |
 | `query` | words added to the address: `features=use`, `preview=back` |
 | `context` | goes to Playwright's `newContext`: touch, less motion |
+| `clock` | the local time at which the visit starts, `"2026-12-21T16:50"`. Without it the visit starts at night. `window.setClock("...")` moves the clock later. Only `Date` changes: timers run as they are |
 | `coat` | what the drone wears since the last visit. Every skin is open then |
 | `firstLight` | holds back all that follows the first picture |
 | `lateLight` | gives each light map so many ms later, as on a slow line: then the shaders are ready before the light |
@@ -93,7 +94,7 @@ Flies to places and takes a picture of each, or measures the frame rate. Any ser
 | `--use <id>` | asks for an object before the picture |
 | `--wait` | ms between the arrival and the picture |
 | `--ui` | keeps the buttons and panels, and also writes `<backend>_enter.png` |
-| `--first` | the start of a visit: the small light maps, without the bonsai, the bookshelf part and the balcony. Use it for the night: the light maps of the day never come |
+| `--first` | the start of a visit: the small light maps, without the bonsai, the bookshelf part and the balcony. It has one light, the first in `--mode` |
 | `--fps` | writes no picture. It lifts the limit of the frame rate and prints the median and the slow frames (`p95`), then the size of the canvas and the graphics card |
 
 Writes `review/browser/<backend>_<mode>_<view>.png`, with `_first` at the end for `--first`. Exit code 1 means a problem in the console: the
@@ -281,6 +282,20 @@ The party for the fifth goal and the trophy, with a real ball in the net. Each p
 
 ## The page
 
+### `clock.mjs`
+
+`clock.mjs --part poster,first,dusk,dragon,buttons --size 1280x720 --shots <folder>`
+
+Day and night by a clock that the script sets, and the focus of the buttons. Any server.
+
+| Part | What it looks at |
+| --- | --- |
+| `poster` | noon, midnight, a minute before and after dusk and dawn in June and December, two time zones in the south |
+| `first` | the start screen and the world by day and by night: only the small light maps of that light come first, no frame shows the other one, and the start screen keeps its brightness while the other light arrives |
+| `dusk` | a page that stays open over dusk and dawn, and a press of the button that holds through both |
+| `dragon` | dusk and dawn pass while the dragon flies |
+| `buttons` | after a click on each button Space climbs and presses nothing |
+
 ### `words.mjs`
 
 `words.mjs <part ...> --touch --shots <folder>`
@@ -315,7 +330,7 @@ fail for an error in the console.
 | `leave`, `leaveCompiling`, `leaveFlying`, `leaveAgain` | the visitor leaves while the files load, while the shaders compile, soon after Enter, three times in a row. Nothing may go on after that, and the memory may not grow |
 | `retry`, `decoder`, `use` | a file, the decoder of the light maps, or the code of a feature drops two times. `use` also takes it away for good |
 | `offline`, `code`, `pictures`, `day` | the world's file, its code, the pictures of the monitor, or one light map of the balcony never comes |
-| `late`, `lateTwice`, `lateClick`, `lateTap`, `lateClock`, `lateNever` | the visitor asks for the day before it is here |
+| `late`, `lateTwice`, `lateClick`, `lateTap`, `lateClock`, `lateNever` | the visitor asks for the other light before it is here, by night and by day |
 | `lost`, `frame`, `feature`, `buildings` | the graphics device is lost; a frame, a feature, a listener or an object throws; two buildings do not compile |
 | `refused` | the browser gives neither the mouse nor sound |
 | `focus` | where the keyboard's focus goes after a panel |
@@ -352,7 +367,7 @@ The fountain show, as a visitor starts and leaves it. `--part` takes one name. W
 
 | Part | What it looks at |
 | --- | --- |
-| `early` | a press before the water exists, also while the daylight is on its way, and a show that does not load |
+| `early` | a press before the water exists, also while the other light is on its way, and a show that does not load |
 | `start` | the press, the way there, the end by itself. No frame after the press may last over 50 ms |
 | `ways` | each way out, then ten more starts. `--memory` prints what the graphics card holds after each way out |
 | `focus` | a start in the bar of places, by mouse and by keyboard |
@@ -380,11 +395,12 @@ line `problems` at the end, because the exit code stays 0. Any server.
 
 ### `start.mjs`
 
-`start.mjs --rounds 3 --most 70000 --coat white --backend webgpu,webgl2`
+`start.mjs --rounds 3 --most 70000 --coat white --light night --backend webgpu,webgl2`
 
 The seconds until Enter, and the five longest shaders that the visitor waits for. Any server.
 
 - `--coat white,galaxy`: what the drone wears since the last visit, one after the other. A skin compiles with the first picture.
+- `--light day,night`: the light of the clock at the start, one after the other.
 - Exit code 1 means a fragment shader of more than `--most` characters. Only WebGL2 shows the text of a shader, so a run with `--backend webgpu`
   alone checks none. An error in the console does not count.
 - Only surfaces count. A shader that fills the whole picture is not in the list.
@@ -392,7 +408,7 @@ The seconds until Enter, and the five longest shaders that the visitor waits for
 
 ### `weigh.mjs`
 
-`weigh.mjs --base http://localhost:3000 --coat white`
+`weigh.mjs --base http://localhost:3000 --coat white --light <night|day>`
 
 Adds up what the server sends before Enter and in all, by kind. It needs the production build, because `dev.mjs` sends the code as it is. It
 fails for nothing: section 4 of `CHANGING.md` has the limits. With another `--coat` the file of that skin counts before Enter.

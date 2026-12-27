@@ -4,11 +4,11 @@ import { Canvas } from "@react-three/fiber";
 import { AgXToneMapping } from "three";
 import Link from "@docusaurus/Link";
 import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
+import { modeAt } from "@site/src/data/daylight";
 import { OFFICE_ZONES, type OfficeZoneId } from "@site/src/data/office";
 import {
   CAMERA_POSES,
   CREDITS_HREF,
-  modeFromHour,
   type OfficeMode,
   type OfficeTier,
 } from "@site/src/data/office-scene";
@@ -74,7 +74,7 @@ export function OfficeLoader({ progress }: { progress?: number }): JSX.Element {
 export default function OfficeScene({ assets, posters }: OfficeSceneProps): JSX.Element {
   const [zone, setZone] = useState<OfficeZoneId>("overview");
   const [hovered, setHovered] = useState<PickZone | null>(null);
-  const [mode, setMode] = useState<OfficeMode>(() => modeFromHour(new Date().getHours()));
+  const [mode, setMode] = useState<OfficeMode>(() => modeAt(new Date()));
   const [tier, setTier] = useState<OfficeTier>(initialTier);
   const [webgl] = useState(hasWebGL);
   const [failed, setFailed] = useState(false);

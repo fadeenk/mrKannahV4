@@ -373,7 +373,7 @@ Then change every place that names the key:
 - The panel of the landing pad has a list of its own: `ALWAYS` and `FROM_RADIO` in `objects/back/landing-panel.tsx`.
 - Do not use Ctrl, Alt or the Meta key. `HeldKeys` ignores a key that comes with one of them, and lets go of all others.
 - Keys go by place on the keyboard (`code`), and the hints show the letter of an American keyboard.
-- A focused button keeps Space (`onControl` in `scene/held-keys.ts`), and Space climbs. So a button that the visitor can click in flight gives up the focus after a click with the mouse, as `letGo` in `ui/places-bar.tsx` and `onClick` in `ui/sound-button.tsx` do.
+- A focused button keeps Space (`onControl` in `scene/held-keys.ts`), and Space climbs. So `letGoOfButton` in `index.tsx` takes the focus from each button of the page after a click with the mouse or a finger. A panel and the bar of places keep theirs: a list needs it, and `letGo` in `ui/places-bar.tsx` frees the mouse user there. Try a new button in `clock.mjs --part buttons`.
 - While the browser holds the mouse, Escape frees it and gives no key event. `show/index.ts` therefore also listens to `pointerlockchange`, and asks `document.hasFocus()`, because another window frees the mouse too. The stand-in of the checks keeps the mouse, so a check that presses Escape does not show a mistake here. `show.mjs` tries it as "a freed mouse".
 
 ### Add or change a touch button
@@ -654,7 +654,7 @@ Then `wanted` in `play.mjs`, the words in `skins.mjs`, and the loops to 7 in `wo
 **Watch out**
 
 - `?dragon` does not open the skins. Only the seventh ball does.
-- By day the dragon borrows the night and gives the day back (`sim/borrowed-night.ts`). It waits while the fountain show runs.
+- By day the dragon brings the night, and gives the light back when it has gone (`sim/day-night.ts`). It waits while the fountain show runs.
 - Emit `dragonCalled` for every new way to call it, or the party may begin beside it.
 
 ### Change where and how long the dragon flies
@@ -821,7 +821,7 @@ tier: it waits for the full picture to come back, and the other tiers start belo
 `PLAYWRIGHT_MODULE=<folder> FFMPEG=<ffmpeg with libwebp> bash design/office/next/stills.sh`.
 ffmpeg may be missing on the `PATH`: give the full path of the program.
 
-**See**: `?poster=slow` in a wide and a tall window. It shows the night pictures only. Open the two day files by themselves.
+**See**: `?poster=slow` in a wide and a tall window. The clock of the computer picks day or night: open the two other files by themselves.
 
 **Check**: nothing checks the size. The script prints it, and its goal is under 180 KB for each file.
 
@@ -852,12 +852,30 @@ ffmpeg may be missing on the `PATH`: give the full path of the program.
 
 **Watch out**
 
-- The browser tab has a title of its own, `Layout` in `src/pages/office-next/index.tsx`.
+- The browser tab has a title of its own, `TITLE` in `src/pages/office-next/index.tsx`.
 - Look at the icon at its true size of about 18 px. Fine lines vanish there.
+
+### Change when it is day and when it is night
+
+**Edit**
+
+- The rule of the clock: `src/data/daylight.ts`. `LATITUDE` gives the length of the days, `FAR_SOUTH` the time zones where June is winter. `/office` and both wall clocks use it too.
+- Who wins, the clock, the visitor, the dragon or the show: `sim/day-night.ts`.
+- The button: `switchLight` in `src/components/OfficeWorld/index.tsx`.
+
+**Rebuild**: none. **See**: set the clock or the time zone of the computer, or run `clock.mjs --shots <folder>`.
+
+**Check**: `src/data/daylight.test.ts`, `sim/day-night.test.ts`, `clock.mjs` in a wide window and with `--size 412x915`, `break.mjs --only late,lateTwice,lateNever,day`, `show.mjs --part early`.
+
+**Watch out**
+
+- The sun stands highest at 12:00 of the zone's winter time. At the edge of a wide time zone dusk comes up to an hour or two early or late.
+- The poster takes the clock too: its pictures exist for day and night.
+- The small light maps of both lights count before Enter, one at a time. `START_BYTES` in `src/data/office-world.ts` holds for both.
 
 ### Change a message in the world
 
-**Edit**: `NO_DAY`, `THINGS_LOST`, `DAY_COMES`, `NIGHT_STAYS` and `aboutPlace` in `src/components/OfficeWorld/index.tsx`. The words about skins are in `scene/skins/unlock.ts`, those of the fountain show in `ui/show-news.tsx`.
+**Edit**: `LATER_LIGHT`, `THINGS_LOST` and `aboutPlace` in `src/components/OfficeWorld/index.tsx`. The words about skins are in `scene/skins/unlock.ts`, those of the fountain show in `ui/show-news.tsx`.
 
 **Rebuild**: none. **Check**: `words.mjs layout`, `words.mjs said`, `break.mjs` (it waits for some of these sentences).
 
@@ -865,7 +883,7 @@ ffmpeg may be missing on the `PATH`: give the full path of the program.
 
 - A message stands twice in the page: once to see, once for a screen reader. Use `tell(...)`, which does both.
 - An element with `role="status"` must stand in the page, empty, before its first words come. One that appears together with its words is not read.
-- The Day button has `aria-disabled` and not `disabled` when the day did not load. It must still take the focus and a press, to say why.
+- The Day/Night button has `aria-disabled` and not `disabled` when the other light did not load. It must still take the focus and a press, to say why.
 
 ### Change the poster (no 3D, too slow, not loaded, stopped)
 
@@ -877,15 +895,18 @@ ffmpeg may be missing on the `PATH`: give the full path of the program.
 
 **Watch out**: The hints of the links come from `src/data/office.ts` and `src/data/showcase.ts`. The client names there have approved wording.
 
-### Change the title or the description of the page
+### Change the title, the description or the share picture of the page
 
-**Edit**: `Layout` in `src/pages/office-next/index.tsx`. The `<h1>` in the same file repeats the title.
+**Edit**
+
+- The words: `TITLE` and `ABOUT` in `src/pages/office-next/index.tsx`. Search results show both. `ABOUT` also stands in the page while it loads, for a visitor or a crawler without WebGL.
+- The share picture: the card `office-next` in `scripts/og-cards.mjs`. The root `README.md`, "Share pictures", says how to make it. Its scene is a picture of the poster, so make it again after new poster pictures.
 
 **Rebuild**: none. **See**: `npm start`. `dev.mjs` has a stand-in for the layout and does not show them.
 
 **Check**: `npm run build && npm run check:build`.
 
-**Watch out**: The page is kept out of search results. `../CHANGING.md`, section 6, has the steps that change this.
+**Watch out**: `/office` is in search results too, so the title and the description must tell the two pages apart. `check:build` compares them.
 
 ### Change the credits
 

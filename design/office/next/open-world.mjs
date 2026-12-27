@@ -6,6 +6,24 @@ import { keepMouseFree } from "./free-mouse.mjs";
 const ANALYTICS = /google-analytics|googletagmanager|analytics\.google|doubleclick/;
 const KNOWN = [/ERR_FAILED/, /powerPreference option is currently ignored/, /THREE\.Clock/];
 
+export const AT_NIGHT = "2026-12-15T22:00";
+export const AT_NOON = "2026-12-15T12:00";
+
+export function fakeClock(local) {
+  const RealDate = Date;
+  let ahead = 0;
+  window.setClock = (local) => (ahead = new RealDate(local).getTime() - RealDate.now());
+  window.setClock(local);
+  window.Date = class extends RealDate {
+    constructor(...given) {
+      super(...(given.length ? given : [RealDate.now() + ahead]));
+    }
+    static now() {
+      return RealDate.now() + ahead;
+    }
+  };
+}
+
 const SLOTS = path.join(path.dirname(fileURLToPath(import.meta.url)), "work", "browser-slots");
 const MAX_BROWSERS = Number(process.env.OFFICE_BROWSERS ?? 3);
 
@@ -59,6 +77,7 @@ export async function openWorld({
   lateLight = 0,
   query = "",
   coat = null,
+  clock = AT_NIGHT,
   context = {},
   before = async () => undefined,
   ready = true,
@@ -79,6 +98,7 @@ export async function openWorld({
   browser.on("disconnected", giveBack);
   const page = await browser.newPage({ viewport, deviceScaleFactor: dpr, ...context });
   await keepMouseFree(page);
+  await page.addInitScript(fakeClock, clock);
   await page.route(ANALYTICS, (route) => route.abort());
   if (lateLight) {
     await page.route(/\/lm\//, async (route) => {
@@ -118,7 +138,7 @@ export async function openWorld({
 }
 
 export async function wholeWorld(page, timeout = 60_000) {
-  await page.waitForSelector('[data-day="here"]', { timeout });
+  await page.waitForSelector('[data-later-light="here"]', { timeout });
   await page.waitForFunction(
     () => {
       const world = window.officeWorld;

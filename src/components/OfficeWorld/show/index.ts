@@ -5,7 +5,6 @@ import { ThroughWindow } from "../outside/through-window";
 import { weatherOf, type Weather } from "../outside/weather";
 import { tallIn } from "../render/lens.ts";
 import type { Feature, Frame, Look, MakeFeature, WorldContext } from "../scene/feature";
-import { BorrowedNight } from "../sim/borrowed-night.ts";
 import type { Pilot } from "../sim/drone.ts";
 import { Programme, secondsOf } from "./programme.ts";
 import { showEye, stillEye, type Eye } from "./show-eye.ts";
@@ -26,7 +25,6 @@ class FountainShow implements Feature {
   private readonly water: Water;
   private readonly weather: Weather;
   private readonly view = new ThroughWindow();
-  private readonly night: BorrowedNight;
   private readonly leaving = new AbortController();
   private readonly off: (() => void)[];
   private answers = false;
@@ -57,7 +55,6 @@ class FountainShow implements Feature {
     this.water = new Water(levels, quality.jets);
     this.water.root.userData.programme = this.programme;
     this.view.add(this.water.root);
-    this.night = new BorrowedNight(signals, levels.night.value > 0.5);
     this.off = [
       signals.on("dragon", (on) => (this.dragon = on)),
       signals.on("panel", (id) => (this.panel = id !== null)),
@@ -126,11 +123,15 @@ class FountainShow implements Feature {
       signals.on("askPlace", () => this.finish(true)),
       signals.on("reset", () => this.finish(true)),
     ];
-    this.night.take();
+    this.holdNight(true);
     signals.emit("show", true);
     showNews.write(this.still ? "calm" : "plays");
     this.enter(this.still ? "opens" : "plays");
     this.holdDrone();
+  }
+
+  private holdNight(on: boolean): void {
+    this.world.signals.emit("holdNight", { by: "show", on });
   }
 
   private enter(state: State): void {
@@ -161,7 +162,7 @@ class FountainShow implements Feature {
     cut();
     this.ignore();
     this.enter("idle");
-    this.night.giveBack();
+    this.holdNight(false);
     signals.emit("show", false);
     showNews.write(this.flown ? "flown" : "over");
   }
@@ -265,7 +266,7 @@ class FountainShow implements Feature {
     for (const end of this.off) end();
     this.ignore();
     if (this.state !== "idle") this.world.signals.emit("show", false);
-    this.night.dispose();
+    this.holdNight(false);
     forgetShow();
     this.button?.dispose();
     this.water.dispose();

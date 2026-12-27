@@ -229,7 +229,7 @@ const heights = await page.evaluate(() => window.officeWorld.features.get("hunt"
 const wanted = [0.63, 0.76, 0.32, 0.6, 0.03, 2.02, 0.01];
 check("the seven Dragon Balls lie in their places", heights.every((y, i) => Math.abs(y - wanted[i]) < 0.03), heights.map(n).join(", "));
 
-await page.waitForSelector('[data-day="here"]', { timeout: 15_000 });
+await page.waitForSelector('[data-later-light="here"]', { timeout: 15_000 });
 await page.keyboard.press("n");
 await page.waitForTimeout(3000);
 check("N brings the day", (await read()).night === 0);
