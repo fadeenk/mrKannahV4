@@ -219,7 +219,7 @@ The recipes name the checks of the changed thing itself. These look at what a ch
   production build, with `--base`.
 - `shoot.mjs --fps` measures the frame rate. Nothing else may use the graphics card then.
 - The page may load about 10 MB before Enter and 60 MB in all. `weigh.mjs` prints both sums from the production build and fails for
-  nothing: compare them by hand. The last local sums were 10.06 MB and 51.04 MB.
+  nothing: compare them by hand. The last local sums were 10.10 MB and 51.10 MB by day, 10.07 MB and 51.05 MB by night.
 - A change that no check can judge, such as a sound or a look, needs a person.
 
 ### A script of your own
