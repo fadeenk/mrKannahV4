@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState, type JSX } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState, type JSX, type MouseEvent } from "react";
 import Link from "@docusaurus/Link";
 import SceneBoundary from "@site/src/components/OfficeScene/scene-boundary";
 import type { WorldPart } from "@site/src/data/office-world";
@@ -42,6 +42,11 @@ const NO_DAY = "The daylight did not load, so the light stays at night. Reload t
 const THINGS_LOST = "Some things in the studio did not load, so they do not work. Reload the page to try again.";
 const DAY_COMES = "The daylight is on its way. Press again to stay at night.";
 const NIGHT_STAYS = "The light stays at night.";
+
+function letGoOfButton({ detail }: MouseEvent): void {
+  const held = document.activeElement;
+  if (detail > 0 && held instanceof HTMLButtonElement && !held.closest('[role="dialog"], nav')) held.blur();
+}
 
 function aboutPlace(empty: Awaited | null): string | null {
   const comes = empty && PLACES.find(({ id }) => id === empty.place)?.comes;
@@ -208,6 +213,7 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
       data-backend={backend ?? undefined}
       data-panel={panel !== null}
       data-show={show}
+      onClick={letGoOfButton}
     >
       <div className={styles.canvas}>
         <SceneBoundary onError={onBroken}>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, type JSX, type MouseEvent } from "react";
+import React, { useCallback, useEffect, useState, type JSX } from "react";
 import { rememberSound, soundWanted } from "../sound/choice";
 import shared from "../styles.module.css";
 import styles from "./sound-button.module.css";
@@ -29,10 +29,9 @@ export default function SoundButton({ link: { signals }, entered }: UiProps): JS
     return () => window.removeEventListener("keydown", onKey);
   }, [entered, toggle]);
 
-  const onClick = (e: MouseEvent<HTMLButtonElement>): void => {
+  const onClick = (): void => {
     setSpoken("");
     toggle();
-    if (e.detail > 0) e.currentTarget.blur();
   };
 
   return (
