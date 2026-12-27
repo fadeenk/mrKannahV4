@@ -31,6 +31,7 @@
   width: max-content;
   max-width: calc(100% - 2 * (var(--side) + 6.4rem));
   transform: translateX(-50%);
+  outline: none;
   transition: opacity 300ms ease;
 }
 

@@ -22,14 +22,16 @@ export function startsWith(clock: OfficeMode): DayNight {
   return { first: clock, later: "coming", clock, choice: null, holders: [] };
 }
 
-const wantedOf = ({ clock, choice, holders }: DayNight): OfficeMode => (holders.length > 0 ? "night" : (choice ?? clock));
+export const chosenOf = ({ clock, choice }: DayNight): OfficeMode => choice ?? clock;
+
+const wantedOf = (state: DayNight): OfficeMode => (state.holders.length > 0 ? "night" : chosenOf(state));
 
 export function shownOf(state: DayNight): OfficeMode {
   return state.later === "here" ? wantedOf(state) : state.first;
 }
 
 export function isAwaited(state: DayNight): boolean {
-  return state.later === "coming" && wantedOf(state) !== state.first;
+  return state.later === "coming" && (wantedOf(state) !== state.first || chosenOf(state) !== state.first);
 }
 
 export function dayNight(state: DayNight, event: DayNightEvent): DayNight {

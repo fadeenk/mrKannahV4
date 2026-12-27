@@ -15,8 +15,8 @@ import {
 } from "three";
 import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
 import { BOOKING } from "@site/src/data/card-contact";
-import { modeAt } from "@site/src/data/daylight";
 import type { OfficeMode } from "@site/src/data/office-scene";
+import { clockLight } from "../clock-light";
 import { ActionRegistry } from "./actions";
 import { registerHintTarget } from "./hint-pulse";
 import { setCursor } from "./primitives";
@@ -292,15 +292,11 @@ export default function WallTime({
     turns: HandTurns;
     lastMode: OfficeMode | null;
     lastNatural: OfficeMode | null;
-    minute: number;
-    natural: OfficeMode;
     anim: { started: number; from: HandTurns; fixedHours: number; toReal: boolean } | null;
   }>({
     turns: { hour: 0, minute: 0, second: 0 },
     lastMode: null,
     lastNatural: null,
-    minute: -1,
-    natural: "day",
     anim: null,
   });
 
@@ -312,12 +308,7 @@ export default function WallTime({
       now.getSeconds() / 3600 +
       now.getMilliseconds() / 3_600_000;
     const s = clock.current;
-    const minute = Math.floor(now.getTime() / 60_000);
-    if (minute !== s.minute) {
-      s.minute = minute;
-      s.natural = modeAt(now);
-    }
-    const { natural } = s;
+    const natural = clockLight();
     const toReal = mode === natural;
     const fixedHours = mode === "day" ? 10 : 22;
     const dest = turnsOf(toReal ? realHours : fixedHours);

@@ -32,7 +32,6 @@ const SHOTS = [
   ["Playground", "CAM_Playground"],
 ];
 
-// modeFromHour() picks the mode from the local clock.
 const HOURS = { day: 12, night: 22 };
 
 async function loadPlaywright() {

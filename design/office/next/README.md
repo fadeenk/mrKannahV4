@@ -65,7 +65,10 @@ try a change of the scripts. `dev.mjs --port 3121 --world <folder>` then shows t
   one of them on a lamp makes the pixel white.
 - The visit starts in the light of the visitor's own clock. `modeAt` in `src/data/daylight.ts` says day or night for this page and
   for `/office`: it takes the sunrise and the sunset at 36 degrees north for the date, and turns the seasons round for the time zones
-  far in the south. It asks for no location and sends nothing. `ui/use-clock-light.ts` reads the clock again every 15 seconds.
+  far in the south. It asks for no location and sends nothing.
+- `src/components/OfficeScene/clock-light.ts` reads the clock again every 15 seconds, once for the whole page. The light and the clock on the
+  wall both take this one reading: with a reading of its own the wall clock would sweep to 10:00 or 22:00 at each dusk and dawn, because it
+  shows the real time only while the light agrees with the sun.
 - `sim/day-night.ts` decides which light shows. The dragon and the fountain show bring the night. Without them the last press of the
   button or of N counts, for the rest of the visit, and without a press the clock counts. So a dusk that passes behind the dragon
   shows when it has gone.

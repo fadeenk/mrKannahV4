@@ -373,7 +373,7 @@ Then change every place that names the key:
 - The panel of the landing pad has a list of its own: `ALWAYS` and `FROM_RADIO` in `objects/back/landing-panel.tsx`.
 - Do not use Ctrl, Alt or the Meta key. `HeldKeys` ignores a key that comes with one of them, and lets go of all others.
 - Keys go by place on the keyboard (`code`), and the hints show the letter of an American keyboard.
-- A focused button keeps Space (`onControl` in `scene/held-keys.ts`), and Space climbs. So `letGoOfButton` in `index.tsx` takes the focus from each button of the page after a click with the mouse or a finger. A panel and the bar of places keep theirs: a list needs it, and `letGo` in `ui/places-bar.tsx` frees the mouse user there. Try a new button in `clock.mjs --part buttons`.
+- A focused button keeps Space (`onControl` in `scene/held-keys.ts`), and Space climbs. So `letGoOfButton` in `index.tsx` takes the focus from each button of the page after a click with the mouse or a finger. A panel keeps its focus. In the bar of places `letGo` (`ui/places-bar.tsx`) does the same for the mouse, and after a tap it moves the focus to the bar itself, because the focus inside keeps the list open. Try a new button in `clock.mjs --part buttons`.
 - While the browser holds the mouse, Escape frees it and gives no key event. `show/index.ts` therefore also listens to `pointerlockchange`, and asks `document.hasFocus()`, because another window frees the mouse too. The stand-in of the checks keeps the mouse, so a check that presses Escape does not show a mistake here. `show.mjs` tries it as "a freed mouse".
 
 ### Add or change a touch button
@@ -647,7 +647,7 @@ Then `wanted` in `play.mjs`, the words in `skins.mjs`, and the loops to 7 in `wo
 
 **Rebuild**: none.
 
-**See**: `?dragon` calls it at Enter. `?dragon=24` joins it after 24 seconds, and `?dragon=24,0` holds it there. Press 8.
+**See**: `?dragon` calls it at Enter, and brings the night. `?dragon=24` joins it after 24 seconds, and `?dragon=24,0` holds it there. Press 8.
 
 **Check**: `skins.mjs`, `party/party-time.test.ts` (the party waits for a called dragon), `show.mjs --part shapes`.
 
@@ -860,6 +860,7 @@ ffmpeg may be missing on the `PATH`: give the full path of the program.
 **Edit**
 
 - The rule of the clock: `src/data/daylight.ts`. `LATITUDE` gives the length of the days, `FAR_SOUTH` the time zones where June is winter. `/office` and both wall clocks use it too.
+- How often a page looks at the clock: `src/components/OfficeScene/clock-light.ts`.
 - Who wins, the clock, the visitor, the dragon or the show: `sim/day-night.ts`.
 - The button: `switchLight` in `src/components/OfficeWorld/index.tsx`.
 

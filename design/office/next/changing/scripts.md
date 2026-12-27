@@ -31,7 +31,7 @@ or the production build with `--base`.
 - `open-world.mjs` blocks the analytics and plays the mouse lock inside the page, for every check.
 - A run that stops after 60 s while it waits for `[data-backend="webgpu"]` got WebGL2 from the browser, or no world at all.
 - The browser starts with `--use-angle=d3d11`, which only Windows has.
-- `books.mjs`, `pixels.mjs` and `ball-mean.mjs` read TypeScript files, so they need Node 22.18 or later. With an older Node 22 put
+- `books.mjs`, `pixels.mjs`, `ball-mean.mjs` and `clock.mjs` read TypeScript files, so they need Node 22.18 or later. With an older Node 22 put
   `NODE_OPTIONS=--experimental-strip-types` before the command.
 
 ## Servers and helpers
@@ -284,17 +284,19 @@ The party for the fifth goal and the trophy, with a real ball in the net. Each p
 
 ### `clock.mjs`
 
-`clock.mjs --part poster,first,dusk,dragon,buttons --size 1280x720 --shots <folder>`
+`clock.mjs --part poster,first,dusk,hands,dragon,buttons --size 1280x720 --shots <folder>`
 
 Day and night by a clock that the script sets, and the focus of the buttons. Any server.
 
 | Part | What it looks at |
 | --- | --- |
-| `poster` | noon, midnight, a minute before and after dusk and dawn in June and December, two time zones in the south |
+| `poster` | noon, midnight, a minute before and after dusk and dawn in June and December, two time zones in the south, and a poster that stays open over dusk |
 | `first` | the start screen and the world by day and by night: only the small light maps of that light come first, no frame shows the other one, and the start screen keeps its brightness while the other light arrives |
 | `dusk` | a page that stays open over dusk and dawn, and a press of the button that holds through both |
+| `hands` | the clock runs through the second of dusk: the hands of the wall clock never leave the real time |
 | `dragon` | dusk and dawn pass while the dragon flies |
-| `buttons` | after a click on each button Space climbs and presses nothing |
+| `buttons` | after a click or a tap on each button, a place and a thing in its list, Space climbs and presses nothing |
+| `office` | `/office` by day, over dusk and after a press. It runs only when you name it, and needs the production build |
 
 ### `words.mjs`
 

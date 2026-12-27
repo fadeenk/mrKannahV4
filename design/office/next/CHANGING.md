@@ -211,7 +211,7 @@ The recipes name the checks of the changed thing itself. These look at what a ch
 | Something solid, or something that moves, in the room | `play.mjs` and `touch.mjs` |
 | A material, a shader or a light | `pixels.mjs` |
 | What loads before Enter | `start.mjs --light day,night`, and `weigh.mjs` with `--light day`, then with `--light night` |
-| When it is day or night, a button on the page | `clock.mjs`, also with `--size 412x915` |
+| When it is day or night, a button on the page | `clock.mjs`, also with `--size 412x915`, and `clock.mjs --part office` on the production build |
 | A part that loads later, or one that can fail | `break.mjs` |
 
 - `moon.mjs` and `busy.mjs` look for port 3140. Give them `--base http://localhost:3120`.
@@ -286,9 +286,9 @@ and 4 changed after that.
 3. In `src/components/OfficeCredits/index.tsx` the credits of the flyable office become the only ones: `flies` is always true.
 4. Forward the old address. `git show 8ac38170:src/components/ForwardTo/index.tsx` is a component that did this before, and keeps the
    query. `src/pages/office-next/index.tsx` returns `<ForwardTo to="/office" />`, and `src/pages/office-next/credits.tsx` returns
-   `<ForwardTo to="/office/credits" />`. It carries a `noindex` tag, so take the old address out of search: add `"/office-next"` to
-   `ignorePatterns` in `docusaurus.config.ts`, and move it from `officesInSearch` to `officesOutOfSearch` in
-   `scripts/check-build.mjs`. The rule about a sentence there then reads `office/index.html`.
+   `<ForwardTo to="/office/credits" />`. It carries a `noindex` tag, and such a page leaves the sitemap by itself. In
+   `scripts/check-build.mjs` move `/office-next` from `officesInSearch` to `officesOutOfSearch`, and let the rule about a sentence read
+   `office/index.html`.
 5. The menu needs one link to `/office`, not two. Ask Fadee which icon it gets, 🏢 or the drone, and take the other item out of
    `docusaurus.config.ts`. When the drone goes, delete `static/img/drone.svg` and `.navbar__drone` in `src/css/custom.css` too.
    Follow in `DESIGN.md`, "Navigation".
@@ -386,7 +386,7 @@ Ask before you change one of these. The recipes say how to change them.
 - **Place**: the balcony stands at a made-up place, and the city is an invented arrangement of the Las Vegas Strip. No name of a hotel,
   a street or a direction, no logo and no hint at a real address stands in code, texts, credits or commits.
 - **Moon**: one very large moon, about 283 px wide in a picture 1080 px high, that keeps its size.
-- **Weather**: a visit starts in the rain. Then the sky clears and the moon comes out. By day few clouds, each of them whole.
+- **Weather**: a visit by night starts in the rain. Then the sky clears and the moon comes out. By day few clouds, each of them whole.
 - **Welcome sign**: its own words and the mark of its maker. No landmark, sign or ball becomes a logo, an icon, a headline or goods.
 - **Great ball**: own pictures only. No face, no eye, no sports ball, no advert, no grey ball with one curved line.
 - **Iron tower**: it glitters at night, for 10 seconds in every 47, and stands in steady lamps between. No turning beam.
@@ -394,8 +394,8 @@ Ask before you change one of these. The recipes say how to change them.
 - **Music**: the fountain show, the DJ deck and the dragon play own music, in F, and the water has its own dance.
 - **Sound**: on by default. The page remembers the switch.
 - **Skins**: once unlocked they stay unlocked in that browser. The dragon opens six, five goals open the soccer skin.
-- **Day and night**: the light follows the visitor's own clock and date, from the first picture on, and changes at dusk and at dawn. A press
-  of the button or of N counts for the rest of that visit. No location, and nothing stored.
+- **Day and night**: on both pages the light follows the visitor's own clock and date, and changes at dusk and at dawn. A press of the button
+  counts for the rest of that visit. `/office-next` shows the right light from its first picture on. No location, and nothing stored.
 - **Party**: once in a visit, after the fifth goal. It never covers a control.
 - **Light**: nothing flashes more than three times in a second.
 - **Phones**: speed and heat stay as they are. The download stays at about 10 MB before Enter and 60 MB in all.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayNight, isAwaited, shownOf, startsWith, type DayNight, type DayNightEvent } from "./day-night.ts";
+import { chosenOf, dayNight, isAwaited, shownOf, startsWith, type DayNight, type DayNightEvent } from "./day-night.ts";
 
 type Mode = DayNight["first"];
 
@@ -94,6 +94,13 @@ test("the show that ends leaves the night to a dragon that is called", () => {
   assert.equal(shown("day", here, hold("dragon"), hold("show"), release("show")), "night");
   assert.equal(shown("day", here, hold("dragon"), hold("show"), release("show"), release("dragon")), "day");
   assert.equal(shown("day", here, hold("show"), release("dragon")), "night");
+});
+
+test("a wish for the day outlasts a show that begins before the day is here", () => {
+  assert.equal(isAwaited(after("night", press, hold("show"))), true);
+  assert.equal(isAwaited(after("night", press, hold("show"), press)), false);
+  assert.equal(shown("night", press, hold("show"), press, here), "night");
+  assert.equal(chosenOf(after("night", press, hold("show"))), "day");
 });
 
 test("the day that arrives in the show waits for its end", () => {

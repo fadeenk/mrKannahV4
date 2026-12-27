@@ -1,13 +1,14 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { modeAt } from "../../../src/data/daylight.ts";
 import { fakeClock, openWorld, wholeWorld } from "./open-world.mjs";
 
 const { values: opt } = parseArgs({
   options: {
     base: { type: "string", default: "http://localhost:3120" },
     backend: { type: "string", default: "webgpu" },
-    part: { type: "string", default: "poster,first,dusk,dragon,buttons" },
+    part: { type: "string", default: "poster,first,dusk,hands,dragon,buttons" },
     size: { type: "string", default: "1280x720" },
     shots: { type: "string" },
   },
@@ -82,6 +83,11 @@ async function poster() {
       await picture.waitFor({ timeout: 20_000 });
       const [mode, src] = [await modeOf(tab), await picture.getAttribute("src")];
       check(`${local} in ${zone} is ${wanted}`, mode === wanted && src.includes(`still-${wanted}`), `${mode}, ${src}`);
+      if (local === BEFORE_DUSK) {
+        await setClock(tab, AFTER_DUSK);
+        const dark = await tab.waitForSelector('[data-poster] img[src*="still-night"]', { timeout: 25_000 }).then(() => true, () => false);
+        check("a poster that stays open gets dark at dusk", dark);
+      }
       await visitor.close();
     }
     quiet(problems);
@@ -163,6 +169,68 @@ async function dusk() {
   }
 }
 
+async function hands() {
+  const seconds = Array.from({ length: 120 }, (_, s) => `2026-12-21T16:${50 + Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
+  const dusk = seconds.findIndex((local) => modeAt(new Date(local)) === "night");
+  const { browser, page, problems } = await open({ clock: "2026-12-21T12:00" });
+  try {
+    await enter(page);
+    await wholeWorld(page);
+    await setClock(page, seconds[dusk - 4]);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+      const hand = window.officeWorld.context.scene.getObjectByName("DYN_clock_minute");
+      window.wrong = 0;
+      const look = () => {
+        const now = new Date();
+        const off = now.getMinutes() / 60 + now.getSeconds() / 3600 + hand.rotation.z / (2 * Math.PI);
+        window.wrong = Math.max(window.wrong, Math.abs(off - Math.round(off)));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    const dark = await turnsTo(page, "night");
+    await page.waitForTimeout(16_000);
+    const wrong = await page.evaluate(() => window.wrong);
+    check("the clock on the wall shows the real time all through dusk", dark && wrong < 0.01, `dusk at ${seconds[dusk]}, the minute hand is off by ${(wrong * 60).toFixed(2)} minutes at most`);
+    quiet(problems);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function office() {
+  const { browser, page } = await open({ query: "poster=slow", ready: false });
+  try {
+    const visitor = await browser.newContext({ viewport: { width, height }, ...context });
+    const tab = await visitor.newPage();
+    const lines = [];
+    tab.on("pageerror", (e) => lines.push(e.stack));
+    await tab.addInitScript(fakeClock, "2026-12-21T12:00");
+    await tab.route(/google-analytics|googletagmanager|analytics\.google|doubleclick/, (route) => route.abort());
+    await tab.goto(`${new URL(page.url()).origin}/office`);
+    await tab.waitForSelector("canvas", { timeout: 30_000 });
+    const root = tab.locator("div[data-mode]").first();
+    const becomes = async (mode) => {
+      const until = Date.now() + 20_000;
+      while (Date.now() < until && (await root.getAttribute("data-mode")) !== mode) await tab.waitForTimeout(250);
+      return (await root.getAttribute("data-mode")) === mode;
+    };
+    check("/office shows day at noon", await becomes("day"));
+    await setClock(tab, AFTER_DUSK);
+    check("/office gets dark at dusk", await becomes("night"));
+    await tab.waitForTimeout(3000);
+    if (opt.shots) await tab.screenshot({ path: path.join(opt.shots, `office-after-dusk-${width}x${height}.png`) });
+    await tab.getByRole("button", { name: "Night", exact: true }).click();
+    await setClock(tab, NEXT_NOON);
+    await tab.waitForTimeout(16_000);
+    check("and keeps the visitor's choice", (await root.getAttribute("data-mode")) === "night");
+    quiet(lines);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function dragon() {
   const { browser, page, problems } = await open({ clock: BEFORE_DUSK });
   const flies = async (duringFlight) => {
@@ -230,6 +298,26 @@ async function buttons() {
       const { ok, detail } = await climbs();
       check(`Space climbs after a ${phone ? "tap" : "click"} on ${what}`, ok, detail);
     }
+    const bar = page.getByRole("navigation", { name: "Places in the studio" });
+    const how = phone ? "tap" : "click";
+    await start();
+    await press(bar.getByRole("button", { name: "Clients" }));
+    await page.waitForTimeout(3500);
+    const listed = await bar.getAttribute("data-open");
+    const place = await climbs();
+    check(`Space climbs after a ${how} on a place, and its list stays open`, place.ok && listed === "true", `${place.detail}, open ${listed}`);
+    await start();
+    if ((await bar.getAttribute("data-open")) !== "true") await press(bar.getByRole("button", { name: "Clients" }));
+    await page.waitForTimeout(3500);
+    await press(bar.getByRole("list", { name: /^At / }).getByRole("button").first());
+    const panel = page.getByRole("dialog");
+    await panel.waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(500);
+    await press(panel.getByRole("button", { name: "Close" }));
+    await panel.waitFor({ state: "detached", timeout: 10_000 });
+    await page.waitForTimeout(1500);
+    const closed = await climbs();
+    check(`Space climbs after a ${how} on a thing in the list and on Close`, closed.ok && (await panel.count()) === 0, closed.detail);
     if (!phone) {
       await start();
       await page.evaluate(() => {
@@ -246,11 +334,6 @@ async function buttons() {
       const { ok, detail } = await climbs();
       const used = (await page.evaluate(() => window.uses)) - uses;
       check("Space climbs after a click on the label of a thing", ok && used === 1, `${detail}, ${used} uses`);
-      await start();
-      await page.getByRole("navigation", { name: "Places in the studio" }).getByRole("button", { name: "Clients" }).click();
-      await page.waitForTimeout(3500);
-      const place = await climbs();
-      check("Space climbs after a click on a place", place.ok, place.detail);
       await page.locator("body").press("Tab");
       const button = page.getByRole("button", { name: /^Night|^Day/ });
       await button.focus();
@@ -266,7 +349,7 @@ async function buttons() {
   }
 }
 
-const PARTS = { poster, first, dusk, dragon, buttons };
+const PARTS = { poster, first, dusk, hands, dragon, buttons, office };
 for (const part of opt.part.split(",")) await PARTS[part]();
 console.log(failed ? `${failed} failed` : "all passed");
 process.exitCode = failed ? 1 : 0;

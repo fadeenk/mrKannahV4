@@ -67,5 +67,5 @@ $ node scripts/og-cards.mjs office-next
 ```
 
 - Name the cards that you want. Without a name the script makes all of them.
-- `PLAYWRIGHT_CORE` is the path of a playwright-core in another folder. `CHROME_PATH` is another browser.
+- `PLAYWRIGHT_CORE` is the `file://` address of the `index.mjs` of a playwright-core in another folder. `CHROME_PATH` is another browser.
 - The card `office` shows the baked room of `/office`, from `design/office/v2/gate_screens.mjs`. The card `office-next` shows a poster picture of the flyable office. Make a card again when its picture changes.

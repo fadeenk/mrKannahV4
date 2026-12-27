@@ -91,6 +91,7 @@ class Dragon {
     this.creature.trail.value = 1;
     this.world.signals.emit("dragon", true);
     if (!test) return;
+    this.holdNight(true);
     for (let t = 0; t < test.start && this.flying; t += 1 / 30) this.fly(1 / 30, false);
     this.rate = test.rate;
   }

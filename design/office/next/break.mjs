@@ -214,7 +214,7 @@ const CASES = {
     check("a file that drops two times still arrives", page !== undefined);
     if (!page) return;
     await enter(page);
-    check("and so does the daylight", await dayOpens(page, 20_000));
+    check("and so does the daylight", await laterLightComes(page, 20_000));
   },
   offline: async (open) => {
     const { page } = await open({ ready: false, before: (page) => page.route(/world\.glb/, (route) => route.abort()) });

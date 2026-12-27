@@ -168,8 +168,10 @@ export default function PlacesBar(props: UiProps): JSX.Element {
     return () => window.removeEventListener("keydown", onKey);
   }, [signals, entered, panel, place]);
 
-  const letGo = (e: MouseEvent<HTMLButtonElement>): void => {
-    if ((e.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") e.currentTarget.blur();
+  const letGo = ({ currentTarget, nativeEvent }: MouseEvent<HTMLButtonElement>): void => {
+    const { pointerType } = nativeEvent as globalThis.PointerEvent;
+    if (pointerType === "mouse") currentTarget.blur();
+    else if (pointerType && document.activeElement === currentTarget) bar.current?.focus({ preventScroll: true });
   };
   const go = (id: PlaceId) => (e: MouseEvent<HTMLButtonElement>) => {
     letGo(e);
@@ -182,7 +184,7 @@ export default function PlacesBar(props: UiProps): JSX.Element {
   };
   const use = (id: string) => (e: MouseEvent<HTMLButtonElement>) => {
     letGo(e);
-    overlayOf(signals).opener = e.currentTarget;
+    overlayOf(signals).opener = document.activeElement === bar.current ? bar.current : e.currentTarget;
     signals.emit("askUse", id);
   };
   const onKeyDown = (e: KeyboardEvent): void => {
@@ -206,6 +208,7 @@ export default function PlacesBar(props: UiProps): JSX.Element {
       {entered ? (
         <nav
           ref={bar}
+          tabIndex={-1}
           className={styles.bar}
           aria-label="Places in the studio"
           data-open={place !== null && objectsAt(place).length > 0}

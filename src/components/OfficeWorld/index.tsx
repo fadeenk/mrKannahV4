@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState, type JSX, type MouseEvent } from "react";
 import Link from "@docusaurus/Link";
+import useClockLight from "@site/src/components/OfficeScene/clock-light";
 import SceneBoundary from "@site/src/components/OfficeScene/scene-boundary";
-import { modeAt } from "@site/src/data/daylight";
 import type { OfficeMode } from "@site/src/data/office-scene";
 import type { WorldPart } from "@site/src/data/office-world";
 import { PLACES } from "./objects/places.ts";
@@ -12,7 +12,7 @@ import type { Stage, StopReason } from "./scene/stage";
 import { createStick } from "./scene/stick";
 import type { WorldUrls } from "./scene/world";
 import { showNews } from "./show/show-now";
-import { dayNight, isAwaited, otherMode, shownOf, startsWith } from "./sim/day-night.ts";
+import { chosenOf, dayNight, isAwaited, otherMode, shownOf, startsWith } from "./sim/day-night.ts";
 import { Signals, type Awaited } from "./sim/signals.ts";
 import BoostPill from "./ui/boost-pill";
 import GoalWord from "./ui/goal-word";
@@ -28,7 +28,6 @@ import ShowNews, { NO_SHOW } from "./ui/show-news";
 import SoundButton from "./ui/sound-button";
 import TouchControls from "./ui/touch-controls";
 import type { UiProps, WorldLink } from "./ui/types";
-import useClockLight from "./ui/use-clock-light";
 import useSignal from "./ui/use-signal";
 import { overlayOf } from "./use/overlay.ts";
 import WorldCanvas from "./world-canvas";
@@ -103,8 +102,8 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
     };
   }, []);
   const [link] = useState<WorldLink>(() => ({ signals: new Signals(), stick: createStick() }));
-  const [light, turnLight] = useReducer(dayNight, undefined, () => startsWith(modeAt(new Date())));
   const clock = useClockLight();
+  const [light, turnLight] = useReducer(dayNight, clock, startsWith);
   const { first, later } = light;
   const night = shownOf(light) === "night";
   const awaited = isAwaited(light);
@@ -127,6 +126,7 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
   const noShow = NO_SHOW[aboutShow];
   const calm = useReducedMotion();
   const stage = useRef<Stage | null>(null);
+  const owed = useRef(false);
 
   const line = entered && news && !news.quiet ? news.text : null;
   const coming = aboutPlace(empty);
@@ -162,6 +162,13 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
 
   useEffect(() => turnLight({ type: "clock", mode: clock }), [clock]);
 
+  useEffect(() => {
+    if (later === "coming") owed.current = awaited;
+    if (later !== "here" || !owed.current || night === (first === "night")) return;
+    owed.current = false;
+    tell(laterLight.here, true);
+  }, [awaited, first, later, laterLight, night, tell]);
+
   const switchLight = useCallback(() => {
     if (later === "lost") tell(laterLight.lost);
     else if (awaited) tell(laterLight.declined);
@@ -194,10 +201,7 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
   useEffect(() => openSkins(link.signals, tell), [link, tell]);
 
   const onReady = useCallback(() => setReady(true), []);
-  const onLaterLight = useCallback(() => {
-    turnLight({ type: "later", is: "here" });
-    if (awaited) tell(laterLight.here, true);
-  }, [awaited, laterLight, tell]);
+  const onLaterLight = useCallback(() => turnLight({ type: "later", is: "here" }), []);
   const onTooSlow = useCallback(() => setStopped("slow"), []);
   const onError = useCallback((error: unknown, reason: StopReason) => {
     console.warn("[office-next] there is no 3D world.", error);
@@ -205,7 +209,7 @@ export default function OfficeWorld({ urls, creditsHref }: OfficeWorldProps): JS
   }, []);
   const onBroken = useCallback((error: unknown) => onError(error, "stopped"), [onError]);
 
-  if (stopped) return <Poster reason={stopped} night={night} arrives={query.poster === null} />;
+  if (stopped) return <Poster reason={stopped} night={chosenOf(light) === "night"} arrives={query.poster === null} />;
 
   const ui: UiProps = { link, entered, night, calm };
   const lineOf = (element: HTMLElement | null): void => {

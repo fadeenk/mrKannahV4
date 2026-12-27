@@ -4,7 +4,6 @@ import { Canvas } from "@react-three/fiber";
 import { AgXToneMapping } from "three";
 import Link from "@docusaurus/Link";
 import { useCalUrl } from "@site/src/components/BookCta/landing-campaign";
-import { modeAt } from "@site/src/data/daylight";
 import { OFFICE_ZONES, type OfficeZoneId } from "@site/src/data/office";
 import {
   CAMERA_POSES,
@@ -12,6 +11,7 @@ import {
   type OfficeMode,
   type OfficeTier,
 } from "@site/src/data/office-scene";
+import useClockLight from "./clock-light";
 import { triggerHintPulse } from "./diegetic/hint-pulse";
 import type { PickZone } from "./model-frame";
 import Poster from "./poster";
@@ -74,7 +74,9 @@ export function OfficeLoader({ progress }: { progress?: number }): JSX.Element {
 export default function OfficeScene({ assets, posters }: OfficeSceneProps): JSX.Element {
   const [zone, setZone] = useState<OfficeZoneId>("overview");
   const [hovered, setHovered] = useState<PickZone | null>(null);
-  const [mode, setMode] = useState<OfficeMode>(() => modeAt(new Date()));
+  const clock = useClockLight();
+  const [choice, setChoice] = useState<OfficeMode | null>(null);
+  const mode = choice ?? clock;
   const [tier, setTier] = useState<OfficeTier>(initialTier);
   const [webgl] = useState(hasWebGL);
   const [failed, setFailed] = useState(false);
@@ -172,7 +174,7 @@ export default function OfficeScene({ assets, posters }: OfficeSceneProps): JSX.
                 onRest={setAtRest}
                 onTier={handleTier}
                 onRequestZone={enterZone}
-                onSetMode={setMode}
+                onSetMode={setChoice}
               />
             </Canvas>
           </SceneBoundary>
@@ -214,7 +216,7 @@ export default function OfficeScene({ assets, posters }: OfficeSceneProps): JSX.
           <button
             type="button"
             aria-pressed={mode === "day"}
-            onClick={() => setMode("day")}
+            onClick={() => setChoice("day")}
           >
             <svg
               width="14"
@@ -235,7 +237,7 @@ export default function OfficeScene({ assets, posters }: OfficeSceneProps): JSX.
           <button
             type="button"
             aria-pressed={mode === "night"}
-            onClick={() => setMode("night")}
+            onClick={() => setChoice("night")}
           >
             <svg
               width="14"
