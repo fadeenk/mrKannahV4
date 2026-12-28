@@ -4,7 +4,7 @@ import NoIndex from "@site/src/components/NoIndex";
 import { useState, type JSX } from "react";
 
 export const years: Record<number | string, string> = {
-  2026: "wip",
+  2026: "nonstop",
   2025: "craziness",
   2024: "partying",
   2023: "eventful",
