@@ -86,7 +86,7 @@ const goals: {
     {
       goal: "Travel to three different countries",
       description:
-        "Mexico, Australia, New Zealand, Dominican Republic, UK (England, Scotland, Northern Ireland), Ireland, Netherlands, Belgium, France, Canada, Japan, Thailand, and the Philippines",
+        "Mexico, Australia, New Zealand, Dominican Republic, Bahamas (Celebration Key), U.S. Virgin Islands (St. Thomas), United Kingdom (London, Southampton, Edinburgh, Invergordon, Golspie, Portree, Belfast, Bushmills), Ireland (Dublin, Dún Laoghaire), Netherlands (Amsterdam, Zaandam, IJmuiden), Belgium (Bruges), France (Paris, Le Havre), Canada, Japan, Thailand, and the Philippines",
       completed: 2024,
     },
     {
