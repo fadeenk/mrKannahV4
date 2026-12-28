@@ -32,7 +32,7 @@ const goals: {
     {
       goal: "Take care of my parents and siblings",
       description:
-        "Make sure they are compfortable and have the things they need",
+        "Make sure they are comfortable and have the things they need",
     },
     { goal: "Ensure parents retire comfortably" },
     { goal: "Have property for parents to retire in" },
@@ -47,7 +47,8 @@ const goals: {
     },
     {
       goal: "Become a millionaire",
-      description: "Have a net worth of over a million dollars",
+      description: "Reach a major net worth milestone",
+      completed: 2024,
     },
     {
       goal: "Run my own business",
@@ -79,14 +80,19 @@ const goals: {
     },
     {
       goal: "Visit Japan",
-      description: "Visit Japan & explore it minumum 2 weeks",
+      description:
+        "Visit Japan & explore it minimum 2 weeks (got a first taste in Tokyo, Jan 27–30, 2026)",
     },
     {
       goal: "Travel to three different countries",
-      description: "Mexico, Bahamas?",
+      description:
+        "Mexico, Australia, New Zealand, Dominican Republic, UK (England, Scotland, Northern Ireland), Ireland, Netherlands, Belgium, France, Canada, Japan, Thailand, and the Philippines",
+      completed: 2024,
     },
     {
       goal: "Travel to six of the continents",
+      description:
+        "4 of 6 visited: North America, Australia, Europe, and Asia (South America & Africa remaining)",
     },
   ],
   Possessions: [
@@ -136,13 +142,18 @@ const goals: {
       completed: 2021,
     },
     {
+      goal: "Have an estate plan",
+      description: `Drafted and notarized in <a href="/blog/Yearly/2022/?pass=${years[2022]}">2022</a> and wrapped up funding the trust in <a href="/blog/Yearly/2023/?pass=${years[2023]}">2023</a>.`,
+      completed: 2023,
+    },
+    {
       goal: "Have a retirement plan",
       description: "Ensure easy/early retirement is possible",
     },
     {
       goal: "Have a financial roadmap",
       description:
-        "Have a better understanding of where I stand financially. Have a map to get out of dept. Have assets evaluated and documented. Have budget plan.",
+        "Have a better understanding of where I stand financially. Have a map to get out of debt. Have assets evaluated and documented. Have budget plan.",
       completed: 2021,
     },
     {
@@ -157,7 +168,7 @@ const goals: {
     { goal: "Solve big complex problems to make the world better" },
     {
       goal: "Become a mentor",
-      description: "Mentoring SDSU studnets and Zip entrepreneurs",
+      description: "Mentoring SDSU students and Zip entrepreneurs",
       completed: 2021,
     },
   ],
