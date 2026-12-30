@@ -217,23 +217,20 @@ const Gallery = ({ photos, shouldLoop = false }: GalleryProps): JSX.Element => {
     ).then((images) => setImages(images));
   }, [photos]);
 
-  // Custom slide component for videos
-  const renderVideoSlide = ({ slide }: { slide: any }) => {
+  const renderVideoSlide = ({ slide, offset }: { slide: any; offset: number }) => {
     if (!slide.isVideo) return undefined;
 
-    // Find the index of this slide in the images array
+    const isCurrentSlide = offset === 0;
     const slideIndex = images.findIndex(
       (img) => img.src === slide.videoSrc || img.thumbnail === slide.src
     );
 
     if (slideIndex === -1) return undefined;
 
-    // Create or get ref for this video
     if (!playerRefs.current[slideIndex]) {
       playerRefs.current[slideIndex] = React.createRef();
     }
 
-    // Use the video source directly - Docusaurus handles the path resolution
     const videoUrl = slide.videoSrc;
 
     return (
@@ -255,7 +252,7 @@ const Gallery = ({ photos, shouldLoop = false }: GalleryProps): JSX.Element => {
           ref={playerRefs.current[slideIndex]}
           src={videoUrl}
           controls
-          playing={videoStates[slideIndex] || false}
+          playing={isCurrentSlide && Boolean(videoStates[slideIndex])}
           width="100%"
           height="100%"
           style={{
@@ -361,7 +358,7 @@ const Gallery = ({ photos, shouldLoop = false }: GalleryProps): JSX.Element => {
         open={index >= 0}
         index={index}
         close={handleLightboxClose}
-        // enable optional lightbox plugins
+        carousel={{ finite: slides.length === 1 }}
         plugins={[Fullscreen, Slideshow, Thumbnails, Zoom]}
         render={{
           slide: renderVideoSlide as any,
