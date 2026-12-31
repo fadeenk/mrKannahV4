@@ -18,9 +18,13 @@ import officeNextBrag from "./images/office-next-brag.mp4";
 import ifolioBrag from "./images/ifolio-brag.mp4";
 import tabletSubagents from "./images/tablet-dashboard-subagents.png";
 import tabletMail from "./images/tablet-dashboard-mail.png";
+import tabletToday from "./images/tablet-dashboard-today.png";
 import lampControlBar from "./images/lamp-control-bar.png";
+import lampControlColors from "./images/lamp-control-colors.png";
+import homepageDashboard from "./images/homepage-dashboard.png";
 import miniappLabs from "./images/miniapp-labs.png";
 import miniappWeeklyHours from "./images/miniapp-weekly-hours.png";
+import vaultLaunchPlugin from "./images/vault-launch-plugin.png";
 import you1 from "./images/you1.png";
 import you2 from "./images/you2.png";
 import you3 from "./images/you3.png";
@@ -162,7 +166,7 @@ import jul20 from "./images/jul20.jpg";
 import jul21 from "./images/jul21.jpg";
 import jul22 from "./images/jul22.jpg";
 import jul23 from "./images/jul23.jpg";
-import aug1 from "./images/aug1.jpg";
+import jul24 from "./images/jul24.jpg";
 import aug2 from "./images/aug2.jpg";
 import aug3 from "./images/aug3.jpg";
 import aug4 from "./images/aug4.jpg";
@@ -194,7 +198,9 @@ import dec4 from "./images/dec4.jpg";
 
 ## Introduction
 
-{/* TODO */}
+What a year! It was full of travel, starting with my first trip to Asia, where I got to see Tokyo, Bangkok and Manila. After that came weddings, two family cruises, Miami, Michigan, a quick detour into Canada, Mexico City, Acapulco and Punta Cana, and more San Diego trips than I can count! I also celebrated Chinese New Year twice, watched the World Cup with family and friends, and went to the Formula 1 race here in Vegas. It was not all easy though. I started the year with an injured toe, my mom was in the hospital in February, and in August I broke my foot 🥲 Luckily my mom recovered, and I didn't let the foot stop me from having fun.
+
+I also built a lot this year! VideoArchiver got approved and launched on the Ring Appstore, iFolio replaced my messy net worth spreadsheets, and this website got a full redesign with a 3D office that you can fly through with a drone. On the work side, I got new clients and even an offer letter from one of them. I didn't complete any of my big goals, but I made progress on two of them: I added Asia to my list of continents and got my first taste of Japan. And more importantly, I got to spend a lot of time with family and friends and made some great memories.
 
 <Gallery
   photos={[
@@ -216,6 +222,13 @@ import dec4 from "./images/dec4.jpg";
     { src: fun16, alt: "A DJ plays on a stage with colored lights and smoke, in front of screens with cartoon woodpeckers" },
     { src: fun17, alt: "A green geometric teapot, a speckled tea cup and a bottle of apple sake on a wooden table" },
     { src: fun18, alt: "A man in a black suit performs at a microphone behind a music stand in a banquet hall" },
+    { src: mar6, alt: "A man in sunglasses and a laughing child sit in a blue toy race car at a playground" },
+    { src: may8, alt: "A man cuts into a breaded cutlet with arugula and lemon at a white-tablecloth patio restaurant" },
+    { src: may12, alt: "Two men pose on a sidewalk with a Serve Robotics delivery robot whose screen says Peyton is on duty" },
+    { src: may14, alt: "A man touches a bronze cupcake held by a zebra sculpture, beside a hippo and an orangutan with treats" },
+    { src: may28, alt: "A man poses with his head above an oversized figure in blue overalls at Ripley's Believe It or Not!" },
+    { src: jul20, alt: "A man in a blue shirt tips his bucket hat while standing on the edge of a sailing boat" },
+    { src: nov2, alt: "Two men compare their phones at an indoor event with pink lighting and draped curtains" },
   ]}
 />
 
@@ -307,6 +320,8 @@ My parents' car had an old entertainment system that became very slow and unresp
   ]}
 />
 
+{/* TODO video: the updated car entertainment system, from Fadee */}
+
 #### New home office
 
 I set up a new home office with a standing desk, monitor arms, a monitor light bar, an anti-fatigue mat and an under-desk elliptical. I also got a KVM, a new mic, a webcam and headphones.
@@ -396,6 +411,8 @@ Since we moved to the apartment, we have been buying water bottles. So I thought
 
 The installation process was interesting. I had to buy an ice maker connector and a T-adapter to connect it to our fridge line. That was just to get the water flowing to the dispenser, then I had to go through the instructions to set it up. That included adding a pressure regulator, a valve and priming the filters and the dispenser. Once I was done, I was told to do it all over again for my sister's mother-in-law as well.
 
+{/* TODO image: the water cooler dispenser, from Fadee */}
+
 ### VideoArchiver
 
 My biggest build of the year! I built VideoArchiver, a Ring camera cloud backup app using Cloudflare Workers, Supabase, and a Nuxt dashboard. It got approved and launched on the Ring Appstore, and I kept shipping updates all year. Along the way I added Google Drive, OneDrive, S3, and Dropbox backup destinations, a 7-day Pro trial, insights emails, long-recording join, clip retention and event filters, demo mode, and updated the store listings. I also put together launch and story promo videos for it.
@@ -435,6 +452,7 @@ I turned a Galaxy Tab A9+ into a Braun-inspired dark-mode kiosk dashboard sittin
   photos={[
     { src: tabletSubagents, alt: "Tablet dashboard showing agent threads and animated walking subagents" },
     { src: tabletMail, alt: "Tablet dashboard showing unread mail, calendars, and meeting sound-off indicator" },
+    { src: tabletToday, alt: "Tablet dashboard showing late and due tasks, four snoozed threads in the server rack icon, and past and current calendar events, with sample data" },
   ]}
 />
 
@@ -445,12 +463,19 @@ I got tired of using the Magic Lantern app, so I wrote a custom Python Bluetooth
 <Gallery
   photos={[
     { src: lampControlBar, alt: "Smart lamp and light bar web UI showing schedule and front light controls" },
+    { src: lampControlColors, alt: "Smart lamp web UI showing color and scene buttons, with the orange Sunset scene active" },
   ]}
 />
 
 ### Homelab and self-hosted services
 
 I spent a good amount of time cleaning up and hardening my self-hosted setup this year. I tightened up Tailscale and Traefik routing, fixed up MeshCentral, replaced Duplicati with Backrest/B2 backups along with daily Immich and Paperless-ngx `pg_dump` backups, upgraded Immich Postgres/VectorChord, debugged CrowdSec, upgraded Docker images, and deployed Paperless-ngx.
+
+<Gallery
+  photos={[
+    { src: homepageDashboard, alt: "Homepage dashboard listing self-hosted media, photo and infrastructure services with green status dots, with sample calendar events" },
+  ]}
+/>
 
 ### WhatsApp automation
 
@@ -460,10 +485,13 @@ I set up a simple automation on my PC to handle personal WhatsApp messages and r
 
 I built a couple of offline-first, single-file, mobile-friendly HTML/JS mini apps to go along with my vault: a Lab Results Tracker (with a focus mode) and a Weekly Hours / Pay Period Tracker (with auto-dial call buttons).
 
+I also built my own Obsidian plugin called Vault Launch that connects my vault to T3 Code. It adds a small launch button next to every open task. When I click it, I can add instructions, and it opens a T3 Code draft with the task already filled in, so all I have to do is pick the model and send it.
+
 <Gallery
   photos={[
     { src: miniappLabs, alt: "Lab Results Tracker mini app with sample data" },
     { src: miniappWeeklyHours, alt: "Weekly Hours tracker mini app with sample data" },
+    { src: vaultLaunchPlugin, alt: "Obsidian note with a rocket launch button next to each task, and the Launch in T3 box open with an instruction, with sample data" },
   ]}
 />
 
@@ -614,7 +642,6 @@ Before the month ended, my friend and I went for Mexican street food and got an 
     { src: mar3, alt: "A smiling man holds a child in a yellow outfit, who looks up at him with an open mouth" },
     { src: mar4, alt: "A steaming tray of spicy fish and vegetables beside a yellow teapot and plate decorated with dragons" },
     { src: mar5, alt: "A man in a blue T-shirt carries a child on his shoulders in a sunny park" },
-    { src: mar6, alt: "A man in sunglasses and a laughing child sit in a blue toy race car at a playground" },
     { src: mar7, alt: "Four men sit on a leather sofa in a lounge with pink and purple lighting, two holding hookah hoses" },
     { src: mar8, alt: "A group with a child leans in for a selfie under a stained-glass dome of tigers, lions and flowers" },
     { src: mar9, alt: "A takeaway box of loaded corn and chips with peanuts, pickled jalapeños, red sauce and chili-coated sticks" },
@@ -651,13 +678,10 @@ The fun and craziness were just getting started! Before wrapping up my San Diego
     { src: may5, alt: "A man leans on the colorful Miami Beach letters, with palm trees and an American flag behind him" },
     { src: may6, alt: "A man sits on a giant turquoise and pink swing with an Art Deco sign in a sunny park" },
     { src: may7, alt: "A man in a patterned shirt eats a burrata and tomato salad on a restaurant patio with chandeliers" },
-    { src: may8, alt: "A man cuts into a breaded cutlet with arugula and lemon at a white-tablecloth patio restaurant" },
     { src: may9, alt: "Black and white portrait of a man in a tuxedo by dark water, with stone statues behind him" },
     { src: may10, alt: "A man in pink sunglasses leans on a wall beside a round Calle 8 Little Havana Miami tile mural" },
     { src: may11, alt: "A man sits at a mirrored restaurant table under a giant glittering teal octopus sculpture" },
-    { src: may12, alt: "Two men pose on a sidewalk with a Serve Robotics delivery robot whose screen says Peyton is on duty" },
     { src: may13, alt: "A man sits on a bronze sofa beside sculptures of a dog, an elephant and a rabbit drinking coffee" },
-    { src: may14, alt: "A man touches a bronze cupcake held by a zebra sculpture, beside a hippo and an orangutan with treats" },
     { src: may15, alt: "A man in mirrored sunglasses takes a selfie on a ship deck, with a harbor and city skyline behind" },
     { src: may16, alt: "A man in a white shirt and pink sunglasses smiles under rows of rainbow umbrellas hung over a street" },
     { src: may17, alt: "A man smiles on a balcony above a plaza with a green-roofed gazebo and a twin-towered church" },
@@ -671,7 +695,6 @@ The fun and craziness were just getting started! Before wrapping up my San Diego
     { src: may25, alt: "A man in pink sunglasses takes a selfie beside the edge of Niagara's Horseshoe Falls under a blue sky" },
     { src: may26, alt: "A man sits at a window table high above Niagara's Horseshoe Falls, with mist rising from the water" },
     { src: may27, alt: "A man in sunglasses stands across the street from the colorful Ripley's Believe It or Not! building" },
-    { src: may28, alt: "A man poses with his head above an oversized figure in blue overalls at Ripley's Believe It or Not!" },
     { src: may29, alt: "Two men pose in a tilted illusion room at Ripley's Believe It or Not! Niagara Falls, one appearing giant" },
     { src: may30, alt: "A man in a red garden chair looks through a telescope on a backyard-themed photo set" },
     { src: may31, alt: "A man holds up a lemon behind a lemonade stand decorated with yellow flowers and string lights" },
@@ -737,10 +760,10 @@ An insane month of travel! But before that, I got to celebrate my birthday with 
     { src: jul17, alt: "A man in a Punta Cana bucket hat and sunglasses sits cross-legged on a palm trunk among green leaves" },
     { src: jul18, alt: "A man in a blue shirt holds a Dominican Republic flag behind him on a palm-lined beach" },
     { src: jul19, alt: "A man in a Punta Cana bucket hat points past the camera on a beach with boats and swimmers behind" },
-    { src: jul20, alt: "A man in a blue shirt tips his bucket hat while standing on the edge of a sailing boat" },
     { src: jul21, alt: "A man in a Punta Cana bucket hat and open blue shirt sits on a boat at sea" },
     { src: jul22, alt: "A man in a Punta Cana bucket hat takes a selfie on a boat near a palm-lined waterfront" },
     { src: jul23, alt: "A man with white face paint holds a drink between two costumed performers dressed as a lion and a zebra" },
+    { src: jul24, alt: "Three dishes: shrimp with avocado and green vegetables, a dark soup with cream, and a white-sauced dish with pomegranate seeds" },
   ]}
 />
 
@@ -750,7 +773,6 @@ After all the travel and the craziness, I had to put my head down and focus on w
 
 <Gallery
   photos={[
-    { src: aug1, alt: "Three dishes: shrimp with avocado and green vegetables, a dark soup with cream, and a white-sauced dish with pomegranate seeds" },
     { src: aug2, alt: "A man in sunglasses and a checkered scarf holds a rifle upright in front of parked trucks in the desert" },
     { src: aug3, alt: "A man in sunglasses with a checkered scarf over his face takes a selfie in the desert at sunset" },
     { src: aug4, alt: "A man with a checkered scarf wrapped around his head holds a rifle on a gravel desert slope at dusk" },
@@ -811,7 +833,6 @@ Sticking to the theme, this month I flew to Miami for the Vertical SaaS Summit. 
 <Gallery
   photos={[
     { src: nov1, alt: "A man in a burgundy blazer holds a drink on a terrace, with a lit city skyline behind him" },
-    { src: nov2, alt: "Two men compare their phones at an indoor event with pink lighting and draped curtains" },
     { src: nov3, alt: "Two men with lanyards and coffee cups talk in front of a pink-lit curtain at an event" },
     { src: nov4, alt: "A smiling man holds a child who reaches for corn on the cob wrapped in foil, outdoors" },
     { src: nov5, alt: "An animated LEGO Formula 1 driver in orange lifts a gold trophy while confetti falls" },
