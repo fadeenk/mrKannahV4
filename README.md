@@ -69,3 +69,12 @@ $ node scripts/og-cards.mjs office-next
 - Name the cards that you want. Without a name the script makes all of them.
 - `PLAYWRIGHT_CORE` is the `file://` address of the `index.mjs` of a playwright-core in another folder. `CHROME_PATH` is another browser.
 - The card `office` shows the baked room of `/office`, from `design/office/v2/gate_screens.mjs`. The card `office-next` shows a poster picture of the flyable office. Make a card again when its picture changes.
+
+### Package overrides
+
+The `overrides` in `package.json` force security fixes that the parent packages do not ask for. When you upgrade Docusaurus, remove each override that the new version no longer needs.
+
+- `css-what` 8 and `parse5` 8 are ES modules, and CommonJS packages load them. This needs Node 20.19, or 22.12 or later.
+- Do not force `domutils` 4. It has no `isTag`, and `cheerio-select` 2.1.0 and `css-select` 4 and 5 call it.
+- `html-minifier-terser` has no fixed version. The build loads it, but `faster` in `docusaurus.config.ts` minifies the pages with SWC.
+- The build and `npm start` do not use `sockjs`, `cheerio`, `renderkid` or `svgo`. A good build does not prove the overrides of these packages.
